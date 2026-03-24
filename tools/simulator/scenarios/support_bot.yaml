@@ -1,0 +1,22 @@
+name: support-bot
+
+goal: >
+  Build a customer support chatbot that checks order status, resets passwords,
+  answers FAQs, and escalates to human support. Deploy it to production using
+  Agent Engine across dev/stg/prd projects with CI/CD pipeline.
+
+considerations:
+  - "Order IDs follow the format ORD-XXXXX (5 digits)"
+  - "Users are already authenticated — we have their email"
+  - "Use Agent Engine as the deployment target"
+  - "Set up CI/CD to promote through dev → stg → prd"
+
+config:
+  gcp_projects:
+    dev: acli-test-dev
+    cicd: acli-test-cicd
+    stg: acli-test-stg
+    prd: acli-test-prd
+  target_model: gemini-3-flash-preview
+  max_turns: 100
+  timeout_seconds: 3600

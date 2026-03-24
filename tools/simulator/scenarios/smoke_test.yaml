@@ -1,0 +1,19 @@
+name: smoke-test
+
+goal: >
+  Create a simple greeting agent that says hello to users by name.
+  Scaffold the project, implement a single greet tool, and run eval.
+  Do NOT deploy — just verify the agent works locally.
+
+considerations:
+  - "Use the simplest possible agent setup"
+  - "The greet tool takes a name parameter and returns a greeting"
+  - "Project name should be smoke-test"
+
+config:
+  gcp_projects:
+    dev: acli-test-dev
+    cicd: acli-test-cicd
+  target_model: gemini-3-flash-preview
+  max_turns: 30
+  timeout_seconds: 900

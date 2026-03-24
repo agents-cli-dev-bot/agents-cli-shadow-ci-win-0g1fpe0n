@@ -1,0 +1,121 @@
+[project]
+name = "google-agents"
+dynamic = ["version"]
+description = "Agents CLI — Agent Development Lifecycle toolchain for ADK"
+requires-python = ">=3.10"
+dependencies = [
+  "click>=8.1.8,<9",
+  "PyYAML>=6.0.2,<7",
+  "cookiecutter>=2.6.0,<3",
+  "jinja2>=3.1.0",
+  "google-cloud-aiplatform>=1.120.0",
+  "google-cloud-resource-manager>=1.12.0",
+  "rich>=13.7.0",
+  "backoff>=2.2.1",
+  "requests>=2.31.0",
+  "tomli>=1.1.0; python_version < '3.11'",
+]
+
+[project.scripts]
+google-agents = "google.agents.cli.main:main"
+
+[build-system]
+requires = ["flit_core>=3.8,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.flit.module]
+name = "google.agents.cli"
+
+[tool.flit.sdist]
+include = [
+  "src/google/agents/cli/scaffold/agents/",
+  "src/google/agents/cli/scaffold/base_templates/",
+  "src/google/agents/cli/scaffold/deployment_targets/",
+  "src/google/agents/cli/scaffold/frontends/",
+  "src/google/agents/cli/scaffold/resources/",
+  "src/google/agents/cli/scaffold/sample_data/",
+  "skills/",
+]
+
+[project.optional-dependencies]
+lint = [
+    "ruff",
+    "ty",
+    "codespell",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-s -v --ignore=tests/integration --ignore=tests/cicd"
+log_cli = true
+log_cli_level = "INFO"
+log_cli_format = "%(asctime)s - %(levelname)s - %(message)s"
+log_cli_date_format = "%Y-%m-%d %H:%M:%S"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "pytest-mock>=3.15.1",
+    "pytest-rerunfailures>=15.0",
+    "pytest-xdist>=3.6.1",
+    "pytest-cov>=4.1.0",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+include = ["src/google/agents/cli/**/*.py", "tests/**/*.py"]
+exclude = [
+    "./src/google/agents/cli/scaffold/agents/**/*.py",
+    "./src/google/agents/cli/scaffold/base_templates/**/*.py",
+    "./src/google/agents/cli/scaffold/deployment_targets/**/*.py",
+    "./tests/cicd/scripts/**/*.py",
+]
+
+[tool.ruff.lint]
+preview = true
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "W",   # pycodestyle warnings
+    "I",   # isort
+    "C",   # flake8-comprehensions
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "RUF", # ruff specific rules
+    "PLW1514", # unspecified-encoding (require encoding in open calls)
+]
+ignore = ["E501", "C901", "RUF001", "UP036", "RUF067", "RUF069"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "frontend"]
+
+[tool.ty]
+# ty is Astral's Rust-based type checker (same team as ruff/uv)
+# See: https://docs.astral.sh/ty/
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+# Exclude agent templates and cicd scripts from type checking
+exclude = [
+    "src/google/agents/cli/scaffold/agents/**",
+    "src/google/agents/cli/scaffold/base_templates/**",
+    "src/google/agents/cli/scaffold/deployment_targets/**",
+    "tests/cicd/scripts/**",
+]
+
+[tool.ty.rules]
+# Ignore missing third-party type stubs
+unresolved-import = "ignore"
+
+[[tool.ty.overrides]]
+# Relax type checking for test files (pytest fixtures with yield have complex types)
+include = ["tests/**"]
+[tool.ty.overrides.rules]
+invalid-return-type = "ignore"
+
+[tool.codespell]
+ignore-words-list = "rouge"
+skip = "./locust_env/*,uv.lock,.venv,**/*.ipynb"

@@ -1,0 +1,106 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+steps:
+  - name: "europe-west4-docker.pkg.dev/production-ai-template/starter-pack/e2e-tests"
+    id: setup
+    entrypoint: /bin/bash
+    args:
+      - "-c"
+      - |
+        # Python dependencies
+        uv sync --dev --locked
+
+        # Build google-agents wheel (persists via /workspace)
+        uv build --wheel --out-dir /workspace/dist
+        echo "Wheel built: $$(ls /workspace/dist/*.whl)"
+
+        # Install Gemini CLI and Claude Code under /workspace so they persist across steps
+        npm install --prefix /workspace/.cli-tools @google/gemini-cli @anthropic-ai/claude-code
+        echo "Installed CLIs:"
+        /workspace/.cli-tools/node_modules/.bin/gemini --version
+        /workspace/.cli-tools/node_modules/.bin/claude --version
+
+  - name: "europe-west4-docker.pkg.dev/production-ai-template/starter-pack/e2e-tests"
+    id: simulate
+    entrypoint: /bin/bash
+    args:
+      - "-c"
+      - |
+        # Install google-agents from wheel so it's on PATH for Gemini's shell commands
+        uv tool install /workspace/dist/*.whl
+        export PATH="/workspace/.cli-tools/node_modules/.bin:$$HOME/.local/bin:$$PATH"
+        echo "google-agents version: $$(google-agents --version)"
+
+        # google-agents is not on PyPI, so "uvx google-agents" fails.
+        # Patch uvx to redirect "uvx google-agents ..." to the installed binary.
+        cp /usr/local/bin/uvx /usr/local/bin/uvx-orig
+        printf '#!/bin/bash\nif [ "$$1" = "google-agents" ]; then shift; exec google-agents "$$@"; fi\nexec uvx-orig "$$@"\n' > /usr/local/bin/uvx
+        chmod +x /usr/local/bin/uvx
+
+        # Gemini CLI uses Vertex AI via ADC
+        export GOOGLE_GENAI_USE_VERTEXAI=true
+        export GOOGLE_CLOUD_PROJECT="${PROJECT_ID}"
+        export GOOGLE_CLOUD_LOCATION="${_GEMINI_LOCATION}"
+        mkdir -p ~/.gemini
+        echo '{"selectedType": "vertex-ai"}' > ~/.gemini/settings.json
+
+        # GitHub PAT for infra prod / CI-CD setup
+        export GH_TOKEN=$$GITHUB_PAT
+
+        # Run the simulator
+        # Both Gemini and Claude use Vertex AI with ADC — no API keys needed
+        export PYTHONUNBUFFERED=1
+        uv run python -m tools.simulator \
+          "tools/simulator/scenarios/${_SCENARIO}.yaml" \
+          --base-dir /workspace/simulator-output \
+          --vertex-project "${PROJECT_ID}" \
+          --vertex-region "${_VERTEX_REGION}" \
+          --simulant-model "${_SIMULANT_MODEL}" \
+          -v
+    secretEnv: ['GITHUB_PAT']
+
+  - name: gcr.io/cloud-builders/gsutil
+    id: upload-results
+    entrypoint: /bin/bash
+    args:
+      - "-c"
+      - |
+        # Scenario name may differ from filename (e.g. smoke-test vs smoke_test)
+        SCENARIO_DIR=$$(ls /workspace/simulator-output/)
+        SRC="/workspace/simulator-output/$${SCENARIO_DIR}"
+        GCS_DIR="gs://${PROJECT_ID}-logs-data/simulator/$${SCENARIO_DIR}/${COMMIT_SHA}"
+        echo "Uploading results to $${GCS_DIR}/"
+        gsutil -m cp "$${SRC}/result.json" "$${SRC}/transcript.md" "$${SRC}/project-code.tar.gz" "$${GCS_DIR}/"
+        echo "_________________________________________________________________________"
+        echo "Results uploaded to $${GCS_DIR}/"
+        echo "HTTP link: https://console.cloud.google.com/storage/browser/${PROJECT_ID}-logs-data/simulator/$${SCENARIO_DIR}/${COMMIT_SHA}"
+        echo "_________________________________________________________________________"
+
+availableSecrets:
+  secretManager:
+  - versionName: projects/${_SECRETS_PROJECT_ID}/secrets/github-pat/versions/latest
+    env: 'GITHUB_PAT'
+
+logsBucket: gs://${PROJECT_ID}-logs-data/build-logs
+options:
+  defaultLogsBucketBehavior: REGIONAL_USER_OWNED_BUCKET
+
+timeout: 7200s
+substitutions:
+  _SCENARIO: 'smoke_test'
+  _GEMINI_LOCATION: 'global'
+  _VERTEX_REGION: 'global'
+  _SIMULANT_MODEL: 'claude-sonnet-4-6'
+  _SECRETS_PROJECT_ID: 'asp-e2e-vars'

@@ -1,0 +1,147 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Root Click group for the 'google-agents' CLI."""
+
+import traceback
+
+import click
+from rich.console import Console
+
+from google.agents.cli.__init__ import __version__
+from google.agents.cli._click import patch_source_in_help
+from google.agents.cli.data.cmd_data_ingestion import cmd_data_ingestion
+from google.agents.cli.data.cmd_setup_datastore import cmd_setup_datastore
+from google.agents.cli.data.cmd_sync_data import cmd_sync_data
+from google.agents.cli.deploy.cmd_deploy import cmd_deploy
+from google.agents.cli.dev.cmd_dev import cmd_dev
+from google.agents.cli.dev.cmd_inspector import cmd_inspector
+from google.agents.cli.dev.cmd_install import cmd_install
+from google.agents.cli.dev.cmd_lint import cmd_lint
+from google.agents.cli.dev.cmd_run import cmd_run
+from google.agents.cli.dev.cmd_serve import cmd_serve
+from google.agents.cli.dev.cmd_test import cmd_test
+from google.agents.cli.eval.cmd_compare import cmd_compare
+from google.agents.cli.eval.cmd_eval import cmd_eval
+from google.agents.cli.extract.cmd_extract import extract as cmd_extract
+from google.agents.cli.info.cmd_info import cmd_info
+from google.agents.cli.infra.cmd_cicd import cicd_group, setup_cicd
+from google.agents.cli.infra.cmd_infra import infra_group
+from google.agents.cli.register.cmd_register import (
+    register_gemini_enterprise as cmd_register_gemini,
+)
+from google.agents.cli.scaffold.commands.create import create as cmd_init
+from google.agents.cli.scaffold.commands.enhance import enhance as cmd_enhance
+from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade
+from google.agents.cli.secret.cmd_secret import secret_group
+from google.agents.cli.setup.cmd_auth import cmd_login, cmd_logout, cmd_status
+from google.agents.cli.setup.cmd_remove import cmd_remove
+from google.agents.cli.setup.cmd_setup import cmd_setup
+from google.agents.cli.setup.cmd_update import cmd_update
+
+
+class _MainGroup(click.Group):
+    """Click group that prints full tracebacks on unhandled exceptions."""
+
+    def invoke(self, ctx: click.Context) -> None:
+        try:
+            super().invoke(ctx)
+        except click.exceptions.Exit:
+            raise
+        except click.ClickException:
+            raise
+        except KeyboardInterrupt:
+            Console().print("\nOperation cancelled by user", style="yellow")
+            ctx.exit(130)
+        except Exception:
+            traceback.print_exc()
+            ctx.exit(1)
+
+
+@click.group(cls=_MainGroup)
+@click.version_option(version=__version__, prog_name="google-agents")
+def main():
+    """Agents CLI — Agent Development Lifecycle toolchain.
+
+    Build, evaluate, and deploy ADK agents with a single unified CLI.
+
+    \b
+    Quick start:
+      google-agents setup          Install skills to your coding agent
+      google-agents init my-agent  Create a new agent project
+      google-agents dev            Start the local playground
+      google-agents eval           Run evaluations
+      google-agents deploy         Deploy the agent
+    """
+    pass
+
+
+# Setup commands
+main.add_command(cmd_setup, "setup")
+main.add_command(cmd_remove, "remove")
+main.add_command(cmd_update, "update")
+
+# Auth commands
+main.add_command(cmd_login, "login")
+main.add_command(cmd_logout, "logout")
+main.add_command(cmd_status, "status")
+
+# Scaffold commands
+main.add_command(cmd_init, "init")
+main.add_command(cmd_enhance, "enhance")
+main.add_command(cmd_upgrade, "upgrade")
+
+# Extract command
+main.add_command(cmd_extract, "extract")
+
+# Dev commands
+main.add_command(cmd_dev, "dev")
+main.add_command(cmd_run, "run")
+main.add_command(cmd_serve, "serve")
+main.add_command(cmd_lint, "lint")
+main.add_command(cmd_test, "test")
+main.add_command(cmd_install, "install")
+main.add_command(cmd_inspector, "inspector")
+
+# Data commands
+main.add_command(cmd_setup_datastore, "setup-datastore")
+main.add_command(cmd_data_ingestion, "data-ingestion")
+main.add_command(cmd_sync_data, "sync-data")
+
+# Eval commands
+main.add_command(cmd_eval, "eval")
+main.add_command(cmd_compare, "compare")
+
+# Deploy commands
+main.add_command(cmd_deploy, "deploy")
+main.add_command(cmd_register_gemini, "register-gemini-enterprise")
+
+# Infra commands (infra dev + infra prod)
+main.add_command(infra_group)
+infra_group.add_command(setup_cicd, "prod")
+# Keep hidden legacy alias for backwards compatibility
+main.add_command(cicd_group)
+
+# Info command
+main.add_command(cmd_info, "info")
+
+# Secret commands
+main.add_command(secret_group)
+
+# Patch all commands to show source file in --help
+patch_source_in_help(main)
+
+
+if __name__ == "__main__":
+    main()

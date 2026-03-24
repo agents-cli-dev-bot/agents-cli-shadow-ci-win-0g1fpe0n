@@ -1,0 +1,450 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Tests for agents setup/remove/update commands."""
+
+from io import StringIO
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import yaml
+from click.testing import CliRunner
+
+from google.agents.cli.main import main
+
+
+def _parse_frontmatter(content):
+    """Parse YAML frontmatter from a SKILL.md file."""
+    if not content.startswith("---"):
+        return None
+    parts = content.split("---", 2)
+    if len(parts) < 3:
+        return None
+    try:
+        return yaml.safe_load(parts[1])
+    except yaml.YAMLError:
+        return None
+
+
+def _mock_popen(stdout_text="Installed 6 skills to Claude Code\n", returncode=0):
+    """Return a mock Popen instance simulating npx skills output."""
+    mock_proc = MagicMock()
+    mock_proc.stdout = StringIO(stdout_text)
+    mock_proc.stderr = MagicMock()
+    mock_proc.stderr.read.return_value = ""
+    mock_proc.wait.return_value = returncode
+    mock_proc.returncode = returncode
+    return mock_proc
+
+
+def _mock_npx_success():
+    """Return a mock subprocess result simulating npx skills success."""
+    result = MagicMock(returncode=0)
+    result.stdout = "Installed 6 skills to Claude Code\n"
+    result.stderr = ""
+    return result
+
+
+class TestMainGroupRegistration:
+    """Tests that main group and subcommands are properly registered."""
+
+    def test_main_help(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["--help"])
+        assert result.exit_code == 0
+        assert "agents" in result.output.lower() or "Agent" in result.output
+
+    def test_setup_command_exists(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--help"])
+        assert result.exit_code == 0
+        assert "Install agents skills" in result.output
+
+    def test_remove_command_exists(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["remove", "--help"])
+        assert result.exit_code == 0
+        assert "Remove agents skills" in result.output
+
+    def test_update_command_exists(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["update", "--help"])
+        assert result.exit_code == 0
+
+    def test_setup_has_workspace_option(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--help"])
+        assert "--workspace" in result.output
+
+    def test_remove_has_yes_option(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["remove", "--help"])
+        assert "--yes" in result.output
+        assert "-y" in result.output
+
+    def test_setup_has_dry_run_option(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--help"])
+        assert "--dry-run" in result.output
+
+    def test_setup_has_dev_option(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--help"])
+        assert "--dev" in result.output
+
+
+class TestSetupCallsNpxSkills:
+    """Tests that setup delegates to npx skills."""
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_calls_npx_skills_add(self, mock_popen):
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "npx" in call_args
+        assert "skills" in call_args
+        assert "add" in call_args
+        assert any("skills" in str(a) for a in call_args)
+        assert "-g" in call_args
+        assert "-y" in call_args
+        assert "--all" in call_args
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_workspace_omits_global_flag(self, mock_popen):
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--workspace", "--skip-auth"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "-g" not in call_args
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_always_programmatic(self, mock_popen):
+        """Setup always runs in non-interactive mode."""
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "-y" in call_args
+        assert "--all" in call_args
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_shows_logo(self, mock_popen):
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert "█" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_shows_key_output(self, mock_popen):
+        """Key lines from npx skills are shown to the user."""
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert "Installed 6 skills" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_shows_error_on_failure(self, mock_popen):
+        """Error output is shown when npx skills fails."""
+        mock_proc = _mock_popen(stdout_text="", returncode=1)
+        mock_proc.stderr.read.return_value = "npm ERR! something went wrong"
+        mock_popen.return_value = mock_proc
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert result.exit_code != 0
+        assert "something went wrong" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_filters_npm_noise(self, mock_popen):
+        """npx boilerplate lines are filtered out."""
+        mock_popen.return_value = _mock_popen(
+            stdout_text=(
+                "npm warn old lockfile\n"
+                "npx: installed 42 in 1.2s\n"
+                "Installed 6 skills to Claude Code\n"
+            )
+        )
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert "npm warn" not in result.output
+        assert "npx:" not in result.output
+        assert "Installed 6 skills" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_shows_section_headers(self, mock_popen):
+        """Setup displays numbered section headers."""
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert "Authentication" in result.output
+        assert "Skills Installation" in result.output
+        assert "Summary" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_shows_summary_with_scope(self, mock_popen):
+        """Summary section shows scope and skills info."""
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert "Scope:" in result.output
+        assert "global" in result.output
+        assert "Done." in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_summary_shows_workspace_scope(self, mock_popen):
+        """Summary shows workspace scope when --workspace is used."""
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--workspace", "--skip-auth"])
+        assert "workspace" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_setup_summary_shows_auth_skipped(self, mock_popen):
+        """Summary shows auth skipped when --skip-auth is used."""
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert "Auth:" in result.output
+        assert "Skipped" in result.output
+
+
+class TestSetupDryRun:
+    """Tests for --dry-run flag."""
+
+    def test_dry_run_shows_command(self):
+        """Dry run shows the command that would be executed."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run"])
+        assert result.exit_code == 0
+        assert "npx" in result.output
+        assert "skills" in result.output
+        assert "add" in result.output
+        assert "No changes made (dry run)" in result.output
+
+    def test_dry_run_shows_scope(self):
+        """Dry run shows scope information."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run"])
+        assert "Scope: global" in result.output
+
+    def test_dry_run_workspace_scope(self):
+        """Dry run with --workspace shows workspace scope."""
+        runner = CliRunner()
+        result = runner.invoke(
+            main, ["setup", "--skip-auth", "--dry-run", "--workspace"]
+        )
+        assert "Scope: workspace" in result.output
+
+    def test_dry_run_shows_auth_skipped(self):
+        """Dry run shows auth status as skipped when --skip-auth."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run"])
+        assert "Auth:" in result.output
+        assert "Skipped" in result.output
+
+    @patch(
+        "google.agents.cli.auth.is_authenticated",
+        return_value=(True, "test@example.com"),
+    )
+    def test_dry_run_shows_auth_status(self, mock_auth):
+        """Dry run shows current auth status when auth is not skipped."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--dry-run"])
+        assert result.exit_code == 0
+        assert "test@example.com" in result.output
+
+    def test_dry_run_does_not_run_npx(self):
+        """Dry run does not execute npx skills."""
+        runner = CliRunner()
+        with patch("google.agents.cli.setup.cmd_setup.subprocess.Popen") as mock_popen:
+            result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run"])
+            assert result.exit_code == 0
+            mock_popen.assert_not_called()
+
+    def test_dry_run_shows_section_header(self):
+        """Dry run shows the Dry Run section header."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run"])
+        assert "Dry Run" in result.output
+
+
+class TestSetupDev:
+    """Tests for --dev flag."""
+
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_dev_installs_editable_from_source(self, mock_run, mock_popen, mock_root):
+        """--dev uses editable install when running from a source checkout."""
+        mock_root.return_value = Path("/fake/agents-cli")
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed google-agents\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
+        assert result.exit_code == 0
+        call_args = mock_run.call_args[0][0]
+        assert call_args == [
+            "uv",
+            "tool",
+            "install",
+            "--force",
+            "--editable",
+            "/fake/agents-cli",
+        ]
+
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
+    def test_dev_errors_when_not_in_repo_root(self, mock_root):
+        """--dev errors out when not running from the repo root."""
+        mock_root.return_value = None
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
+        assert result.exit_code != 0
+        assert "--dev requires running from the root" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_dev_shows_cli_tool_install_section(self, mock_run, mock_popen):
+        """--dev shows CLI Tool Install section header."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed google-agents\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
+        assert "CLI Tool Install" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_dev_shows_summary_cli_status(self, mock_run, mock_popen):
+        """--dev summary shows CLI install status."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed google-agents\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
+        assert "CLI:" in result.output
+        assert "google-agents installed" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_dev_handles_already_installed(self, mock_run, mock_popen):
+        """--dev handles already installed gracefully."""
+        mock_run.return_value = MagicMock(
+            returncode=1, stdout="", stderr="google-agents is already installed"
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
+        assert result.exit_code == 0
+        assert "Already installed" in result.output
+
+    def test_dev_dry_run_shows_uv_command(self):
+        """--dev --dry-run shows the uv tool install command."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run", "--dev"])
+        assert result.exit_code == 0
+        assert "uv tool install" in result.output
+        assert "No changes made (dry run)" in result.output
+
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_dev_failure_raises_error(self, mock_run):
+        """--dev raises error when uv tool install fails."""
+        mock_run.return_value = MagicMock(
+            returncode=1, stdout="", stderr="error: could not find package"
+        )
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
+        assert result.exit_code != 0
+        assert "could not find package" in result.output
+
+
+class TestRemoveCallsNpxSkills:
+    """Tests that remove delegates to npx skills."""
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_remove_calls_npx_skills_remove(self, mock_popen):
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["remove", "-y"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "npx" in call_args
+        assert "skills" in call_args
+        assert "remove" in call_args
+        assert "-g" in call_args
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_remove_workspace_omits_global_flag(self, mock_popen):
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["remove", "--workspace", "-y"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "-g" not in call_args
+
+
+class TestUpdateCallsNpxSkills:
+    """Tests that update delegates to npx skills."""
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_update_calls_npx_skills_update(self, mock_popen):
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["update"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "npx" in call_args
+        assert "skills" in call_args
+        assert "update" in call_args
+        assert "-g" in call_args
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    def test_update_workspace_omits_global_flag(self, mock_popen):
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["update", "--workspace"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "-g" not in call_args
+
+
+class TestParseFrontmatter:
+    """Tests for _parse_frontmatter() YAML parsing."""
+
+    def test_parses_valid_frontmatter(self):
+        content = "---\nname: test\nversion: 1.0\n---\n# Body\n"
+        result = _parse_frontmatter(content)
+        assert result == {"name": "test", "version": 1.0}
+
+    def test_returns_none_without_leading_dashes(self):
+        assert _parse_frontmatter("no frontmatter") is None
+
+    def test_returns_none_with_single_delimiter(self):
+        assert _parse_frontmatter("---\nname: test\n") is None
+
+    def test_returns_none_for_invalid_yaml(self):
+        content = "---\n: invalid: yaml: [unclosed\n---\n"
+        assert _parse_frontmatter(content) is None
+
+    def test_parses_nested_metadata(self):
+        content = "---\nmetadata:\n  version: 2.0\n  managed-by: test\n---\n"
+        result = _parse_frontmatter(content)
+        assert result["metadata"]["version"] == 2.0
+        assert result["metadata"]["managed-by"] == "test"
