@@ -32,7 +32,9 @@ permissions:
 jobs:
   test-windows:
     name: 'Windows Compatibility Test'
-    runs-on: 'windows-latest' # TODO: b/496256574 - FoG doesn't have this image available
+    # TODO: b/496256574 - FoG doesn't have the windows-latest image available for now so disabling
+    if: false
+    runs-on: 'windows-latest'
     timeout-minutes: 30
     env:
       PYTHONIOENCODING: 'utf-8'
