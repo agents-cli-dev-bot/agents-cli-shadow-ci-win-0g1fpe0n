@@ -41,9 +41,7 @@ def _require_rag_project(cfg):
 def _get_datastore_type(cfg):
     """Read datastore type from project config, checking both legacy and current paths."""
     create_params = cfg.extra.get("create_params", {})
-    datastore = create_params.get("datastore", "") or cfg.extra.get(
-        "datastore_type", ""
-    )
+    datastore = create_params.get("datastore", "") or cfg.extra.get("datastore_type", "")
     if datastore == "none":
         datastore = ""
     return datastore

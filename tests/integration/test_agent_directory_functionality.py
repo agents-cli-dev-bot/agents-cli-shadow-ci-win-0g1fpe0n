@@ -213,9 +213,7 @@ packages = ["assistant"]
                 )
 
                 # Verify the command succeeded
-                assert result.returncode == 0, (
-                    f"Enhance command failed: {result.stderr}"
-                )
+                assert result.returncode == 0, f"Enhance command failed: {result.stderr}"
 
                 # Verify the assistant directory still exists and wasn't replaced by app
                 assert agent_dir.exists(), "Custom agent directory should still exist"
@@ -293,9 +291,7 @@ session_type = "in_memory"
                 )
 
                 # Verify the command succeeded
-                assert result.returncode == 0, (
-                    f"Enhance command failed: {result.stderr}"
-                )
+                assert result.returncode == 0, f"Enhance command failed: {result.stderr}"
 
                 # Verify the bot directory still exists
                 assert agent_dir.exists(), "Custom agent directory should still exist"

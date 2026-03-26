@@ -280,10 +280,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
         result = run(tool_args, capture=True, check=False)
         stdout = result.stdout or ""
         stderr = result.stderr or ""
-        if (
-            "already installed" in stdout.lower()
-            or "already installed" in stderr.lower()
-        ):
+        if "already installed" in stdout.lower() or "already installed" in stderr.lower():
             click.secho("  Already installed.", dim=True)
             dev_installed = True
         elif result.returncode != 0:

@@ -176,9 +176,7 @@ Respond with a JSON object containing:
 - Missing environment variables (e.g., DATA_STORE_ID in one pipeline but not the other)
 """
 
-    def compare_pipelines(
-        self, cb_file: Path, gh_file: Path, pipeline_type: str
-    ) -> dict:
+    def compare_pipelines(self, cb_file: Path, gh_file: Path, pipeline_type: str) -> dict:
         """Compare pipeline files using Gemini AI with retry logic."""
         from google.genai.errors import ClientError
 

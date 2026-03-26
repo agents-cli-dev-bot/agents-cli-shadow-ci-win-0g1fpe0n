@@ -100,9 +100,7 @@ def mock_get_deployment_targets() -> Generator[MagicMock, None, None]:
 @pytest.fixture
 def mock_load_template_config() -> Generator[MagicMock, None, None]:
     """Mocks the template config loading to prevent file system access."""
-    with patch(
-        "google.agents.cli.scaffold.commands.create.load_template_config"
-    ) as mock:
+    with patch("google.agents.cli.scaffold.commands.create.load_template_config") as mock:
         mock.return_value = {
             "name": "custom_a2a",
             "description": "Custom A2A Agent",
@@ -119,9 +117,7 @@ def mock_load_template_config() -> Generator[MagicMock, None, None]:
 
 @pytest.fixture
 def mock_get_available_agents() -> Generator[MagicMock, None, None]:
-    with patch(
-        "google.agents.cli.scaffold.commands.create.get_available_agents"
-    ) as mock:
+    with patch("google.agents.cli.scaffold.commands.create.get_available_agents") as mock:
         mock.return_value = {
             1: {
                 "name": "custom_a2a",

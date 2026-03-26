@@ -175,9 +175,7 @@ def upgrade(
 
         # Re-template old version
         console.print(f"[dim]  - Old template (v{old_version})...[/dim]")
-        if not run_create_command(
-            cli_args, old_template_dir, project_name, old_version
-        ):
+        if not run_create_command(cli_args, old_template_dir, project_name, old_version):
             console.print(
                 f"[bold red]Error:[/bold red] Failed to generate old template (v{old_version})"
             )

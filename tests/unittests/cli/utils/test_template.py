@@ -133,9 +133,7 @@ class TestGenerateJavaPackageVars:
 class TestCopyFlatStructureAgentFiles:
     """Tests for the copy_flat_structure_agent_files function."""
 
-    def test_python_files_copied_to_agent_directory(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_python_files_copied_to_agent_directory(self, tmp_path: pathlib.Path) -> None:
         """Test that Python files are copied to the agent directory."""
         # Setup source
         src = tmp_path / "src"
@@ -178,9 +176,7 @@ class TestCopyFlatStructureAgentFiles:
         # Python file should be in agent directory
         assert (dst / "myagent" / "agent.py").exists()
 
-    def test_subdirectories_copied_to_project_root(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_subdirectories_copied_to_project_root(self, tmp_path: pathlib.Path) -> None:
         """Test that subdirectories are copied to project root."""
         # Setup source
         src = tmp_path / "src"
@@ -264,9 +260,7 @@ class TestCopyFlatStructureAgentFiles:
         assert not (dst / ".env").exists()
         assert not (dst / ".hidden_file").exists()
 
-    def test_agent_directory_created_if_not_exists(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_agent_directory_created_if_not_exists(self, tmp_path: pathlib.Path) -> None:
         """Test that agent directory is created if it doesn't exist."""
         # Setup source
         src = tmp_path / "src"

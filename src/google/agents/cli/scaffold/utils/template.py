@@ -88,8 +88,7 @@ def resolve_agent_alias(name: str | None) -> str | None:
 def _exclude_adk_live_agent_engine(c: dict) -> bool:
     """Exclude service.tf for adk_live + agent_engine combination."""
     return not (
-        c.get("agent_name") == "adk_live"
-        and c.get("deployment_target") == "agent_engine"
+        c.get("agent_name") == "adk_live" and c.get("deployment_target") == "agent_engine"
     )
 
 
@@ -1127,9 +1126,7 @@ def process_template(
         ):
             agent_dir = cli_overrides["settings"]["agent_directory"]
         else:
-            agent_dir = template_config.get("settings", {}).get(
-                "agent_directory", "app"
-            )
+            agent_dir = template_config.get("settings", {}).get("agent_directory", "app")
 
         # Handle "." (flat structure) - derive target from folder name
         if agent_dir == ".":
@@ -1156,16 +1153,12 @@ def process_template(
     if is_remote:
         # For remote templates, determine the base template
         base_template_name = get_base_template_name(remote_config or {})
-        agent_path = (
-            pathlib.Path(__file__).parent.parent / "agents" / base_template_name
-        )
+        agent_path = pathlib.Path(__file__).parent.parent / "agents" / base_template_name
         logging.debug(f"Remote template using base: {base_template_name}")
     elif cli_overrides and cli_overrides.get("base_template"):
         # For in-folder mode with base_template override, use the agent template
         base_template_name = cli_overrides["base_template"]
-        agent_path = (
-            pathlib.Path(__file__).parent.parent / "agents" / base_template_name
-        )
+        agent_path = pathlib.Path(__file__).parent.parent / "agents" / base_template_name
         logging.debug(f"Using base template override: {base_template_name}")
     else:
         # For local templates, use the existing logic
@@ -1219,9 +1212,7 @@ def process_template(
             agent_directory = get_agent_directory(early_config, cli_overrides, language)
 
             # Base paths for template structure
-            base_templates_path = (
-                pathlib.Path(__file__).parent.parent / "base_templates"
-            )
+            base_templates_path = pathlib.Path(__file__).parent.parent / "base_templates"
 
             # 1. First copy shared base template files (language-agnostic)
             shared_base_path = base_templates_path / "_shared"
@@ -1233,9 +1224,7 @@ def process_template(
                     overwrite=True,
                     agent_directory=agent_directory,
                 )
-                logging.debug(
-                    f"1a. Copied shared base template from {shared_base_path}"
-                )
+                logging.debug(f"1a. Copied shared base template from {shared_base_path}")
 
             # 1b. Copy language-specific base template files
             language_base_path = base_templates_path / language
@@ -1423,17 +1412,13 @@ def process_template(
                 "package_version": get_current_version(),
                 "generated_at": datetime.now(tz=UTC).isoformat(),
                 "agent_description": template_config.get("description", ""),
-                "example_question": template_config.get("example_question", "").ljust(
-                    61
-                ),
+                "example_question": template_config.get("example_question", "").ljust(61),
                 "settings": settings,
                 "tags": tags,
                 "is_adk": "adk" in tags,
                 "is_adk_live": "adk_live" in tags,
                 "is_a2a": "a2a" in tags,
-                "requires_data_ingestion": settings.get(
-                    "requires_data_ingestion", False
-                ),
+                "requires_data_ingestion": settings.get("requires_data_ingestion", False),
                 "language": language,
                 "deployment_target": deployment_target or "",
                 "cicd_runner": cicd_runner or "google_cloud_build",
@@ -1479,9 +1464,7 @@ def process_template(
                 json.dump(cookiecutter_config, json_file, indent=4)
 
             logging.debug(f"Template structure created at {cookiecutter_template}")
-            logging.debug(
-                f"Directory contents: {list(cookiecutter_template.iterdir())}"
-            )
+            logging.debug(f"Directory contents: {list(cookiecutter_template.iterdir())}")
 
             # Process the template
             cookiecutter(
@@ -1547,9 +1530,7 @@ def process_template(
                 if is_adk:
                     # Check for YAML config agent first
                     if root_agent_yaml.exists():
-                        _generate_yaml_agent_shim(
-                            agent_py_path, agent_directory, console
-                        )
+                        _generate_yaml_agent_shim(agent_py_path, agent_directory, console)
                     elif agent_py_path.exists():
                         # Inject app object if missing (backward compatibility)
                         _inject_app_object_if_missing(
@@ -1595,9 +1576,7 @@ def process_template(
                         generated_project_dir, final_destination, dirs_exist_ok=True
                     )
 
-                    logging.debug(
-                        f"Project successfully created at {final_destination}"
-                    )
+                    logging.debug(f"Project successfully created at {final_destination}")
 
             # Always check if the project was successfully created before proceeding
             if not final_destination.exists():
@@ -1746,9 +1725,7 @@ def process_template(
                         content = lock_file.read()
                         lock_file.seek(0)
                         lock_file.write(
-                            content.replace(
-                                "{{cookiecutter.project_name}}", project_name
-                            )
+                            content.replace("{{cookiecutter.project_name}}", project_name)
                         )
                         lock_file.truncate()
                     logging.debug(

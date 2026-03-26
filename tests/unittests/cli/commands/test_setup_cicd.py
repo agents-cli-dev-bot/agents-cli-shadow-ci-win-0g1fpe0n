@@ -44,9 +44,7 @@ def mock_cwd() -> MagicMock:
 @pytest.fixture
 def mock_verify_credentials_and_vertex() -> MagicMock:
     """Mock credentials verification"""
-    with patch(
-        "google.agents.cli.infra.cmd_cicd.verify_credentials_and_vertex"
-    ) as mock:
+    with patch("google.agents.cli.infra.cmd_cicd.verify_credentials_and_vertex") as mock:
         mock.return_value = {"account": "test@example.com", "project": "test-project"}
         yield mock
 
@@ -144,9 +142,7 @@ class TestSetupCICD:
     def test_display_intro_message(self, mock_console: MagicMock) -> None:
         """Test intro message display"""
         display_intro_message()
-        mock_console.print.assert_any_call(
-            "\n📋 About this command:", style="bold blue"
-        )
+        mock_console.print.assert_any_call("\n📋 About this command:", style="bold blue")
 
     def test_setup_git_repository(
         self, mock_run_command: MagicMock, mock_console: MagicMock
@@ -216,8 +212,7 @@ class TestSetupCICD:
 
             # Verify remote was not added
             assert not any(
-                "git remote add" in str(call)
-                for call in mock_run_command.call_args_list
+                "git remote add" in str(call) for call in mock_run_command.call_args_list
             )
 
     def test_update_build_triggers(self, tmp_path: Path) -> None:

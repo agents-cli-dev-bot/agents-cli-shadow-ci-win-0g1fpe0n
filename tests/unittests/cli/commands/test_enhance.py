@@ -89,9 +89,7 @@ class TestDisplayBaseTemplateSelection:
         assert result == "adk_a2a"
 
     @patch("google.agents.cli.scaffold.commands.enhance.get_available_agents")
-    def test_base_template_selection_no_agents(
-        self, mock_get_agents: MagicMock
-    ) -> None:
+    def test_base_template_selection_no_agents(self, mock_get_agents: MagicMock) -> None:
         """Test error handling when no agents are available."""
         mock_get_agents.return_value = {}
 
@@ -103,12 +101,8 @@ class TestEnhanceCommand:
     """Test the enhance command functionality."""
 
     @patch("google.agents.cli.scaffold.utils.remote_template.get_base_template_name")
-    @patch(
-        "google.agents.cli.scaffold.utils.remote_template.load_remote_template_config"
-    )
-    @patch(
-        "google.agents.cli.scaffold.commands.enhance.display_base_template_selection"
-    )
+    @patch("google.agents.cli.scaffold.utils.remote_template.load_remote_template_config")
+    @patch("google.agents.cli.scaffold.commands.enhance.display_base_template_selection")
     def test_enhance_with_interactive_base_template_selection(
         self,
         mock_display_selection: MagicMock,
@@ -259,9 +253,7 @@ class TestEnhanceCommand:
 [tool.hatch.build.targets.wheel]
 packages = ["detected_agent", "frontend"]
 """
-            pathlib.Path("pyproject.toml").write_text(
-                pyproject_content, encoding="utf-8"
-            )
+            pathlib.Path("pyproject.toml").write_text(pyproject_content, encoding="utf-8")
 
             with patch(
                 "google.agents.cli.scaffold.commands.enhance.create"
@@ -462,9 +454,7 @@ agent = RunnablePassthrough()
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify agent.py content was NOT modified (customer file preservation)
             preserved_agent_content = agent_file.read_text()
@@ -538,9 +528,7 @@ app = App(root_agent=root_agent, name="app")
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify agent.py content was NOT modified (customer file preservation)
             preserved_agent_content = agent_file.read_text()
@@ -569,9 +557,7 @@ class TestEnhanceAgentDirectoryPrompt:
         "google.agents.cli.scaffold.commands.enhance.display_agent_directory_selection"
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.get_base_template_name")
-    @patch(
-        "google.agents.cli.scaffold.utils.remote_template.load_remote_template_config"
-    )
+    @patch("google.agents.cli.scaffold.utils.remote_template.load_remote_template_config")
     def test_prompt_shows_root_agent_for_adk_templates(
         self,
         mock_load_config: MagicMock,
@@ -588,9 +574,7 @@ class TestEnhanceAgentDirectoryPrompt:
 
         with runner.isolated_filesystem():
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             with patch("google.agents.cli.scaffold.commands.enhance.create"):
                 runner.invoke(
@@ -609,9 +593,7 @@ class TestEnhanceAgentDirectoryPrompt:
         "google.agents.cli.scaffold.commands.enhance.display_agent_directory_selection"
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.get_base_template_name")
-    @patch(
-        "google.agents.cli.scaffold.utils.remote_template.load_remote_template_config"
-    )
+    @patch("google.agents.cli.scaffold.utils.remote_template.load_remote_template_config")
     def test_prompt_shows_agent_for_non_adk_templates(
         self,
         mock_load_config: MagicMock,
@@ -687,9 +669,7 @@ app = App(root_agent=root_agent, name="app")
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify Cloud Run specific files were populated
             cloud_run_files = [
@@ -748,9 +728,7 @@ root_agent = Agent(
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify data ingestion files were populated
             data_ingestion_files = [
@@ -814,9 +792,7 @@ instruction: You are a helpful assistant.
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify agent.py shim was generated
             agent_file = agent_dir / "agent.py"
@@ -885,9 +861,7 @@ instruction: You are a helpful assistant.
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify agent.py shim was generated
             agent_file = agent_dir / "agent.py"
@@ -937,9 +911,7 @@ model: gemini-2.0-flash-001
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify agent.py shim was generated in custom directory
             agent_file = agent_dir / "agent.py"
@@ -1017,9 +989,7 @@ model: gemini-2.0-flash-001
                 ],
             )
 
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify agent.py contains the shim, not the base template content
             agent_file = agent_dir / "agent.py"
@@ -1089,9 +1059,7 @@ root_agent = Agent(
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify app object was injected
             modified_content = agent_file.read_text()
@@ -1102,9 +1070,7 @@ root_agent = Agent(
                 f"Expected app object to be injected for {base_template}"
             )
 
-    def test_app_not_injected_for_non_adk_templates(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_app_not_injected_for_non_adk_templates(self, tmp_path: pathlib.Path) -> None:
         """Test that app object is NOT injected for non-ADK templates."""
         runner = CliRunner()
 
@@ -1137,9 +1103,7 @@ agent = RunnablePassthrough()
             )
 
             # Check that enhance succeeded
-            assert result.exit_code == 0, (
-                f"Enhance failed with output:\n{result.output}"
-            )
+            assert result.exit_code == 0, f"Enhance failed with output:\n{result.output}"
 
             # Verify app object was NOT injected (A2A templates don't need it)
             modified_content = agent_file.read_text()
@@ -1147,9 +1111,7 @@ agent = RunnablePassthrough()
                 "App import should NOT be injected for adk_a2a"
             )
 
-    def test_app_not_injected_when_already_present(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_app_not_injected_when_already_present(self, tmp_path: pathlib.Path) -> None:
         """Test that app object is not duplicated when already present."""
         runner = CliRunner()
 
@@ -1340,9 +1302,7 @@ class TestSmartMerge:
 
             # Create agent directory
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -1393,9 +1353,7 @@ class TestSmartMerge:
             # User modified the README
             pathlib.Path("README.md").write_text("# My custom README", encoding="utf-8")
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -1455,9 +1413,7 @@ class TestSmartMerge:
                 "# User modified README", encoding="utf-8"
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -1513,9 +1469,7 @@ class TestSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -1566,9 +1520,7 @@ class TestSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -1690,9 +1642,7 @@ class TestSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
             # User has config files with secrets
             pathlib.Path(".env").write_text("API_KEY=my_secret_key", encoding="utf-8")
             pathlib.Path("config.yaml").write_text(
@@ -1720,9 +1670,7 @@ class TestSmartMerge:
                 encoding="utf-8"
             )
             # Should not contain template values
-            assert "template_key" not in pathlib.Path(".env").read_text(
-                encoding="utf-8"
-            )
+            assert "template_key" not in pathlib.Path(".env").read_text(encoding="utf-8")
             assert "template_value" not in pathlib.Path("config.yaml").read_text(
                 encoding="utf-8"
             )
@@ -1791,9 +1739,7 @@ deployment_target = "agent_engine"
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -1878,9 +1824,7 @@ class TestSmartMergePrototypeToDeployment:
             )
             pathlib.Path("README.md").write_text("# README", encoding="utf-8")
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -1946,9 +1890,7 @@ class TestSmartMergePrototypeToDeployment:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             runner.invoke(
                 enhance,
@@ -2026,9 +1968,7 @@ class TestSmartMergeFallback:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             with patch(
                 "google.agents.cli.scaffold.commands.enhance.create"
@@ -2062,9 +2002,7 @@ class TestSmartMergeFallback:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             # No pyproject.toml - no metadata
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             with patch(
                 "google.agents.cli.scaffold.commands.enhance.create"
@@ -2087,17 +2025,13 @@ class TestSmartMergeFallback:
                 # Should fall through to create command
                 mock_create.assert_called_once()
 
-    def test_dry_run_without_overrides_shows_error(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_dry_run_without_overrides_shows_error(self, tmp_path: pathlib.Path) -> None:
         """Test that --dry-run without CLI overrides and no metadata shows an error."""
         runner = CliRunner()
 
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2120,9 +2054,7 @@ class TestSmartMergeFallback:
 
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2154,9 +2086,7 @@ class TestSmartMergeFallback:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2201,9 +2131,7 @@ class TestSmartMergeFallback:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             with patch(
                 "google.agents.cli.scaffold.commands.enhance.create"
@@ -2255,9 +2183,7 @@ class TestSmartMergeFallback:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2301,9 +2227,7 @@ class TestSmartMergeFallback:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2358,9 +2282,7 @@ class TestCustomizeSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2404,9 +2326,7 @@ class TestCustomizeSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2450,9 +2370,7 @@ class TestCustomizeSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2466,9 +2384,7 @@ class TestCustomizeSmartMerge:
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_cicd_runner_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_session_type_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_deployment_target")
-    @patch(
-        "google.agents.cli.scaffold.commands.enhance.display_base_template_selection"
-    )
+    @patch("google.agents.cli.scaffold.commands.enhance.display_base_template_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.load_template_config")
     @patch("google.agents.cli.scaffold.commands.enhance.get_deployment_targets")
     def test_prompt_customize_overrides_returns_only_changes(
@@ -2503,9 +2419,7 @@ class TestCustomizeSmartMerge:
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_cicd_runner_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_session_type_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_deployment_target")
-    @patch(
-        "google.agents.cli.scaffold.commands.enhance.display_base_template_selection"
-    )
+    @patch("google.agents.cli.scaffold.commands.enhance.display_base_template_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.load_template_config")
     @patch("google.agents.cli.scaffold.commands.enhance.get_deployment_targets")
     def test_prompt_customize_overrides_session_type_gated_on_cloud_run(
@@ -2540,9 +2454,7 @@ class TestCustomizeSmartMerge:
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_cicd_runner_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_session_type_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.prompt_deployment_target")
-    @patch(
-        "google.agents.cli.scaffold.commands.enhance.display_base_template_selection"
-    )
+    @patch("google.agents.cli.scaffold.commands.enhance.display_base_template_selection")
     @patch("google.agents.cli.scaffold.commands.enhance.load_template_config")
     @patch("google.agents.cli.scaffold.commands.enhance.get_deployment_targets")
     def test_prompt_customize_overrides_agent_change(
@@ -2605,9 +2517,7 @@ class TestCustomizeSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2638,9 +2548,7 @@ class TestCustomizeSmartMerge:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2688,9 +2596,7 @@ class TestSmartMergeBackup:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,
@@ -2741,9 +2647,7 @@ class TestSmartMergeBackup:
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
 
             result = runner.invoke(
                 enhance,

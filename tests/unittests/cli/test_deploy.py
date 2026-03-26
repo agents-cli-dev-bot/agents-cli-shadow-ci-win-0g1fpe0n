@@ -403,9 +403,7 @@ class TestIntrospectAgentViaSubprocess:
     def test_introspect_agent_via_subprocess(self):
         """Verifies subprocess is called with uv run python and returns parsed JSON."""
         class_methods = [{"name": "query", "api_mode": "oneshot"}]
-        mock_result = MagicMock(
-            stdout=json.dumps(class_methods), stderr="", returncode=0
-        )
+        mock_result = MagicMock(stdout=json.dumps(class_methods), stderr="", returncode=0)
 
         with patch(
             "google.agents.cli.deploy.agent_engine.subprocess.run",
@@ -435,9 +433,7 @@ class TestIntrospectAgentViaSubprocess:
                 1, "uv", stderr="ModuleNotFoundError: No module named 'app'"
             ),
         ):
-            with pytest.raises(
-                click.ClickException, match="Failed to introspect agent"
-            ):
+            with pytest.raises(click.ClickException, match="Failed to introspect agent"):
                 _introspect_agent_via_subprocess("app.agent_engine_app", "agent_engine")
 
     def test_deploy_agent_engine_uses_subprocess(self):

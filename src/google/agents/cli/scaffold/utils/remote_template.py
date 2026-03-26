@@ -438,9 +438,7 @@ def load_remote_template_config(
     # Apply ADK inference if no explicit config and this is an ADK sample
     if not has_explicit_config and is_adk_sample:
         try:
-            inferred_config = _infer_agent_directory_for_adk(
-                template_dir, is_adk_sample
-            )
+            inferred_config = _infer_agent_directory_for_adk(template_dir, is_adk_sample)
             config.update(inferred_config)
             logging.debug("Applied ADK inference for template without explicit config")
         except Exception as e:

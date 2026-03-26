@@ -27,9 +27,7 @@ class TestInfoCommand:
         runner = CliRunner()
         result = runner.invoke(main, ["info", "--help"])
         assert result.exit_code == 0
-        assert (
-            "project configuration" in result.output.lower() or "JSON" in result.output
-        )
+        assert "project configuration" in result.output.lower() or "JSON" in result.output
 
     def test_info_no_project(self, tmp_path):
         """Shows message when no pyproject.toml exists."""

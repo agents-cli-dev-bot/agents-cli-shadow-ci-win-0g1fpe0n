@@ -90,9 +90,7 @@ def run_command(
                 env=command_env,
             )
         else:
-            result = subprocess.run(
-                cmd, check=check, cwd=cwd, env=command_env, text=True
-            )
+            result = subprocess.run(cmd, check=check, cwd=cwd, env=command_env, text=True)
 
         return result
 
@@ -129,9 +127,7 @@ class TestGeminiEnterpriseRegistration:
         Yields:
             Tuple of (agent_engine_id, agent_resource_name, project_path)
         """
-        gemini_app_id = os.environ.get("ID") or os.environ.get(
-            "GEMINI_ENTERPRISE_APP_ID"
-        )
+        gemini_app_id = os.environ.get("ID") or os.environ.get("GEMINI_ENTERPRISE_APP_ID")
         if not gemini_app_id:
             pytest.skip(
                 "ID or GEMINI_ENTERPRISE_APP_ID environment variable is required for this test"
@@ -207,17 +203,13 @@ class TestGeminiEnterpriseRegistration:
                 )
 
                 metadata_file = project_path / "deployment_metadata.json"
-                assert metadata_file.exists(), (
-                    "deployment_metadata.json was not created"
-                )
+                assert metadata_file.exists(), "deployment_metadata.json was not created"
 
                 with open(metadata_file, encoding="utf-8") as f:
                     metadata = json.load(f)
 
                 agent_engine_id = metadata.get("remote_agent_engine_id")
-                assert agent_engine_id, (
-                    "Agent Engine ID not found in deployment metadata"
-                )
+                assert agent_engine_id, "Agent Engine ID not found in deployment metadata"
                 logger.info(f"✅ Agent deployed to Agent Engine: {agent_engine_id}")
 
             logger.info("\n🔗 Step 4: Registering with Gemini Enterprise")
@@ -285,13 +277,9 @@ class TestGeminiEnterpriseRegistration:
                     response = requests.delete(url, headers=headers, timeout=30)
                     response.raise_for_status()
 
-                    logger.info(
-                        "✅ Gemini Enterprise registration deleted successfully"
-                    )
+                    logger.info("✅ Gemini Enterprise registration deleted successfully")
                 except Exception as e:
-                    logger.error(
-                        f"Failed to delete Gemini Enterprise registration: {e}"
-                    )
+                    logger.error(f"Failed to delete Gemini Enterprise registration: {e}")
 
             if agent_engine_id and not skip_deployment:
                 try:
@@ -333,9 +321,7 @@ class TestGeminiEnterpriseRegistration:
         assert "projects/" in agent_resource_name, (
             "Agent resource name should be a resource path"
         )
-        logger.info(
-            f"✅ Verified Gemini Enterprise registration: {agent_resource_name}"
-        )
+        logger.info(f"✅ Verified Gemini Enterprise registration: {agent_resource_name}")
 
         assert project_path.exists(), "Project directory should exist"
         logger.info(f"✅ Verified project directory: {project_path}")
@@ -359,9 +345,7 @@ class TestGeminiEnterpriseRegistration:
         Yields:
             Tuple of (service_url, agent_resource_name, project_path, agent_card_url)
         """
-        gemini_app_id = os.environ.get("ID") or os.environ.get(
-            "GEMINI_ENTERPRISE_APP_ID"
-        )
+        gemini_app_id = os.environ.get("ID") or os.environ.get("GEMINI_ENTERPRISE_APP_ID")
         if not gemini_app_id:
             pytest.skip(
                 "ID or GEMINI_ENTERPRISE_APP_ID environment variable is required for this test"
@@ -531,13 +515,9 @@ class TestGeminiEnterpriseRegistration:
                     response = requests.delete(url, headers=headers, timeout=30)
                     response.raise_for_status()
 
-                    logger.info(
-                        "✅ Gemini Enterprise registration deleted successfully"
-                    )
+                    logger.info("✅ Gemini Enterprise registration deleted successfully")
                 except Exception as e:
-                    logger.error(
-                        f"Failed to delete Gemini Enterprise registration: {e}"
-                    )
+                    logger.error(f"Failed to delete Gemini Enterprise registration: {e}")
 
             if service_name:
                 try:
@@ -585,9 +565,7 @@ class TestGeminiEnterpriseRegistration:
         assert "projects/" in agent_resource_name, (
             "Agent resource name should be a resource path"
         )
-        logger.info(
-            f"✅ Verified Gemini Enterprise registration: {agent_resource_name}"
-        )
+        logger.info(f"✅ Verified Gemini Enterprise registration: {agent_resource_name}")
 
         assert project_path.exists(), "Project directory should exist"
         logger.info(f"✅ Verified project directory: {project_path}")

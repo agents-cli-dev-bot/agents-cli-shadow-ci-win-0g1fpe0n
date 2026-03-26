@@ -91,9 +91,7 @@ def _run_remote_templating_test(
 
         # Find the agent directory (could be 'app' or the agent name like 'academic_research')
         agent_dirs = [
-            d
-            for d in project_path.iterdir()
-            if d.is_dir() and (d / "agent.py").exists()
+            d for d in project_path.iterdir() if d.is_dir() and (d / "agent.py").exists()
         ]
         assert len(agent_dirs) == 1, (
             f"Expected exactly one agent directory, found: {agent_dirs}"

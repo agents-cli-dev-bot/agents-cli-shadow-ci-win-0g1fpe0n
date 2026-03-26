@@ -337,9 +337,7 @@ def prompt_for_repository_details(
         console.print("1. Create new repository")
         console.print("2. Use existing empty repository")
 
-        choice = click.prompt(
-            "Select option", type=click.Choice(["1", "2"]), default="1"
-        )
+        choice = click.prompt("Select option", type=click.Choice(["1", "2"]), default="1")
         create_repository = choice == "1"
     # If use_existing_repository is True, create_repository should be False
     elif use_existing_repository:
@@ -759,9 +757,7 @@ def setup_cicd(
     if cicd_runner == "google_cloud_build":
         # Determine if we're in programmatic or interactive mode based on provided credentials
         detected_mode = (
-            "programmatic"
-            if github_pat and github_app_installation_id
-            else "interactive"
+            "programmatic" if github_pat and github_app_installation_id else "interactive"
         )
 
         if detected_mode == "interactive":
@@ -783,9 +779,7 @@ def setup_cicd(
                 )
                 console.print("✅ GitHub connection created successfully")
             except Exception as e:
-                console.print(
-                    f"❌ Failed to create GitHub connection: {e}", style="red"
-                )
+                console.print(f"❌ Failed to create GitHub connection: {e}", style="red")
                 raise
 
         elif detected_mode == "programmatic":

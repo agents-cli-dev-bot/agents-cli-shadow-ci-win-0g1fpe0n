@@ -438,9 +438,7 @@ def logout():
             click.echo()
 
     # Check for ADC
-    adc_path = (
-        Path.home() / ".config" / "gcloud" / "application_default_credentials.json"
-    )
+    adc_path = Path.home() / ".config" / "gcloud" / "application_default_credentials.json"
     if adc_path.exists():
         click.echo("  Application Default Credentials found at:")
         click.echo(f"  {adc_path}")

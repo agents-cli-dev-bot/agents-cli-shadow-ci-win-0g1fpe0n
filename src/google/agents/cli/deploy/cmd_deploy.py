@@ -263,9 +263,7 @@ def cmd_deploy(
 
     elif cfg.deployment_target == "gke":
         if no_wait:
-            raise click.ClickException(
-                "--no-wait is not supported for GKE deployments."
-            )
+            raise click.ClickException("--no-wait is not supported for GKE deployments.")
         _deploy_gke(cfg, project, region, image, dry_run)
 
     else:
@@ -325,9 +323,7 @@ def _check_deploy_status(
     elif cfg.deployment_target == "gke":
         raise click.ClickException("--status is not supported for GKE deployments.")
     else:
-        raise click.ClickException(
-            f"Unknown deployment target: {cfg.deployment_target}"
-        )
+        raise click.ClickException(f"Unknown deployment target: {cfg.deployment_target}")
 
 
 def _check_cloud_run_status(
@@ -546,9 +542,7 @@ def _list_deployments(
     elif cfg.deployment_target == "gke":
         _list_gke_deployments()
     else:
-        raise click.ClickException(
-            f"Unknown deployment target: {cfg.deployment_target}"
-        )
+        raise click.ClickException(f"Unknown deployment target: {cfg.deployment_target}")
 
 
 def _list_agent_engine_deployments(project: str | None, location: str) -> None:

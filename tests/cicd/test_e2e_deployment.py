@@ -79,9 +79,7 @@ def get_test_matrix() -> list[CICDTestConfig]:
             logging.info(f"Running test for combination from environment: {env_combo}")
             return [env_combo]
         else:
-            logging.warning(
-                f"Invalid environment combination format: {env_combo_parts}"
-            )
+            logging.warning(f"Invalid environment combination format: {env_combo_parts}")
 
     # Define default test matrix (Python-only agents)
     return [
@@ -573,14 +571,10 @@ class TestE2EDeployment:
 
                 if status == "completed":
                     if conclusion == "success":
-                        logger.info(
-                            f"✅ {environment} deployment completed successfully"
-                        )
+                        logger.info(f"✅ {environment} deployment completed successfully")
                         return
                     else:
-                        logger.error(
-                            f"❌ {environment} deployment failed: {conclusion}"
-                        )
+                        logger.error(f"❌ {environment} deployment failed: {conclusion}")
                         run_command(
                             [
                                 "gh",
@@ -661,9 +655,7 @@ class TestE2EDeployment:
                         )
 
                         for engine in engines:
-                            logger.info(
-                                f"Deleting Agent Engine: {engine.resource_name}"
-                            )
+                            logger.info(f"Deleting Agent Engine: {engine.resource_name}")
                             agent_engines.delete(resource_name=engine.name)
                             logger.info(
                                 f"Successfully deleted Agent Engine: {engine.resource_name}"
@@ -719,9 +711,7 @@ class TestE2EDeployment:
                 try:
                     connection_name = f"git-{project_name}"
 
-                    logger.info(
-                        f"Listing repositories for connection: {connection_name}"
-                    )
+                    logger.info(f"Listing repositories for connection: {connection_name}")
                     repos_result = run_command(
                         [
                             "gcloud",
@@ -782,9 +772,7 @@ class TestE2EDeployment:
 
             logger.info(f"Deleting GitHub repository: {project_name}")
             try:
-                run_command(
-                    ["gh", "repo", "delete", project_name, "--yes"], check=False
-                )
+                run_command(["gh", "repo", "delete", project_name, "--yes"], check=False)
             except Exception as e:
                 logger.error(f"Error deleting GitHub repository: {e}")
 
@@ -861,9 +849,7 @@ class TestE2EDeployment:
 
             logger.info("✅ Updated datastore name in dev env.tfvars")
 
-        prod_vars_path = (
-            project_root / "deployment" / "terraform" / "vars" / "env.tfvars"
-        )
+        prod_vars_path = project_root / "deployment" / "terraform" / "vars" / "env.tfvars"
         if prod_vars_path.exists():
             with open(prod_vars_path, encoding="utf-8") as f:
                 content = f.read()
@@ -1104,9 +1090,7 @@ class TestE2EDeployment:
             run_command(
                 ["git", "config", "user.email", "test@example.com"], cwd=new_project_dir
             )
-            run_command(
-                ["git", "config", "user.name", "Test User"], cwd=new_project_dir
-            )
+            run_command(["git", "config", "user.name", "Test User"], cwd=new_project_dir)
             app_dir = new_project_dir / "app"
             app_dir.mkdir(exist_ok=True)
             dummy_file = app_dir / "dummy.py"

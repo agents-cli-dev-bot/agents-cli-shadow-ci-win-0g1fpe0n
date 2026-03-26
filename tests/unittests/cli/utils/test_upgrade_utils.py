@@ -217,9 +217,7 @@ class TestThreeWayCompare:
         (old_template / "deploy_file.py").write_text("cloud_run version")
         (new_template / "deploy_file.py").write_text("agent_engine version")
 
-        result = three_way_compare(
-            "deploy_file.py", project, old_template, new_template
-        )
+        result = three_way_compare("deploy_file.py", project, old_template, new_template)
 
         assert result.action == "new"
         assert "new file" in result.reason.lower()
@@ -695,8 +693,7 @@ class TestCollectAllFilesDeepExclusion:
             )
 
             assert (
-                ".venv/lib/python3.12/site-packages/some_package/__init__.py"
-                not in files
+                ".venv/lib/python3.12/site-packages/some_package/__init__.py" not in files
             )
             assert "main.py" in files
 

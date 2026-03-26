@@ -1022,9 +1022,9 @@ class TestInferAgentDirectoryForAdkWithFlatStructure:
 
         assert result.get("is_flat_structure") is True
         assert result.get("settings", {}).get("source_agent_directory") == "."
-        assert result.get("settings", {}).get(
-            "agent_directory"
-        ) == tmp_path.name.replace("-", "_")
+        assert result.get("settings", {}).get("agent_directory") == tmp_path.name.replace(
+            "-", "_"
+        )
         assert result.get("has_explicit_config") is False
 
     def test_nested_adk_sample_returns_standard_config(
@@ -1043,9 +1043,9 @@ class TestInferAgentDirectoryForAdkWithFlatStructure:
             or result.get("is_flat_structure") is False
         )
         assert result.get("settings", {}).get("source_agent_directory") is None
-        assert result.get("settings", {}).get(
-            "agent_directory"
-        ) == tmp_path.name.replace("-", "_")
+        assert result.get("settings", {}).get("agent_directory") == tmp_path.name.replace(
+            "-", "_"
+        )
 
     def test_non_adk_sample_returns_empty_config(self, tmp_path: pathlib.Path) -> None:
         """Test that non-ADK sample returns empty config."""
@@ -1081,9 +1081,9 @@ class TestLoadRemoteTemplateConfigWithFlatStructure:
         assert result.get("is_flat_structure") is True
         assert result.get("settings", {}).get("source_agent_directory") == "."
         # Target agent directory should be derived from folder name
-        assert result.get("settings", {}).get(
-            "agent_directory"
-        ) == tmp_path.name.replace("-", "_")
+        assert result.get("settings", {}).get("agent_directory") == tmp_path.name.replace(
+            "-", "_"
+        )
 
     def test_non_adk_template_with_nested_structure_no_flat_flags(
         self, tmp_path: pathlib.Path

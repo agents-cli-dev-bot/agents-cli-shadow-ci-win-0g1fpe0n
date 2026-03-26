@@ -415,9 +415,7 @@ def deploy_agent_engine(
 
     # Introspect agent via subprocess delegation — runs in the project's
     # own venv so the CLI doesn't need the project's dependencies.
-    logging.info(
-        f"Introspecting {entrypoint_module}.{entrypoint_object} via subprocess"
-    )
+    logging.info(f"Introspecting {entrypoint_module}.{entrypoint_object} via subprocess")
     class_methods_list = _introspect_agent_via_subprocess(
         entrypoint_module, entrypoint_object
     )

@@ -357,9 +357,7 @@ def get_identity_token() -> str:
         return result.stdout.strip()
     except subprocess.CalledProcessError as e:
         console_err.print(f"Error getting identity token: {e.stderr}")
-        console_err.print(
-            "Please ensure you are authenticated with 'gcloud auth login'"
-        )
+        console_err.print("Please ensure you are authenticated with 'gcloud auth login'")
         raise RuntimeError("Failed to get identity token") from e
     except FileNotFoundError as e:
         console_err.print("Error: gcloud command not found")
@@ -795,12 +793,8 @@ def prompt_for_gemini_enterprise_components(
         # If user selected custom entry (0), fall through to manual entry
 
     else:
-        console.print(
-            f"\n⚠️  No Gemini Enterprise apps found in project {project_number}"
-        )
-        console.print(
-            "You can enter the details manually or try a different project.\n"
-        )
+        console.print(f"\n⚠️  No Gemini Enterprise apps found in project {project_number}")
+        console.print("You can enter the details manually or try a different project.\n")
         retry = click.confirm("Try a different project?", default=False)
         if retry:
             return prompt_for_gemini_enterprise_components(None)
@@ -1041,9 +1035,7 @@ def register_a2a_agent(
                         update_response.raise_for_status()
 
                         result = update_response.json()
-                        console.print(
-                            "\n✅ Successfully updated A2A agent registration!"
-                        )
+                        console.print("\n✅ Successfully updated A2A agent registration!")
                         console.print(f"   Agent Name:\n   {result.get('name', 'N/A')}")
                         return result
             except (ValueError, KeyError) as e:
@@ -1521,9 +1513,7 @@ def register_gemini_enterprise(
     if agent_card_url:
         # Ensure deployment_target has a value (default to cloud_run if not set)
         resolved_deployment_target = deployment_target or "cloud_run"
-        agent_card = fetch_agent_card_from_url(
-            agent_card_url, resolved_deployment_target
-        )
+        agent_card = fetch_agent_card_from_url(agent_card_url, resolved_deployment_target)
         if not agent_card:
             raise click.ClickException(
                 f"Failed to fetch agent card from {agent_card_url}. "
@@ -1589,9 +1579,7 @@ def register_gemini_enterprise(
 
         # For Cloud Run deployments, ensure Discovery Engine has invoker permissions
         if resolved_deployment_target == "cloud_run":
-            parsed_ge = parse_gemini_enterprise_app_id(
-                resolved_gemini_enterprise_app_id
-            )
+            parsed_ge = parse_gemini_enterprise_app_id(resolved_gemini_enterprise_app_id)
             if parsed_ge and project_number:
                 ensure_discovery_engine_invoker_role(
                     project_id=project_id or parsed_ge["project_number"],
@@ -1641,9 +1629,7 @@ def register_gemini_enterprise(
             if env_id:
                 resolved_agent_engine_id = env_id
             else:
-                metadata_id = (
-                    metadata.get("remote_agent_engine_id") if metadata else None
-                )
+                metadata_id = metadata.get("remote_agent_engine_id") if metadata else None
                 if metadata_id:
                     # Use metadata value directly without prompting in non-interactive mode
                     resolved_agent_engine_id = metadata_id

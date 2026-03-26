@@ -638,9 +638,7 @@ class TestMetadataEnablesIdenticalRecreation:
 
                 # Special handling for pyproject.toml to ignore dynamic fields
                 if file1.name == "pyproject.toml":
-                    differences.extend(
-                        self._compare_pyproject_toml(file1, file2, path1)
-                    )
+                    differences.extend(self._compare_pyproject_toml(file1, file2, path1))
                 elif content1 != content2:
                     differences.append(
                         f"File content differs for {file1.relative_to(path1)}"

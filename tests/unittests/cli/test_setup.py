@@ -244,9 +244,7 @@ class TestSetupDryRun:
     def test_dry_run_workspace_scope(self):
         """Dry run with --workspace shows workspace scope."""
         runner = CliRunner()
-        result = runner.invoke(
-            main, ["setup", "--skip-auth", "--dry-run", "--workspace"]
-        )
+        result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run", "--workspace"])
         assert "Scope: workspace" in result.output
 
     def test_dry_run_shows_auth_skipped(self):

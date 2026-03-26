@@ -271,9 +271,7 @@ agent_directory = "app"
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
-            pathlib.Path("app/agent.py").write_text(
-                "root_agent = None", encoding="utf-8"
-            )
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
             pathlib.Path("app/__init__.py").touch()
             pathlib.Path("deployment").mkdir()
             pathlib.Path(".github").mkdir()
@@ -692,9 +690,7 @@ agent_directory = "agent"
             assert not pathlib.Path("../output").exists()
 
     @patch("google.agents.cli.extract.cmd_extract.subprocess.run")
-    def test_extract_go_project_copies_go_files(
-        self, mock_subprocess: MagicMock
-    ) -> None:
+    def test_extract_go_project_copies_go_files(self, mock_subprocess: MagicMock) -> None:
         """Test that Go project extraction copies go.mod and .asp.toml."""
         mock_subprocess.return_value = MagicMock(returncode=0)
 

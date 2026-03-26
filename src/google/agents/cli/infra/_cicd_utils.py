@@ -330,9 +330,7 @@ def create_github_connection(
                 )[0]
 
                 console.print(f"✅ Retrieved OAuth token secret ID: {secret_id}")
-                console.print(
-                    f"✅ Retrieved app installation ID: {app_installation_id}"
-                )
+                console.print(f"✅ Retrieved app installation ID: {app_installation_id}")
 
                 return secret_id, app_installation_id
             elif status == "PENDING_USER_OAUTH" or status == "PENDING_INSTALL_APP":
@@ -373,9 +371,7 @@ def create_github_connection(
                 raise Exception(f"Unexpected connection status: {status}")
 
         except subprocess.CalledProcessError as e:
-            console.print(
-                f"❌ Failed to check connection status: {e}", style="bold red"
-            )
+            console.print(f"❌ Failed to check connection status: {e}", style="bold red")
             raise
 
     raise TimeoutError("GitHub connection authorization timed out after 5 minutes")

@@ -733,11 +733,7 @@ def create(
         )
         include_data_ingestion = bool(datastore) or bool(requires_data_ingestion)
 
-        if (
-            include_data_ingestion
-            and not datastore
-            and early_agent_language == "python"
-        ):
+        if include_data_ingestion and not datastore and early_agent_language == "python":
             if interactive:
                 datastore = prompt_datastore_selection(final_agent)
             elif auto_approve:
@@ -943,9 +939,7 @@ def create(
                 if debug:
                     logging.warning(f"GCP environment setup failed: {e}")
                 console.print(f"> ⚠️  {e}", style="bold yellow")
-                console.print(
-                    "> Continuing with template processing...", style="yellow"
-                )
+                console.print("> Continuing with template processing...", style="yellow")
         elif (
             skip_checks
             and not google_api_key
@@ -1041,9 +1035,7 @@ def create(
                 # Load base template config to get extra_dependencies
                 base_template_path = get_template_path(base_template, debug=debug)
                 base_config = load_template_config(base_template_path)
-                base_deps = base_config.get("settings", {}).get(
-                    "extra_dependencies", []
-                )
+                base_deps = base_config.get("settings", {}).get("extra_dependencies", [])
 
                 if base_deps:
                     # Call interactive dependency addition
@@ -1067,9 +1059,7 @@ def create(
                         interactive=interactive,
                     )
                 except Exception as e:
-                    logging.warning(
-                        f"Could not add BigQuery Analytics dependencies: {e}"
-                    )
+                    logging.warning(f"Could not add BigQuery Analytics dependencies: {e}")
                     console.print(
                         f"⚠️  [yellow]Warning: Failed to add BigQuery Analytics dependencies: {e}[/yellow]"
                     )
@@ -1147,9 +1137,7 @@ def create(
             console.print(
                 f"   [bold bright_green]cd {cd_path} && google-agents install[/]"
             )
-            console.print(
-                "   [bold bright_green]google-agents infra setup-datastore[/]"
-            )
+            console.print("   [bold bright_green]google-agents infra setup-datastore[/]")
             console.print("   [bold bright_green]google-agents dev[/]")
         else:
             console.print(

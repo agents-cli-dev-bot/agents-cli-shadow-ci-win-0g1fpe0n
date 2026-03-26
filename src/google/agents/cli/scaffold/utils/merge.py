@@ -114,9 +114,7 @@ def display_results(
             console.print(f"  [cyan]✓[/cyan] {result.path}")
         console.print()
 
-    skipped = [
-        r for r in groups["skip"] if r.category in ("agent_code", "config_files")
-    ]
+    skipped = [r for r in groups["skip"] if r.category in ("agent_code", "config_files")]
     if skipped:
         console.print("[dim]Skipping (your code):[/dim]")
         for result in skipped:

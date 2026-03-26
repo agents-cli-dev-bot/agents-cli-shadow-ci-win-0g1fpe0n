@@ -47,9 +47,7 @@ from google.agents.cli.scaffold.utils.language import (
 from google.agents.cli.scaffold.utils.template import generate_java_package_vars
 
 # Path to base templates directory
-BASE_TEMPLATES_DIR = (
-    pathlib.Path(__file__).parent.parent / "scaffold" / "base_templates"
-)
+BASE_TEMPLATES_DIR = pathlib.Path(__file__).parent.parent / "scaffold" / "base_templates"
 
 console = Console()
 

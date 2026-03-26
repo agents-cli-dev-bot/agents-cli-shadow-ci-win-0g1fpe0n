@@ -100,9 +100,7 @@ class TestCreateProjectBackup:
         """When backup fails with auto_approve=True, returns None silently."""
         backup_base = tmp_path / "backups"
         with (
-            patch(
-                "google.agents.cli.scaffold.utils.backup.BACKUP_BASE_DIR", backup_base
-            ),
+            patch("google.agents.cli.scaffold.utils.backup.BACKUP_BASE_DIR", backup_base),
             patch(
                 "google.agents.cli.scaffold.utils.backup.shutil.copytree",
                 side_effect=OSError("disk full"),
@@ -118,9 +116,7 @@ class TestCreateProjectBackup:
         """When backup fails and user says no, raises click.Abort."""
         backup_base = tmp_path / "backups"
         with (
-            patch(
-                "google.agents.cli.scaffold.utils.backup.BACKUP_BASE_DIR", backup_base
-            ),
+            patch("google.agents.cli.scaffold.utils.backup.BACKUP_BASE_DIR", backup_base),
             patch(
                 "google.agents.cli.scaffold.utils.backup.shutil.copytree",
                 side_effect=OSError("disk full"),
@@ -139,9 +135,7 @@ class TestCreateProjectBackup:
         """When backup fails and user says yes, returns None."""
         backup_base = tmp_path / "backups"
         with (
-            patch(
-                "google.agents.cli.scaffold.utils.backup.BACKUP_BASE_DIR", backup_base
-            ),
+            patch("google.agents.cli.scaffold.utils.backup.BACKUP_BASE_DIR", backup_base),
             patch(
                 "google.agents.cli.scaffold.utils.backup.shutil.copytree",
                 side_effect=OSError("disk full"),

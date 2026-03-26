@@ -138,9 +138,7 @@ def _run_remote_agent_engine(
     agent = client.agent_engines.get(name=engine_id)
 
     async def _stream() -> None:
-        async for event in agent.async_stream_query(
-            message=message, user_id="cli-user"
-        ):
+        async for event in agent.async_stream_query(message=message, user_id="cli-user"):
             # Events may have various structures — print text content
             if hasattr(event, "content") and hasattr(event.content, "parts"):
                 for part in event.content.parts:

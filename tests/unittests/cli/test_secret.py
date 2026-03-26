@@ -113,13 +113,9 @@ class TestSecretSet:
     def test_secret_set_fails_on_both_errors(self):
         """secret set exits non-zero when both gcloud calls fail."""
         fail_result = MagicMock(returncode=1, stdout="", stderr=b"error")
-        with patch(
-            "google.agents.cli._runner.subprocess.run", return_value=fail_result
-        ):
+        with patch("google.agents.cli._runner.subprocess.run", return_value=fail_result):
             runner = CliRunner()
-            result = runner.invoke(
-                main, ["secret", "set", "MY_SECRET", "--value", "val"]
-            )
+            result = runner.invoke(main, ["secret", "set", "MY_SECRET", "--value", "val"])
             assert result.exit_code != 0
 
 

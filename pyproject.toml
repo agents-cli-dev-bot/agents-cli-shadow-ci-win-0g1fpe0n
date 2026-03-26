@@ -62,7 +62,7 @@ dev = [
 ]
 
 [tool.ruff]
-line-length = 88
+line-length = 90
 target-version = "py311"
 include = ["src/google/agents/cli/**/*.py", "tests/**/*.py"]
 exclude = [

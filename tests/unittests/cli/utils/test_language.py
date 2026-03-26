@@ -360,9 +360,7 @@ asp_version = '0.30.0'
         result = update_asp_version(tmp_path, "python", "0.31.0")
         assert result is False
 
-    def test_returns_false_for_missing_version_key(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_returns_false_for_missing_version_key(self, tmp_path: pathlib.Path) -> None:
         """Test that missing version key returns False."""
         # File exists but has no asp_version
         (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
@@ -494,9 +492,7 @@ class TestValidateAgentFile:
         assert error_msg is not None
         assert "ROOT_AGENT" in error_msg
 
-    def test_validate_yaml_agent_file_always_valid(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_validate_yaml_agent_file_always_valid(self, tmp_path: pathlib.Path) -> None:
         """Test that YAML config agents are always valid."""
         agent_file = tmp_path / "root_agent.yaml"
         agent_file.write_text("name: my_agent")

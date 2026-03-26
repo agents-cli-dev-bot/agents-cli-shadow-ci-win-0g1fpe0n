@@ -83,9 +83,7 @@ def cmd_secret_set(key, value, project):
         click.secho(f"  ✅ Secret '{key}' updated.", fg="green")
     else:
         stderr2 = (
-            result2.stderr
-            if isinstance(result2.stderr, str)
-            else result2.stderr.decode()
+            result2.stderr if isinstance(result2.stderr, str) else result2.stderr.decode()
         )
         stderr1 = (
             result.stderr if isinstance(result.stderr, str) else result.stderr.decode()
