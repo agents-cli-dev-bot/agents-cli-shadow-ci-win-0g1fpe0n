@@ -15,9 +15,7 @@ metadata:
 
 # ADK Observability Guide
 
-> **Scaffolded project?** Cloud Trace and prompt-response logging are pre-configured by Terraform. See `references/cloud-trace-and-logging.md` for infrastructure details, env vars, and verification commands.
->
-> **No scaffold?** Follow the ADK docs links below for manual setup. For production infrastructure, scaffold with `/google-agents-scaffold`.
+> Cloud Trace and prompt-response logging are pre-configured by Terraform. See `references/cloud-trace-and-logging.md` for infrastructure details, env vars, and verification commands. If your project isn't scaffolded yet, see `/google-agents-scaffold` first.
 
 ### Reference Files
 

@@ -32,31 +32,13 @@ uvx google-agents infra prod --help
 | `uvx google-agents infra dev` | `terraform init + apply in deployment/terraform/dev/` |
 | `uvx google-agents deploy` | `google-agents deploy` |
 
-## Evaluation (ADK CLI)
+## Evaluation
 
 | `google-agents` command | Underlying command |
 |---|---|
 | `uvx google-agents eval` | `uv run adk eval ./{agent_dir} {evalset} --config_file_path {config}` |
 | `uvx google-agents eval --evalset PATH` | `uv run adk eval ./{agent_dir} PATH --config_file_path {default_config}` |
 | `uvx google-agents eval --all` | `uv run adk eval ./{agent_dir} {each_evalset} --config_file_path {config}` for each `.evalset.json` in `tests/eval/evalsets/` |
-
-For advanced eval control, use `adk eval` directly:
-```bash
-# Run with full flag control
-adk eval ./app <evalset.json> \
-  --config_file_path=tests/eval/eval_config.json \
-  --print_detailed_results \
-  --eval_storage_uri gs://my-bucket/evals
-
-# Run specific cases from a set
-adk eval ./app my_evalset.json:eval_1,eval_2
-
-# Manage eval sets
-adk eval_set create <agent_path> <eval_set_id>
-adk eval_set add_eval_case <agent_path> <eval_set_id> \
-  --scenarios_file conversation_scenarios.json \
-  --session_input_file session_input.json
-```
 
 ## Secrets (gcloud)
 

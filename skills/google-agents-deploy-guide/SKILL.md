@@ -14,10 +14,7 @@ metadata:
 
 # ADK Deployment Guide
 
-> **Scaffolded project?** Use the `google-agents` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline.
->
-> **No scaffold?** See [Quick Deploy](#quick-deploy-adk-cli) below, or the [ADK deployment docs](https://google.github.io/adk-docs/deploy/).
-> For production infrastructure, scaffold with `/google-agents-scaffold`.
+> Prefer using the `google-agents` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline. If your project isn't scaffolded yet, see `/google-agents-scaffold` to add deployment support first.
 
 ### Reference Files
 
@@ -55,30 +52,7 @@ Choose the right deployment target based on your requirements:
 
 ---
 
-## Quick Deploy (ADK CLI)
-
-For projects without Agent Starter Pack scaffolding. No Terraform or Dockerfile required.
-
-```bash
-# Cloud Run
-adk deploy cloud_run --project=PROJECT --region=REGION path/to/agent/
-
-# Agent Engine
-adk deploy agent_engine --project=PROJECT --region=REGION path/to/agent/
-
-# GKE (requires existing cluster)
-adk deploy gke --project=PROJECT --cluster_name=CLUSTER --region=REGION path/to/agent/
-```
-
-All commands support `--with_ui` to deploy the ADK dev UI. Cloud Run also accepts extra `gcloud` flags after `--` (e.g., `-- --no-allow-unauthenticated`).
-
-See `adk deploy --help` or the [ADK deployment docs](https://google.github.io/adk-docs/deploy/) for full flag reference.
-
-> For CI/CD, observability, or production infrastructure, scaffold with `/google-agents-scaffold` and use the sections below.
-
----
-
-## Deploying to Dev (Scaffolded Projects)
+## Deploying to Dev
 
 ### Deploy Workflow
 
@@ -143,7 +117,7 @@ For detailed infrastructure configuration (scaling defaults, Dockerfile, FastAPI
 
 Agent Engine is a managed Vertex AI service for deploying Python ADK agents. Uses source-based deployment (no Dockerfile) via `deploy.py` and the `AdkApp` class.
 
-> **No `gcloud` CLI exists for Agent Engine.** Deploy via `deploy.py` or `adk deploy agent_engine`. Query via the Python `vertexai.Client` SDK.
+> **No `gcloud` CLI exists for Agent Engine.** Deploy via `uvx google-agents deploy` or `deploy.py`. Query via the Python `vertexai.Client` SDK.
 
 Deployments can take 3-5 minutes. Use `--no-wait` to start a deployment and return immediately, then check on it later with `--status`:
 

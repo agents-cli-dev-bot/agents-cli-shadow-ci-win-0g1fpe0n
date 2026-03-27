@@ -16,8 +16,6 @@ metadata:
 # ADK Evaluation Guide
 
 > **Scaffolded project?** If you used `/google-agents-scaffold`, you already have `google-agents eval`, `tests/eval/evalsets/`, and `tests/eval/eval_config.json`. Start with `google-agents eval` and iterate from there.
->
-> **Non-scaffolded?** Use `adk eval` directly (a lower-level ADK CLI command) — see [Running Evaluations](#running-evaluations) below.
 
 ## Reference Files
 
@@ -37,7 +35,7 @@ Evaluation is iterative. When a score is below threshold, diagnose the cause, fi
 ### How to iterate
 
 1. **Start small**: Begin with 1-2 eval cases, not the full suite
-2. **Run eval**: `google-agents eval` (or `adk eval` if no scaffolded project)
+2. **Run eval**: `google-agents eval`
 3. **Read the scores** — identify what failed and why
 4. **Fix the code** — adjust prompts, tool logic, instructions, or the evalset
 5. **Rerun eval** — verify the fix worked
@@ -90,26 +88,9 @@ google-agents eval --evalset tests/eval/evalsets/my_evalset.json --config tests/
 
 # Run all evalsets in tests/eval/evalsets/:
 google-agents eval --all
-
-# Or directly via ADK CLI (non-scaffolded projects or for advanced flags):
-adk eval ./app <path_to_evalset.json> --config_file_path=<path_to_config.json> --print_detailed_results
-
-# Run specific eval cases from a set (adk eval only):
-adk eval ./app my_evalset.json:eval_1,eval_2
-
-# With GCS storage (adk eval only):
-adk eval ./app my_evalset.json --eval_storage_uri gs://my-bucket/evals
 ```
 
 **`google-agents eval` options:** `--evalset PATH`, `--config PATH`, `--all`
-
-**`adk eval` options (direct ADK CLI, advanced/non-scaffolded use):** `--config_file_path`, `--print_detailed_results`, `--eval_storage_uri`, `--log_level`
-
-**Eval set management (direct ADK CLI command — no `google-agents` equivalent):**
-```bash
-adk eval_set create <agent_path> <eval_set_id>
-adk eval_set add_eval_case <agent_path> <eval_set_id> --scenarios_file <path> --session_input_file <path>
-```
 
 **Compare two result files:**
 ```bash

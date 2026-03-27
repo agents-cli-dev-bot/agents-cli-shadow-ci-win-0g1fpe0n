@@ -1,6 +1,6 @@
 # GKE Infrastructure
 
-> **Assumes `google-agents` scaffolding.** For non-scaffolded projects, fetch `https://google.github.io/adk-docs/deploy/gke/index.md`.
+> **Assumes `google-agents` scaffolding.** If your project isn't scaffolded yet, see `/google-agents-scaffold` first.
 
 ## Deployment Architecture
 
