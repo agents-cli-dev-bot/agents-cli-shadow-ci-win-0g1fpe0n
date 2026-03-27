@@ -153,6 +153,7 @@ Respond with a JSON object containing:
 - Cloud Build explicitly passing COMMIT_SHA to production triggers while GitHub Actions relies on implicit github.sha access in called workflows
 - Cross-project deployment patterns where both platforms push images to CI/CD project but deploy to target project
 - Missing substitution variables in Cloud Build that would be provided externally
+- Inconsistent substitution variable for the GKE cluster name (these are expected to differ)
 - Usage of `$PROJECT_ID` vs `${{{{ vars.CICD_PROJECT_ID }}}}` (these refer to the same project)
 - Different commit SHA access patterns (COMMIT_SHA environment variable vs github.sha)
 - Missing explicit checkout/setup steps in Cloud Build (Cloud Build handles repository access differently)
@@ -230,7 +231,7 @@ Respond with a JSON object containing:
                 }
 
                 response = self.client.models.generate_content(
-                    model="gemini-3-pro-preview",
+                    model="gemini-3.1-pro-preview",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         temperature=0,
