@@ -20,6 +20,8 @@ on:
   pull_request:
     branches:
       - 'main'
+    paths-ignore:
+      - '**/*.md'
   merge_group:
 
 concurrency:

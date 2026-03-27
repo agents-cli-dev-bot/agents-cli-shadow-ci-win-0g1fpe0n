@@ -18,6 +18,8 @@ on:
   pull_request:
     branches:
       - 'main'
+    paths-ignore:
+      - '**/*.md'
   merge_group:
 
 concurrency:
@@ -71,18 +73,6 @@ jobs:
 
       - name: 'Setup gcloud'
         uses: 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' # ratchet:google-github-actions/setup-gcloud@v3
-
-      - name: 'CRWILSON_DEBUG0a'
-        run: 'gcloud config get-value project || echo $?'
-
-      - name: 'CRWILSON_DEBUG0b'
-        run: 'gcloud auth list || echo $?'
-
-      - name: 'CRWILSON_DEBUG0c'
-        run: 'terraform --version || echo $?'
-
-      - name: 'CRWILSON_DEBUG0d'
-        run: 'terraform -chdir=.cloudbuild/terraform init || echo $?'
 
       - name: 'Run tests'
         run: ${{ matrix.test.run }}
