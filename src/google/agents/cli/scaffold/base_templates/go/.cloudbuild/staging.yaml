@@ -96,37 +96,23 @@ steps:
         [ -n "$$EXTERNAL_IP" ] && kubectl set env deployment/{{cookiecutter.project_name}} APP_URL=http://$$EXTERNAL_IP:8080 -n {{cookiecutter.project_name}}
         kubectl rollout status deployment/{{cookiecutter.project_name}} -n {{cookiecutter.project_name}} --timeout=300s
 
-  # Fetch Staging Service URL
-  - name: "gcr.io/cloud-builders/kubectl"
-    id: fetch-staging-url
-    entrypoint: /bin/bash
-    args:
-      - "-c"
-      - |
-        gcloud container clusters get-credentials ${_GKE_CLUSTER_NAME} --region ${_REGION} --project ${_STAGING_PROJECT_ID}
-        for i in $$(seq 1 30); do
-          IP=$$(kubectl get svc {{cookiecutter.project_name}} -n {{cookiecutter.project_name}} -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-          [ -n "$$IP" ] && break
-          echo "Waiting for LoadBalancer IP... ($$i/30)"
-          sleep 10
-        done
-        if [ -z "$$IP" ]; then
-          echo "ERROR: LoadBalancer IP not allocated after 5 minutes"
-          exit 1
-        fi
-        echo "http://$$IP:8080" > staging_url.txt
-
   # Load Testing (Go-based)
-  - name: "golang:1.24"
+  - name: "gcr.io/cloud-builders/gcloud"
     id: load_test
     entrypoint: /bin/bash
     args:
       - "-c"
       - |
-        export _STAGING_URL=$(cat staging_url.txt)
+        gcloud container clusters get-credentials ${_GKE_CLUSTER_NAME} --region ${_REGION} --project ${_STAGING_PROJECT_ID}
+        kubectl port-forward svc/{{cookiecutter.project_name}} 8080:8080 -n {{cookiecutter.project_name}} &
+        PF_PID=$$!
+        sleep 5
         go test -v -tags=load ./e2e/load_test/... \
-          -staging-url=$$_STAGING_URL \
+          -staging-url=http://127.0.0.1:8080 \
           -duration=30s -users=10 -ramp=0.5
+        _LOAD_TEST_EXIT_CODE=$$?
+        kill $$PF_PID || true
+        exit $$_LOAD_TEST_EXIT_CODE
 
   {%- endif %}
 

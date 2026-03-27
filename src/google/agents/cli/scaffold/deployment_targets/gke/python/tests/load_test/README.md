@@ -120,45 +120,36 @@ This command initiates a 30-second load test, simulating 2 users spawning per se
 
 Comprehensive CSV and HTML reports detailing the load test performance will be generated and saved in the `tests/load_test/.results` directory.
 
-## Remote Load Testing (Targeting Cloud Run)
+## Remote Load Testing (Targeting GKE)
 
-This framework also supports load testing against remote targets, such as a staging Cloud Run instance. This process is seamlessly integrated into the Continuous Delivery (CD) pipeline.
+This framework also supports load testing against a deployed GKE service. The GKE service uses an internal LoadBalancer, so you need `kubectl port-forward` to access it.
 
 **Prerequisites:**
 
 - **Dependencies:** Ensure your environment has the same dependencies required for local testing.
-- **Cloud Run Invoker Role:** You'll need the `roles/run.invoker` role to invoke the Cloud Run service.
+- **GKE Credentials:** You need `kubectl` configured with cluster credentials.
 
 **Steps:**
 
-**1. Obtain Cloud Run Service URL:**
-
-Navigate to the Cloud Run console, select your service, and copy the URL displayed at the top. Set this URL as an environment variable:
+**1. Get cluster credentials and start port-forward:**
 
 ```bash
-export RUN_SERVICE_URL=https://your-cloud-run-service-url.run.app
+gcloud container clusters get-credentials CLUSTER_NAME --region REGION --project PROJECT_ID
+kubectl port-forward svc/SERVICE_NAME 8080:8080 -n NAMESPACE &
 ```
 
-**2. Obtain ID Token:**
-
-Retrieve the ID token required for authentication:
-
-```bash
-export _ID_TOKEN=$(gcloud auth print-identity-token -q)
-```
-
-**3. Execute the Load Test:**
-Create virtual environment with Locust:
+**2. (In another tab) Create virtual environment with Locust:**
 ```bash
 python3 -m venv .locust_env && source .locust_env/bin/activate && pip install locust==2.31.1{%- if cookiecutter.is_a2a %} a2a-sdk~=0.3.22{%- endif %}
 ```
 
-Execute load tests. The following command executes the same load test parameters as the local test but targets your remote Cloud Run instance.
+**3. Execute the Load Test:**
+
 ```bash
 locust -f tests/load_test/load_test.py \
--H $RUN_SERVICE_URL \
+-H http://127.0.0.1:8080 \
 --headless \
--t 30s -u 60 -r 2 \
+-t 30s -u 10 -r 2 \
 --csv=tests/load_test/.results/results \
 --html=tests/load_test/.results/report.html
 ```

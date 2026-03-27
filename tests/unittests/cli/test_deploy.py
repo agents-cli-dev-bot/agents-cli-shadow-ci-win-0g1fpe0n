@@ -725,7 +725,7 @@ class TestDeployImageFlag:
             assert "--image" not in call_args
 
     def test_gke_image_skips_terraform(self):
-        """--image on GKE skips terraform but still retrieves external IP."""
+        """--image on GKE skips terraform but still retrieves internal IP."""
         cfg = ProjectConfig(
             deployment_target="gke",
             project_name="test-agent",
@@ -759,7 +759,7 @@ class TestDeployImageFlag:
             assert "34.56.78.90" in result.output
 
     def test_gke_dry_run_with_image(self):
-        """--image --dry-run on GKE prints simplified output including APP_URL."""
+        """--image --dry-run on GKE prints simplified output."""
         cfg = ProjectConfig(
             deployment_target="gke",
             project_name="test-agent",

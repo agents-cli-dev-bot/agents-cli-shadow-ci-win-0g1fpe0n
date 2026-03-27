@@ -91,20 +91,12 @@ jobs:
           [ -n "$EXTERNAL_IP" ] && kubectl set env deployment/{{cookiecutter.project_name}} APP_URL=http://$EXTERNAL_IP:8080 -n {{cookiecutter.project_name}}
           kubectl rollout status deployment/{{cookiecutter.project_name}} -n {{cookiecutter.project_name}} --timeout=300s
 
-      - name: Get Staging URL
-        id: staging-url
+      - name: Start port-forward to GKE service
+        id: port-forward
         run: |
-          for i in $(seq 1 30); do
-            IP=$(kubectl get svc {{cookiecutter.project_name}} -n {{cookiecutter.project_name}} -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-            [ -n "$IP" ] && break
-            echo "Waiting for LoadBalancer IP... ($i/30)"
-            sleep 10
-          done
-          if [ -z "$IP" ]; then
-            echo "ERROR: LoadBalancer IP not allocated after 5 minutes"
-            exit 1
-          fi
-          echo "url=http://$IP:8080" >> $GITHUB_OUTPUT
+          kubectl port-forward svc/{{cookiecutter.project_name}} 8080:8080 -n {{cookiecutter.project_name}} &
+          echo "pf_pid=$!" >> $GITHUB_OUTPUT
+          sleep 5
 {%- endif %}
 
       - name: Set up JDK 17
@@ -136,12 +128,15 @@ jobs:
       - name: Run Load Tests
         run: |
           mvn test -Dtest="**/e2e/load_test/**" \
-            -Dstaging.url={% raw %}${{ steps.staging-url.outputs.url }}{% endraw %} \
+            -Dstaging.url=http://127.0.0.1:8080 \
             -Dload.duration=30 \
             -Dload.users=10 \
             -Dload.ramp=2
+          LOAD_TEST_EXIT_CODE=$?
+          kill {% raw %}${{ steps.port-forward.outputs.pf_pid }}{% endraw %} || true
+          exit $LOAD_TEST_EXIT_CODE
         env:
-          _STAGING_URL: {% raw %}${{ steps.staging-url.outputs.url }}{% endraw %}
+          _STAGING_URL: http://127.0.0.1:8080
 {%- endif %}
 
   call_production_workflow:

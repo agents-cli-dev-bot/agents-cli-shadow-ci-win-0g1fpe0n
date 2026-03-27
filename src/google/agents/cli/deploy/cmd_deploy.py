@@ -58,6 +58,11 @@ from google.agents.cli.deploy.agent_engine import (
     help="Container image URI (Cloud Run / GKE). Skips source build.",
 )
 @click.option(
+    "--cluster-name",
+    default=None,
+    help="Cluster name (GKE).",
+)
+@click.option(
     "--dry-run",
     "-n",
     is_flag=True,
@@ -104,6 +109,7 @@ def cmd_deploy(
     memory,
     service_account,
     image,
+    cluster_name,
     dry_run,
     list_deployments,
     no_wait,
@@ -264,7 +270,7 @@ def cmd_deploy(
     elif cfg.deployment_target == "gke":
         if no_wait:
             raise click.ClickException("--no-wait is not supported for GKE deployments.")
-        _deploy_gke(cfg, project, region, image, dry_run)
+        _deploy_gke(cfg, project, region, image, cluster_name, dry_run)
 
     else:
         raise click.ClickException(
@@ -379,7 +385,7 @@ def _check_cloud_run_status(
             click.echo(f"   Reason: {reason}")
 
 
-def _deploy_gke(cfg, project, region, image, dry_run):
+def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     """GKE deployment: single linear flow with conditional steps.
 
     When ``image`` is provided (CI/CD mode), skips terraform and docker build.
@@ -394,7 +400,7 @@ def _deploy_gke(cfg, project, region, image, dry_run):
     require_tool("kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/")
     service_name = cfg.project_name or "agent"
     region = region or "us-central1"
-    cluster_name = f"{service_name}-dev"
+    cluster_name = cluster_name or f"{service_name}-dev"
 
     if not image:
         require_tool(
@@ -525,10 +531,12 @@ def _deploy_gke(cfg, project, region, image, dry_run):
     )
 
     # Step 7: Print summary
+    click.echo("\n\n✅ GKE deployment complete!")
     if service_ip:
-        click.echo(f"\n\n✅ GKE deployment complete! Service available at {app_url}")
-    else:
-        click.echo("\n\n✅ GKE deployment complete!")
+        click.echo(f"   Internal service IP: {service_ip}")
+    click.echo(
+        f"   For local access: kubectl port-forward svc/{service_name} 8080:8080 -n {service_name}"
+    )
 
 
 def _list_deployments(

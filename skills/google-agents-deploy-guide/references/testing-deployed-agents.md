@@ -82,7 +82,7 @@ curl -X POST "$SERVICE_URL/run_sse" \
 
 ## GKE Deployment
 
-GKE LoadBalancer services are public by default — no auth header needed (unlike Cloud Run). See `references/gke.md` for curl examples and endpoint details.
+GKE LoadBalancer services are **internal by default**. See `references/gke.md` for curl examples and endpoint details.
 
 ## Load Tests
 

@@ -100,6 +100,7 @@ steps:
 {%- endif %}
           --project ${_PROD_PROJECT_ID} \
           --region ${_REGION} \
+          --cluster-name ${_GKE_CLUSTER_NAME} \
           --image $_REGION-docker.pkg.dev/$PROJECT_ID/$_ARTIFACT_REGISTRY_REPO_NAME/$_CONTAINER_NAME:$SHORT_SHA
 {%- elif cookiecutter.deployment_target == 'agent_engine' %}
   - name: "gcr.io/cloud-builders/gcloud"

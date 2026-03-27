@@ -52,23 +52,22 @@ Available endpoints vary by project template. Check `app/fast_api_app.py` for th
 
 ## Testing Your Deployed Agent
 
-GKE LoadBalancer services are **public by default** — no auth header needed (unlike Cloud Run).
+GKE LoadBalancer services are **internal by default** — they are not accessible from outside the VPC. Use `kubectl port-forward` to access the service locally:
 
 ```bash
-# Get the external IP
-EXTERNAL_IP=$(kubectl get svc SERVICE_NAME -n NAMESPACE -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-SERVICE_URL="http://$EXTERNAL_IP:8080"
+# Start port-forward (runs in background)
+kubectl port-forward svc/SERVICE_NAME 8080:8080 -n NAMESPACE &
 
 # Test health endpoint
-curl "$SERVICE_URL/"
+curl "http://127.0.0.1:8080/"
 
 # Create a session
-curl -X POST "$SERVICE_URL/apps/app/users/test-user/sessions" \
+curl -X POST "http://127.0.0.1:8080/apps/app/users/test-user/sessions" \
   -H "Content-Type: application/json" \
   -d '{}'
 
 # Send a message via SSE streaming
-curl -X POST "$SERVICE_URL/run_sse" \
+curl -X POST "http://127.0.0.1:8080/run_sse" \
   -H "Content-Type: application/json" \
   -d '{
     "app_name": "app",
@@ -80,8 +79,4 @@ curl -X POST "$SERVICE_URL/run_sse" \
 
 ## Network & Ingress
 
-GKE LoadBalancer services are **public by default** (no authentication required). To restrict access:
-
-- **Internal LoadBalancer** — Add the annotation `networking.gke.io/load-balancer-type: "Internal"` to the `kubernetes_service_v1` resource in Terraform to restrict access to VPC-internal clients only.
-- **IAP (Identity-Aware Proxy)** — Requires switching from a LoadBalancer Service to a GKE Ingress with a BackendConfig. This is not supported via `make deploy IAP=true` (that flag is Cloud Run only). See the [GCP docs on IAP for GKE](https://cloud.google.com/iap/docs/enabling-kubernetes-howto) for setup.
-- **Network policies** — Define Kubernetes NetworkPolicy resources to restrict pod-to-pod and external traffic within the cluster.
+GKE LoadBalancer services are **internal by default** (the `cloud.google.com/load-balancer-type: "Internal"` annotation is set in Terraform). The internal IP is used for pod-to-pod A2A communication within the cluster. Use `kubectl port-forward` for local access.

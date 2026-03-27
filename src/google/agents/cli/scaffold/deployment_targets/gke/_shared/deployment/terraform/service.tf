@@ -262,6 +262,9 @@ resource "kubernetes_service_v1" "app_staging" {
     labels = {
       app = var.project_name
     }
+    annotations = {
+      "cloud.google.com/load-balancer-type" = "Internal"
+    }
   }
   spec {
     type = "LoadBalancer"
@@ -566,6 +569,9 @@ resource "kubernetes_service_v1" "app_prod" {
     namespace = kubernetes_namespace_v1.app_prod.metadata[0].name
     labels = {
       app = var.project_name
+    }
+    annotations = {
+      "cloud.google.com/load-balancer-type" = "Internal"
     }
   }
   spec {
