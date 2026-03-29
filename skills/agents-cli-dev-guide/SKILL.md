@@ -131,8 +131,8 @@ Before finalizing any code replacement, verify the following:
 
 - **Model Selection — CRITICAL:**
   - **NEVER change the model unless explicitly asked.**
-  - When creating NEW agents (not modifying existing), use Gemini 3 series: `gemini-3-flash-preview`, `gemini-3-pro-preview`.
-  - Do NOT use older models (`gemini-2.0-flash`, `gemini-1.5-flash`, etc.) unless explicitly requested.
+  - When creating NEW agents (not modifying existing), use Gemini 3 series: `gemini-3-flash-preview`, `gemini-3.1-pro-preview`.
+  - Do NOT use older models unless explicitly requested. See [stable model versions](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions) for the full list (excludes preview models).
 
 - **Location Matters More Than Model:**
   - If a model returns a 404, it's almost always a `GOOGLE_CLOUD_LOCATION` issue (e.g., needing `global` instead of `us-central1`).
