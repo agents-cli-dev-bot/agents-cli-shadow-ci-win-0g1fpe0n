@@ -415,6 +415,10 @@ Use `ggh` (not `gh`) for all GitHub CLI operations (creating PRs, listing checks
 
 **Types**: `fix`, `feat`, `refactor`, `docs`, `test`, `chore`
 
+### PR Labels
+
+When opening a PR that changes files under `skills/`, add the `skills` label: `ggh pr create --label skills ...`
+
 ### PR Structure
 
 ```markdown
