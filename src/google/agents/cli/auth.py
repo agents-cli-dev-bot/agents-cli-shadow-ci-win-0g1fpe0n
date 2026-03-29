@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Authentication module for google-agents CLI.
+"""Authentication module for agents-cli.
 
 Supports 3 authentication methods:
 - Google Cloud credentials (Application Default Credentials)
@@ -99,7 +99,7 @@ def _persist_env_var(var_name, value):
                 return
 
         with open(profile, "a", encoding="utf-8") as f:
-            f.write(f"\n# Added by google-agents setup\n{export_line}\n")
+            f.write(f"\n# Added by agents-cli setup\n{export_line}\n")
 
         click.secho(f"  Added to {profile}", fg="green")
         click.echo(f"  Run 'source {profile}' or open a new terminal to apply.")
@@ -474,8 +474,8 @@ def _remove_from_profile(profile, var_name):
     skip_comment = False
     for line in lines:
         stripped = line.strip()
-        # Skip "# Added by google-agents setup" comment before the export
-        if stripped == "# Added by google-agents setup":
+        # Skip "# Added by agents-cli setup" comment before the export
+        if stripped == "# Added by agents-cli setup":
             skip_comment = True
             continue
         if f"export {var_name}=" in stripped:
@@ -483,7 +483,7 @@ def _remove_from_profile(profile, var_name):
             continue
         if skip_comment:
             # The comment wasn't followed by our export, keep it
-            new_lines.append("# Added by google-agents setup\n")
+            new_lines.append("# Added by agents-cli setup\n")
             skip_comment = False
         new_lines.append(line)
 

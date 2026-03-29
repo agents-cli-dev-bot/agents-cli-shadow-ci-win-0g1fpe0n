@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents dev command — start local agent playground."""
+"""agents-cli dev command — start local agent playground."""
 
 import click
 

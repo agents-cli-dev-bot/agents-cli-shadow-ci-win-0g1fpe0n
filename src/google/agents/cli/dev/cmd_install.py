@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents install command — install project dependencies."""
+"""agents-cli install command — install project dependencies."""
 
 import click
 

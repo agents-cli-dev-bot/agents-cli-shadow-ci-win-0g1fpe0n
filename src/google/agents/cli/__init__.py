@@ -12,6 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Google Agents CLI — Agent Development Lifecycle toolchain."""
+"""Agents CLI — Agent Development Lifecycle toolchain."""
 
 __version__ = "0.1.3"

@@ -1,4 +1,4 @@
-# google-agents CLI — AI Coding Agent Guide
+# agents-cli — AI Coding Agent Guide
 
 > **Scope**: This document is for AI coding agents contributing to the **agents-cli repository itself** (the CLI tool that scaffolds, develops, evaluates, and deploys ADK agents). For guidance on working with **generated projects**, see the bundled skills under `skills/`.
 
@@ -22,22 +22,22 @@ src/google/agents/cli/
 ├── __init__.py              # __version__
 ├── main.py                  # Root Click group, registers all commands
 ├── _output.py               # emit(), ExitCode enum (JSON structured output)
-├── _project.py              # read_project_config() — reads [tool.google-agents] from pyproject.toml
+├── _project.py              # read_project_config() — reads [tool.agents-cli] from pyproject.toml
 ├── _runner.py               # run() — unified subprocess helper
 ├── _trust.py                # require_confirmation() decorator
 ├── auth.py                  # Authentication helpers
 │
 ├── setup/                   # Skills installation + auth commands
-│   ├── cmd_setup.py         # google-agents setup — install bundled skills via npx
-│   ├── cmd_remove.py        # google-agents remove — remove skills via npx
-│   ├── cmd_update.py        # google-agents update — update skills via npx
-│   └── cmd_auth.py          # google-agents login/logout/status
+│   ├── cmd_setup.py         # agents-cli setup — install bundled skills via npx
+│   ├── cmd_remove.py        # agents-cli remove — remove skills via npx
+│   ├── cmd_update.py        # agents-cli update — update skills via npx
+│   └── cmd_auth.py          # agents-cli login/logout/status
 │
 ├── scaffold/                # Project scaffolding (vendored from Agent Starter Pack)
 │   ├── commands/
-│   │   ├── create.py        # google-agents init
-│   │   ├── enhance.py       # google-agents enhance
-│   │   └── upgrade.py       # google-agents upgrade
+│   │   ├── create.py        # agents-cli init
+│   │   ├── enhance.py       # agents-cli enhance
+│   │   └── upgrade.py       # agents-cli upgrade
 │   ├── utils/               # Template processing, helpers, lock generation
 │   ├── agents/              # Agent templates (adk, adk_a2a, agentic_rag)
 │   ├── base_templates/      # Base project templates (python/)
@@ -45,65 +45,65 @@ src/google/agents/cli/
 │   └── resources/           # Locks, docs, IDX configs
 │
 ├── dev/                     # Development commands (thin wrappers)
-│   ├── cmd_dev.py           # google-agents dev — start local playground
-│   ├── cmd_run.py           # google-agents run — run agent with a single prompt
-│   ├── cmd_serve.py         # google-agents serve — start FastAPI backend
-│   ├── cmd_inspector.py     # google-agents inspector — launch A2A Inspector
-│   ├── cmd_lint.py          # google-agents lint — ruff check + format
-│   ├── cmd_test.py          # google-agents test — pytest
-│   └── cmd_install.py       # google-agents install — uv sync
+│   ├── cmd_dev.py           # agents-cli dev — start local playground
+│   ├── cmd_run.py           # agents-cli run — run agent with a single prompt
+│   ├── cmd_serve.py         # agents-cli serve — start FastAPI backend
+│   ├── cmd_inspector.py     # agents-cli inspector — launch A2A Inspector
+│   ├── cmd_lint.py          # agents-cli lint — ruff check + format
+│   ├── cmd_test.py          # agents-cli test — pytest
+│   └── cmd_install.py       # agents-cli install — uv sync
 │
 ├── data/                    # Data/RAG commands
-│   ├── cmd_setup_datastore.py  # google-agents setup-datastore
-│   ├── cmd_data_ingestion.py   # google-agents data-ingestion
-│   └── cmd_sync_data.py        # google-agents sync-data
+│   ├── cmd_setup_datastore.py  # agents-cli setup-datastore
+│   ├── cmd_data_ingestion.py   # agents-cli data-ingestion
+│   └── cmd_sync_data.py        # agents-cli sync-data
 │
 ├── eval/                    # Evaluation commands
-│   ├── cmd_eval.py          # google-agents eval
-│   └── cmd_compare.py       # google-agents compare
+│   ├── cmd_eval.py          # agents-cli eval
+│   └── cmd_compare.py       # agents-cli compare
 │
 ├── deploy/                  # Deployment commands
-│   ├── cmd_deploy.py        # google-agents deploy — dispatches by deployment_target
+│   ├── cmd_deploy.py        # agents-cli deploy — dispatches by deployment_target
 │   └── agent_engine.py      # Vertex AI Agent Engine deployment logic
 │
 ├── extract/                 # Extract command
-│   └── cmd_extract.py       # google-agents extract — extract minimal shareable agent
+│   └── cmd_extract.py       # agents-cli extract — extract minimal shareable agent
 │
 ├── infra/                   # Infrastructure commands
-│   ├── cmd_infra.py         # google-agents infra dev — optional dev terraform
-│   └── cmd_cicd.py          # google-agents infra prod — CI/CD pipeline + staging/prod infra
+│   ├── cmd_infra.py         # agents-cli infra dev — optional dev terraform
+│   └── cmd_cicd.py          # agents-cli infra prod — CI/CD pipeline + staging/prod infra
 │
 ├── register/                # Registration commands
-│   └── cmd_register.py      # google-agents register-gemini-enterprise
+│   └── cmd_register.py      # agents-cli register-gemini-enterprise
 │
 ├── info/                    # Info command
-│   └── cmd_info.py          # google-agents info — show project config and CLI version
+│   └── cmd_info.py          # agents-cli info — show project config and CLI version
 │
 ├── secret/
-│   └── cmd_secret.py        # google-agents secret set/list
+│   └── cmd_secret.py        # agents-cli secret set/list
 │
 └── skills/                  # SKILLS_DATA_DIR path resolution
     └── __init__.py          # Resolves to root skills/ (source) or bundled data/ (wheel)
 
 skills/                      # Bundled IDE skills at repo root
-├── google-agents-cheatsheet/
-├── google-agents-dev-guide/
-├── google-agents-eval-guide/
-├── google-agents-deploy-guide/
-├── google-agents-scaffold/
-└── google-agents-observability-guide/
+├── agents-cli-cheatsheet/
+├── agents-cli-dev-guide/
+├── agents-cli-eval-guide/
+├── agents-cli-deploy-guide/
+├── agents-cli-scaffold/
+└── agents-cli-observability-guide/
 ```
 
 ### Bundled Skills
 
-Skills are installed to coding agents via `google-agents setup` and provide context-specific guidance for working with generated agent projects.
+Skills are installed to coding agents via `agents-cli setup` and provide context-specific guidance for working with generated agent projects.
 
-- **google-agents-dev-guide** — Always-active development lifecycle guide. Covers the spec-driven workflow (understand, build, evaluate, deploy), code preservation rules, model selection, and troubleshooting.
-- **google-agents-cheatsheet** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
-- **google-agents-scaffold** — Project creation and enhancement guide. Covers `init`, `enhance`, `extract`, `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
-- **google-agents-deploy-guide** — Deployment to Google Cloud. Agent Engine vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, rollback, and Gemini Enterprise registration.
-- **google-agents-eval-guide** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
-- **google-agents-observability-guide** — Production observability setup. Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
+- **agents-cli-dev-guide** — Always-active development lifecycle guide. Covers the spec-driven workflow (understand, build, evaluate, deploy), code preservation rules, model selection, and troubleshooting.
+- **agents-cli-cheatsheet** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
+- **agents-cli-scaffold** — Project creation and enhancement guide. Covers `init`, `enhance`, `extract`, `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
+- **agents-cli-deploy-guide** — Deployment to Google Cloud. Agent Engine vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, rollback, and Gemini Enterprise registration.
+- **agents-cli-eval-guide** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
+- **agents-cli-observability-guide** — Production observability setup. Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
 
 ---
 
@@ -142,43 +142,43 @@ Template processing follows this hierarchy (later layers override earlier ones):
 - **Thin wrappers**: Most commands (`dev`, `run`, `serve`, `lint`, `test`, `install`) are thin wrappers that call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`, which prints the command before executing.
 - **Dependency sync**: `lint`, `test`, and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
 - **Scaffolding**: The `init`, `enhance`, `extract`, `upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`.
-- **Project config**: Commands read `[tool.google-agents]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.google-agents.create_params]`.
+- **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
 - **Skills setup**: Uses `npx skills` CLI to install/remove bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
-- **Post-scaffold injection**: After `google-agents init`, `inject_agents_cli()` adds `google-agents` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
+- **Post-scaffold injection**: After `agents-cli init`, `inject_agents_cli()` adds `agents-cli` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
 
 ---
 
 ## CLI Commands
 
 ```bash
-google-agents setup              # Install skills to coding agents
-google-agents login              # Authenticate with Google Cloud or AI Studio
-google-agents status             # Show authentication status
-google-agents init my-agent      # Create new agent project
-google-agents dev                # Start local playground (adk web)
-google-agents run "prompt"       # Run agent with a single prompt
-google-agents serve              # Start local agent backend server
-google-agents inspector          # Launch A2A Inspector
-google-agents install            # Install project dependencies
-google-agents test               # Run tests (pytest)
-google-agents lint               # Run linting (ruff)
-google-agents info               # Show project config and CLI version
-google-agents eval               # Run evaluations
-google-agents compare            # Compare two eval result files
-google-agents deploy             # Deploy agent
-google-agents enhance            # Add deployment/CI-CD to project
-google-agents extract            # Extract minimal shareable agent
-google-agents upgrade            # Upgrade project to newer version
-google-agents infra dev          # Provision dev infrastructure
-google-agents infra prod         # Set up CI/CD pipeline
-google-agents secret             # Secret Manager commands
-google-agents setup-datastore    # Provision datastore infra for RAG
-google-agents data-ingestion     # Run data ingestion for RAG
-google-agents sync-data          # Sync Vertex AI Search data
-google-agents register-gemini-enterprise  # Register with Gemini Enterprise
-google-agents update             # Force reinstall skills to all IDEs
-google-agents remove             # Remove skills from IDEs
-google-agents logout             # Remove authentication credentials
+agents-cli setup              # Install skills to coding agents
+agents-cli login              # Authenticate with Google Cloud or AI Studio
+agents-cli status             # Show authentication status
+agents-cli init my-agent      # Create new agent project
+agents-cli dev                # Start local playground (adk web)
+agents-cli run "prompt"       # Run agent with a single prompt
+agents-cli serve              # Start local agent backend server
+agents-cli inspector          # Launch A2A Inspector
+agents-cli install            # Install project dependencies
+agents-cli test               # Run tests (pytest)
+agents-cli lint               # Run linting (ruff)
+agents-cli info               # Show project config and CLI version
+agents-cli eval               # Run evaluations
+agents-cli compare            # Compare two eval result files
+agents-cli deploy             # Deploy agent
+agents-cli enhance            # Add deployment/CI-CD to project
+agents-cli extract            # Extract minimal shareable agent
+agents-cli upgrade            # Upgrade project to newer version
+agents-cli infra dev          # Provision dev infrastructure
+agents-cli infra prod         # Set up CI/CD pipeline
+agents-cli secret             # Secret Manager commands
+agents-cli setup-datastore    # Provision datastore infra for RAG
+agents-cli data-ingestion     # Run data ingestion for RAG
+agents-cli sync-data          # Sync Vertex AI Search data
+agents-cli register-gemini-enterprise  # Register with Gemini Enterprise
+agents-cli update             # Force reinstall skills to all IDEs
+agents-cli remove             # Remove skills from IDEs
+agents-cli logout             # Remove authentication credentials
 ```
 
 ---
@@ -200,7 +200,7 @@ Template changes require a specific workflow because you're modifying Jinja temp
 #### 1. Generate a Test Instance
 
 ```bash
-uv run google-agents init mytest -p -s -y -d cloud_run --output-dir target
+uv run agents-cli init mytest -p -s -y -d cloud_run --output-dir target
 ```
 
 Flags: `-p` (prototype), `-s` (skip checks), `-y` (auto-approve), `-d` (deployment target), `--output-dir target` (gitignored output).
@@ -396,8 +396,8 @@ from google.agents.cli._output import emit, ExitCode
 ## Common Pitfalls
 
 - **Namespace packages**: `src/google/__init__.py` and `src/google/agents/__init__.py` must NOT exist
-- **Config key**: Generated projects use `[tool.google-agents]` in `pyproject.toml`, with creation parameters nested under `[tool.google-agents.create_params]`
-- **Entry point**: `google-agents` binary defined in `pyproject.toml` → `google.agents.cli.main:main`
+- **Config key**: Generated projects use `[tool.agents-cli]` in `pyproject.toml`, with creation parameters nested under `[tool.agents-cli.create_params]`
+- **Entry point**: `agents-cli` binary defined in `pyproject.toml` → `google.agents.cli.main:main`
 - **Missing conditionals**: Wrap agent-specific code in proper `{% if %}` blocks
 - **Dependency conflicts**: Some agents lack certain extras
 

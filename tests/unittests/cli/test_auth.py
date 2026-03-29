@@ -156,7 +156,7 @@ class TestPersistEnvVar:
             )
 
         content = profile.read_text()
-        assert "# Added by google-agents setup" in content
+        assert "# Added by agents-cli setup" in content
         assert 'export MY_KEY="my-value"' in content
 
     def test_skips_if_already_present(self, tmp_path):
@@ -224,7 +224,7 @@ class TestRemoveFromProfile:
         profile = tmp_path / ".zshrc"
         profile.write_text(
             "# existing\n"
-            "# Added by google-agents setup\n"
+            "# Added by agents-cli setup\n"
             'export GEMINI_API_KEY="abc123"\n'
             "# other stuff\n"
         )
@@ -233,16 +233,16 @@ class TestRemoveFromProfile:
 
         content = profile.read_text()
         assert "GEMINI_API_KEY" not in content
-        assert "# Added by google-agents setup" not in content
+        assert "# Added by agents-cli setup" not in content
         assert "# existing" in content
         assert "# other stuff" in content
 
     def test_removes_only_target_var(self, tmp_path):
         profile = tmp_path / ".zshrc"
         profile.write_text(
-            "# Added by google-agents setup\n"
+            "# Added by agents-cli setup\n"
             'export GEMINI_API_KEY="abc"\n'
-            "# Added by google-agents setup\n"
+            "# Added by agents-cli setup\n"
             'export GOOGLE_API_KEY="def"\n'
         )
 

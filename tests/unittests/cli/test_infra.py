@@ -151,7 +151,7 @@ class TestLegacyCicdCommand:
         runner = CliRunner()
         result = runner.invoke(main, ["cicd"])
         assert result.exit_code == 1
-        assert "google-agents infra prod" in result.output
+        assert "agents-cli infra prod" in result.output
 
     def test_cicd_setup_still_works(self):
         """Legacy cicd setup still works for backwards compatibility."""

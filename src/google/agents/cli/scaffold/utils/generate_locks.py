@@ -153,7 +153,7 @@ def generate_go_lock_file() -> None:
             [
                 "uv",
                 "run",
-                "google-agents",
+                "agents-cli",
                 "init",
                 project_name,
                 "-p",
@@ -223,7 +223,7 @@ def generate_typescript_lock_file() -> None:
             [
                 "uv",
                 "run",
-                "google-agents",
+                "agents-cli",
                 "init",
                 project_name,
                 "-p",

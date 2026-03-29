@@ -1293,9 +1293,9 @@ class TestSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -1344,9 +1344,9 @@ class TestSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -1402,9 +1402,9 @@ class TestSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -1462,9 +1462,9 @@ class TestSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -1513,9 +1513,9 @@ class TestSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -1569,9 +1569,9 @@ class TestSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -1635,9 +1635,9 @@ class TestSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -1728,12 +1728,12 @@ dependencies = [
     "another-user-lib>=1.0.0",
 ]
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test"
 base_template = "adk"
 asp_version = "0.30.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "agent_engine"
 """,
                 encoding="utf-8",
@@ -1815,9 +1815,9 @@ class TestSmartMergePrototypeToDeployment:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "none"\n'
                 'session_type = "in_memory"\n',
                 encoding="utf-8",
@@ -1882,9 +1882,9 @@ class TestSmartMergePrototypeToDeployment:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "none"\n'
                 'session_type = "in_memory"\n',
                 encoding="utf-8",
@@ -1961,9 +1961,9 @@ class TestSmartMergeFallback:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2081,7 +2081,7 @@ class TestSmartMergeFallback:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n',
                 encoding="utf-8",
             )
@@ -2124,9 +2124,9 @@ class TestSmartMergeFallback:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2176,9 +2176,9 @@ class TestSmartMergeFallback:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2220,9 +2220,9 @@ class TestSmartMergeFallback:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2275,9 +2275,9 @@ class TestCustomizeSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2319,9 +2319,9 @@ class TestCustomizeSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2363,9 +2363,9 @@ class TestCustomizeSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2510,9 +2510,9 @@ class TestCustomizeSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2541,9 +2541,9 @@ class TestCustomizeSmartMerge:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2589,9 +2589,9 @@ class TestSmartMergeBackup:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )
@@ -2640,9 +2640,9 @@ class TestSmartMergeBackup:
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.google-agents]\nname = "test"\n'
+                '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nasp_version = "0.30.0"\n\n'
-                "[tool.google-agents.create_params]\n"
+                "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
             )

@@ -54,14 +54,14 @@ def cmd_info(as_json: bool) -> None:
     project_root = _find_project_root()
 
     # Check whether this is actually a generated agent project by looking
-    # for [tool.google-agents] in pyproject.toml.
+    # for [tool.agents-cli] in pyproject.toml.
     is_agent_project = False
     if project_root is not None:
         pyproject = project_root / "pyproject.toml"
         if pyproject.exists():
             with open(pyproject, "rb") as f:
                 data = tomllib.load(f)
-            is_agent_project = "google-agents" in data.get("tool", {})
+            is_agent_project = "agents-cli" in data.get("tool", {})
 
     if project_root is None or not is_agent_project:
         if as_json:
@@ -80,7 +80,7 @@ def cmd_info(as_json: bool) -> None:
             click.echo()
             click.echo("No agent project found in the current directory or any parent.")
             click.echo("  Run this command from within a project, or create one:")
-            click.echo("    google-agents init my-agent")
+            click.echo("    agents-cli init my-agent")
         return
 
     cfg = read_project_config(str(project_root))

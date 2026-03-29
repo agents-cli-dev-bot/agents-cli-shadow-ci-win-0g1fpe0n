@@ -188,11 +188,11 @@ class TestLoadRemoteTemplateConfig:
     def test_load_remote_template_config_primary_location(self) -> None:
         """Test loading config from pyproject.toml"""
         config_content = b"""
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-template"
 description = "Test template"
 
-[tool.google-agents.settings]
+[tool.agents-cli.settings]
 requires_data_ingestion = false
 """
         template_dir = pathlib.Path("/mock/template")
@@ -206,7 +206,7 @@ requires_data_ingestion = false
         ):
             mock_toml_load.return_value = {
                 "tool": {
-                    "google-agents": {
+                    "agents-cli": {
                         "name": "test-template",
                         "description": "Test template",
                         "settings": {"requires_data_ingestion": False},
@@ -273,12 +273,12 @@ requires_data_ingestion = false
         }
 
         config_content = b"""
-[tool.google-agents]
+[tool.agents-cli]
 name = "TOML Name"
 description = "TOML Description"
 base_template = "toml_base"
 
-[tool.google-agents.settings]
+[tool.agents-cli.settings]
 requires_data_ingestion = true
 """
 
@@ -291,7 +291,7 @@ requires_data_ingestion = true
         ):
             mock_toml_load.return_value = {
                 "tool": {
-                    "google-agents": {
+                    "agents-cli": {
                         "name": "TOML Name",
                         "description": "TOML Description",
                         "base_template": "toml_base",
@@ -508,7 +508,7 @@ class TestParseAgentSpecWithGitSuffix:
 
 
 class TestParseAgentStarterPackVersionFromLock:
-    """Test parsing google-agents version from uv.lock files."""
+    """Test parsing agents-cli version from uv.lock files."""
 
     def test_parse_version_from_valid_lock_file(self) -> None:
         """Test parsing version from a valid uv.lock file."""
@@ -516,7 +516,7 @@ class TestParseAgentStarterPackVersionFromLock:
             "version": 1,
             "package": [
                 {
-                    "name": "google-agents",
+                    "name": "agents-cli",
                     "version": "0.14.1",
                     "source": {"registry": "https://pypi.org/simple"},
                 },
@@ -543,7 +543,7 @@ class TestParseAgentStarterPackVersionFromLock:
             assert result == "0.14.1"
 
     def test_parse_version_no_agent_starter_pack(self) -> None:
-        """Test parsing when google-agents is not in the lock file."""
+        """Test parsing when agents-cli is not in the lock file."""
         lock_content = {
             "version": 1,
             "package": [
@@ -598,12 +598,12 @@ class TestParseAgentStarterPackVersionFromLock:
             mock_warning.assert_called_once()
 
     def test_parse_version_no_version_field(self) -> None:
-        """Test parsing when google-agents package has no version field."""
+        """Test parsing when agents-cli package has no version field."""
         lock_content = {
             "version": 1,
             "package": [
                 {
-                    "name": "google-agents",
+                    "name": "agents-cli",
                     "source": {"registry": "https://pypi.org/simple"},
                 },
             ],
@@ -680,7 +680,7 @@ class TestCheckAndExecuteWithVersionLock:
 
     @patch(
         "sys.argv",
-        ["google-agents", "create", "test-project", "-a", "remote/template"],
+        ["agents-cli", "create", "test-project", "-a", "remote/template"],
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
@@ -712,7 +712,7 @@ class TestCheckAndExecuteWithVersionLock:
         # Verify the correct command was executed
         expected_cmd = [
             "uvx",
-            "google-agents@0.14.2",
+            "agents-cli@0.14.2",
             "create",
             "test-project",
             "-a",
@@ -724,7 +724,7 @@ class TestCheckAndExecuteWithVersionLock:
 
     @patch(
         "sys.argv",
-        ["google-agents", "create", "test-project", "-a", "remote/template"],
+        ["agents-cli", "create", "test-project", "-a", "remote/template"],
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
@@ -763,7 +763,7 @@ class TestCheckAndExecuteWithVersionLock:
         )
         assert any("Continuing with current version" in call for call in print_calls)
 
-    @patch("sys.argv", ["google-agents", "create", "test-project"])
+    @patch("sys.argv", ["agents-cli", "create", "test-project"])
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
         "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
@@ -793,7 +793,7 @@ class TestCheckAndExecuteWithVersionLock:
         # Verify the command was executed without agent spec replacement
         expected_cmd = [
             "uvx",
-            "google-agents@0.14.2",
+            "agents-cli@0.14.2",
             "create",
             "test-project",
             "--skip-welcome",
@@ -803,7 +803,7 @@ class TestCheckAndExecuteWithVersionLock:
 
     @patch(
         "sys.argv",
-        ["google-agents", "create", "test-project", "-a", "remote/template"],
+        ["agents-cli", "create", "test-project", "-a", "remote/template"],
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
@@ -835,7 +835,7 @@ class TestCheckAndExecuteWithVersionLock:
         # Verify the command was executed without --skip-welcome and --locked flags
         expected_cmd = [
             "uvx",
-            "google-agents@0.14.0",
+            "agents-cli@0.14.0",
             "create",
             "test-project",
             "-a",
@@ -1110,11 +1110,11 @@ class TestLoadRemoteTemplateConfigWithFlatStructure:
         (tmp_path / "agent.py").write_text("root_agent = None")
         # Create pyproject.toml with explicit config
         pyproject_content = b"""
-[tool.google-agents]
+[tool.agents-cli]
 name = "my-template"
 base_template = "adk"
 
-[tool.google-agents.settings]
+[tool.agents-cli.settings]
 agent_directory = "custom_agent"
 """
         (tmp_path / "pyproject.toml").write_bytes(pyproject_content)

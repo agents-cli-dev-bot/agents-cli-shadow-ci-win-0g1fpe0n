@@ -42,10 +42,10 @@ class TestInjectAgentsCli:
             assert not os.path.exists(os.path.join(tmpdir, "GEMINI.md"))
 
     def test_guidance_file_uses_uvx(self):
-        """Guidance file references uvx google-agents, not uv run google-agents."""
+        """Guidance file references uvx agents-cli, not uv run agents-cli."""
         with tempfile.TemporaryDirectory() as tmpdir:
             inject_agents_cli(tmpdir)
 
             content = open(os.path.join(tmpdir, "GEMINI.md"), encoding="utf-8").read()
-            assert "uvx google-agents" in content
-            assert "uv run google-agents" not in content
+            assert "uvx agents-cli" in content
+            assert "uv run agents-cli" not in content

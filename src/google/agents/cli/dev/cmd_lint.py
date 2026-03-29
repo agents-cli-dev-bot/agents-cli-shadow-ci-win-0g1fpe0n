@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents lint command — run code linting."""
+"""agents-cli lint command — run code linting."""
 
 import click
 

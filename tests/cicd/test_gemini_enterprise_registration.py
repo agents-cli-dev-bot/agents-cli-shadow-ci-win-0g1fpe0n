@@ -171,7 +171,7 @@ class TestGeminiEnterpriseRegistration:
                     [
                         "uv",
                         "run",
-                        "google-agents",
+                        "agents-cli",
                         "init",
                         project_name,
                         "--agent",
@@ -191,14 +191,12 @@ class TestGeminiEnterpriseRegistration:
                 logger.info(f"✅ Project created at {project_path}")
 
                 logger.info("\n📥 Step 2: Installing dependencies")
-                run_command(
-                    ["uv", "run", "google-agents", "install"], cwd=str(project_path)
-                )
+                run_command(["uv", "run", "agents-cli", "install"], cwd=str(project_path))
                 logger.info("✅ Dependencies installed")
 
                 logger.info("\n🚀 Step 3: Deploying to Agent Engine")
                 run_command(
-                    ["uv", "run", "google-agents", "deploy"],
+                    ["uv", "run", "agents-cli", "deploy"],
                     cwd=str(project_path),
                 )
 
@@ -217,7 +215,7 @@ class TestGeminiEnterpriseRegistration:
                 [
                     "uv",
                     "run",
-                    "google-agents",
+                    "agents-cli",
                     "register-gemini-enterprise",
                 ],
                 cwd=str(project_path),
@@ -393,7 +391,7 @@ class TestGeminiEnterpriseRegistration:
                     [
                         "uv",
                         "run",
-                        "google-agents",
+                        "agents-cli",
                         "init",
                         project_name,
                         "--agent",
@@ -413,14 +411,12 @@ class TestGeminiEnterpriseRegistration:
                 logger.info(f"✅ A2A project created at {project_path}")
 
                 logger.info("\n📥 Step 2: Installing dependencies")
-                run_command(
-                    ["uv", "run", "google-agents", "install"], cwd=str(project_path)
-                )
+                run_command(["uv", "run", "agents-cli", "install"], cwd=str(project_path))
                 logger.info("✅ Dependencies installed")
 
                 logger.info("\n🚀 Step 3: Deploying A2A agent to Cloud Run")
                 run_command(
-                    ["uv", "run", "google-agents", "deploy"],
+                    ["uv", "run", "agents-cli", "deploy"],
                     cwd=str(project_path),
                 )
 
@@ -458,7 +454,7 @@ class TestGeminiEnterpriseRegistration:
                 [
                     "uv",
                     "run",
-                    "google-agents",
+                    "agents-cli",
                     "register-gemini-enterprise",
                 ],
                 cwd=str(project_path),

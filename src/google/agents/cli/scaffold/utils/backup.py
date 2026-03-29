@@ -22,7 +22,7 @@ import shutil
 import click
 from rich.console import Console
 
-BACKUP_BASE_DIR = pathlib.Path.home() / ".google-agents" / "backups"
+BACKUP_BASE_DIR = pathlib.Path.home() / ".agents-cli" / "backups"
 
 # Directories/files to exclude from backups
 _BACKUP_IGNORE_NAMES = {
@@ -65,7 +65,7 @@ def create_project_backup(
 ) -> pathlib.Path | None:
     """Create a backup of the project directory.
 
-    Backs up to ~/.google-agents/backups/<project-name>_<timestamp>/.
+    Backs up to ~/.agents-cli/backups/<project-name>_<timestamp>/.
 
     Args:
         project_dir: Path to the project directory to back up.

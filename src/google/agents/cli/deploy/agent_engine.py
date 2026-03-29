@@ -474,7 +474,7 @@ def deploy_agent_engine(
             deployment_target="agent_engine",
         )
         click.echo(f"\n📋 Operation started: {operation.name}")
-        click.echo("   Check status with: google-agents deploy --status")
+        click.echo("   Check status with: agents-cli deploy --status")
         return None
 
     click.echo(f"\n🚀 {action} agent: {display_name} (this can take 3-5 minutes)...")
@@ -560,7 +560,7 @@ def check_agent_engine_operation(
     if not op_data:
         raise click.ClickException(
             "No pending deployment operation found.\n"
-            "  Run 'google-agents deploy --no-wait' first."
+            "  Run 'agents-cli deploy --no-wait' first."
         )
 
     operation_name = op_data["operation_name"]
@@ -608,4 +608,4 @@ def check_agent_engine_operation(
 
         click.echo(f"⏳ Deployment still in progress{elapsed}")
         click.echo(f"   Operation: {operation_name}")
-        click.echo("   Run 'google-agents deploy --status' again to check.")
+        click.echo("   Run 'agents-cli deploy --status' again to check.")

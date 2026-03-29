@@ -290,7 +290,7 @@ class TestSetupDev:
         """--dev uses editable install when running from a source checkout."""
         mock_root.return_value = Path("/fake/agents-cli")
         mock_run.return_value = MagicMock(
-            returncode=0, stdout="Installed google-agents\n", stderr=""
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
         mock_popen.return_value = _mock_popen()
         runner = CliRunner()
@@ -320,7 +320,7 @@ class TestSetupDev:
     def test_dev_shows_cli_tool_install_section(self, mock_run, mock_popen):
         """--dev shows CLI Tool Install section header."""
         mock_run.return_value = MagicMock(
-            returncode=0, stdout="Installed google-agents\n", stderr=""
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
         mock_popen.return_value = _mock_popen()
         runner = CliRunner()
@@ -332,20 +332,20 @@ class TestSetupDev:
     def test_dev_shows_summary_cli_status(self, mock_run, mock_popen):
         """--dev summary shows CLI install status."""
         mock_run.return_value = MagicMock(
-            returncode=0, stdout="Installed google-agents\n", stderr=""
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
         mock_popen.return_value = _mock_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert "CLI:" in result.output
-        assert "google-agents installed" in result.output
+        assert "agents-cli installed" in result.output
 
     @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_handles_already_installed(self, mock_run, mock_popen):
         """--dev handles already installed gracefully."""
         mock_run.return_value = MagicMock(
-            returncode=1, stdout="", stderr="google-agents is already installed"
+            returncode=1, stdout="", stderr="agents-cli is already installed"
         )
         mock_popen.return_value = _mock_popen()
         runner = CliRunner()

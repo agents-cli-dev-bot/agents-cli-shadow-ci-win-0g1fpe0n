@@ -134,7 +134,7 @@ def check_and_execute_with_version_lock(
 ) -> bool:
     """Check if remote template has agent-starter-pack version lock.
 
-    Since the ASP code is vendored into google-agents, version locking
+    Since the ASP code is vendored into agents-cli, version locking
     is no longer needed — we always use the vendored version. This
     function now simply logs the version info and returns False to let
     the caller proceed with the vendored code.
@@ -368,7 +368,7 @@ def load_remote_template_config(
 ) -> dict[str, Any]:
     """Load template configuration from remote template's pyproject.toml with CLI overrides.
 
-    Loads configuration from [tool.google-agents] section with fallbacks
+    Loads configuration from [tool.agents-cli] section with fallbacks
     to [project] section for name and description if not specified. CLI overrides
     take precedence over all other sources. For ADK samples without explicit config,
     uses smart inference for agent directory naming.
@@ -400,10 +400,10 @@ def load_remote_template_config(
             with open(pyproject_path, "rb") as f:
                 pyproject_data = tomllib.load(f)
 
-            # Extract the google-agents configuration
-            toml_config = pyproject_data.get("tool", {}).get("google-agents", {})
+            # Extract the agents-cli configuration
+            toml_config = pyproject_data.get("tool", {}).get("agents-cli", {})
 
-            # Fallback to [project] fields if not specified in google-agents section
+            # Fallback to [project] fields if not specified in agents-cli section
             project_info = pyproject_data.get("project", {})
 
             # Track if we have explicit configuration
@@ -412,7 +412,7 @@ def load_remote_template_config(
             # Apply pyproject.toml configuration (overrides defaults)
             if toml_config:
                 config.update(toml_config)
-                logging.debug("Found explicit [tool.google-agents] configuration")
+                logging.debug("Found explicit [tool.agents-cli] configuration")
 
             # Apply [project] fallbacks if not already set
             if "name" not in toml_config and "name" in project_info:
@@ -624,13 +624,13 @@ def parse_agent_starter_pack_version_from_lock(
         with open(uv_lock_path, "rb") as f:
             lock_data = tomllib.load(f)
 
-        # Look for google-agents in the packages section
+        # Look for agents-cli in the packages section
         packages = lock_data.get("package", [])
         for package in packages:
-            if package.get("name") == "google-agents":
+            if package.get("name") == "agents-cli":
                 version = package.get("version")
                 if version:
-                    logging.debug(f"Found google-agents version {version} in uv.lock")
+                    logging.debug(f"Found agents-cli version {version} in uv.lock")
                     return version
 
     except Exception as e:

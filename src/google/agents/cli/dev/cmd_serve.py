@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents serve command — start local agent backend."""
+"""agents-cli serve command — start local agent backend."""
 
 import click
 

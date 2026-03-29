@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents remove command — remove skills via npx skills CLI."""
+"""agents-cli remove command — remove skills via npx skills CLI."""
 
 import click
 
@@ -27,7 +27,7 @@ from google.agents.cli.setup.cmd_setup import _run_npx_skills
     default=False,
     help="Remove from project/workspace scope instead of global.",
 )
-@require_confirmation("This will remove google-agents skills from all detected IDEs.")
+@require_confirmation("This will remove agents-cli skills from all detected IDEs.")
 def cmd_remove(workspace, yes, interactive):
     """Remove agents skills from IDEs.
 

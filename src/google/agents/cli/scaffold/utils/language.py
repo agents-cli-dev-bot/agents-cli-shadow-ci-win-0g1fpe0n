@@ -46,7 +46,7 @@ LANGUAGE_CONFIGS: dict[str, dict[str, Any]] = {
     "python": {
         "detection_files": ["pyproject.toml"],
         "config_file": "pyproject.toml",
-        "config_path": ["tool", "google-agents"],
+        "config_path": ["tool", "agents-cli"],
         "version_key": "asp_version",
         "project_files": ["pyproject.toml"],
         "lock_file": "uv.lock",
@@ -222,7 +222,7 @@ def get_asp_config_for_language(
 
     Uses LANGUAGE_CONFIGS to determine where to look for config.
 
-    - Python: Reads from pyproject.toml [tool.google-agents]
+    - Python: Reads from pyproject.toml [tool.agents-cli]
     - Go: Reads from .asp.toml [project]
     - Java: Reads asp.* properties from pom.xml <properties>
 
@@ -264,7 +264,7 @@ def get_asp_config_for_language(
         with open(config_file_path, "rb") as f:
             data = tomllib.load(f)
 
-        # Navigate to the config path (e.g., ["tool", "google-agents"])
+        # Navigate to the config path (e.g., ["tool", "agents-cli"])
         result = data
         for key in config_path:
             if isinstance(result, dict):
@@ -332,7 +332,7 @@ def update_asp_version(
 ) -> bool:
     """Update the ASP version in the appropriate config file.
 
-    For Python: Updates asp_version in pyproject.toml [tool.google-agents]
+    For Python: Updates asp_version in pyproject.toml [tool.agents-cli]
     For Go: Updates version in .asp.toml [project]
     For Java: Updates asp.version in pom.xml <properties>
 

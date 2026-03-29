@@ -59,10 +59,10 @@ class TestReadProjectConfig:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test"\n'
-            "[tool.google-agents]\n"
+            "[tool.agents-cli]\n"
             'agent_directory = "my_agent"\n'
             'region = "europe-west1"\n'
-            "[tool.google-agents.create_params]\n"
+            "[tool.agents-cli.create_params]\n"
             'deployment_target = "cloud_run"\n'
         )
         cfg = read_project_config(str(tmp_path))
@@ -81,9 +81,9 @@ class TestReadProjectConfig:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test"\n'
-            "[tool.google-agents]\n"
+            "[tool.agents-cli]\n"
             'custom_field = "value"\n'
-            "[tool.google-agents.create_params]\n"
+            "[tool.agents-cli.create_params]\n"
             'deployment_target = "agent_engine"\n'
         )
         cfg = read_project_config(str(tmp_path))

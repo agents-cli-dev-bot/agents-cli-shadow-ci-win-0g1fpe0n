@@ -20,7 +20,7 @@ from typing import Any
 def metadata_to_cli_args(metadata: dict[str, Any]) -> list[str]:
     """Convert metadata to CLI arguments for re-creating a project.
 
-    Maps [tool.google-agents] metadata back to CLI arguments.
+    Maps [tool.agents-cli] metadata back to CLI arguments.
     Used by upgrade command to re-template old/new versions.
     """
     args: list[str] = []

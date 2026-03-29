@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents setup-datastore command — provision datastore infrastructure."""
+"""agents-cli setup-datastore command — provision datastore infrastructure."""
 
 import click
 
@@ -34,7 +34,7 @@ def _require_rag_project(cfg):
             "This command requires a project with RAG / data ingestion support.\n"
             f"  Current base_template: {base_template or 'not set'}\n\n"
             "  To add RAG capabilities to your project, run:\n"
-            "    google-agents enhance"
+            "    agents-cli enhance"
         )
 
 
@@ -66,7 +66,7 @@ def cmd_setup_datastore(project, region):
     if not datastore_type:
         raise click.ClickException(
             "No datastore type configured. "
-            "Set datastore under [tool.google-agents.create_params] in pyproject.toml."
+            "Set datastore under [tool.agents-cli.create_params] in pyproject.toml."
         )
 
     require_tool(

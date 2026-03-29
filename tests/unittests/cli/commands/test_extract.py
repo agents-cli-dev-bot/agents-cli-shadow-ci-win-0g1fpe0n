@@ -94,7 +94,7 @@ dependencies = [
     "asyncpg>=0.30.0",
 ]
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test"
 """)
 
@@ -120,7 +120,7 @@ dependencies = [
     "gcsfs>=2024.11.0",
 ]
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test"
 """)
 
@@ -140,7 +140,7 @@ name = "test"
         source.write_text("""[project]
 name = "test"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test"
 """)
 
@@ -193,7 +193,7 @@ class TestGetAspConfig:
 [project]
 name = "test-agent"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-agent"
 base_template = "adk"
 agent_directory = "app"
@@ -263,7 +263,7 @@ class TestExtractCommand:
 [project]
 name = "test-agent"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-agent"
 base_template = "adk"
 agent_directory = "app"
@@ -318,7 +318,7 @@ name = "test-agent"
             )
 
             assert "Warning" in result.output
-            assert "google-agents" in result.output
+            assert "agents-cli" in result.output
 
     def test_extract_output_exists_without_force(self) -> None:
         """Test extract fails when output exists without --force."""
@@ -331,7 +331,7 @@ name = "test-agent"
 [project]
 name = "test-agent"
 
-[tool.google-agents]
+[tool.agents-cli]
 agent_directory = "app"
 """,
                 encoding="utf-8",
@@ -370,7 +370,7 @@ dependencies = [
     "fastapi~=0.115.8",
 ]
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-agent"
 base_template = "adk"
 agent_directory = "app"
@@ -429,7 +429,7 @@ agent_directory = "app"
 [project]
 name = "test-agent"
 
-[tool.google-agents]
+[tool.agents-cli]
 agent_directory = "app"
 """,
                 encoding="utf-8",
@@ -461,7 +461,7 @@ agent_directory = "app"
 [project]
 name = "test-agent"
 
-[tool.google-agents]
+[tool.agents-cli]
 agent_directory = "app"
 """,
                 encoding="utf-8",
@@ -583,7 +583,7 @@ class TestGetAspConfigForLanguage:
 [project]
 name = "test-agent"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-agent"
 base_template = "adk"
 agent_directory = "app"

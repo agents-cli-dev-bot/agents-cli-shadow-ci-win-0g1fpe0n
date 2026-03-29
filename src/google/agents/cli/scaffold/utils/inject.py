@@ -29,17 +29,17 @@ _AGENT_GUIDE = """\
 Before writing any code, understand the project's requirements, constraints, and success criteria.
 
 ### Phase 2: Build and Implement
-Implement agent logic in `app/`. Use `uvx google-agents dev` for interactive testing. Iterate based on user feedback.
+Implement agent logic in `app/`. Use `uvx agents-cli dev` for interactive testing. Iterate based on user feedback.
 
 ### Phase 3: The Evaluation Loop (Main Iteration Phase)
-Start with 1-2 eval cases, run `uvx google-agents eval`, iterate. Expect 5-10+ iterations.
+Start with 1-2 eval cases, run `uvx agents-cli eval`, iterate. Expect 5-10+ iterations.
 See the **Evaluation Guide** above for metrics, evalset schema, LLM-as-judge config, and gotchas.
 
 ### Phase 4: Pre-Deployment Tests
-Run `uvx google-agents test`. Fix issues until all tests pass.
+Run `uvx agents-cli test`. Fix issues until all tests pass.
 
 ### Phase 5: Deploy to Dev
-**Requires explicit human approval.** Run `uvx google-agents deploy` only after user confirms.
+**Requires explicit human approval.** Run `uvx agents-cli deploy` only after user confirms.
 See the **Deployment Guide** for details.
 
 ### Phase 6: Production Deployment
@@ -50,14 +50,14 @@ See the **Deployment Guide** for step-by-step instructions for both options.
 
 | Command | Purpose |
 |---------|---------|
-| `uvx google-agents dev` | Interactive local testing |
-| `uvx google-agents test` | Run unit and integration tests |
-| `uvx google-agents eval` | Run evaluation against evalsets |
-| `uvx google-agents eval --all` | Run all evalsets |
-| `uvx google-agents lint` | Check code quality |
-| `uvx google-agents infra dev` | Set up dev infrastructure (Terraform, optional) |
-| `uvx google-agents deploy` | Deploy to dev (requires human approval) |
-| `uvx google-agents deploy --prod --yes` | Deploy to production |
+| `uvx agents-cli dev` | Interactive local testing |
+| `uvx agents-cli test` | Run unit and integration tests |
+| `uvx agents-cli eval` | Run evaluation against evalsets |
+| `uvx agents-cli eval --all` | Run all evalsets |
+| `uvx agents-cli lint` | Check code quality |
+| `uvx agents-cli infra dev` | Set up dev infrastructure (Terraform, optional) |
+| `uvx agents-cli deploy` | Deploy to dev (requires human approval) |
+| `uvx agents-cli deploy --prod --yes` | Deploy to production |
 
 ---
 

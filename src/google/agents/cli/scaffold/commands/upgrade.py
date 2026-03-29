@@ -99,7 +99,7 @@ def upgrade(
     interactive: bool,
     debug: bool,
 ) -> None:
-    """Upgrade project to a newer google-agents version.
+    """Upgrade project to a newer agents-cli version.
 
     Applies a 3-way merge between the old template, the new template, and your
     project: unmodified files are auto-updated, your customizations are preserved,
@@ -114,9 +114,9 @@ def upgrade(
 
     metadata = get_project_asp_config(project_dir)
     if not metadata:
-        console.print("[bold red]Error:[/bold red] No google-agents metadata found.")
+        console.print("[bold red]Error:[/bold red] No agents-cli metadata found.")
         console.print(
-            "Ensure pyproject.toml has \\[tool.google-agents] section "
+            "Ensure pyproject.toml has \\[tool.agents-cli] section "
             "or .asp.toml has \\[project] section."
         )
         raise SystemExit(1)

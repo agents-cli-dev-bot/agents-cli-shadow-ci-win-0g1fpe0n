@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents inspector command — launch the A2A Inspector."""
+"""agents-cli inspector command — launch the A2A Inspector."""
 
 import pathlib
 

@@ -952,7 +952,7 @@ class TestE2EDeployment:
             project_name = f"test-{unique_id}"
             new_project_dir = project_root / "target" / project_name
             cmd = [
-                "google-agents",
+                "agents-cli",
                 "init",
                 project_name,
                 "--agent",
@@ -1015,7 +1015,7 @@ class TestE2EDeployment:
                 github_username = ""
             try:
                 setup_cmd = [
-                    "google-agents",
+                    "agents-cli",
                     "infra",
                     "prod",
                     "--staging-project",

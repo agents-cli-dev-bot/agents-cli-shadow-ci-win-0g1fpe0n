@@ -204,7 +204,7 @@ def validate_working_directory() -> None:
         raise click.UsageError(
             "This command must be run from the project root directory containing "
             "pyproject.toml (Python), .asp.toml (Go), or pom.xml (Java). "
-            "Make sure you are in the folder created by google-agents."
+            "Make sure you are in the folder created by agents-cli."
         )
 
 
@@ -504,7 +504,7 @@ def create_or_update_secret(secret_id: str, secret_value: str, project_id: str) 
 def cicd_group(ctx):
     """CI/CD pipeline management commands (moved to 'infra prod')."""
     if ctx.invoked_subcommand is None:
-        click.echo("This command has moved. Use: google-agents infra prod")
+        click.echo("This command has moved. Use: agents-cli infra prod")
         ctx.exit(1)
 
 
@@ -662,7 +662,7 @@ def setup_cicd(
         )
         console.print(
             "\nTo add deployment and CI/CD configuration, run:\n"
-            "  [cyan]google-agents enhance[/]\n"
+            "  [cyan]agents-cli enhance[/]\n"
         )
         raise SystemExit(1)
 

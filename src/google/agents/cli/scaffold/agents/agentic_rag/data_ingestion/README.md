@@ -20,13 +20,13 @@ Now, you can set up the development environment:
 1.  **Set up Datastore:** Use the following command from the root of the repository to provision the Vector Search 2.0 Collection, GCS bucket, and service account.
 
     ```bash
-    google-agents setup-datastore
+    agents-cli setup-datastore
     ```
     This command requires `terraform` to be installed and configured.
 
 ## Running the Data Ingestion Pipeline
 
-After setting up the infrastructure using `google-agents setup-datastore`, you can run the data ingestion pipeline.
+After setting up the infrastructure using `agents-cli setup-datastore`, you can run the data ingestion pipeline.
 
 **Steps:**
 
@@ -34,7 +34,7 @@ After setting up the infrastructure using `google-agents setup-datastore`, you c
 Run the following command from the root of the repository. Ensure the `PROJECT_ID` environment variable is still set in your current shell session (as configured in Prerequisites).
 
 ```bash
-google-agents data-ingestion
+agents-cli data-ingestion
 ```
 
 This runs the pipeline locally using KFP's `SubprocessRunner`, executing each pipeline component as a local subprocess. Parameters include `--project-id`, `--region`, and `--collection-id`.

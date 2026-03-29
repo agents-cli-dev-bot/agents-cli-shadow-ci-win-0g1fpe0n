@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents eval command — run agent evaluations."""
+"""agents-cli eval command — run agent evaluations."""
 
 import glob as globmod
 import os

@@ -539,7 +539,7 @@ def update_asp_metadata(
     """Update specific keys in ASP metadata for any supported language.
 
     Handles all config formats:
-    - Python: ``pyproject.toml`` under ``[tool.google-agents]``
+    - Python: ``pyproject.toml`` under ``[tool.agents-cli]``
     - Go / TypeScript: ``.asp.toml`` under ``[project]``
     - Java: ``pom.xml`` ``<properties>`` with ``asp.*`` prefix
 

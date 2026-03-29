@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents setup command — install skills via npx skills CLI."""
+"""agents-cli setup command — install skills via npx skills CLI."""
 
 import random
 import subprocess
@@ -58,14 +58,14 @@ def _print_section(number, title):
 def _get_source_root():
     """Return the cwd if it is the agents-cli repo root, else None.
 
-    Checks that a ``pyproject.toml`` with the ``google-agents`` package
+    Checks that a ``pyproject.toml`` with the ``agents-cli`` package
     name exists in the current working directory.
     """
     candidate = Path.cwd() / "pyproject.toml"
     if candidate.is_file():
         try:
             text = candidate.read_text()
-            if 'name = "google-agents"' in text:
+            if 'name = "agents-cli"' in text:
                 return Path.cwd()
         except OSError:
             pass
@@ -165,7 +165,7 @@ def _run_npx_skills(args, spinner_msg):
     "--dev",
     is_flag=True,
     default=False,
-    help="Also install google-agents as a uv tool (makes the CLI available globally).",
+    help="Also install agents-cli as a uv tool (makes the CLI available globally).",
 )
 @click.option(
     "--interactive",
@@ -183,7 +183,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
     By default, skills are installed globally.
     Use --workspace to install at the project level instead.
     Use --dry-run to preview what would happen without executing.
-    Use --dev to install google-agents as a uv tool (global CLI access).
+    Use --dev to install agents-cli as a uv tool (global CLI access).
     Use --interactive / -i to enable interactive authentication if not already logged in.
     """
     click.echo()
@@ -204,7 +204,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
                 raise click.ClickException(
                     "--dev requires running from the root of the agents-cli repository"
                 )
-            click.echo("  Would install google-agents as a uv tool:")
+            click.echo("  Would install agents-cli as a uv tool:")
             click.secho(
                 f"  \u25b8 uv tool install --force --editable {project_root}",
                 fg="cyan",
@@ -284,7 +284,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
             click.secho("  Already installed.", dim=True)
             dev_installed = True
         elif result.returncode != 0:
-            click.secho("  Error installing google-agents:", fg="red")
+            click.secho("  Error installing agents-cli:", fg="red")
             if stderr.strip():
                 for line in stderr.strip().splitlines():
                     click.echo(f"  {line}")
@@ -319,7 +319,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
     # Dev tool status
     if dev:
         if dev_installed:
-            click.echo("  CLI:    google-agents installed (uv tool)")
+            click.echo("  CLI:    agents-cli installed (uv tool)")
         else:
             click.echo("  CLI:    Failed to install")
 

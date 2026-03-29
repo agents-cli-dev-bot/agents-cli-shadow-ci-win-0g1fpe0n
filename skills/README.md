@@ -7,9 +7,9 @@ Development skills for building agents with [Google ADK](https://google.github.i
 
 | Skill | Description |
 |-------|-------------|
-| `google-agents-dev-guide` | Development lifecycle, code preservation rules, model selection |
-| `google-agents-cheatsheet` | Python API reference — agents, tools, orchestration, callbacks, state |
-| `google-agents-eval-guide` | Evaluation methodology — metrics, evalsets, LLM-as-judge, trajectory scoring |
-| `google-agents-deploy-guide` | Deployment — Agent Engine, Cloud Run, CI/CD, secrets |
-| `google-agents-observability-guide` | Observability — Cloud Trace, Cloud Logging, third-party integrations |
-| `google-agents-scaffold` | Project scaffolding via Agent Starter Pack CLI |
+| `agents-cli-dev-guide` | Development lifecycle, code preservation rules, model selection |
+| `agents-cli-cheatsheet` | Python API reference — agents, tools, orchestration, callbacks, state |
+| `agents-cli-eval-guide` | Evaluation methodology — metrics, evalsets, LLM-as-judge, trajectory scoring |
+| `agents-cli-deploy-guide` | Deployment — Agent Engine, Cloud Run, CI/CD, secrets |
+| `agents-cli-observability-guide` | Observability — Cloud Trace, Cloud Logging, third-party integrations |
+| `agents-cli-scaffold` | Project scaffolding via Agent Starter Pack CLI |

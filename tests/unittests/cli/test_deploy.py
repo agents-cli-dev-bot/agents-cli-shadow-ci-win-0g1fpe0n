@@ -825,7 +825,7 @@ class TestProjectConfigVersion:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "my-agent"\nversion = "1.2.3"\n\n'
-            '[tool.google-agents]\nagent_directory = "app"\n'
+            '[tool.agents-cli]\nagent_directory = "app"\n'
         )
         cfg = read_project_config(str(tmp_path))
         assert cfg.version == "1.2.3"
@@ -834,8 +834,7 @@ class TestProjectConfigVersion:
         """Version defaults to 0.0.0 when not present."""
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
-            '[project]\nname = "my-agent"\n\n'
-            '[tool.google-agents]\nagent_directory = "app"\n'
+            '[project]\nname = "my-agent"\n\n[tool.agents-cli]\nagent_directory = "app"\n'
         )
         cfg = read_project_config(str(tmp_path))
         assert cfg.version == "0.0.0"

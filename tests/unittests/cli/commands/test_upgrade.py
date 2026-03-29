@@ -35,7 +35,7 @@ class TestUpgradeErrorCases:
 
     def test_missing_asp_metadata(self, tmp_path: pathlib.Path) -> None:
         """Test error when pyproject.toml has no ASP metadata."""
-        # Create pyproject.toml without [tool.google-agents] section
+        # Create pyproject.toml without [tool.agents-cli] section
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             """
@@ -50,8 +50,8 @@ version = "0.1.0"
         output = strip_ansi(result.output)
 
         assert result.exit_code == 1
-        assert "No google-agents metadata found" in output
-        assert "[tool.google-agents]" in output
+        assert "No agents-cli metadata found" in output
+        assert "[tool.agents-cli]" in output
 
     def test_missing_asp_version(self, tmp_path: pathlib.Path) -> None:
         """Test error when metadata exists but asp_version is missing."""
@@ -63,7 +63,7 @@ version = "0.1.0"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 base_template = "adk"
 """
@@ -91,7 +91,7 @@ base_template = "adk"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 base_template = "adk"
 asp_version = "0.31.0"
@@ -122,7 +122,7 @@ asp_version = "0.31.0"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 base_template = "adk"
 asp_version = "0.30.0"
@@ -176,7 +176,7 @@ name = "test-project"
 version = "0.1.0"
 dependencies = []
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 base_template = "adk"
 asp_version = "0.30.0"
@@ -227,7 +227,7 @@ class TestUpgradeE2E:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.google-agents]\nname = "test"\n'
+            '[tool.agents-cli]\nname = "test"\n'
             'base_template = "adk"\nasp_version = "0.30.0"'
         )
         readme = tmp_path / "README.md"
@@ -269,7 +269,7 @@ class TestUpgradeE2E:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.google-agents]\nname = "test"\n'
+            '[tool.agents-cli]\nname = "test"\n'
             'base_template = "adk"\nasp_version = "0.30.0"'
         )
         readme = tmp_path / "README.md"
@@ -313,7 +313,7 @@ class TestUpgradeE2E:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.google-agents]\nname = "test"\n'
+            '[tool.agents-cli]\nname = "test"\n'
             'base_template = "adk"\nasp_version = "0.30.0"'
         )
         readme = tmp_path / "README.md"
@@ -355,7 +355,7 @@ class TestUpgradeE2E:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.google-agents]\nname = "test"\n'
+            '[tool.agents-cli]\nname = "test"\n'
             'base_template = "adk"\nasp_version = "0.30.0"'
         )
         app_dir = tmp_path / "app"

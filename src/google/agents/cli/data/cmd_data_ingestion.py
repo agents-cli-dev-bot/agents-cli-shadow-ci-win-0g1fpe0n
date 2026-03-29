@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents data-ingestion command — run data ingestion pipelines."""
+"""agents-cli data-ingestion command — run data ingestion pipelines."""
 
 import click
 
@@ -42,7 +42,7 @@ def cmd_data_ingestion(project, region):
     if not datastore_type:
         raise click.ClickException(
             "No datastore type configured. "
-            "Set datastore under [tool.google-agents.create_params] in pyproject.toml."
+            "Set datastore under [tool.agents-cli.create_params] in pyproject.toml."
         )
 
     if datastore_type == "vertex_ai_vector_search":

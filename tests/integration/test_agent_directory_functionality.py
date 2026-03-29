@@ -48,12 +48,12 @@ version = "0.1.0"
 description = "Test template with custom agent directory"
 dependencies = ["google-adk>=1.8.0"]
 
-[tool.google-agents]
+[tool.agents-cli]
 base_template = "adk"
 name = "Custom Agent Directory Test"
 description = "Test template with custom agent directory"
 
-[tool.google-agents.settings]
+[tool.agents-cli.settings]
 agent_directory = "my_chatbot"
 deployment_targets = ["agent_engine"]
 """
@@ -257,11 +257,11 @@ version = "0.1.0"
 [tool.hatch.build.targets.wheel]
 packages = ["bot", "frontend"]
 
-[tool.google-agents]
+[tool.agents-cli]
 base_template = "adk"
 agent_directory = "bot"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 session_type = "in_memory"
 """)
@@ -419,10 +419,10 @@ version = "0.1.0"
 description = "Test template with custom agent directory for {deployment_target}"
 dependencies = ["google-adk>=1.8.0"]
 
-[tool.google-agents]
+[tool.agents-cli]
 base_template = "adk"
 
-[tool.google-agents.settings]
+[tool.agents-cli.settings]
 agent_directory = "service"
 deployment_targets = ["{deployment_target}"]
 '''

@@ -98,7 +98,7 @@ def get_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
         project_dir: Path to the project directory
 
     Returns:
-        The [tool.google-agents] config dict if found, None otherwise
+        The [tool.agents-cli] config dict if found, None otherwise
     """
     pyproject_path = project_dir / "pyproject.toml"
     if not pyproject_path.exists():
@@ -107,7 +107,7 @@ def get_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
     try:
         with open(pyproject_path, "rb") as f:
             pyproject_data = tomllib.load(f)
-        return pyproject_data.get("tool", {}).get("google-agents")
+        return pyproject_data.get("tool", {}).get("agents-cli")
     except Exception as e:
         logging.debug(f"Could not read config from pyproject.toml: {e}")
         return None
@@ -382,9 +382,9 @@ def process_pyproject_toml(
 
     output_content = "\n".join(output_lines)
 
-    if "[tool.google-agents]" in output_content:
+    if "[tool.agents-cli]" in output_content:
         asp_section_end = output_content.find(
-            "\n[", output_content.find("[tool.google-agents]") + 1
+            "\n[", output_content.find("[tool.agents-cli]") + 1
         )
         if asp_section_end == -1:
             asp_section_end = len(output_content)
@@ -472,11 +472,11 @@ def display_extraction_summary(
         console.print(f"   Removed:  {', '.join(f'{d}/' for d in removed_dirs)}")
 
     console.print("\n[bold cyan]💡 Tip[/]")
-    console.print("   When ready for production: [cyan]google-agents enhance[/]")
+    console.print("   When ready for production: [cyan]agents-cli enhance[/]")
 
     console.print("\n[bold cyan]🚀 Get Started[/]")
     console.print(
-        f"   [bold bright_green]cd {output_dir.name} && google-agents install && google-agents dev[/]"
+        f"   [bold bright_green]cd {output_dir.name} && agents-cli install && agents-cli dev[/]"
     )
 
 
@@ -525,10 +525,10 @@ def extract(
     Creates a stripped-down version of your agent suitable for sharing,
     removing deployment infrastructure while preserving core agent logic.
 
-    The extracted agent can later be enhanced with `google-agents enhance`.
+    The extracted agent can later be enhanced with `agents-cli enhance`.
 
     Example:
-        google-agents extract ../my-agent-share
+        agents-cli extract ../my-agent-share
     """
     if debug:
         logging.basicConfig(level=logging.DEBUG)
@@ -564,7 +564,7 @@ def extract(
                 f"❌ [bold red]Error:[/bold red] No project config file found in "
                 f"{source_dir}",
             )
-            console.print("   Make sure you're running from a google-agents project.")
+            console.print("   Make sure you're running from a agents-cli project.")
             console.print(
                 f"   Expected one of: {', '.join(c.get('config_file', '') for c in LANGUAGE_CONFIGS.values())}"
             )
@@ -578,7 +578,7 @@ def extract(
         console.print(
             f"⚠️  [yellow]Warning:[/yellow] No ASP config found in {config_file}.",
         )
-        console.print("   This project may not have been created with google-agents.")
+        console.print("   This project may not have been created with agents-cli.")
         if interactive and not click.confirm("Continue anyway?", default=False):
             raise SystemExit(0)
 

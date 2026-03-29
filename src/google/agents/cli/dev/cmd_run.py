@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents run command — run agent with a single prompt."""
+"""agents-cli run command — run agent with a single prompt."""
 
 # TODO: add multimodal support (images, audio, video, PDFs) via the ADK Runner
 # API directly (types.Part with inline_data or file_uri) once text-only is stable.
@@ -109,7 +109,7 @@ def _run_remote_agent_engine(
     if not meta_path.exists():
         raise click.ClickException(
             f"Deployment metadata file not found: {metadata_file}\n"
-            "  Deploy your agent first with: google-agents deploy\n"
+            "  Deploy your agent first with: agents-cli deploy\n"
             "  Or specify a custom path with: --metadata-file <path>"
         )
 

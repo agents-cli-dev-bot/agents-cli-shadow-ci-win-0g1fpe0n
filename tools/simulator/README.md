@@ -44,7 +44,7 @@ make simulate-remote SCENARIO=support_bot
 make simulate-remote SCENARIO=support_bot PROJECT_ID=my-cicd-project
 ```
 
-The Cloud Build pipeline (`.cloudbuild/cd/simulate.yaml`) installs both CLIs, builds the `google-agents` wheel, patches `uvx`, and injects `GITHUB_PAT` from Secret Manager for CI/CD scenarios.
+The Cloud Build pipeline (`.cloudbuild/cd/simulate.yaml`) installs both CLIs, builds the `agents-cli` wheel, patches `uvx`, and injects `GITHUB_PAT` from Secret Manager for CI/CD scenarios.
 
 ## CLI flags
 

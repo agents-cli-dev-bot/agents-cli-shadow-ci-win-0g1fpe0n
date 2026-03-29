@@ -34,7 +34,7 @@ else:
 
 @dataclass
 class ProjectConfig:
-    """Configuration derived from pyproject.toml [tool.google-agents]."""
+    """Configuration derived from pyproject.toml [tool.agents-cli]."""
 
     project_name: str = ""
     version: str = "0.0.0"
@@ -49,7 +49,7 @@ class ProjectConfig:
 def read_project_config(project_dir: str | None = None) -> ProjectConfig:
     """Read project metadata from pyproject.toml.
 
-    Looks for [tool.google-agents] section. Falls back to
+    Looks for [tool.agents-cli] section. Falls back to
     sensible defaults if the file or section doesn't exist.
 
     Args:
@@ -73,8 +73,8 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
     project_name = project_section.get("name", "")
     version = project_section.get("version", "0.0.0")
 
-    # Read ASP config from [tool.google-agents]
-    asp = data.get("tool", {}).get("google-agents", {})
+    # Read ASP config from [tool.agents-cli]
+    asp = data.get("tool", {}).get("agents-cli", {})
     create_params = asp.get("create_params", {})
 
     return ProjectConfig(
@@ -102,7 +102,7 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
 def check_cli_version(cfg: ProjectConfig) -> None:
     """Warn if the running CLI version doesn't match the version that scaffolded the project.
 
-    Compares ``asp_version`` from ``[tool.google-agents]`` with the running
+    Compares ``asp_version`` from ``[tool.agents-cli]`` with the running
     ``__version__``.  Emits a warning with upgrade guidance when there is a
     mismatch; never blocks execution.
     """
@@ -123,15 +123,15 @@ def check_cli_version(cfg: ProjectConfig) -> None:
 
     if cli_ver < project_ver:
         click.echo(
-            f"\n⚠️  Version mismatch: project was scaffolded with google-agents {asp_version},"
+            f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {asp_version},"
             f" running {__version__}.\n"
-            f"   Upgrade the CLI: uv tool install google-agents@{asp_version}\n"
+            f"   Upgrade the CLI: uv tool install agents-cli@{asp_version}\n"
         )
     elif cli_ver > project_ver:
         click.echo(
-            f"\n⚠️  Version mismatch: project was scaffolded with google-agents {asp_version},"
+            f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {asp_version},"
             f" running {__version__}.\n"
-            "   Upgrade the project: google-agents upgrade\n"
+            "   Upgrade the project: agents-cli upgrade\n"
         )
 
 
@@ -146,7 +146,7 @@ def require_project_root() -> None:
         raise click.ClickException(
             "No pyproject.toml found in the current directory.\n"
             "  Run this command from your project root, or create a project first:\n"
-            "    google-agents init my-agent"
+            "    agents-cli init my-agent"
         )
 
 
@@ -157,7 +157,7 @@ def require_agent_directory(cfg: ProjectConfig) -> None:
         raise click.ClickException(
             f"Agent directory '{cfg.agent_directory}' not found.\n"
             "  Ensure you're in the project root and that the directory exists.\n"
-            "  The agent_directory is configured in [tool.google-agents] in pyproject.toml."
+            "  The agent_directory is configured in [tool.agents-cli] in pyproject.toml."
         )
 
 
@@ -166,9 +166,9 @@ def require_deployment_target(cfg: ProjectConfig) -> None:
     if cfg.deployment_target in ("none", ""):
         raise click.ClickException(
             "No deployment target configured.\n"
-            "  Set deployment_target in [tool.google-agents] in pyproject.toml,\n"
+            "  Set deployment_target in [tool.agents-cli] in pyproject.toml,\n"
             "  or add deployment support to your project:\n"
-            "    google-agents enhance"
+            "    agents-cli enhance"
         )
 
 
@@ -178,7 +178,7 @@ def require_a2a_project(cfg: ProjectConfig) -> None:
         raise click.ClickException(
             "This command requires an A2A agent project (is_a2a = true).\n"
             "  To add A2A support to your project, run:\n"
-            "    google-agents enhance"
+            "    agents-cli enhance"
         )
 
 

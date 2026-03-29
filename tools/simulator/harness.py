@@ -5,7 +5,7 @@ including tool calls, tool results, and messages. Streams events to
 stderr in real time for observability.
 
 Uses GEMINI_CLI_HOME to run Gemini in an isolated environment with
-only google-agents skills — no user extensions or third-party skills.
+only agents-cli skills — no user extensions or third-party skills.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def _setup_clean_gemini_home(
                 projects.json          (pre-registers workdir)
             .agents/
                 skills/
-                    google-agents-*/   (symlinked from our bundled skills)
+                    agents-cli-*/   (symlinked from our bundled skills)
     """
     gemini_home = (base_dir / ".gemini-home").resolve()
     gemini_dir = gemini_home / ".gemini"

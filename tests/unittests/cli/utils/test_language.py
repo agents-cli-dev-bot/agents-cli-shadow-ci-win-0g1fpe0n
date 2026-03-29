@@ -39,7 +39,7 @@ class TestLanguageConfigs:
         python_config = LANGUAGE_CONFIGS["python"]
         assert python_config["detection_files"] == ["pyproject.toml"]
         assert python_config["config_file"] == "pyproject.toml"
-        assert python_config["config_path"] == ["tool", "google-agents"]
+        assert python_config["config_path"] == ["tool", "agents-cli"]
         assert python_config["version_key"] == "asp_version"
         assert python_config["lock_command"] == ["uv", "lock"]
         assert python_config["strip_dependencies"] is True
@@ -168,7 +168,7 @@ class TestGetAspConfigForLanguage:
 [project]
 name = "test-agent"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-agent"
 base_template = "adk"
 agent_directory = "app"
@@ -242,7 +242,7 @@ deployment_target = "cloud_run"
 
     def test_missing_nested_config_returns_none(self, tmp_path: pathlib.Path) -> None:
         """Test that missing nested config path returns None."""
-        # pyproject.toml exists but without [tool.google-agents]
+        # pyproject.toml exists but without [tool.agents-cli]
         (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
 
         config = get_asp_config_for_language(tmp_path, "python")
@@ -285,7 +285,7 @@ class TestUpdateAspVersion:
 [project]
 name = "test"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test"
 asp_version = "0.30.0"
 """
@@ -344,7 +344,7 @@ version = "0.30.0"
 [project]
 name = "test"
 
-[tool.google-agents]
+[tool.agents-cli]
 asp_version = '0.30.0'
 """
         (tmp_path / "pyproject.toml").write_text(pyproject_content)

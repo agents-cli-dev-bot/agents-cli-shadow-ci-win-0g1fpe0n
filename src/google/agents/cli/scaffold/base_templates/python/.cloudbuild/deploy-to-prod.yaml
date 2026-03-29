@@ -61,9 +61,9 @@ steps:
         export PATH="$$HOME/.local/bin:$$PATH"
 {%- if cookiecutter.wheel_gcs_uri %}
         gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
-        uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} google-agents deploy \
+        uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} agents-cli deploy \
 {%- else %}
-        uvx google-agents deploy \
+        uvx agents-cli deploy \
 {%- endif %}
           --project ${_PROD_PROJECT_ID} \
           --region ${_REGION} \
@@ -94,9 +94,9 @@ steps:
         export PATH="$$HOME/.local/bin:$$PATH"
 {%- if cookiecutter.wheel_gcs_uri %}
         gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
-        uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} google-agents deploy \
+        uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} agents-cli deploy \
 {%- else %}
-        uvx google-agents deploy \
+        uvx agents-cli deploy \
 {%- endif %}
           --project ${_PROD_PROJECT_ID} \
           --region ${_REGION} \
@@ -122,9 +122,9 @@ steps:
         export PATH="$$HOME/.local/bin:$$PATH"
 {%- if cookiecutter.wheel_gcs_uri %}
         gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
-        uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} google-agents deploy \
+        uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} agents-cli deploy \
 {%- else %}
-        uvx google-agents deploy \
+        uvx agents-cli deploy \
 {%- endif %}
           --project ${_PROD_PROJECT_ID} \
           --region ${_REGION} \

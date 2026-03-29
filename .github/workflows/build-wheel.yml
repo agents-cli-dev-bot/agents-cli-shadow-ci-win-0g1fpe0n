@@ -56,4 +56,4 @@ jobs:
         run: 'pip install dist/*.whl'
 
       - name: 'Verify init'
-        run: 'google-agents init my-agent-$(date +%s) -a agentic_rag -ds vertex_ai_search -d agent_engine --auto-approve'
+        run: 'agents-cli init my-agent-$(date +%s) -a agentic_rag -ds vertex_ai_search -d agent_engine --auto-approve'

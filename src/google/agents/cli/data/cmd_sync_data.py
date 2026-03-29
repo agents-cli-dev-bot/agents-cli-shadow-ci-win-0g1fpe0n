@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents sync-data command — sync data for Vertex AI Search."""
+"""agents-cli sync-data command — sync data for Vertex AI Search."""
 
 import click
 

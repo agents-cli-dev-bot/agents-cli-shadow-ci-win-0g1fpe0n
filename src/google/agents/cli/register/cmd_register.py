@@ -138,7 +138,7 @@ def _run_sdk_upgrade() -> bool:
             console.print("\n[green]✅ SDK upgraded successfully![/green]")
             console.print("\n[bold]Next steps:[/bold]")
             console.print(
-                "  1. Redeploy your agent to pick up the fix: [cyan]google-agents deploy[/cyan]"
+                "  1. Redeploy your agent to pick up the fix: [cyan]agents-cli deploy[/cyan]"
             )
             console.print("  2. Re-run this command to register with Gemini Enterprise")
             return True
@@ -1407,7 +1407,7 @@ def register_gemini_enterprise(
 
     \b
     Use --list to list Gemini Enterprise apps in the current project:
-      google-agents register-gemini-enterprise --list
+      agents-cli register-gemini-enterprise --list
     """
     if list_apps:
         _list_gemini_enterprise_apps(project_id)

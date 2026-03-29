@@ -97,7 +97,7 @@ def get_project_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
 
     Uses shared language utilities for config detection.
 
-    For Python projects: config in pyproject.toml under [tool.google-agents]
+    For Python projects: config in pyproject.toml under [tool.agents-cli]
     For Go projects: config in .asp.toml under [project]
     For Java projects: config in pom.xml as asp.* Maven properties
 
@@ -174,7 +174,7 @@ def build_args_from_config(
     """Build CLI arguments from project config.
 
     Args:
-        project_config: The [tool.google-agents] config dict
+        project_config: The [tool.agents-cli] config dict
         auto_approve: If True, add --auto-approve to args
         cli_overrides: Additional CLI args to merge (e.g., from original command)
 
@@ -242,7 +242,7 @@ def get_display_params_from_config(project_config: dict[str, Any]) -> dict[str, 
     """Extract display-worthy parameters from project config.
 
     Args:
-        project_config: The [tool.google-agents] config dict
+        project_config: The [tool.agents-cli] config dict
 
     Returns:
         Dict of parameter names to values for display
@@ -313,7 +313,7 @@ def _ensure_uvx_available(project_version: str) -> None:
         subprocess.run(["uvx", "--version"], capture_output=True, check=True)
     except (subprocess.CalledProcessError, FileNotFoundError):
         console.print(
-            f"❌ Project requires google-agents version {project_version}, "
+            f"❌ Project requires agents-cli version {project_version}, "
             "but 'uvx' is not installed",
             style="bold red",
         )
@@ -338,14 +338,14 @@ def _execute_with_saved_config(
     """
     if use_different_version and project_version:
         console.print(
-            f"📦 Using google-agents version {project_version}...",
+            f"📦 Using agents-cli version {project_version}...",
             style="dim",
         )
         _ensure_uvx_available(project_version)
-        cmd = ["uvx", f"google-agents@{project_version}", *args]
+        cmd = ["uvx", f"agents-cli@{project_version}", *args]
     else:
         console.print("✅ Using saved configuration", style="dim")
-        cmd = ["google-agents", *args]
+        cmd = ["agents-cli", *args]
 
     logging.debug(f"Executing command: {' '.join(cmd)}")
 
@@ -1040,7 +1040,7 @@ def enhance(
 ) -> None:
     """Enhance your existing project with deployment, CI/CD, or RAG scaffolding.
 
-    Applies google-agents templates in-place to an existing project directory,
+    Applies agents-cli templates in-place to an existing project directory,
     adding infrastructure files without touching your agent logic.
 
     Run from inside your project directory (pass . as the path) or point to it
@@ -1154,7 +1154,7 @@ def enhance(
         elif dry_run:
             console.print(
                 "[bold red]Error:[/bold red] --dry-run requires saved project metadata "
-                "(pyproject.toml with [tool.google-agents] section)."
+                "(pyproject.toml with [tool.agents-cli] section)."
             )
             return
         elif has_cli_overrides:
@@ -1253,7 +1253,7 @@ def enhance(
         console.print("[bold]What will happen:[/bold]")
         console.print("• New template files will be added to this directory")
         console.print("• Your existing files will be preserved")
-        console.print("• A backup will be created in ~/.google-agents/backups/")
+        console.print("• A backup will be created in ~/.agents-cli/backups/")
         console.print()
 
         if not click.confirm(

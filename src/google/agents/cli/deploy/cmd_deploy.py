@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents deploy command — deploy the agent."""
+"""agents-cli deploy command — deploy the agent."""
 
 import subprocess
 import sys
@@ -131,15 +131,15 @@ def cmd_deploy(
 
     \b
     Use --list to show existing deployments:
-      google-agents deploy --list
+      agents-cli deploy --list
 
     \b
     Use --no-wait to start a deployment and return immediately:
-      google-agents deploy --no-wait
+      agents-cli deploy --no-wait
 
     \b
     Use --status to check on a --no-wait deployment:
-      google-agents deploy --status
+      agents-cli deploy --status
     """
     require_project_root()
     cfg = read_project_config()
@@ -275,7 +275,7 @@ def cmd_deploy(
     else:
         raise click.ClickException(
             f"Unknown deployment target: {cfg.deployment_target}. "
-            "Set [tool.google-agents] deployment_target in pyproject.toml."
+            "Set [tool.agents-cli] deployment_target in pyproject.toml."
         )
 
 

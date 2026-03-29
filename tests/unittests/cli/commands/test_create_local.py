@@ -27,10 +27,10 @@ def create_fake_template(
     template_dir = tmp_path / "my-local-template"
     template_dir.mkdir(parents=True)
     (template_dir / "pyproject.toml").write_text(
-        f"""[tool.google-agents]
+        f"""[tool.agents-cli]
 base_template = "{base_template}"
 
-[tool.google-agents.settings]
+[tool.agents-cli.settings]
 requires_session = false
 """
     )

@@ -107,9 +107,9 @@ jobs:
         run: |
 {%- if cookiecutter.wheel_gcs_uri %}
           gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
-          uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} google-agents deploy \
+          uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} agents-cli deploy \
 {%- else %}
-          uvx google-agents deploy \
+          uvx agents-cli deploy \
 {%- endif %}
             --project {% raw %}${{ vars.PROD_PROJECT_ID }}{% endraw %} \
             --region {% raw %}${{ vars.REGION }}{% endraw %} \
@@ -132,9 +132,9 @@ jobs:
         run: |
 {%- if cookiecutter.wheel_gcs_uri %}
           gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
-          uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} google-agents deploy \
+          uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} agents-cli deploy \
 {%- else %}
-          uvx google-agents deploy \
+          uvx agents-cli deploy \
 {%- endif %}
             --project {% raw %}${{ vars.PROD_PROJECT_ID }}{% endraw %} \
             --region {% raw %}${{ vars.REGION }}{% endraw %} \
@@ -147,9 +147,9 @@ jobs:
         run: |
 {%- if cookiecutter.wheel_gcs_uri %}
           gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
-          uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} google-agents deploy \
+          uvx --from /tmp/{{ cookiecutter.wheel_gcs_uri.split('/')[-1] }} agents-cli deploy \
 {%- else %}
-          uvx google-agents deploy \
+          uvx agents-cli deploy \
 {%- endif %}
             --project {% raw %}${{ vars.PROD_PROJECT_ID }}{% endraw %} \
             --region {% raw %}${{ vars.REGION }}{% endraw %} \

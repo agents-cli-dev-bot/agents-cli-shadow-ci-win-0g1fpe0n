@@ -15,7 +15,7 @@
 """Tests for generation metadata stored in pyproject.toml.
 
 This module tests R12: Generation Metadata in pyproject.toml.
-The metadata stored in [tool.google-agents] should enable:
+The metadata stored in [tool.agents-cli] should enable:
 - enhance command to know original config
 - extract command to know what to strip
 - upgrade command to re-template old version for diffing
@@ -38,18 +38,18 @@ from google.agents.cli.scaffold.utils.generation_metadata import metadata_to_cli
 
 
 def load_asp_metadata(pyproject_path: pathlib.Path) -> dict[str, Any]:
-    """Load google-agents metadata from pyproject.toml.
+    """Load agents-cli metadata from pyproject.toml.
 
     Args:
         pyproject_path: Path to pyproject.toml file
 
     Returns:
-        Dictionary with [tool.google-agents] section contents
+        Dictionary with [tool.agents-cli] section contents
     """
     with open(pyproject_path, "rb") as f:
         pyproject_data = tomllib.load(f)
 
-    return pyproject_data.get("tool", {}).get("google-agents", {})
+    return pyproject_data.get("tool", {}).get("agents-cli", {})
 
 
 class TestGenerationMetadataStructure:
@@ -63,7 +63,7 @@ class TestGenerationMetadataStructure:
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 description = "A test agent"
 base_template = "adk"
@@ -71,7 +71,7 @@ agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 session_type = "in_memory"
 cicd_runner = "google_cloud_build"
@@ -108,7 +108,7 @@ frontend_type = "None"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 description = "A test agent"
 base_template = "adk"
@@ -116,7 +116,7 @@ agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 session_type = "cloud_sql"
 cicd_runner = "google_cloud_build"
@@ -160,7 +160,7 @@ frontend_type = "streamlit"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 description = "A test agent"
 base_template = "adk"
@@ -168,7 +168,7 @@ agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "agent_engine"
 session_type = "none"
 cicd_runner = "google_cloud_build"
@@ -195,7 +195,7 @@ frontend_type = "None"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 description = "A test agent"
 base_template = "adk"
@@ -203,7 +203,7 @@ agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 session_type = "in_memory"
 cicd_runner = "google_cloud_build"
@@ -226,7 +226,7 @@ frontend_type = "None"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 description = "A test agent"
 base_template = "agentic_rag"
@@ -234,7 +234,7 @@ agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 session_type = "cloud_sql"
 cicd_runner = "google_cloud_build"
@@ -320,7 +320,7 @@ class TestMetadataEnablesRecreation:
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "my-agent"
 description = "ADK RAG agent"
 base_template = "agentic_rag"
@@ -328,7 +328,7 @@ agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 session_type = "cloud_sql"
 cicd_runner = "github_actions"
@@ -383,7 +383,7 @@ frontend_type = "streamlit"
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "round-trip-test"
 description = "Test agent"
 base_template = "adk"
@@ -391,7 +391,7 @@ agent_directory = "custom_app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "agent_engine"
 cicd_runner = "google_cloud_build"
 include_data_ingestion = false
@@ -422,7 +422,7 @@ class TestMetadataRemoteTemplateCompatibility:
 name = "test-project"
 version = "0.1.0"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "my-agent"
 description = "My custom agent"
 base_template = "adk"
@@ -430,7 +430,7 @@ agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 cicd_runner = "google_cloud_build"
 include_data_ingestion = false
@@ -672,7 +672,7 @@ class TestMetadataEnablesIdenticalRecreation:
 
         # Pop keys that are expected to differ before comparison
         for data in [data1, data2]:
-            if asp_metadata := data.get("tool", {}).get("google-agents"):
+            if asp_metadata := data.get("tool", {}).get("agents-cli"):
                 asp_metadata.pop("generated_at", None)
                 asp_metadata.pop("asp_version", None)
 

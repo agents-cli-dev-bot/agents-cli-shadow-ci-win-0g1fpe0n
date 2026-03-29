@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents compare command — compare two eval result JSON files."""
+"""agents-cli compare command — compare two eval result JSON files."""
 
 import json
 from pathlib import Path

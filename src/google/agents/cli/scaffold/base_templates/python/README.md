@@ -2,9 +2,9 @@
 
 {{cookiecutter.agent_description}}
 {%- if extracted|default(false) %}
-Extracted from a project generated with `google-agents` version `{{ cookiecutter.package_version }}`
+Extracted from a project generated with `agents-cli` version `{{ cookiecutter.package_version }}`
 {%- else %}
-Agent generated with `google-agents` version `{{ cookiecutter.package_version }}`
+Agent generated with `agents-cli` version `{{ cookiecutter.package_version }}`
 {%- endif %}
 
 ## Project Structure
@@ -66,14 +66,14 @@ Before you begin, ensure you have:
 {%- if extracted|default(false) %}
 
 ```bash
-uvx google-agents install && uvx google-agents dev
+uvx agents-cli install && uvx agents-cli dev
 ```
 {%- else %}
 
 Install required packages and launch the local development environment:
 
 ```bash
-uvx google-agents install && uvx google-agents dev
+uvx agents-cli install && uvx agents-cli dev
 ```
 
 {%- endif %}
@@ -82,33 +82,33 @@ uvx google-agents install && uvx google-agents dev
 
 | Command              | Description                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------- |
-| `uvx google-agents install` | Install dependencies using uv                                                         |
-| `uvx google-agents dev`     | Launch local development environment                                                  |
-| `uvx google-agents lint`    | Run code quality checks                                                               |
+| `uvx agents-cli install` | Install dependencies using uv                                                         |
+| `uvx agents-cli dev`     | Launch local development environment                                                  |
+| `uvx agents-cli lint`    | Run code quality checks                                                               |
 {%- if not extracted|default(false) %}
 {%- if cookiecutter.settings.get("commands", {}).get("extra", {}) %}
 {%- for cmd_name, cmd_value in cookiecutter.settings.get("commands", {}).get("extra", {}).items() %}
-| `uvx google-agents run {{ cmd_name }}`       | {% if cmd_value is mapping %}{% if cmd_value.description %}{{ cmd_value.description }}{% else %}{% if cookiecutter.deployment_target in cmd_value %}{{ cmd_value[cookiecutter.deployment_target] }}{% else %}{{ cmd_value.command if cmd_value.command is string else "" }}{% endif %}{% endif %}{% else %}{{ cmd_value }}{% endif %} |
+| `uvx agents-cli run {{ cmd_name }}`       | {% if cmd_value is mapping %}{% if cmd_value.description %}{{ cmd_value.description }}{% else %}{% if cookiecutter.deployment_target in cmd_value %}{{ cmd_value[cookiecutter.deployment_target] }}{% else %}{{ cmd_value.command if cmd_value.command is string else "" }}{% endif %}{% endif %}{% else %}{{ cmd_value }}{% endif %} |
 {%- endfor %}
 {%- endif %}
-| `uvx google-agents test`     | Run unit and integration tests                                                        |
+| `uvx agents-cli test`     | Run unit and integration tests                                                        |
 {%- if cookiecutter.deployment_target in ('cloud_run', 'gke') %}
-| `uvx google-agents deploy`  | Deploy agent to {{ 'GKE' if cookiecutter.deployment_target == 'gke' else 'Cloud Run' }}                                                                   |
-| `uvx google-agents serve`   | Launch local development server with hot-reload                                             |
+| `uvx agents-cli deploy`  | Deploy agent to {{ 'GKE' if cookiecutter.deployment_target == 'gke' else 'Cloud Run' }}                                                                   |
+| `uvx agents-cli serve`   | Launch local development server with hot-reload                                             |
 {%- elif cookiecutter.deployment_target == 'agent_engine' %}
-| `uvx google-agents deploy`  | Deploy agent to Agent Engine                                                                |
+| `uvx agents-cli deploy`  | Deploy agent to Agent Engine                                                                |
 {%- if cookiecutter.is_adk or cookiecutter.is_a2a %}
-| `uvx google-agents register-gemini-enterprise` | Register deployed agent to Gemini Enterprise                    |
+| `uvx agents-cli register-gemini-enterprise` | Register deployed agent to Gemini Enterprise                    |
 {%- endif -%}
 {%- endif -%}
 {%- if cookiecutter.is_a2a %}
 | [A2A Inspector](https://github.com/a2aproject/a2a-inspector) | Launch A2A Protocol Inspector                                                        |
 {%- endif %}
 {%- if cookiecutter.cicd_runner != 'skip' %}
-| `uvx google-agents infra dev` | Set up development environment resources using Terraform                                |
+| `uvx agents-cli infra dev` | Set up development environment resources using Terraform                                |
 {%- endif %}
 {%- if cookiecutter.data_ingestion %}
-| `uvx google-agents data-ingestion` | Run data ingestion pipeline                                                          |
+| `uvx agents-cli data-ingestion` | Run data ingestion pipeline                                                          |
 {%- endif %}
 
 ## 🛠️ Project Management
@@ -116,15 +116,15 @@ uvx google-agents install && uvx google-agents dev
 | Command | What It Does |
 |---------|--------------|
 {%- if extracted|default(false) %}
-| `uvx google-agents enhance` | Add CI/CD pipelines and Terraform infrastructure |
+| `uvx agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
 {%- else %}
 {%- if cookiecutter.cicd_runner == 'skip' %}
-| `uvx google-agents enhance` | Add CI/CD pipelines and Terraform infrastructure |
+| `uvx agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
 {%- endif %}
-| `uvx google-agents infra prod` | One-command setup of entire CI/CD pipeline + infrastructure |
+| `uvx agents-cli infra prod` | One-command setup of entire CI/CD pipeline + infrastructure |
 {%- endif %}
-| `uvx google-agents upgrade` | Auto-upgrade to latest version while preserving customizations |
-| `uvx google-agents extract` | Extract minimal, shareable version of your agent |
+| `uvx agents-cli upgrade` | Auto-upgrade to latest version while preserving customizations |
+| `uvx agents-cli extract` | Extract minimal, shareable version of your agent |
 
 ---
 {%- endif %}
@@ -132,20 +132,20 @@ uvx google-agents install && uvx google-agents dev
 
 ## Development
 
-Edit your agent logic in `{{cookiecutter.agent_directory}}/agent.py` and test with `uvx google-agents dev` - it auto-reloads on save.
+Edit your agent logic in `{{cookiecutter.agent_directory}}/agent.py` and test with `uvx agents-cli dev` - it auto-reloads on save.
 See the [development guide](https://googlecloudplatform.github.io/agent-starter-pack/guide/development-guide) for the full workflow.
 
 ## Deployment
 
 ```bash
 gcloud config set project <your-project-id>
-uvx google-agents deploy
+uvx agents-cli deploy
 ```
 {%- if cookiecutter.cicd_runner == 'skip' %}
 
-To add CI/CD and Terraform, run `uvx google-agents enhance`.
+To add CI/CD and Terraform, run `uvx agents-cli enhance`.
 {%- endif %}
-To set up your production infrastructure, run `uvx google-agents infra prod`.
+To set up your production infrastructure, run `uvx agents-cli infra prod`.
 See the [deployment guide](https://googlecloudplatform.github.io/agent-starter-pack/guide/deployment) for details.
 
 ## Observability

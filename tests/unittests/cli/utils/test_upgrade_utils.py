@@ -709,11 +709,11 @@ class TestUpdateAspMetadata:
 [project]
 name = "test-project"
 
-[tool.google-agents]
+[tool.agents-cli]
 name = "test-project"
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "agent_engine"
 cicd_runner = "skip"
 """
@@ -735,10 +735,10 @@ cicd_runner = "skip"
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             """
-[tool.google-agents]
+[tool.agents-cli]
 asp_version = "0.25.0"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "agent_engine"
 """
         )
@@ -838,10 +838,10 @@ deployment_target = "cloud_run"
         """Test that stale keys like session_type are removed from pyproject.toml."""
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
-            """[tool.google-agents]
+            """[tool.agents-cli]
 name = "test-project"
 
-[tool.google-agents.create_params]
+[tool.agents-cli.create_params]
 deployment_target = "cloud_run"
 session_type = "in_memory"
 cicd_runner = "skip"

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Root Click group for the 'google-agents' CLI."""
+"""Root Click group for the 'agents-cli' CLI."""
 
 import traceback
 
@@ -70,7 +70,7 @@ class _MainGroup(click.Group):
 
 
 @click.group(cls=_MainGroup)
-@click.version_option(version=__version__, prog_name="google-agents")
+@click.version_option(version=__version__, prog_name="agents-cli")
 def main():
     """Agents CLI — Agent Development Lifecycle toolchain.
 
@@ -78,11 +78,11 @@ def main():
 
     \b
     Quick start:
-      google-agents setup          Install skills to your coding agent
-      google-agents init my-agent  Create a new agent project
-      google-agents dev            Start the local playground
-      google-agents eval           Run evaluations
-      google-agents deploy         Deploy the agent
+      agents-cli setup          Install skills to your coding agent
+      agents-cli init my-agent  Create a new agent project
+      agents-cli dev            Start the local playground
+      agents-cli eval           Run evaluations
+      agents-cli deploy         Deploy the agent
     """
     pass
 

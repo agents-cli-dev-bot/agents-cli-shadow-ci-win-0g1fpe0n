@@ -22,7 +22,7 @@ steps:
         # Python dependencies
         uv sync --dev --locked
 
-        # Build google-agents wheel (persists via /workspace)
+        # Build agents-cli wheel (persists via /workspace)
         uv build --wheel --out-dir /workspace/dist
         echo "Wheel built: $$(ls /workspace/dist/*.whl)"
 
@@ -38,15 +38,15 @@ steps:
     args:
       - "-c"
       - |
-        # Install google-agents from wheel so it's on PATH for Gemini's shell commands
+        # Install agents-cli from wheel so it's on PATH for Gemini's shell commands
         uv tool install /workspace/dist/*.whl
         export PATH="/workspace/.cli-tools/node_modules/.bin:$$HOME/.local/bin:$$PATH"
-        echo "google-agents version: $$(google-agents --version)"
+        echo "agents-cli version: $$(agents-cli --version)"
 
-        # google-agents is not on PyPI, so "uvx google-agents" fails.
-        # Patch uvx to redirect "uvx google-agents ..." to the installed binary.
+        # agents-cli is not on PyPI, so "uvx agents-cli" fails.
+        # Patch uvx to redirect "uvx agents-cli ..." to the installed binary.
         cp /usr/local/bin/uvx /usr/local/bin/uvx-orig
-        printf '#!/bin/bash\nif [ "$$1" = "google-agents" ]; then shift; exec google-agents "$$@"; fi\nexec uvx-orig "$$@"\n' > /usr/local/bin/uvx
+        printf '#!/bin/bash\nif [ "$$1" = "agents-cli" ]; then shift; exec agents-cli "$$@"; fi\nexec uvx-orig "$$@"\n' > /usr/local/bin/uvx
         chmod +x /usr/local/bin/uvx
 
         # Gemini CLI uses Vertex AI via ADC

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents test command — run unit and integration tests."""
+"""agents-cli test command — run unit and integration tests."""
 
 import click
 

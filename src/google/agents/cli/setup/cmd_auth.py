@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents login / logout / status commands."""
+"""agents-cli login / logout / status commands."""
 
 import click
 
@@ -74,7 +74,7 @@ def _run_auth_step(show_header=True):
     if choice == 4:
         click.echo()
         click.secho(
-            "  Skipped. Run 'google-agents login' later to authenticate.",
+            "  Skipped. Run 'agents-cli login' later to authenticate.",
             fg="yellow",
         )
         click.echo()
@@ -104,7 +104,7 @@ def _run_auth_step(show_header=True):
             click.secho("  Credentials saved", fg="green")
     else:
         click.secho(
-            "  Continuing without authentication. Run 'google-agents login' later.",
+            "  Continuing without authentication. Run 'agents-cli login' later.",
             fg="yellow",
         )
 
@@ -159,5 +159,5 @@ def cmd_status():
         click.secho(f"  Authenticated as {display}", fg="green")
     else:
         click.secho("  Not authenticated", fg="yellow")
-        click.echo("    Run 'google-agents login' to authenticate.")
+        click.echo("    Run 'agents-cli login' to authenticate.")
     click.echo()

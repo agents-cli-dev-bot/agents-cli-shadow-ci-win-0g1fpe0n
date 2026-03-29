@@ -28,8 +28,8 @@ BT /F1 11 Tf 50 498 Td (- HTML \(.html\) - Web pages, documentation) Tj ET
 BT /F1 11 Tf 50 484 Td (- Plain Text \(.txt\) - Notes, logs, transcripts) Tj ET
 BT /F1 11 Tf 50 456 Td (Adding Your Own Data) Tj ET
 BT /F1 11 Tf 50 428 Td (1. Place your files in the sample_data/ directory.) Tj ET
-BT /F1 11 Tf 50 414 Td (2. Run google-agents setup-datastore to create the datastore and upload your files.) Tj ET
-BT /F1 11 Tf 50 400 Td (3. If the datastore already exists, run google-agents sync-data to trigger a new sync.) Tj ET
+BT /F1 11 Tf 50 414 Td (2. Run agents-cli setup-datastore to create the datastore and upload your files.) Tj ET
+BT /F1 11 Tf 50 400 Td (3. If the datastore already exists, run agents-cli sync-data to trigger a new sync.) Tj ET
 BT /F1 11 Tf 50 372 Td (Tips for Best Results) Tj ET
 BT /F1 11 Tf 50 344 Td (- Use descriptive filenames that reflect the content.) Tj ET
 BT /F1 11 Tf 50 330 Td (- Break large documents into focused, topic-specific files.) Tj ET

@@ -1084,7 +1084,7 @@ def create(
             project_path = destination_dir
             cd_path = "."
 
-        # Inject google-agents as a dev dependency and write guidance file
+        # Inject agents-cli as a dev dependency and write guidance file
         from ..utils.inject import inject_agents_cli
 
         # Use the CLI argument directly, falling back to template config, then GEMINI.md
@@ -1105,12 +1105,12 @@ def create(
         if final_deployment == "none":
             console.print(
                 "\n[bold cyan]💡 Tip[/]\n"
-                "   Add a deployment target later with: [cyan]google-agents enhance[/]"
+                "   Add a deployment target later with: [cyan]agents-cli enhance[/]"
             )
         elif final_cicd_runner == "skip":
             console.print(
                 "\n[bold cyan]💡 Tip[/]\n"
-                "   Once ready for production, run: [cyan]google-agents enhance[/]"
+                "   Once ready for production, run: [cyan]agents-cli enhance[/]"
             )
 
         # Determine the correct path to display based on whether output_dir was specified
@@ -1134,14 +1134,12 @@ def create(
 
         console.print("\n[bold cyan]🚀 Get Started[/]")
         if include_data_ingestion:
-            console.print(
-                f"   [bold bright_green]cd {cd_path} && google-agents install[/]"
-            )
-            console.print("   [bold bright_green]google-agents infra setup-datastore[/]")
-            console.print("   [bold bright_green]google-agents dev[/]")
+            console.print(f"   [bold bright_green]cd {cd_path} && agents-cli install[/]")
+            console.print("   [bold bright_green]agents-cli infra setup-datastore[/]")
+            console.print("   [bold bright_green]agents-cli dev[/]")
         else:
             console.print(
-                f"   [bold bright_green]cd {cd_path} && google-agents install && google-agents dev[/]"
+                f"   [bold bright_green]cd {cd_path} && agents-cli install && agents-cli dev[/]"
             )
     except Exception:
         if debug:

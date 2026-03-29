@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""google-agents update command — update skills via npx skills CLI."""
+"""agents-cli update command — update skills via npx skills CLI."""
 
 import click
 
@@ -27,9 +27,7 @@ from google.agents.cli.setup.cmd_setup import _run_npx_skills
     default=False,
     help="Update workspace-level skills instead of global.",
 )
-@require_confirmation(
-    "This will force-reinstall google-agents skills to all detected IDEs."
-)
+@require_confirmation("This will force-reinstall agents-cli skills to all detected IDEs.")
 def cmd_update(workspace, yes, interactive):
     """Force reinstall agents skills to all detected coding agents.
 

@@ -19,7 +19,7 @@ steps:
     args:
       - "-c"
       - |
-        uv build && pip install dist/*.whl && google-agents init my-agent-$(date +%s) -a agentic_rag -ds vertex_ai_search -d agent_engine --auto-approve
+        uv build && pip install dist/*.whl && agents-cli init my-agent-$(date +%s) -a agentic_rag -ds vertex_ai_search -d agent_engine --auto-approve
 
 logsBucket: gs://${PROJECT_ID}-logs-data/build-logs
 options:

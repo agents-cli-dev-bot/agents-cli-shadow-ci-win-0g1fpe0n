@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for google-agents info command."""
+"""Tests for agents-cli info command."""
 
 import json
 from unittest.mock import patch
@@ -53,10 +53,10 @@ class TestInfoCommand:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test-agent"\n\n'
-            "[tool.google-agents]\n"
+            "[tool.agents-cli]\n"
             'agent_directory = "app"\n'
             'region = "us-central1"\n'
-            "[tool.google-agents.create_params]\n"
+            "[tool.agents-cli.create_params]\n"
             'deployment_target = "cloud_run"\n'
         )
         runner = CliRunner()
@@ -74,10 +74,10 @@ class TestInfoCommand:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test-agent"\n\n'
-            "[tool.google-agents]\n"
+            "[tool.agents-cli]\n"
             'agent_directory = "my_agent"\n'
             "is_a2a = true\n"
-            "[tool.google-agents.create_params]\n"
+            "[tool.agents-cli.create_params]\n"
             'deployment_target = "agent_engine"\n'
         )
         runner = CliRunner()
@@ -99,8 +99,8 @@ class TestInfoCommand:
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             '[project]\nname = "test-agent"\n\n'
-            "[tool.google-agents]\n"
-            "[tool.google-agents.create_params]\n"
+            "[tool.agents-cli]\n"
+            "[tool.agents-cli.create_params]\n"
             'deployment_target = "cloud_run"\n'
         )
         nested = tmp_path / "app" / "tools"
