@@ -200,6 +200,8 @@ refinement_loop = LoopAgent(
 )
 ```
 
+For a production LoopAgent with EscalationChecker, BuiltInPlanner, and grounding citations, see `references/reference-implementations.md`.
+
 ---
 
 ## 4. Multi-Agent Systems & Communication
@@ -379,8 +381,12 @@ agent = Agent(tools=[VertexAiSearchTool(data_store_id="projects/P/locations/L/co
 # Web page loading
 agent = Agent(tools=[load_web_page], ...)
 
-# Code execution
+# Code execution (model-internal)
 agent = Agent(code_executor=BuiltInCodeExecutor(), ...)
+
+# Managed sandbox (Vertex AI Code Interpreter) — see references/reference-implementations.md
+# from google.adk.code_executors import VertexAiCodeExecutor
+# agent = Agent(code_executor=VertexAiCodeExecutor(optimize_data_file=True, stateful=True), ...)
 
 ```
 
@@ -755,6 +761,7 @@ Data flows between sequential sub-agents via conversation history and `output_ke
 
 - [ADK Documentation](https://google.github.io/adk-docs/llms.txt)
 - [ADK Samples](https://github.com/google/adk-samples)
+- `references/reference-implementations.md` — curated production patterns (VertexAiCodeExecutor, BuiltInPlanner, grounding metadata, rate limiting, state capture)
 
 ---
 

@@ -70,6 +70,7 @@ root_agent = Agent(
 | File | Contents |
 |------|----------|
 | `references/adk-python.md` | Python ADK API quick reference — agents, tools, auth, orchestration, callbacks, plugins, state, artifacts, context caching/compaction, session rewind |
+| `references/reference-implementations.md` | Production patterns from ADK samples — code executors, planners, grounding metadata, advanced callbacks |
 Read `references/adk-python.md` for the full API quick reference.
 
 For the ADK docs index (titles and URLs for fetching documentation pages), use `curl https://google.github.io/adk-docs/llms.txt`.
