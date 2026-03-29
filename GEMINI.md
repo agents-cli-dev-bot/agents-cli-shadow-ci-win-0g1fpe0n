@@ -405,6 +405,8 @@ from google.agents.cli._output import emit, ExitCode
 
 ## Pull Request Best Practices
 
+Use `ggh` (not `gh`) for all GitHub CLI operations (creating PRs, listing checks, etc.). It has the same interface as `gh` but is configured for the corp GitHub instance.
+
 ### Commit Message Format
 
 ```
