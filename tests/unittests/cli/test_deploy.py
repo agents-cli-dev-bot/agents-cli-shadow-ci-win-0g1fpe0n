@@ -781,8 +781,8 @@ class TestDeployImageFlag:
             assert "APP_URL" in result.output
             assert "service IP" in result.output
 
-    def test_gke_without_image_runs_terraform(self):
-        """Without --image, GKE runs terraform before kubectl."""
+    def test_gke_without_image_runs_targeted_terraform(self):
+        """Without --image, GKE runs targeted terraform before kubectl."""
         cfg = ProjectConfig(
             deployment_target="gke",
             project_name="test-agent",
@@ -804,11 +804,77 @@ class TestDeployImageFlag:
             runner.invoke(main, ["deploy", "--project", "my-proj"])
             all_cmds = [call[0][0] for call in mock_run.call_args_list]
             cmd_strs = [" ".join(str(a) for a in cmd) for cmd in all_cmds]
-            # Should have terraform
+            # Should have terraform with -target flags
             assert any("terraform" in s for s in cmd_strs)
+            tf_apply_cmds = [s for s in cmd_strs if "terraform" in s and "apply" in s]
+            assert len(tf_apply_cmds) == 1
+            tf_apply = tf_apply_cmds[0]
+            assert "-target" in tf_apply
+            assert "google_container_cluster.app" in tf_apply
+            assert "kubernetes_deployment_v1.app" in tf_apply
+            # Should pass --project as -var
+            assert "dev_project_id=my-proj" in tf_apply
             # Should have kubectl commands
             assert any("set image" in s for s in cmd_strs)
             assert any("rollout status" in s for s in cmd_strs)
+
+    def test_gke_without_project_resolves_from_gcloud(self):
+        """Without --project, project is resolved from gcloud config."""
+        cfg = ProjectConfig(
+            deployment_target="gke",
+            project_name="test-agent",
+        )
+        mock_result = MagicMock(returncode=0, stdout="resolved-proj")
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.run",
+                return_value=mock_result,
+            ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
+            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
+        ):
+            runner = CliRunner()
+            runner.invoke(main, ["deploy"])
+            all_cmds = [call[0][0] for call in mock_run.call_args_list]
+            cmd_strs = [" ".join(str(a) for a in cmd) for cmd in all_cmds]
+            # First call should be gcloud config get-value project
+            assert "gcloud config get-value project" in cmd_strs[0]
+            # Terraform should use resolved project
+            tf_apply_cmds = [s for s in cmd_strs if "terraform" in s and "apply" in s]
+            assert len(tf_apply_cmds) == 1
+            assert "dev_project_id=resolved-proj" in tf_apply_cmds[0]
+            # Image should use Artifact Registry with resolved project
+            build_cmds = [s for s in cmd_strs if "builds submit" in s]
+            assert len(build_cmds) == 1
+            assert "docker.pkg.dev/resolved-proj/" in build_cmds[0]
+
+    def test_gke_without_project_and_no_gcloud_default_fails(self):
+        """Without --project and no gcloud default, deploy fails."""
+        cfg = ProjectConfig(
+            deployment_target="gke",
+            project_name="test-agent",
+        )
+        mock_result = MagicMock(returncode=0, stdout="")
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.run",
+                return_value=mock_result,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
+            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy"])
+            assert result.exit_code != 0
+            assert "Could not determine GCP project" in result.output
 
     def test_deploy_help_shows_image(self):
         """--help output includes --image."""

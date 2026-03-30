@@ -389,10 +389,26 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     """GKE deployment: single linear flow with conditional steps.
 
     When ``image`` is provided (CI/CD mode), skips terraform and docker build.
-    When ``image`` is None (local dev mode), runs the full terraform + build flow.
+    When ``image`` is None (local dev mode), runs targeted terraform + build flow.
     Both paths share cluster credentials, kubectl rollout, APP_URL injection,
     and external IP steps.
     """
+    deploy_targets = [
+        "google_container_cluster.app",
+        "google_artifact_registry_repository.docker_repo",
+        "google_compute_router_nat.nat",
+        "google_compute_firewall.allow_internal",
+        "google_service_account.app_sa",
+        "google_project_iam_member.app_sa_roles",
+        "google_project_iam_member.default_compute_sa_storage_object_creator",
+        "google_service_account_iam_member.workload_identity_binding",
+        "kubernetes_namespace_v1.app",
+        "kubernetes_service_account_v1.app",
+        "kubernetes_deployment_v1.app",
+        "kubernetes_service_v1.app",
+        "kubernetes_horizontal_pod_autoscaler_v2.app",
+        "kubernetes_pod_disruption_budget_v1.app",
+    ]
     require_tool(
         "gcloud",
         "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
@@ -401,6 +417,21 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     service_name = cfg.project_name or "agent"
     region = region or "us-central1"
     cluster_name = cluster_name or f"{service_name}-dev"
+
+    # Resolve project from gcloud if not provided
+    if not image and not project:
+        result = run(
+            ["gcloud", "config", "get-value", "project"],
+            capture=True,
+            print_cmd=False,
+            check=False,
+        )
+        project = result.stdout.strip() if result.returncode == 0 else ""
+        if not project:
+            raise click.ClickException(
+                "Could not determine GCP project. Pass --project or set a default "
+                "project with: gcloud config set project <PROJECT_ID>"
+            )
 
     if not image:
         require_tool(
@@ -412,18 +443,21 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
         if not image:
             tf_dir = "deployment/terraform/dev"
             click.echo(f"  Would run: terraform -chdir={tf_dir} init")
-            click.echo(f"  Would run: terraform -chdir={tf_dir} apply -auto-approve")
+            click.echo(
+                f"  Would run: terraform -chdir={tf_dir} apply -auto-approve"
+                f" -target=({len(deploy_targets)} targets)"
+            )
             click.echo("  Would run: gcloud builds submit --tag ...")
         click.echo("  Would run: gcloud container clusters get-credentials ...")
         click.echo(
-            f"  Would run: kubectl set image ... {image or 'gcr.io/<project>/<service>:latest'}"
+            f"  Would run: kubectl set image ... {image or f'{region}-docker.pkg.dev/{project}/{service_name}/{service_name}:latest'}"
         )
         click.echo("  Would run: kubectl get svc ... (service IP)")
         click.echo("  Would run: kubectl set env ... APP_URL=...")
         click.echo("  Would run: kubectl rollout status ...")
         return
 
-    # Step 1: Terraform (local dev only)
+    # Step 1: Targeted Terraform (local dev only)
     if not image:
         tf_dir = "deployment/terraform/dev"
         click.echo("\n🏗️  Provisioning infrastructure with Terraform...")
@@ -431,10 +465,17 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
             ["terraform", f"-chdir={tf_dir}", "init"],
             check_err_msg="Terraform init failed",
         )
-        run(
-            ["terraform", f"-chdir={tf_dir}", "apply", "-auto-approve"],
-            check_err_msg="Terraform apply failed",
-        )
+        apply_args = [
+            "terraform",
+            f"-chdir={tf_dir}",
+            "apply",
+            "-auto-approve",
+        ]
+        for target in deploy_targets:
+            apply_args.extend(["-target", target])
+        if project:
+            apply_args.extend(["-var", f"dev_project_id={project}"])
+        run(apply_args, check_err_msg="Terraform apply failed")
 
     # Step 2: Get cluster credentials
     click.echo("\n🔑 Getting cluster credentials...")
@@ -454,16 +495,12 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
 
     # Step 3: Build and push container image (local dev only)
     if not image:
-        if project:
-            image = f"gcr.io/{project}/{service_name}:latest"
-            click.echo(f"\n🐳 Building container image: {image}")
-            run(
-                ["gcloud", "builds", "submit", "--tag", image],
-                check_err_msg="Container build failed",
-            )
-        else:
-            image = f"gcr.io/PROJECT/{service_name}:latest"
-            click.echo("\n⚠️  Skipping container build (no --project specified).")
+        image = f"{region}-docker.pkg.dev/{project}/{service_name}/{service_name}:latest"
+        click.echo(f"\n🐳 Building container image: {image}")
+        run(
+            ["gcloud", "builds", "submit", "--tag", image, "--project", project],
+            check_err_msg="Container build failed",
+        )
 
     # Step 4: Update container image
     click.echo("\n🔄 Rolling out deployment...")
