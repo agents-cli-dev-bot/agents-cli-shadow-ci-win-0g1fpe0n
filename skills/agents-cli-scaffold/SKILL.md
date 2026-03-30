@@ -6,8 +6,8 @@ description: >
   "enhance my project", "extract an agent", or "upgrade my project".
   Covers `agents-cli init`, `enhance`, `extract`, and `upgrade` commands,
   template options, deployment targets, and the prototype-first workflow.
-  Do NOT use for writing agent code (use agents-cli-cheatsheet) or
-  deployment operations (use agents-cli-deploy-guide).
+  Do NOT use for writing agent code (use agents-cli-adk-code) or
+  deployment operations (use agents-cli-deploy).
 metadata:
   author: Google
   license: Apache-2.0
@@ -194,7 +194,7 @@ When using `agent_engine` as the deployment target, Agent Engine manages session
 
 After scaffolding, save the approved spec from Step 2 to the project root as `DESIGN_SPEC.md`.
 
-**Then immediately load `/agents-cli-dev-guide`** — it contains the development workflow, coding guidelines, and operational rules you must follow when implementing the agent.
+**Then immediately load `/agents-cli-workflow`** — it contains the development workflow, coding guidelines, and operational rules you must follow when implementing the agent.
 
 **Key files to customize:** `app/agent.py` (instruction, tools, model), `app/tools.py` (custom tool functions), `.env` (project ID, location, API keys).
 **Files to preserve:** `pyproject.toml` `[tool.agents-cli]` section (CLI reads this), deployment configs under `deployment/`, `Makefile`, `app/__init__.py` (the `App(name=...)` must match the directory name — default `app`).
@@ -258,13 +258,13 @@ Result: Valid A2A imports and Dockerfile — no manual A2A code written.
 
 ### `agents-cli` command not found
 
-See `/agents-cli-dev-guide` → **Setup** section.
+See `/agents-cli-workflow` → **Setup** section.
 
 ---
 
 ## Related Skills
 
-- `/agents-cli-dev-guide` — Development workflow, coding guidelines, and the build-evaluate-deploy lifecycle
-- `/agents-cli-cheatsheet` — ADK Python API quick reference for writing agent code
-- `/agents-cli-deploy-guide` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-eval-guide` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/agents-cli-workflow` — Development workflow, coding guidelines, and the build-evaluate-deploy lifecycle
+- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop

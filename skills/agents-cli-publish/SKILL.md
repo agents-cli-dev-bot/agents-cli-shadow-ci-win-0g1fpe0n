@@ -1,12 +1,33 @@
+---
+name: agents-cli-publish
+description: >
+  This skill should be used when the user wants to "publish an agent",
+  "register an agent with Gemini Enterprise", "publish to Gemini Enterprise",
+  or needs guidance on the agents-cli register-gemini-enterprise command.
+  Covers ADK vs A2A registration modes, programmatic and interactive usage,
+  flag reference, auto-detection from deployment metadata, and troubleshooting.
+  Do NOT use for deployment (use agents-cli-deploy).
+metadata:
+  author: Google
+  license: Apache-2.0
+  version: 0.1.3
+  requires:
+    bins:
+      - agents-cli
+    install: "uv tool install agents-cli"
+---
+
 # Gemini Enterprise Registration
 
-> **Assumes your agent is already deployed.** Run `agents-cli deploy` first — registration requires a running agent with a `deployment_metadata.json` file.
+> **Requires:** A deployed agent. For Agent Engine, `deployment_metadata.json` (created by `agents-cli deploy`) enables auto-detection. For Cloud Run or GKE, provide the agent card URL and flags directly.
 
 ## Prerequisites
 
-1. **Agent must be deployed** — `agents-cli deploy` must have completed successfully
-2. **`deployment_metadata.json`** — Created automatically by `agents-cli deploy`; contains the agent engine ID, deployment target, and A2A flag
-3. **Gemini Enterprise app must exist** — Create one in Google Cloud Console → Gemini Enterprise → Apps before registering
+1. **Agent must be deployed** — the agent must be running and reachable
+2. **Gemini Enterprise app must exist** — Create one in Google Cloud Console → Gemini Enterprise → Apps before registering
+3. **`deployment_metadata.json`** (Agent Engine only) — Created automatically by `agents-cli deploy`; contains the agent engine ID, deployment target, and A2A flag
+
+---
 
 ## Registration Modes
 
@@ -15,7 +36,6 @@
 For standard ADK agents deployed to Agent Engine. The agent is registered directly via its reasoning engine resource name.
 
 ```bash
-# All required values provided via flags (non-interactive)
 agents-cli register-gemini-enterprise \
   --agent-engine-id projects/123456/locations/us-central1/reasoningEngines/789 \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app \
@@ -41,6 +61,8 @@ agents-cli register-gemini-enterprise \
   --registration-type a2a \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app
 ```
+
+---
 
 ## Programmatic Mode (CI/CD)
 
@@ -69,6 +91,8 @@ export GEMINI_DESCRIPTION="Handles customer queries"
 agents-cli register-gemini-enterprise
 ```
 
+---
+
 ## Interactive Mode (`--interactive`)
 
 Pass `--interactive` (or `-i`) to be guided through any missing values with interactive prompts. The command will list available Gemini Enterprise apps, offer to auto-detect the agent engine ID from metadata, and prompt for display name and description.
@@ -76,6 +100,8 @@ Pass `--interactive` (or `-i`) to be guided through any missing values with inte
 ```bash
 agents-cli register-gemini-enterprise --interactive
 ```
+
+---
 
 ## Complete Flag Reference
 
@@ -95,6 +121,8 @@ agents-cli register-gemini-enterprise --interactive
 | `--metadata-file` | — | Path to deployment metadata (default: `deployment_metadata.json`) |
 | `--interactive` / `-i` | — | Enable interactive prompts |
 
+---
+
 ## Auto-Detection from Metadata
 
 When `deployment_metadata.json` exists, the command automatically:
@@ -111,9 +139,13 @@ agents-cli register-gemini-enterprise \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app
 ```
 
+---
+
 ## SDK Compatibility
 
 Agent Engine deployments may encounter "Session not found" errors with `google-cloud-aiplatform` versions <= 1.128.0. In interactive mode (`--interactive`), the command checks the SDK version from `uv.lock` and offers to upgrade. In programmatic mode, ensure your SDK is up to date before registering.
+
+---
 
 ## Troubleshooting
 
@@ -125,3 +157,11 @@ Agent Engine deployments may encounter "Session not found" errors with `google-c
 | "Agent already registered" | The command automatically updates the existing registration — this is not an error |
 | HTTP 403 on registration | Check that your account has Discovery Engine Editor permissions on the Gemini Enterprise project |
 | "Could not fetch agent card" | Verify the agent is running and the URL is correct; for Cloud Run, ensure `gcloud auth login` is done |
+
+---
+
+## Related Skills
+
+- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
+- `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`

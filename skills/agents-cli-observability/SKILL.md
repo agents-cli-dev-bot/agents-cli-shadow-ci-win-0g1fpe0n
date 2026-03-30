@@ -1,13 +1,13 @@
 ---
-name: agents-cli-observability-guide
+name: agents-cli-observability
 description: >
   This skill should be used when the user wants to "set up tracing",
   "configure logging", "add observability", "debug production traffic",
   or needs guidance on monitoring deployed ADK agents.
   Covers Cloud Trace, prompt-response logging, BigQuery Agent Analytics,
   third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
-  Do NOT use for deployment setup (use agents-cli-deploy-guide) or
-  API code patterns (use agents-cli-cheatsheet).
+  Do NOT use for deployment setup (use agents-cli-deploy) or
+  API code patterns (use agents-cli-adk-code).
 metadata:
   author: Google
   license: Apache-2.0
@@ -147,6 +147,6 @@ For detailed documentation beyond what this skill covers, fetch these pages:
 
 ## Related Skills
 
-- `/agents-cli-deploy-guide` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-dev-guide` — Development workflow, coding guidelines, and operational rules
-- `/agents-cli-cheatsheet` — ADK Python API quick reference for writing agent code
+- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
+- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code

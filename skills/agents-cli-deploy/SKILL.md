@@ -1,12 +1,12 @@
 ---
-name: agents-cli-deploy-guide
+name: agents-cli-deploy
 description: >
   This skill should be used when the user wants to "deploy an agent",
   "set up CI/CD", "configure secrets", "troubleshoot a deployment",
   or needs guidance on Agent Engine, Cloud Run, or GKE deployment targets.
   Covers deployment workflows, service accounts, rollback, and production infrastructure.
-  Do NOT use for API code patterns (use agents-cli-cheatsheet), evaluation
-  (use agents-cli-eval-guide), or project scaffolding (use agents-cli-scaffold).
+  Do NOT use for API code patterns (use agents-cli-adk-code), evaluation
+  (use agents-cli-eval), or project scaffolding (use agents-cli-scaffold).
 metadata:
   author: Google
   license: Apache-2.0
@@ -32,11 +32,10 @@ For deeper details, consult these reference files in `references/`:
 - **`gke.md`** — GKE Autopilot cluster, Kubernetes manifests, Workload Identity, session types, networking
 - **`terraform-patterns.md`** — Custom infrastructure, IAM, state management, importing resources
 - **`event-driven.md`** — Pub/Sub, Eventarc, BigQuery Remote Function triggers via custom `fast_api_app.py` endpoints
-- **`gemini-enterprise.md`** — Registration prerequisites, ADK vs A2A modes, programmatic and interactive usage, flag reference
 - **`cicd-pipeline.md`** — Full CI/CD pipeline setup, `infra prod` flags, runner comparison, WIF auth, pipeline stages
 - **`testing-deployed-agents.md`** — Testing instructions per deployment target, curl examples, load tests
 
-> **Observability:** See the **agents-cli-observability-guide** skill for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
+> **Observability:** See the **agents-cli-observability** skill for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
 
 ---
 
@@ -190,7 +189,7 @@ Format: `ENV_VAR=SECRET_ID` or `ENV_VAR=SECRET_ID:VERSION` (defaults to latest).
 
 ## Observability
 
-See the **agents-cli-observability-guide** skill for observability configuration (Cloud Trace, prompt-response logging, BigQuery Analytics, third-party integrations).
+See the **agents-cli-observability** skill for observability configuration (Cloud Trace, prompt-response logging, BigQuery Analytics, third-party integrations).
 
 ---
 
@@ -265,37 +264,16 @@ For custom infrastructure patterns (Pub/Sub, BigQuery, Eventarc, Cloud SQL, IAM)
 
 ---
 
-## Gemini Enterprise Registration
+## Platform Registration
 
-Register a deployed agent with Gemini Enterprise. The command is non-interactive by default (agent-first) — all required values must be provided via flags or environment variables. Pass `--interactive` / `-i` for interactive prompts.
-
-```bash
-agents-cli register-gemini-enterprise \
-  --agent-engine-id projects/PROJECT/locations/REGION/reasoningEngines/ENGINE_ID \
-  --gemini-enterprise-app-id projects/NUM/locations/LOC/collections/COL/engines/ENG \
-  --display-name "My Agent"
-```
-
-If `deployment_metadata.json` exists (created by `agents-cli deploy`), the engine ID and registration type are read automatically. Key flags:
-
-| Flag | Description |
-|------|-------------|
-| `--agent-engine-id` | Agent Engine resource name (auto-detected from metadata) |
-| `--gemini-enterprise-app-id` | Gemini Enterprise app resource name (also via `ID` or `GEMINI_ENTERPRISE_APP_ID` env var) |
-| `--display-name` | Display name for the agent in Gemini Enterprise |
-| `--description` | Agent description |
-| `--registration-type` | `adk` (default) or `a2a` for A2A agents |
-| `--interactive` / `-i` | Enable interactive prompts for human use |
-
-For detailed registration workflows, prerequisites, CI/CD examples, and troubleshooting, see `references/gemini-enterprise.md`.
-
-Run `agents-cli register-gemini-enterprise --help` for the full flag reference.
+For registering deployed agents with Gemini Enterprise, see `/agents-cli-publish`.
 
 ---
 
 ## Related Skills
 
-- `/agents-cli-dev-guide` — Development workflow, coding guidelines, and operational rules
-- `/agents-cli-cheatsheet` — ADK Python API quick reference for writing agent code
+- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
+- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
 - `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
-- `/agents-cli-observability-guide` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
+- `/agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
+- `/agents-cli-publish` — Gemini Enterprise registration

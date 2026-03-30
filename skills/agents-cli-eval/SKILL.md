@@ -1,13 +1,13 @@
 ---
-name: agents-cli-eval-guide
+name: agents-cli-eval
 description: >
   This skill should be used when the user wants to "run an evaluation",
   "write an evalset", "debug eval scores", "compare eval results",
   or needs guidance on ADK evaluation methodology and the eval-fix loop.
   Covers eval metrics, evalset schema, LLM-as-judge, tool trajectory scoring,
   and common failure causes.
-  Do NOT use for API code patterns (use agents-cli-cheatsheet), deployment
-  (use agents-cli-deploy-guide), or project scaffolding (use agents-cli-scaffold).
+  Do NOT use for API code patterns (use agents-cli-adk-code), deployment
+  (use agents-cli-deploy), or project scaffolding (use agents-cli-scaffold).
 metadata:
   author: Google
   license: Apache-2.0
@@ -318,7 +318,7 @@ User says: "tool_trajectory_avg_score is 0, what's wrong?"
 
 ## Related Skills
 
-- `/agents-cli-dev-guide` — Development workflow and the spec-driven build-evaluate-deploy lifecycle
-- `/agents-cli-cheatsheet` — ADK Python API quick reference for writing agent code
-- `/agents-cli-deploy-guide` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-observability-guide` — Cloud Trace, logging, and monitoring for debugging agent behavior
+- `/agents-cli-workflow` — Development workflow and the spec-driven build-evaluate-deploy lifecycle
+- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/agents-cli-observability` — Cloud Trace, logging, and monitoring for debugging agent behavior

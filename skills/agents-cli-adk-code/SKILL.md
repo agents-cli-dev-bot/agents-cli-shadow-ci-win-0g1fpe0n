@@ -1,5 +1,5 @@
 ---
-name: agents-cli-cheatsheet
+name: agents-cli-adk-code
 description: >
   This skill should be used when the user wants to "write agent code",
   "add a tool", "create a callback", "define an agent", "use state management",
@@ -7,7 +7,7 @@ description: >
   It provides a quick reference for agent types, tool definitions, orchestration
   patterns, callbacks, and state management.
   Do NOT use for creating new projects (use agents-cli-scaffold) or deployment
-  (use agents-cli-deploy-guide).
+  (use agents-cli-deploy).
 metadata:
   author: Google
   license: Apache-2.0
@@ -86,5 +86,5 @@ For the ADK docs index (titles and URLs for fetching documentation pages), use `
 
 ## Related Skills
 
-- `/agents-cli-dev-guide` — Development workflow, coding guidelines, and operational rules
+- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
 - `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`

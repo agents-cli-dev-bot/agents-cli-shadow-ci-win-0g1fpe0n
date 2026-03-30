@@ -1,5 +1,5 @@
 ---
-name: agents-cli-dev-guide
+name: agents-cli-workflow
 description: >
   This skill should be used when the user wants to "develop an agent",
   "run the agent locally", "debug agent code", "test an agent", or needs
@@ -24,11 +24,11 @@ metadata:
 
 Re-read the relevant skill **before** each phase — not after you've already started and hit a problem. Context compaction may have dropped earlier skill content.
 
-- `/agents-cli-cheatsheet` — use **before writing agent code**, when you need API patterns, tool definitions, callback signatures, or state management examples.
-- `/agents-cli-eval-guide` — use **before running any eval**, not after scores come back bad. It contains evalset schema, metric selection, and the eval-fix loop methodology.
-- `/agents-cli-deploy-guide` — use **before deploying**, when choosing a deployment target, or when troubleshooting 403/timeout errors in deployed agents.
+- `/agents-cli-adk-code` — use **before writing agent code**, when you need API patterns, tool definitions, callback signatures, or state management examples.
+- `/agents-cli-eval` — use **before running any eval**, not after scores come back bad. It contains evalset schema, metric selection, and the eval-fix loop methodology.
+- `/agents-cli-deploy` — use **before deploying**, when choosing a deployment target, or when troubleshooting 403/timeout errors in deployed agents.
 - `/agents-cli-scaffold` — use **before creating or enhancing a project**, when the user wants a new agent or needs to add deployment/CI-CD infrastructure.
-- `/agents-cli-observability-guide` — use **when traces are missing**, latency is unexplained, or you need to set up monitoring for a deployed agent.
+- `/agents-cli-observability` — use **when traces are missing**, latency is unexplained, or you need to set up monitoring for a deployed agent.
 
 ---
 
@@ -75,13 +75,13 @@ Implement the agent logic:
 2. Use `agents-cli dev` for interactive testing during development
 3. Iterate on the implementation based on user feedback
 
-For ADK API patterns and code examples, use `/agents-cli-cheatsheet`.
+For ADK API patterns and code examples, use `/agents-cli-adk-code`.
 
 ## Phase 3: Evaluate
 
 **This is the most important phase.** Evaluation validates agent behavior end-to-end.
 
-**MANDATORY:** Activate `/agents-cli-eval-guide` before running evaluation.
+**MANDATORY:** Activate `/agents-cli-eval` before running evaluation.
 It contains the evalset schema, config format, and critical gotchas. Do NOT skip this.
 
 **Tests (`agents-cli test`) are NOT evaluation.** They test code correctness but say nothing about
@@ -105,7 +105,7 @@ Once evaluation thresholds are met:
    ```bash
    agents-cli enhance . --deployment-target <target>
    ```
-   See `/agents-cli-deploy-guide` for the deployment target decision matrix (Agent Engine vs Cloud Run vs GKE).
+   See `/agents-cli-deploy` for the deployment target decision matrix (Agent Engine vs Cloud Run vs GKE).
 3. Deploy when ready: `agents-cli deploy`
 
 **IMPORTANT**: Never deploy without explicit human approval.
@@ -176,15 +176,15 @@ Before finalizing any code replacement, verify the following:
   - **When stuck**: Run underlying commands directly (e.g., `terraform` CLI)
 
 - **Troubleshooting:**
-  - Check `/agents-cli-cheatsheet` first — it covers most common patterns
-  - Use WebFetch on URLs from `agents-cheatsheet/references/adk-docs-index.md` for deep dives
+  - Check `/agents-cli-adk-code` first — it covers most common patterns
+  - Use WebFetch on URLs from `agents-cli-adk-code/references/adk-docs-index.md` for deep dives
   - When encountering persistent errors, a targeted web search often finds solutions faster
   - **CLI command failures:** run `agents-cli <command> --help` — the output ends with a `Source:` line pointing to the exact source file implementing that command. Read it to understand the logic and diagnose failures. Use `agents-cli info` to get the full CLI install path if you need to browse across multiple files.
 
 - **Environment Variables:**
   - `.env` files and env var assignments (e.g., `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`) are typically required for the agent to function — never remove or modify them unless the user explicitly asks
   - If a `.env` file exists in the project root, treat it as essential configuration
-  - For secrets and API keys, prefer GCP Secret Manager over plain `.env` entries — see `/agents-cli-deploy-guide` for secret management guidance
+  - For secrets and API keys, prefer GCP Secret Manager over plain `.env` entries — see `/agents-cli-deploy` for secret management guidance
 
 ---
 
@@ -286,8 +286,9 @@ Use `agents-cli info` to discover the **CLI install path** — this is where the
 
 ## Related Skills
 
-- `/agents-cli-cheatsheet` — ADK Python API quick reference for writing agent code
-- `/agents-cli-eval-guide` — Evaluation methodology, evalset schema, and the eval-fix loop
-- `/agents-cli-deploy-guide` — Deployment targets, CI/CD pipelines, and production workflows
+- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
 - `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
-- `/agents-cli-observability-guide` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
+- `/agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
+- `/agents-cli-publish` — Gemini Enterprise registration
