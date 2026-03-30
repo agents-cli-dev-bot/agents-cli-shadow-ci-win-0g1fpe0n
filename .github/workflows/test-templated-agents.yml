@@ -65,6 +65,211 @@ jobs:
           echo "matrix=${MATRIX_JSON}" >> $GITHUB_OUTPUT
         env:
           CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
+          GLOBAL_TRIGGER_PATTERNS: |
+            [
+              "pyproject.toml",
+              "uv.lock",
+              ".github/workflows/test-templated-agents.yml",
+              "tests/integration/test_templated_patterns.py",
+              "src/google/agents/cli/scaffold/base_templates/_shared/**",
+              "src/google/agents/cli/scaffold/commands/**",
+              "src/google/agents/cli/scaffold/resources/locks/**",
+              "src/google/agents/cli/scaffold/utils/**"
+            ]
+          CONFIGS: |
+            [
+              {
+                "name": "adk-agent_engine",
+                "value": "adk,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run",
+                "value": "adk,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-agent_engine-vertex_ai_search",
+                "value": "agentic_rag,agent_engine,--datastore,vertex_ai_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-cloud_run-vertex_ai_vector_search",
+                "value": "agentic_rag,cloud_run,--datastore,vertex_ai_vector_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_live-agent_engine",
+                "value": "adk_live,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_live/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "adk_live-cloud_run",
+                "value": "adk_live,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_live/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run-cloud_sql",
+                "value": "adk,cloud_run,--session-type,cloud_sql",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_b-cr-agent_engine",
+                "value": "adk,cloud_run,--session-type,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-agent_engine",
+                "value": "adk_a2a,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-cloud_run",
+                "value": "adk_a2a,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run-bq-analytics",
+                "value": "adk,cloud_run,--bq-analytics",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk-gke",
+                "value": "adk,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-gke-vertex_ai_search",
+                "value": "agentic_rag,gke,--datastore,vertex_ai_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "adk_live-gke",
+                "value": "adk_live,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_live/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-gke",
+                "value": "adk_a2a,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              }
+            ]
+          # TODO: b/496962172 - Disabled since cli `test` cmd only works for python
+          # When re-enabling, add to the CONFIGS structure above
+          # {
+          #   "name": "adk_go-cloud_run",
+          #   "value": "adk_go,cloud_run",
+          #   "paths": [
+          #     "src/google/agents/cli/scaffold/agents/adk_go/**",
+          #     "src/google/agents/cli/scaffold/base_templates/go/**",
+          #     "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+          #   ]
+          # },
+          # {
+          #   "name": "adk_java-cloud_run",
+          #   "value": "adk_java,cloud_run",
+          #   "paths": [
+          #     "src/google/agents/cli/scaffold/agents/adk_java/**",
+          #     "src/google/agents/cli/scaffold/base_templates/java/**",
+          #     "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+          #   ]
+          # },
+          # {
+          #   "name": "adk_ts-cloud_run",
+          #   "value": "adk_ts,cloud_run",
+          #   "paths": [
+          #     "src/google/agents/cli/scaffold/agents/adk_ts/**",
+          #     "src/google/agents/cli/scaffold/base_templates/typescript/**",
+          #     "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+          #   ]
+          # },
+          # {
+          #   "name": "adk_go-gke",
+          #   "value": "adk_go,gke",
+          #   "paths": [
+          #     "src/google/agents/cli/scaffold/agents/adk_go/**",
+          #     "src/google/agents/cli/scaffold/base_templates/go/**",
+          #     "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+          #   ]
+          # },
+          # {
+          #   "name": "adk_java-gke",
+          #   "value": "adk_java,gke",
+          #   "paths": [
+          #     "src/google/agents/cli/scaffold/agents/adk_java/**",
+          #     "src/google/agents/cli/scaffold/base_templates/java/**",
+          #     "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+          #   ]
+          # },
+          # {
+          #   "name": "adk_ts-gke",
+          #   "value": "adk_ts,gke",
+          #   "paths": [
+          #     "src/google/agents/cli/scaffold/agents/adk_ts/**",
+          #     "src/google/agents/cli/scaffold/base_templates/typescript/**",
+          #     "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+          #   ]
+          # },
 
   test:
     needs: 'determine-matrix'

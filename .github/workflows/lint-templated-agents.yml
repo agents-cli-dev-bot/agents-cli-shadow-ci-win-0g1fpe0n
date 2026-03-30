@@ -1,0 +1,307 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: 'lint-templated-agents'
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+  merge_group:
+
+concurrency:
+  group: '${{ github.workflow }}-${{ github.head_ref || github.ref }}'
+  cancel-in-progress: true
+
+permissions:
+  contents: 'read'
+  id-token: 'write'
+
+jobs:
+  determine-matrix:
+    name: 'Determine Matrix'
+    runs-on: 'self-hosted'
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - uses: 'actions/checkout@v4'
+        with:
+          fetch-depth: 0
+
+      - name: 'Set up Python'
+        uses: 'actions/setup-python@v5'
+        with:
+          python-version: '3.11'
+
+      - name: 'Get all changed files'
+        id: 'changed-files'
+        uses: tj-actions/changed-files@e0021407031f5be11a464abee9a0776171c79891 # v47.0.1
+        with:
+          json: true
+          escape_json: false
+
+      - name: 'Set matrix output'
+        id: 'set-matrix'
+        shell: 'bash'
+        run: |
+          # Run the script and capture its stdout into a variable
+          MATRIX_JSON=$(python tools/ci/gen_template_agent_test_matrix.py)
+
+          echo "matrix json:"
+          echo "$MATRIX_JSON"
+
+          # Set the step output for the matrix
+          echo "matrix=${MATRIX_JSON}" >> $GITHUB_OUTPUT
+        env:
+          CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
+          GLOBAL_TRIGGER_PATTERNS: |
+            [
+              ".github/workflows/lint-templated-agents.yml",
+              "tests/integration/test_template_linting.py",
+              "src/google/agents/cli/scaffold/base_templates/_shared/**"
+            ]
+          CONFIGS: |
+            [
+              {
+                "name": "adk-agent_engine",
+                "value": "adk,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run",
+                "value": "adk,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-agent_engine-vertex_ai_search",
+                "value": "agentic_rag,agent_engine,--datastore,vertex_ai_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-cloud_run-vertex_ai_vector_search",
+                "value": "agentic_rag,cloud_run,--datastore,vertex_ai_vector_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_live-agent_engine",
+                "value": "adk_live,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_live/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "adk_live-cloud_run",
+                "value": "adk_live,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_live/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run-cloud_sql",
+                "value": "adk,cloud_run,--session-type,cloud_sql",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_b-cr-agent_engine",
+                "value": "adk,cloud_run,--session-type,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-agent_engine",
+                "value": "adk_a2a,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-cloud_run",
+                "value": "adk_a2a,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run-bq-analytics",
+                "value": "adk,cloud_run,--bq-analytics",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk-gke",
+                "value": "adk,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-gke-vertex_ai_search",
+                "value": "agentic_rag,gke,--datastore,vertex_ai_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "adk_live-gke",
+                "value": "adk_live,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_live/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-gke",
+                "value": "adk_a2a,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/base_templates/python/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "adk_go-cloud_run",
+                "value": "adk_go,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_go/**",
+                  "src/google/agents/cli/scaffold/base_templates/go/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_java-cloud_run",
+                "value": "adk_java,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_java/**",
+                  "src/google/agents/cli/scaffold/base_templates/java/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_ts-cloud_run",
+                "value": "adk_ts,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_ts/**",
+                  "src/google/agents/cli/scaffold/base_templates/typescript/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
+                ]
+              },
+              {
+                "name": "adk_go-gke",
+                "value": "adk_go,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_go/**",
+                  "src/google/agents/cli/scaffold/base_templates/go/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "adk_java-gke",
+                "value": "adk_java,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_java/**",
+                  "src/google/agents/cli/scaffold/base_templates/java/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              },
+              {
+                "name": "adk_ts-gke",
+                "value": "adk_ts,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_ts/**",
+                  "src/google/agents/cli/scaffold/base_templates/typescript/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
+                ]
+              }
+            ]
+
+  lint:
+    needs: 'determine-matrix'
+    if: ${{ needs.determine-matrix.outputs.matrix != '[]' && needs.determine-matrix.outputs.matrix != '' }}
+    name: 'Templated Agents Lint: ${{ matrix.combination.name }}'
+    runs-on: 'self-hosted'
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        combination: ${{ fromJSON(needs.determine-matrix.outputs.matrix) }}
+
+    env:
+      GOOGLE_GENAI_USE_VERTEXAI: 'True'
+
+    steps:
+      - uses: 'actions/checkout@v4'
+
+      - name: 'Set up Python'
+        uses: 'actions/setup-python@v5'
+        with:
+          python-version: '3.11'
+
+      - name: 'Install uv'
+        uses: 'astral-sh/setup-uv@v5'
+
+      - name: 'Install dependencies'
+        run: 'uv sync --dev --locked'
+
+      - name: 'Authenticate to GCP'
+        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
+          service_account: 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
+
+      - name: 'Setup gcloud'
+        uses: 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' # ratchet:google-github-actions/setup-gcloud@v3
+
+      - name: 'Run linting'
+        run: 'uv run pytest tests/integration/test_template_linting.py -v'
+        env:
+          _TEST_AGENT_COMBINATION: ${{ matrix.combination.value }}
