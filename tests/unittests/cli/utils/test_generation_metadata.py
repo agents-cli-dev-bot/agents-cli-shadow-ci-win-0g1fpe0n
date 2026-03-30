@@ -500,24 +500,21 @@ class TestMetadataEnablesIdenticalRecreation:
         cicd_runner: str,
     ) -> None:
         """Ensure metadata is sufficient to recreate identical project scaffolding."""
-        from unittest.mock import patch as _patch
-
         from click.testing import CliRunner
 
         from google.agents.cli.scaffold.commands.create import create
 
         runner = CliRunner()
 
-        with _patch("google.agents.cli.scaffold.utils.inject.inject_agents_cli"):
-            self._run_recreation_test(
-                runner,
-                create,
-                tmp_path,
-                agent,
-                deployment_target,
-                session_type,
-                cicd_runner,
-            )
+        self._run_recreation_test(
+            runner,
+            create,
+            tmp_path,
+            agent,
+            deployment_target,
+            session_type,
+            cicd_runner,
+        )
 
     def _run_recreation_test(
         self,

@@ -14,8 +14,8 @@
 
 """Tests for agents init/enhance scaffold commands.
 
-The init and enhance commands now directly invoke vendored ASP code
-rather than shelling out to uvx agents-cli.
+The init and enhance commands now directly invoke vendored ACLI code
+rather than shelling out to agents-cli.
 """
 
 from click.testing import CliRunner

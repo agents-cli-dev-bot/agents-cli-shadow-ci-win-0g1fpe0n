@@ -37,7 +37,6 @@ requires_session = false
     return template_dir
 
 
-@patch("google.agents.cli.scaffold.utils.inject.inject_agents_cli")
 @patch("google.agents.cli.scaffold.commands.create.setup_gcp_environment")
 @patch("google.agents.cli.scaffold.commands.create.process_template")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
@@ -45,7 +44,6 @@ def test_create_with_local_path(
     mock_replace_region: Mock,
     mock_process_template: Mock,
     mock_setup_gcp: Mock,
-    mock_inject: Mock,
     tmp_path: pathlib.Path,
 ) -> None:
     """Test the create command with a local@ path for the agent."""
@@ -84,7 +82,6 @@ def test_create_with_local_path(
     assert actual_remote_path.name == "my-local-template"
 
 
-@patch("google.agents.cli.scaffold.utils.inject.inject_agents_cli")
 @patch("google.agents.cli.scaffold.commands.create.setup_gcp_environment")
 @patch("google.agents.cli.scaffold.commands.create.process_template")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
@@ -92,7 +89,6 @@ def test_create_with_in_folder_flag(
     mock_replace_region: Mock,
     mock_process_template: Mock,
     mock_setup_gcp: Mock,
-    mock_inject: Mock,
     tmp_path: pathlib.Path,
 ) -> None:
     """Test the create command with --in-folder flag."""
@@ -134,7 +130,6 @@ def test_create_with_in_folder_flag(
     assert call_kwargs["output_dir"] == work_dir
 
 
-@patch("google.agents.cli.scaffold.utils.inject.inject_agents_cli")
 @patch("google.agents.cli.scaffold.commands.create.setup_gcp_environment")
 @patch("google.agents.cli.scaffold.commands.create.process_template")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
@@ -142,7 +137,6 @@ def test_create_with_in_folder_is_permissive(
     mock_replace_region: Mock,
     mock_process_template: Mock,
     mock_setup_gcp: Mock,
-    mock_inject: Mock,
     tmp_path: pathlib.Path,
 ) -> None:
     """Test that --in-folder is permissive and doesn't warn about existing files."""
@@ -243,13 +237,11 @@ def test_readme_and_pyproject_overwrite_in_folder_mode(
     assert (final_destination / "other_file.py").read_text() == "# Other file content"
 
 
-@patch("google.agents.cli.scaffold.utils.inject.inject_agents_cli")
 @patch("google.agents.cli.scaffold.commands.create.setup_gcp_environment")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
 def test_create_with_google_api_key(
     mock_replace_region: Mock,
     mock_setup_gcp: Mock,
-    mock_inject: Mock,
     tmp_path: pathlib.Path,
 ) -> None:
     """Test the create command with --google-api-key generates .env and skips GCP init."""

@@ -147,13 +147,6 @@ def mock_verify_credentials_and_vertex() -> Generator[MagicMock, None, None]:
         yield mock
 
 
-@pytest.fixture(autouse=True)
-def mock_inject_agents_cli() -> Generator[MagicMock, None, None]:
-    """Mock inject_agents_cli to avoid real subprocess calls in tests."""
-    with patch("google.agents.cli.scaffold.utils.inject.inject_agents_cli") as mock:
-        yield mock
-
-
 class TestCreateCommand:
     def test_create_with_all_options(
         self,

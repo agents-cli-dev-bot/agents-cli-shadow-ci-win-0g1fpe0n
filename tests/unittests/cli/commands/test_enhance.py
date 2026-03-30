@@ -28,13 +28,6 @@ from google.agents.cli.scaffold.commands.enhance import (
 )
 
 
-@pytest.fixture(autouse=True)
-def _mock_inject():
-    """Prevent inject_agents_cli from running real subprocess in tests."""
-    with patch("google.agents.cli.scaffold.utils.inject.inject_agents_cli"):
-        yield
-
-
 def strip_ansi(text: str) -> str:
     """Remove ANSI escape codes from text."""
     ansi_pattern = re.compile(r"\x1b\[[0-9;]*m")

@@ -1084,15 +1084,6 @@ def create(
             project_path = destination_dir
             cd_path = "."
 
-        # Inject agents-cli as a dev dependency and write guidance file
-        from ..utils.inject import inject_agents_cli
-
-        # Use the CLI argument directly, falling back to template config, then GEMINI.md
-        agent_guidance = agent_guidance_filename or config.get("settings", {}).get(
-            "agent_guidance_filename", "GEMINI.md"
-        )
-        inject_agents_cli(str(project_path), agent_guidance_filename=agent_guidance)
-
         console.print("\n[bold green]✅ Success![/] Your agent project is ready.\n")
 
         console.print("[bold cyan]📖 Documentation[/]")
