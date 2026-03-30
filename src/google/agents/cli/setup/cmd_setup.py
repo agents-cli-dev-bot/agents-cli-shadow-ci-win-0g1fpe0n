@@ -15,6 +15,7 @@
 """agents-cli setup command — install skills via npx skills CLI."""
 
 import random
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -165,7 +166,7 @@ def _run_npx_skills(args, spinner_msg):
     "--dev",
     is_flag=True,
     default=False,
-    help="Also install agents-cli as a uv tool (makes the CLI available globally).",
+    help="Install as editable from the local repo (for contributors).",
 )
 @click.option(
     "--interactive",
@@ -175,15 +176,16 @@ def _run_npx_skills(args, spinner_msg):
     help="Enable interactive authentication prompt if not already authenticated.",
 )
 def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
-    """Install agents skills to detected coding agents.
+    """Install agents-cli and skills to detected coding agents.
 
-    Detects installed coding agents (Claude Code, Gemini CLI, Cursor,
-    Windsurf, etc.) and installs ADK development skills via npx skills.
+    Installs the agents-cli tool (via uv tool install) and detects
+    installed coding agents (Claude Code, Gemini CLI, Cursor,
+    Windsurf, etc.) to install ADK development skills via npx skills.
 
     By default, skills are installed globally.
     Use --workspace to install at the project level instead.
     Use --dry-run to preview what would happen without executing.
-    Use --dev to install agents-cli as a uv tool (global CLI access).
+    Use --dev to install agents-cli as editable from the local repo (for contributors).
     Use --interactive / -i to enable interactive authentication if not already logged in.
     """
     click.echo()
@@ -204,14 +206,21 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
                 raise click.ClickException(
                     "--dev requires running from the root of the agents-cli repository"
                 )
-            click.echo("  Would install agents-cli as a uv tool:")
+            click.echo("  Would install agents-cli (editable):")
             click.secho(
                 f"  \u25b8 uv tool install --force --editable {project_root}",
                 fg="cyan",
                 dim=True,
             )
-            click.echo()
-        click.echo("  The following command would be executed:")
+        else:
+            click.echo("  Would install agents-cli:")
+            click.secho(
+                "  \u25b8 uv tool install agents-cli",
+                fg="cyan",
+                dim=True,
+            )
+        click.echo()
+        click.echo("  Would install skills:")
         click.secho(f"  \u25b8 {' '.join(args)}", fg="cyan", dim=True)
         click.echo(f"  Scope: {scope}")
         click.echo()
@@ -258,12 +267,12 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
         click.echo()
         click.secho("  Skipped (--skip-auth)", dim=True)
 
-    # ── CLI Tool Install (--dev) ──
-    dev_installed = False
+    # ── CLI Installation ──
+    _print_section(step, "CLI Installation")
+    step += 1
+    click.echo()
+    cli_installed = False
     if dev:
-        _print_section(step, "CLI Tool Install")
-        step += 1
-        click.echo()
         project_root = _get_source_root()
         if not project_root:
             raise click.ClickException(
@@ -277,27 +286,46 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
             "--editable",
             str(project_root),
         ]
-        result = run(tool_args, capture=True, check=False)
-        stdout = result.stdout or ""
-        stderr = result.stderr or ""
-        if "already installed" in stdout.lower() or "already installed" in stderr.lower():
-            click.secho("  Already installed.", dim=True)
-            dev_installed = True
-        elif result.returncode != 0:
-            click.secho("  Error installing agents-cli:", fg="red")
-            if stderr.strip():
-                for line in stderr.strip().splitlines():
-                    click.echo(f"  {line}")
-            raise click.ClickException("uv tool install failed")
+    else:
+        tool_args = ["uv", "tool", "install", "agents-cli"]
+    result = run(tool_args, capture=True, check=False)
+    stdout = result.stdout or ""
+    stderr = result.stderr or ""
+    if "already installed" in stdout.lower() or "already installed" in stderr.lower():
+        from google.agents.cli.scaffold.utils.version import check_for_updates
+
+        needs_update, current, latest = check_for_updates()
+        if needs_update:
+            click.secho(
+                f"  Installed ({current}), but {latest} is available.",
+                fg="yellow",
+            )
+            click.secho(
+                "  Run 'uv tool upgrade agents-cli' to update.",
+                dim=True,
+            )
         else:
-            for line in stdout.strip().splitlines():
+            click.secho("  Already installed and up to date.", dim=True)
+        cli_installed = True
+    elif result.returncode != 0:
+        click.secho("  Could not install agents-cli automatically.", fg="yellow")
+        if stderr.strip():
+            for line in stderr.strip().splitlines():
                 click.echo(f"  {line}")
-            dev_installed = True
+        click.secho("  Install manually: uv tool install agents-cli", dim=True)
+    else:
+        for line in stdout.strip().splitlines():
+            click.echo(f"  {line}")
+        cli_installed = True
 
     # ── Skills Installation ──
     _print_section(step, "Skills Installation")
     step += 1
     click.echo()
+    if not shutil.which("npx"):
+        raise click.ClickException(
+            "npx not found. Install Node.js (https://nodejs.org/en/download) and try again."
+        )
     summary_lines = _run_npx_skills(args, "Installing skills")
 
     # ── Summary ──
@@ -316,12 +344,14 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
         else:
             click.echo("  Auth:   Not authenticated")
 
-    # Dev tool status
-    if dev:
-        if dev_installed:
-            click.echo("  CLI:    agents-cli installed (uv tool)")
+    # CLI tool status
+    if cli_installed:
+        if dev:
+            click.echo("  CLI:    agents-cli installed (editable)")
         else:
-            click.echo("  CLI:    Failed to install")
+            click.echo("  CLI:    agents-cli installed")
+    else:
+        click.echo("  CLI:    Not installed (run: uv tool install agents-cli)")
 
     # Skills status
     if summary_lines:
