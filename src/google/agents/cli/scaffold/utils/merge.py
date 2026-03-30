@@ -47,7 +47,7 @@ def run_create_command(
         args: CLI arguments for create command
         output_dir: Directory to output the template
         project_name: Name for the project
-        version: Optional ASP version (ignored — always uses vendored code)
+        version: Optional ACLI version (ignored — always uses vendored code)
 
     Returns:
         True if successful, False otherwise
@@ -104,7 +104,7 @@ def display_results(
         console.print()
 
     preserved_user_modified = [
-        r for r in groups["preserve"] if r.preserve_type == "asp_unchanged"
+        r for r in groups["preserve"] if r.preserve_type == "acli_unchanged"
     ]
     if preserved_user_modified:
         console.print(

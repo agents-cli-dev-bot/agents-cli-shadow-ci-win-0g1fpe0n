@@ -37,7 +37,7 @@ def _run_remote_templating_test(
 
     Args:
         project_name: Name for the generated project
-        skip_version_lock: If True, set ASP_SKIP_VERSION_LOCK=1 to use local ASP
+        skip_version_lock: If True, set ACLI_SKIP_VERSION_LOCK=1 to use local ACLI
         deployment_target: Deployment target (agent_engine or cloud_run)
         base_template: Optional base template override (e.g., "adk_a2a")
         verify_app_injection: If True, verify app object exists in agent.py
@@ -52,7 +52,7 @@ def _run_remote_templating_test(
         # Set up environment
         env = os.environ.copy()
         if skip_version_lock:
-            env["ASP_SKIP_VERSION_LOCK"] = "1"
+            env["ACLI_SKIP_VERSION_LOCK"] = "1"
 
         # Template the project from the remote URL
         cmd = [
@@ -73,7 +73,7 @@ def _run_remote_templating_test(
         if base_template:
             cmd.extend(["--base-template", base_template])
 
-        suffix = " (using local ASP)" if skip_version_lock else ""
+        suffix = " (using local ACLI)" if skip_version_lock else ""
         run_command(
             cmd,
             output_dir,
@@ -130,7 +130,7 @@ def _run_remote_templating_test(
                 env=test_env,
             )
 
-        test_type = "with local ASP " if skip_version_lock else ""
+        test_type = "with local ACLI " if skip_version_lock else ""
         console.print(
             f"[bold green]✓[/] Remote templating {test_type}test passed for {project_name}"
         )
@@ -147,10 +147,10 @@ def test_remote_templating() -> None:
     _run_remote_templating_test(project_name, skip_version_lock=False)
 
 
-def test_remote_templating_with_local_asp() -> None:
-    """Test creating an agent from a remote template using local ASP version.
+def test_remote_templating_with_local_acli() -> None:
+    """Test creating an agent from a remote template using local ACLI version.
 
-    Uses ASP_SKIP_VERSION_LOCK to bypass the uv.lock version constraint,
+    Uses ACLI_SKIP_VERSION_LOCK to bypass the uv.lock version constraint,
     allowing testing of remote templates with the current development version.
     """
     timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
@@ -208,7 +208,7 @@ def _run_flat_structure_test(
 
         # Set up environment - skip version lock for testing
         env = os.environ.copy()
-        env["ASP_SKIP_VERSION_LOCK"] = "1"
+        env["ACLI_SKIP_VERSION_LOCK"] = "1"
 
         # Build command
         cmd = [

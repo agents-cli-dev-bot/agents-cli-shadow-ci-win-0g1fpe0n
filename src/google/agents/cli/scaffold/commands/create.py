@@ -486,7 +486,7 @@ def create(
                     )
 
                 # Create a temporary directory and copy the local template to it
-                temp_dir = tempfile.mkdtemp(prefix="asp_local_template_")
+                temp_dir = tempfile.mkdtemp(prefix="acli_local_template_")
                 temp_dir_to_clean = temp_dir
                 template_source_path = pathlib.Path(temp_dir) / local_path.name
                 shutil.copytree(
@@ -539,10 +539,10 @@ def create(
                         if not config.get("has_explicit_config", True):
                             console = Console()
                             console.print(
-                                "\n[blue]ℹ️  Note: The starter pack uses heuristics to template this ADK sample agent.[/]"
+                                "\n[blue]ℹ️  Note: Agents CLI uses heuristics to template this ADK sample agent.[/]"
                             )
                             console.print(
-                                "[dim]   The starter pack attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
+                                "[dim]   Agents CLI attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
                             )
                 else:
                     # Handle local agent selection
@@ -619,10 +619,10 @@ def create(
                         if not config.get("has_explicit_config", True):
                             console = Console()
                             console.print(
-                                "\n[blue]ℹ️  Note: The starter pack uses heuristics to template this ADK sample agent.[/]"
+                                "\n[blue]ℹ️  Note: Agents CLI uses heuristics to template this ADK sample agent.[/]"
                             )
                             console.print(
-                                "[dim]   The starter pack attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
+                                "[dim]   Agents CLI attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
                             )
 
         if debug:
@@ -1088,9 +1088,6 @@ def create(
 
         console.print("[bold cyan]📖 Documentation[/]")
         console.print(f"   README:    [cyan]cat {cd_path}/README.md[/]")
-        console.print(
-            "   Dev Guide: [cyan][link=https://goo.gle/asp-dev]https://goo.gle/asp-dev[/link][/cyan]"
-        )
 
         # Show enhance hint for prototype mode
         if final_deployment == "none":

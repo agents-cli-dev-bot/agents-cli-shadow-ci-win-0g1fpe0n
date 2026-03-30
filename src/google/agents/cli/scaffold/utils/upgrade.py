@@ -56,9 +56,9 @@ FILE_CATEGORIES = {
         # Go dependencies
         "go.mod",
         "go.sum",
-        # Go / TypeScript ASP config
-        ".asp.toml",
-        # Java dependencies (ASP config is in pom.xml properties)
+        # Go / TypeScript ACLI config
+        ".acli.toml",
+        # Java dependencies (ACLI config is in pom.xml properties)
         "pom.xml",
         # TypeScript dependencies
         "package.json",
@@ -69,7 +69,7 @@ FILE_CATEGORIES = {
 
 
 # Preserve type literals for type-safe reason matching
-PreserveType = Literal["asp_unchanged", "already_current", "unchanged_both", None]
+PreserveType = Literal["acli_unchanged", "already_current", "unchanged_both", None]
 
 
 @dataclass
@@ -165,7 +165,7 @@ def three_way_compare(
 
     Returns action based on:
     - current == old -> auto-update (user didn't modify)
-    - old == new -> preserve (ASP didn't change)
+    - old == new -> preserve (ACLI didn't change)
     - all differ -> conflict
     """
     category = categorize_file(relative_path, agent_directory)
@@ -202,13 +202,13 @@ def three_way_compare(
     old_hash = _file_hash(old_template_file)
     new_hash = _file_hash(new_template_file)
 
-    # New file in ASP (not in project, regardless of old template)
+    # New file in ACLI (not in project, regardless of old template)
     if current_hash is None and new_hash is not None:
         return FileCompareResult(
             path=relative_path,
             category=category,
             action="new",
-            reason="New file in ASP",
+            reason="New file in ACLI",
             new_template_hash=new_hash,
         )
 
@@ -219,7 +219,7 @@ def three_way_compare(
                 path=relative_path,
                 category=category,
                 action="removed",
-                reason="File removed in ASP (you didn't modify it)",
+                reason="File removed in ACLI (you didn't modify it)",
                 current_hash=current_hash,
                 old_template_hash=old_hash,
             )
@@ -227,18 +227,18 @@ def three_way_compare(
             path=relative_path,
             category=category,
             action="conflict",
-            reason="File removed in ASP but you modified it",
+            reason="File removed in ACLI but you modified it",
             current_hash=current_hash,
             old_template_hash=old_hash,
         )
 
-    # File only in current project (user-added, not part of ASP template)
+    # File only in current project (user-added, not part of ACLI template)
     if current_hash is not None and old_hash is None and new_hash is None:
         return FileCompareResult(
             path=relative_path,
             category=category,
             action="skip",
-            reason="User-added file (not part of ASP template)",
+            reason="User-added file (not part of ACLI template)",
         )
 
     # File doesn't exist anywhere relevant
@@ -257,7 +257,7 @@ def three_way_compare(
                 path=relative_path,
                 category=category,
                 action="preserve",
-                reason="Unchanged in both project and ASP",
+                reason="Unchanged in both project and ACLI",
                 preserve_type="unchanged_both",
                 current_hash=current_hash,
                 old_template_hash=old_hash,
@@ -273,14 +273,14 @@ def three_way_compare(
             new_template_hash=new_hash,
         )
 
-    # ASP didn't change (old == new)
+    # ACLI didn't change (old == new)
     if old_hash == new_hash and current_hash is not None:
         return FileCompareResult(
             path=relative_path,
             category=category,
             action="preserve",
-            reason="ASP didn't change this file",
-            preserve_type="asp_unchanged",
+            reason="ACLI didn't change this file",
+            preserve_type="acli_unchanged",
             current_hash=current_hash,
             old_template_hash=old_hash,
             new_template_hash=new_hash,
@@ -304,7 +304,7 @@ def three_way_compare(
         path=relative_path,
         category=category,
         action="conflict",
-        reason="Both you and ASP modified this file",
+        reason="Both you and ACLI modified this file",
         current_hash=current_hash,
         old_template_hash=old_hash,
         new_template_hash=new_hash,
@@ -405,7 +405,7 @@ def merge_pyproject_dependencies(
     changes: list[DependencyChange] = []
     merged: dict[str, tuple[str, str]] = {}
     user_added = set(current_deps.keys()) - set(old_deps.keys())
-    asp_managed = set(old_deps.keys())
+    acli_managed = set(old_deps.keys())
 
     for name, (new_extras, new_version) in new_deps.items():
         merged[name] = (new_extras, new_version)
@@ -445,7 +445,7 @@ def merge_pyproject_dependencies(
             )
         )
 
-    for name in asp_managed:
+    for name in acli_managed:
         if name not in new_deps and name not in user_added:
             old_extras, old_version = old_deps[name]
             changes.append(
@@ -529,25 +529,25 @@ def write_merged_dependencies(
         return False
 
 
-def update_asp_metadata(
+def update_acli_metadata(
     project_dir: pathlib.Path,
     create_params: dict[str, str],
-    asp_version: str | None = None,
+    acli_version: str | None = None,
     language: str = "python",
     remove_keys: list[str] | None = None,
 ) -> bool:
-    """Update specific keys in ASP metadata for any supported language.
+    """Update specific keys in ACLI metadata for any supported language.
 
     Handles all config formats:
     - Python: ``pyproject.toml`` under ``[tool.agents-cli]``
-    - Go / TypeScript: ``.asp.toml`` under ``[project]``
-    - Java: ``pom.xml`` ``<properties>`` with ``asp.*`` prefix
+    - Go / TypeScript: ``.acli.toml`` under ``[project]``
+    - Java: ``pom.xml`` ``<properties>`` with ``acli.*`` prefix
 
     Args:
         project_dir: Path to the project directory
         create_params: Dict of keys to update
             (e.g., ``{"deployment_target": "cloud_run"}``)
-        asp_version: If provided, update the ASP version field
+        acli_version: If provided, update the ACLI version field
         language: Project language (``"python"``, ``"go"``, ``"java"``,
             ``"typescript"``)
         remove_keys: List of keys to remove from create_params section
@@ -560,7 +560,7 @@ def update_asp_metadata(
     lang_config = LANGUAGE_CONFIGS.get(language, LANGUAGE_CONFIGS["python"])
     config_file = lang_config.get("config_file")
     config_format = lang_config.get("config_format", "toml")
-    version_key = lang_config.get("version_key", "asp_version")
+    version_key = lang_config.get("version_key", "acli_version")
 
     if not config_file:
         return False
@@ -571,17 +571,17 @@ def update_asp_metadata(
 
     try:
         if config_format == "maven_properties":
-            return _update_maven_asp_metadata(
-                config_path, create_params, asp_version, version_key, remove_keys
+            return _update_maven_acli_metadata(
+                config_path, create_params, acli_version, version_key, remove_keys
             )
 
         # TOML format (Python, Go, TypeScript)
         content = config_path.read_text(encoding="utf-8")
 
         # Update version field if provided
-        if asp_version:
+        if acli_version:
             pattern = rf'({re.escape(version_key)}\s*=\s*)"[^"]*"'
-            content = re.sub(pattern, f'\\1"{asp_version}"', content)
+            content = re.sub(pattern, f'\\1"{acli_version}"', content)
 
         # Update individual keys
         for key, value in create_params.items():
@@ -597,33 +597,33 @@ def update_asp_metadata(
         config_path.write_text(content, encoding="utf-8")
         return True
     except Exception as e:
-        logging.warning(f"Could not update ASP metadata in {config_path}: {e}")
+        logging.warning(f"Could not update ACLI metadata in {config_path}: {e}")
         return False
 
 
-def _update_maven_asp_metadata(
+def _update_maven_acli_metadata(
     pom_path: pathlib.Path,
     create_params: dict[str, str],
-    asp_version: str | None,
+    acli_version: str | None,
     version_key: str,
     remove_keys: list[str] | None = None,
 ) -> bool:
-    """Update ASP metadata in a Maven pom.xml file."""
+    """Update ACLI metadata in a Maven pom.xml file."""
     try:
         content = pom_path.read_text(encoding="utf-8")
 
-        if asp_version:
+        if acli_version:
             pattern = rf"(<{re.escape(version_key)}>)[^<]*(</)"
-            content = re.sub(pattern, rf"\g<1>{asp_version}\g<2>", content)
+            content = re.sub(pattern, rf"\g<1>{acli_version}\g<2>", content)
 
         for key, value in create_params.items():
-            prop_name = f"asp.{key}"
+            prop_name = f"acli.{key}"
             pattern = rf"(<{re.escape(prop_name)}>)[^<]*(</)"
             content = re.sub(pattern, rf"\g<1>{value}\g<2>", content)
 
         if remove_keys:
             for key in remove_keys:
-                prop_name = f"asp.{key}"
+                prop_name = f"acli.{key}"
                 content = re.sub(
                     rf"\s*<{re.escape(prop_name)}>[^<]*</{re.escape(prop_name)}>",
                     "",
@@ -633,7 +633,7 @@ def _update_maven_asp_metadata(
         pom_path.write_text(content, encoding="utf-8")
         return True
     except Exception as e:
-        logging.warning(f"Could not update Maven ASP metadata in {pom_path}: {e}")
+        logging.warning(f"Could not update Maven ACLI metadata in {pom_path}: {e}")
         return False
 
 

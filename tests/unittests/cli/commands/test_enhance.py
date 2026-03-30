@@ -1282,12 +1282,12 @@ class TestSmartMerge:
         runner = CliRunner()
 
         with runner.isolated_filesystem(temp_dir=tmp_path):
-            # Create project with ASP metadata
+            # Create project with ACLI metadata
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -1338,7 +1338,7 @@ class TestSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -1396,7 +1396,7 @@ class TestSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -1456,7 +1456,7 @@ class TestSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -1507,7 +1507,7 @@ class TestSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -1563,7 +1563,7 @@ class TestSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -1629,7 +1629,7 @@ class TestSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -1680,7 +1680,7 @@ class TestSmartMerge:
             template_dir.mkdir(parents=True)
 
             if "--deployment-target" in args and "cloud_run" in args:
-                # New template adds a new ASP dependency
+                # New template adds a new ACLI dependency
                 (template_dir / "pyproject.toml").write_text(
                     """[project]
 name = "test"
@@ -1724,7 +1724,7 @@ dependencies = [
 [tool.agents-cli]
 name = "test"
 base_template = "adk"
-asp_version = "0.30.0"
+acli_version = "0.30.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "agent_engine"
@@ -1756,10 +1756,10 @@ deployment_target = "agent_engine"
             assert "my-custom-library" in final_pyproject
             assert "another-user-lib" in final_pyproject
 
-            # New ASP dependency should be added
+            # New ACLI dependency should be added
             assert "uvicorn" in final_pyproject
 
-            # Original ASP dependency should remain
+            # Original ACLI dependency should remain
             assert "google-cloud-aiplatform" in final_pyproject
 
 
@@ -1809,7 +1809,7 @@ class TestSmartMergePrototypeToDeployment:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "none"\n'
                 'session_type = "in_memory"\n',
@@ -1876,7 +1876,7 @@ class TestSmartMergePrototypeToDeployment:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "none"\n'
                 'session_type = "in_memory"\n',
@@ -1955,7 +1955,7 @@ class TestSmartMergeFallback:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2075,7 +2075,7 @@ class TestSmartMergeFallback:
             pyproject.write_text(
                 '[project]\nname = "test"\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n',
+                'base_template = "adk"\nacli_version = "0.30.0"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2118,7 +2118,7 @@ class TestSmartMergeFallback:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2170,7 +2170,7 @@ class TestSmartMergeFallback:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2214,7 +2214,7 @@ class TestSmartMergeFallback:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2269,7 +2269,7 @@ class TestCustomizeSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2313,7 +2313,7 @@ class TestCustomizeSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2357,7 +2357,7 @@ class TestCustomizeSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2504,7 +2504,7 @@ class TestCustomizeSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2535,7 +2535,7 @@ class TestCustomizeSmartMerge:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2583,7 +2583,7 @@ class TestSmartMergeBackup:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",
@@ -2634,7 +2634,7 @@ class TestSmartMergeBackup:
             pyproject.write_text(
                 '[project]\nname = "test"\ndependencies = []\n\n'
                 '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nasp_version = "0.30.0"\n\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "agent_engine"\n',
                 encoding="utf-8",

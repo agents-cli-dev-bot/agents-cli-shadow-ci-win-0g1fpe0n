@@ -22,10 +22,10 @@ from google.agents.cli.scaffold.utils.language import (
     LANGUAGE_CONFIGS,
     detect_language,
     find_agent_file,
+    get_acli_config_for_language,
     get_agent_file_hint,
-    get_asp_config_for_language,
     get_language_config,
-    update_asp_version,
+    update_acli_version,
     validate_agent_file,
 )
 
@@ -40,7 +40,7 @@ class TestLanguageConfigs:
         assert python_config["detection_files"] == ["pyproject.toml"]
         assert python_config["config_file"] == "pyproject.toml"
         assert python_config["config_path"] == ["tool", "agents-cli"]
-        assert python_config["version_key"] == "asp_version"
+        assert python_config["version_key"] == "acli_version"
         assert python_config["lock_command"] == ["uv", "lock"]
         assert python_config["strip_dependencies"] is True
         assert python_config["display_name"] == "Python"
@@ -50,7 +50,7 @@ class TestLanguageConfigs:
         assert "go" in LANGUAGE_CONFIGS
         go_config = LANGUAGE_CONFIGS["go"]
         assert go_config["detection_files"] == ["go.mod"]
-        assert go_config["config_file"] == ".asp.toml"
+        assert go_config["config_file"] == ".acli.toml"
         assert go_config["config_path"] == ["project"]
         assert go_config["version_key"] == "version"
         assert go_config["lock_command"] == ["go", "mod", "tidy"]
@@ -65,7 +65,7 @@ class TestLanguageConfigs:
         assert java_config["config_file"] == "pom.xml"
         assert java_config["config_format"] == "maven_properties"
         assert java_config["config_path"] == []
-        assert java_config["version_key"] == "asp.version"
+        assert java_config["version_key"] == "acli.version"
         assert java_config["lock_command"] == ["mvn", "dependency:resolve"]
         assert java_config["strip_dependencies"] is False
         assert java_config["display_name"] == "Java"
@@ -134,9 +134,9 @@ class TestDetectLanguage:
         result = detect_language(tmp_path)
         assert result == "java"
 
-    def test_detect_from_asp_toml_language_field(self, tmp_path: pathlib.Path) -> None:
-        """Test detection from explicit language field in .asp.toml."""
-        (tmp_path / ".asp.toml").write_text('[project]\nlanguage = "go"')
+    def test_detect_from_acli_toml_language_field(self, tmp_path: pathlib.Path) -> None:
+        """Test detection from explicit language field in .acli.toml."""
+        (tmp_path / ".acli.toml").write_text('[project]\nlanguage = "go"')
         # Even with pyproject.toml present, explicit language wins
         (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
 
@@ -159,11 +159,11 @@ class TestDetectLanguage:
         assert result == "go"
 
 
-class TestGetAspConfigForLanguage:
-    """Tests for get_asp_config_for_language function."""
+class TestGetAcliConfigForLanguage:
+    """Tests for get_acli_config_for_language function."""
 
     def test_read_python_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ASP config from pyproject.toml."""
+        """Test reading ACLI config from pyproject.toml."""
         pyproject_content = """
 [project]
 name = "test-agent"
@@ -172,20 +172,20 @@ name = "test-agent"
 name = "test-agent"
 base_template = "adk"
 agent_directory = "app"
-asp_version = "0.31.0"
+acli_version = "0.31.0"
 """
         (tmp_path / "pyproject.toml").write_text(pyproject_content)
 
-        config = get_asp_config_for_language(tmp_path, "python")
+        config = get_acli_config_for_language(tmp_path, "python")
 
         assert config is not None
         assert config["name"] == "test-agent"
         assert config["base_template"] == "adk"
-        assert config["asp_version"] == "0.31.0"
+        assert config["acli_version"] == "0.31.0"
 
     def test_read_go_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ASP config from .asp.toml for Go."""
-        asp_toml_content = """
+        """Test reading ACLI config from .acli.toml for Go."""
+        acli_toml_content = """
 [project]
 name = "test-go-agent"
 language = "go"
@@ -193,9 +193,9 @@ base_template = "adk_go"
 version = "0.31.0"
 deployment_target = "cloud_run"
 """
-        (tmp_path / ".asp.toml").write_text(asp_toml_content)
+        (tmp_path / ".acli.toml").write_text(acli_toml_content)
 
-        config = get_asp_config_for_language(tmp_path, "go")
+        config = get_acli_config_for_language(tmp_path, "go")
 
         assert config is not None
         assert config["name"] == "test-go-agent"
@@ -204,7 +204,7 @@ deployment_target = "cloud_run"
         assert config["version"] == "0.31.0"
 
     def test_read_java_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ASP config from pom.xml Maven properties for Java."""
+        """Test reading ACLI config from pom.xml Maven properties for Java."""
         pom_content = """<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -212,17 +212,17 @@ deployment_target = "cloud_run"
   <artifactId>test-java-agent</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-agent</asp.name>
-    <asp.language>java</asp.language>
-    <asp.base_template>adk_java</asp.base_template>
-    <asp.version>0.31.0</asp.version>
-    <asp.deployment_target>cloud_run</asp.deployment_target>
+    <acli.name>test-java-agent</acli.name>
+    <acli.language>java</acli.language>
+    <acli.base_template>adk_java</acli.base_template>
+    <acli.version>0.31.0</acli.version>
+    <acli.deployment_target>cloud_run</acli.deployment_target>
   </properties>
 </project>
 """
         (tmp_path / "pom.xml").write_text(pom_content)
 
-        config = get_asp_config_for_language(tmp_path, "java")
+        config = get_acli_config_for_language(tmp_path, "java")
 
         assert config is not None
         assert config["name"] == "test-java-agent"
@@ -232,12 +232,12 @@ deployment_target = "cloud_run"
 
     def test_missing_config_file_returns_none(self, tmp_path: pathlib.Path) -> None:
         """Test that missing config file returns None."""
-        config = get_asp_config_for_language(tmp_path, "python")
+        config = get_acli_config_for_language(tmp_path, "python")
         assert config is None
 
     def test_unknown_language_returns_none(self, tmp_path: pathlib.Path) -> None:
         """Test that unknown language returns None."""
-        config = get_asp_config_for_language(tmp_path, "unknown_lang")
+        config = get_acli_config_for_language(tmp_path, "unknown_lang")
         assert config is None
 
     def test_missing_nested_config_returns_none(self, tmp_path: pathlib.Path) -> None:
@@ -245,7 +245,7 @@ deployment_target = "cloud_run"
         # pyproject.toml exists but without [tool.agents-cli]
         (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
 
-        config = get_asp_config_for_language(tmp_path, "python")
+        config = get_acli_config_for_language(tmp_path, "python")
         assert config is None
 
 
@@ -262,7 +262,7 @@ class TestGetLanguageConfig:
         """Test getting Go configuration."""
         config = get_language_config("go")
         assert config["display_name"] == "Go"
-        assert config["config_file"] == ".asp.toml"
+        assert config["config_file"] == ".acli.toml"
 
     def test_returns_java_config(self) -> None:
         """Test getting Java configuration."""
@@ -276,8 +276,8 @@ class TestGetLanguageConfig:
         assert config["display_name"] == "Python"
 
 
-class TestUpdateAspVersion:
-    """Tests for update_asp_version function."""
+class TestUpdateAcliVersion:
+    """Tests for update_acli_version function."""
 
     def test_update_python_version(self, tmp_path: pathlib.Path) -> None:
         """Test updating version in pyproject.toml."""
@@ -287,31 +287,31 @@ name = "test"
 
 [tool.agents-cli]
 name = "test"
-asp_version = "0.30.0"
+acli_version = "0.30.0"
 """
         (tmp_path / "pyproject.toml").write_text(pyproject_content)
 
-        result = update_asp_version(tmp_path, "python", "0.31.0")
+        result = update_acli_version(tmp_path, "python", "0.31.0")
 
         assert result is True
         content = (tmp_path / "pyproject.toml").read_text()
-        assert 'asp_version = "0.31.0"' in content
+        assert 'acli_version = "0.31.0"' in content
         assert "0.30.0" not in content
 
     def test_update_go_version(self, tmp_path: pathlib.Path) -> None:
-        """Test updating version in .asp.toml."""
-        asp_toml_content = """
+        """Test updating version in .acli.toml."""
+        acli_toml_content = """
 [project]
 name = "test-go"
 language = "go"
 version = "0.30.0"
 """
-        (tmp_path / ".asp.toml").write_text(asp_toml_content)
+        (tmp_path / ".acli.toml").write_text(acli_toml_content)
 
-        result = update_asp_version(tmp_path, "go", "0.31.0")
+        result = update_acli_version(tmp_path, "go", "0.31.0")
 
         assert result is True
-        content = (tmp_path / ".asp.toml").read_text()
+        content = (tmp_path / ".acli.toml").read_text()
         assert 'version = "0.31.0"' in content
         assert "0.30.0" not in content
 
@@ -324,18 +324,18 @@ version = "0.30.0"
   <artifactId>test-java</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java</asp.name>
-    <asp.version>0.30.0</asp.version>
+    <acli.name>test-java</acli.name>
+    <acli.version>0.30.0</acli.version>
   </properties>
 </project>
 """
         (tmp_path / "pom.xml").write_text(pom_content)
 
-        result = update_asp_version(tmp_path, "java", "0.31.0")
+        result = update_acli_version(tmp_path, "java", "0.31.0")
 
         assert result is True
         content = (tmp_path / "pom.xml").read_text()
-        assert "<asp.version>0.31.0</asp.version>" in content
+        assert "<acli.version>0.31.0</acli.version>" in content
         assert "0.30.0" not in content
 
     def test_update_single_quoted_version(self, tmp_path: pathlib.Path) -> None:
@@ -345,11 +345,11 @@ version = "0.30.0"
 name = "test"
 
 [tool.agents-cli]
-asp_version = '0.30.0'
+acli_version = '0.30.0'
 """
         (tmp_path / "pyproject.toml").write_text(pyproject_content)
 
-        result = update_asp_version(tmp_path, "python", "0.31.0")
+        result = update_acli_version(tmp_path, "python", "0.31.0")
 
         assert result is True
         content = (tmp_path / "pyproject.toml").read_text()
@@ -357,15 +357,15 @@ asp_version = '0.30.0'
 
     def test_returns_false_for_missing_file(self, tmp_path: pathlib.Path) -> None:
         """Test that missing file returns False."""
-        result = update_asp_version(tmp_path, "python", "0.31.0")
+        result = update_acli_version(tmp_path, "python", "0.31.0")
         assert result is False
 
     def test_returns_false_for_missing_version_key(self, tmp_path: pathlib.Path) -> None:
         """Test that missing version key returns False."""
-        # File exists but has no asp_version
+        # File exists but has no acli_version
         (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
 
-        result = update_asp_version(tmp_path, "python", "0.31.0")
+        result = update_acli_version(tmp_path, "python", "0.31.0")
         assert result is False
 
 

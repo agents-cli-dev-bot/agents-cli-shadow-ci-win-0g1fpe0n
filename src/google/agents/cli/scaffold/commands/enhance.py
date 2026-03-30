@@ -36,8 +36,8 @@ from ..utils.generation_metadata import metadata_to_cli_args
 from ..utils.language import (
     detect_language,
     find_agent_file,
+    get_acli_config_for_language,
     get_agent_file_hint,
-    get_asp_config_for_language,
     get_language_config,
     validate_agent_file,
 )
@@ -61,7 +61,7 @@ from ..utils.upgrade import (
     compare_all_files,
     group_results_by_action,
     merge_pyproject_dependencies,
-    update_asp_metadata,
+    update_acli_metadata,
     write_merged_dependencies,
 )
 from ..utils.version import get_current_version
@@ -75,8 +75,8 @@ from .create import (
 console = Console()
 
 # Environment variable names for saved config handling
-_ENV_USING_SAVED_CONFIG = "_ASP_USING_SAVED_CONFIG"
-_ENV_SKIP_VERSION_LOCK = "ASP_SKIP_VERSION_LOCK"
+_ENV_USING_SAVED_CONFIG = "_ACLI_USING_SAVED_CONFIG"
+_ENV_SKIP_VERSION_LOCK = "ACLI_SKIP_VERSION_LOCK"
 
 # Directories to exclude when scanning for agent directories
 _EXCLUDED_DIRS = {
@@ -92,14 +92,14 @@ _EXCLUDED_DIRS = {
 }
 
 
-def get_project_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
-    """Read agent-starter-pack config from project config files.
+def get_project_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
+    """Read agents-cli config from project config files.
 
     Uses shared language utilities for config detection.
 
     For Python projects: config in pyproject.toml under [tool.agents-cli]
-    For Go projects: config in .asp.toml under [project]
-    For Java projects: config in pom.xml as asp.* Maven properties
+    For Go projects: config in .acli.toml under [project]
+    For Java projects: config in pom.xml as acli.* Maven properties
 
     Args:
         project_dir: Path to the project directory
@@ -107,13 +107,13 @@ def get_project_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
     Returns:
         Normalized config dict if found, None otherwise.
         The returned dict has a consistent structure with keys:
-        - base_template, asp_version, agent_directory, create_params, language
+        - base_template, acli_version, agent_directory, create_params, language
     """
     # Detect language first
     language = detect_language(project_dir)
 
     # Get config using shared utility
-    config = get_asp_config_for_language(project_dir, language)
+    config = get_acli_config_for_language(project_dir, language)
     if not config:
         return None
 
@@ -121,7 +121,7 @@ def get_project_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
     if language == "go":
         return {
             "base_template": config.get("base_template"),
-            "asp_version": config.get("version"),
+            "acli_version": config.get("version"),
             "agent_directory": config.get("agent_directory", "agent"),
             "language": config.get("language", "go"),
             "create_params": {
@@ -134,7 +134,7 @@ def get_project_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
     if language == "java":
         return {
             "base_template": config.get("base_template"),
-            "asp_version": config.get("version"),
+            "acli_version": config.get("version"),
             "agent_directory": config.get("agent_directory", "src/main/java"),
             "language": config.get("language", "java"),
             "create_params": {
@@ -147,7 +147,7 @@ def get_project_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
     if language == "typescript":
         return {
             "base_template": config.get("base_template"),
-            "asp_version": config.get("version"),
+            "acli_version": config.get("version"),
             "agent_directory": config.get("agent_directory", "app"),
             "language": config.get("language", "typescript"),
             "create_params": {
@@ -258,9 +258,9 @@ def get_display_params_from_config(project_config: dict[str, Any]) -> dict[str, 
     if agent_directory:
         display_params["agent_directory"] = agent_directory
 
-    asp_version = project_config.get("asp_version")
-    if asp_version:
-        display_params["asp_version"] = asp_version
+    acli_version = project_config.get("acli_version")
+    if acli_version:
+        display_params["acli_version"] = acli_version
 
     # Add create_params
     create_params = project_config.get("create_params", {})
@@ -297,7 +297,7 @@ def _display_saved_config(
 def _should_use_different_version(
     project_version: str | None, current_version: str
 ) -> bool:
-    """Determine if we need to switch to a different ASP version."""
+    """Determine if we need to switch to a different ACLI version."""
     skip_version_lock = os.environ.get(_ENV_SKIP_VERSION_LOCK) == "1"
     return (
         not skip_version_lock
@@ -405,7 +405,7 @@ def check_and_execute_with_saved_config(
     if os.environ.get(_ENV_USING_SAVED_CONFIG) == "1":
         return False
 
-    project_config = get_project_asp_config(project_dir)
+    project_config = get_project_acli_config(project_dir)
     if not project_config:
         return False
 
@@ -414,7 +414,7 @@ def check_and_execute_with_saved_config(
         return False
 
     current_version = get_current_version()
-    project_version = project_config.get("asp_version")
+    project_version = project_config.get("acli_version")
     use_different_version = _should_use_different_version(
         project_version, current_version
     )
@@ -789,7 +789,7 @@ def _run_smart_merge(
     config_changed = not same_config
 
     # Create temp directories
-    temp_base = pathlib.Path(tempfile.mkdtemp(prefix="asp_enhance_"))
+    temp_base = pathlib.Path(tempfile.mkdtemp(prefix="acli_enhance_"))
     old_template_dir = temp_base / "old"
     new_template_dir = temp_base / "new"
 
@@ -914,7 +914,7 @@ def _run_smart_merge(
                 dep_result.merged_deps,
             )
 
-        # Update ASP metadata to reflect the new config
+        # Update ACLI metadata to reflect the new config
         if not dry_run and cli_overrides:
             metadata_updates = {
                 k: v
@@ -932,10 +932,10 @@ def _run_smart_merge(
                 stale_keys.append("session_type")
 
             if metadata_updates or stale_keys:
-                update_asp_metadata(
+                update_acli_metadata(
                     project_dir,
                     metadata_updates,
-                    asp_version=get_current_version(),
+                    acli_version=get_current_version(),
                     language=language,
                     remove_keys=stale_keys or None,
                 )
@@ -1093,7 +1093,7 @@ def enhance(
         return
 
     if not force and not is_saved_config_subprocess:
-        project_config = get_project_asp_config(current_dir)
+        project_config = get_project_acli_config(current_dir)
         if project_config:
             # Determine overrides source: CLI flags or interactive customize
             overrides: dict[str, Any] | None = None
@@ -1179,7 +1179,7 @@ def enhance(
         elif not force:
             # Subprocess re-execution without --force: route through smart-merge
             # so file changes are displayed and confirmation is asked
-            project_config = get_project_asp_config(current_dir)
+            project_config = get_project_acli_config(current_dir)
             if project_config:
                 if _run_smart_merge(
                     current_dir,
@@ -1328,7 +1328,7 @@ def enhance(
         if interactive or base_template:
             console.print()
             console.print(
-                f"Template inherits from base: [cyan][link=https://github.com/google/agents-starter-pack/tree/main/agents/{base_template_name}]{base_template_name}[/link][/cyan]"
+                f"Template inherits from base: [cyan][link=https://github.com/google/agents-cli/tree/main/agents/{base_template_name}]{base_template_name}[/link][/cyan]"
             )
             console.print()
 
@@ -1340,13 +1340,13 @@ def enhance(
         is_go_project = base_template and base_template.endswith("_go")
         is_java_project = base_template and base_template.endswith("_java")
         is_ts_project = base_template and base_template.endswith("_ts")
-        asp_config = get_project_asp_config(current_dir)
-        if asp_config:
-            if asp_config.get("language") == "go":
+        acli_config = get_project_acli_config(current_dir)
+        if acli_config:
+            if acli_config.get("language") == "go":
                 is_go_project = True
-            elif asp_config.get("language") == "java":
+            elif acli_config.get("language") == "java":
                 is_java_project = True
-            elif asp_config.get("language") == "typescript":
+            elif acli_config.get("language") == "typescript":
                 is_ts_project = True
 
         # Determine agent directory: CLI param > config detection > language default
@@ -1357,8 +1357,8 @@ def enhance(
         else:
             detected_agent_directory = "app"
         if not agent_directory:  # Only try to detect if not provided via CLI
-            # First check .asp.toml/pyproject.toml config
-            config_agent_dir = asp_config.get("agent_directory") if asp_config else None
+            # First check .acli.toml/pyproject.toml config
+            config_agent_dir = acli_config.get("agent_directory") if acli_config else None
             if config_agent_dir and isinstance(config_agent_dir, str):
                 detected_agent_directory = config_agent_dir
             elif not is_go_project and not is_java_project:

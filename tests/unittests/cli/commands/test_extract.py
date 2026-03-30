@@ -26,7 +26,7 @@ from google.agents.cli.extract.cmd_extract import (
     SCAFFOLDING_FILES_IN_AGENT_DIR,
     detect_agent_directory,
     extract,
-    get_asp_config,
+    get_acli_config,
     is_core_dependency,
     is_scaffolding_dependency,
     process_pyproject_toml,
@@ -34,7 +34,7 @@ from google.agents.cli.extract.cmd_extract import (
 from google.agents.cli.scaffold.utils.language import (
     LANGUAGE_CONFIGS,
     detect_language,
-    get_asp_config_for_language,
+    get_acli_config_for_language,
 )
 
 
@@ -133,7 +133,7 @@ name = "test"
         assert "gcsfs" not in result
 
     def test_adds_extracted_metadata(self, tmp_path: pathlib.Path) -> None:
-        """Test that extracted metadata is added to ASP section."""
+        """Test that extracted metadata is added to ACLI section."""
         source = tmp_path / "source.toml"
         dest = tmp_path / "dest.toml"
 
@@ -154,10 +154,10 @@ name = "test"
 class TestAgentDirectoryDetection:
     """Test agent directory detection logic."""
 
-    def test_detect_from_asp_config(self, tmp_path: pathlib.Path) -> None:
-        """Test detection from ASP config."""
-        asp_config = {"agent_directory": "my_custom_agent"}
-        result = detect_agent_directory(tmp_path, asp_config)
+    def test_detect_from_acli_config(self, tmp_path: pathlib.Path) -> None:
+        """Test detection from ACLI config."""
+        acli_config = {"agent_directory": "my_custom_agent"}
+        result = detect_agent_directory(tmp_path, acli_config)
         assert result == "my_custom_agent"
 
     def test_detect_app_directory(self, tmp_path: pathlib.Path) -> None:
@@ -184,11 +184,11 @@ class TestAgentDirectoryDetection:
         assert result == "app"
 
 
-class TestGetAspConfig:
-    """Test ASP config reading from pyproject.toml."""
+class TestGetAcliConfig:
+    """Test ACLI config reading from pyproject.toml."""
 
-    def test_read_asp_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading valid ASP config."""
+    def test_read_acli_config(self, tmp_path: pathlib.Path) -> None:
+        """Test reading valid ACLI config."""
         pyproject_content = """
 [project]
 name = "test-agent"
@@ -200,7 +200,7 @@ agent_directory = "app"
 """
         (tmp_path / "pyproject.toml").write_text(pyproject_content)
 
-        config = get_asp_config(tmp_path)
+        config = get_acli_config(tmp_path)
 
         assert config is not None
         assert config["name"] == "test-agent"
@@ -209,18 +209,18 @@ agent_directory = "app"
 
     def test_no_pyproject(self, tmp_path: pathlib.Path) -> None:
         """Test handling missing pyproject.toml."""
-        config = get_asp_config(tmp_path)
+        config = get_acli_config(tmp_path)
         assert config is None
 
-    def test_no_asp_section(self, tmp_path: pathlib.Path) -> None:
-        """Test handling pyproject.toml without ASP section."""
+    def test_no_acli_section(self, tmp_path: pathlib.Path) -> None:
+        """Test handling pyproject.toml without ACLI section."""
         pyproject_content = """
 [project]
 name = "test-agent"
 """
         (tmp_path / "pyproject.toml").write_text(pyproject_content)
 
-        config = get_asp_config(tmp_path)
+        config = get_acli_config(tmp_path)
         assert config is None
 
 
@@ -298,8 +298,8 @@ agent_directory = "app"
             assert result.exit_code == 1
             assert "No project config file found" in result.output
 
-    def test_extract_no_asp_config_prompts(self) -> None:
-        """Test extract warns when no ASP config present."""
+    def test_extract_no_acli_config_prompts(self) -> None:
+        """Test extract warns when no ACLI config present."""
         runner = CliRunner()
 
         with runner.isolated_filesystem():
@@ -503,7 +503,7 @@ class TestLanguageConfiguration:
         assert "go" in LANGUAGE_CONFIGS
         go_config = LANGUAGE_CONFIGS["go"]
         assert go_config["detection_files"] == ["go.mod"]
-        assert go_config["config_file"] == ".asp.toml"
+        assert go_config["config_file"] == ".acli.toml"
         assert go_config["lock_command"] == ["go", "mod", "tidy"]
         assert go_config["strip_dependencies"] is False
 
@@ -560,9 +560,9 @@ class TestLanguageDetection:
         result = detect_language(tmp_path)
         assert result == "java"
 
-    def test_detect_from_asp_toml_language_field(self, tmp_path: pathlib.Path) -> None:
-        """Test detection from explicit language field in .asp.toml."""
-        (tmp_path / ".asp.toml").write_text('[project]\nlanguage = "go"')
+    def test_detect_from_acli_toml_language_field(self, tmp_path: pathlib.Path) -> None:
+        """Test detection from explicit language field in .acli.toml."""
+        (tmp_path / ".acli.toml").write_text('[project]\nlanguage = "go"')
         (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
 
         result = detect_language(tmp_path)
@@ -574,11 +574,11 @@ class TestLanguageDetection:
         assert result == "python"
 
 
-class TestGetAspConfigForLanguage:
-    """Test ASP config reading for different languages."""
+class TestGetAcliConfigForLanguage:
+    """Test ACLI config reading for different languages."""
 
     def test_read_python_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ASP config from pyproject.toml."""
+        """Test reading ACLI config from pyproject.toml."""
         pyproject_content = """
 [project]
 name = "test-agent"
@@ -590,24 +590,24 @@ agent_directory = "app"
 """
         (tmp_path / "pyproject.toml").write_text(pyproject_content)
 
-        config = get_asp_config_for_language(tmp_path, "python")
+        config = get_acli_config_for_language(tmp_path, "python")
 
         assert config is not None
         assert config["name"] == "test-agent"
         assert config["base_template"] == "adk"
 
     def test_read_go_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ASP config from .asp.toml for Go."""
-        asp_toml_content = """
+        """Test reading ACLI config from .acli.toml for Go."""
+        acli_toml_content = """
 [project]
 name = "test-go-agent"
 language = "go"
 base_template = "adk_go"
 deployment_target = "cloud_run"
 """
-        (tmp_path / ".asp.toml").write_text(asp_toml_content)
+        (tmp_path / ".acli.toml").write_text(acli_toml_content)
 
-        config = get_asp_config_for_language(tmp_path, "go")
+        config = get_acli_config_for_language(tmp_path, "go")
 
         assert config is not None
         assert config["name"] == "test-go-agent"
@@ -615,7 +615,7 @@ deployment_target = "cloud_run"
         assert config["base_template"] == "adk_go"
 
     def test_read_java_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ASP config from pom.xml Maven properties for Java."""
+        """Test reading ACLI config from pom.xml Maven properties for Java."""
         pom_content = """<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -623,16 +623,16 @@ deployment_target = "cloud_run"
   <artifactId>test-java-agent</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-agent</asp.name>
-    <asp.language>java</asp.language>
-    <asp.base_template>adk_java</asp.base_template>
-    <asp.deployment_target>cloud_run</asp.deployment_target>
+    <acli.name>test-java-agent</acli.name>
+    <acli.language>java</acli.language>
+    <acli.base_template>adk_java</acli.base_template>
+    <acli.deployment_target>cloud_run</acli.deployment_target>
   </properties>
 </project>
 """
         (tmp_path / "pom.xml").write_text(pom_content)
 
-        config = get_asp_config_for_language(tmp_path, "java")
+        config = get_acli_config_for_language(tmp_path, "java")
 
         assert config is not None
         assert config["name"] == "test-java-agent"
@@ -641,12 +641,12 @@ deployment_target = "cloud_run"
 
     def test_missing_config_file_returns_none(self, tmp_path: pathlib.Path) -> None:
         """Test that missing config file returns None."""
-        config = get_asp_config_for_language(tmp_path, "python")
+        config = get_acli_config_for_language(tmp_path, "python")
         assert config is None
 
     def test_unknown_language_returns_none(self, tmp_path: pathlib.Path) -> None:
         """Test that unknown language returns None."""
-        config = get_asp_config_for_language(tmp_path, "unknown_lang")
+        config = get_acli_config_for_language(tmp_path, "unknown_lang")
         assert config is None
 
 
@@ -665,7 +665,7 @@ class TestGoProjectExtraction:
                 "module test-agent\n\ngo 1.21", encoding="utf-8"
             )
             pathlib.Path("go.sum").touch()
-            pathlib.Path(".asp.toml").write_text(
+            pathlib.Path(".acli.toml").write_text(
                 """
 [project]
 name = "test-go-agent"
@@ -691,7 +691,7 @@ agent_directory = "agent"
 
     @patch("google.agents.cli.extract.cmd_extract.subprocess.run")
     def test_extract_go_project_copies_go_files(self, mock_subprocess: MagicMock) -> None:
-        """Test that Go project extraction copies go.mod and .asp.toml."""
+        """Test that Go project extraction copies go.mod and .acli.toml."""
         mock_subprocess.return_value = MagicMock(returncode=0)
 
         runner = CliRunner()
@@ -702,7 +702,7 @@ agent_directory = "agent"
                 "module test-agent\n\ngo 1.21", encoding="utf-8"
             )
             pathlib.Path("go.sum").write_text("// checksums", encoding="utf-8")
-            pathlib.Path(".asp.toml").write_text(
+            pathlib.Path(".acli.toml").write_text(
                 """
 [project]
 name = "test-go-agent"
@@ -726,7 +726,7 @@ agent_directory = "agent"
             assert pathlib.Path("output").exists()
             assert pathlib.Path("output/go.mod").exists()
             assert pathlib.Path("output/go.sum").exists()
-            assert pathlib.Path("output/.asp.toml").exists()
+            assert pathlib.Path("output/.acli.toml").exists()
             assert pathlib.Path("output/agent").exists()
 
     @patch("google.agents.cli.extract.cmd_extract.subprocess.run")
@@ -743,7 +743,7 @@ agent_directory = "agent"
             pathlib.Path("go.mod").write_text(
                 "module test-agent\n\ngo 1.21", encoding="utf-8"
             )
-            pathlib.Path(".asp.toml").write_text(
+            pathlib.Path(".acli.toml").write_text(
                 """
 [project]
 name = "test-go-agent"
@@ -775,7 +775,7 @@ class TestJavaProjectExtraction:
         runner = CliRunner()
 
         with runner.isolated_filesystem():
-            # Create Java project structure with ASP config in pom.xml properties
+            # Create Java project structure with ACLI config in pom.xml properties
             pathlib.Path("pom.xml").write_text(
                 """<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -784,10 +784,10 @@ class TestJavaProjectExtraction:
   <artifactId>test-agent</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-agent</asp.name>
-    <asp.language>java</asp.language>
-    <asp.base_template>adk_java</asp.base_template>
-    <asp.agent_directory>src/main/java</asp.agent_directory>
+    <acli.name>test-java-agent</acli.name>
+    <acli.language>java</acli.language>
+    <acli.base_template>adk_java</acli.base_template>
+    <acli.agent_directory>src/main/java</acli.agent_directory>
   </properties>
 </project>
 """,
@@ -819,7 +819,7 @@ class TestJavaProjectExtraction:
         runner = CliRunner()
 
         with runner.isolated_filesystem():
-            # Create Java project structure with ASP config in pom.xml properties
+            # Create Java project structure with ACLI config in pom.xml properties
             pathlib.Path("pom.xml").write_text(
                 """<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -828,10 +828,10 @@ class TestJavaProjectExtraction:
   <artifactId>test-agent</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-agent</asp.name>
-    <asp.language>java</asp.language>
-    <asp.base_template>adk_java</asp.base_template>
-    <asp.agent_directory>src/main/java</asp.agent_directory>
+    <acli.name>test-java-agent</acli.name>
+    <acli.language>java</acli.language>
+    <acli.base_template>adk_java</acli.base_template>
+    <acli.agent_directory>src/main/java</acli.agent_directory>
   </properties>
 </project>
 """,
@@ -864,7 +864,7 @@ class TestJavaProjectExtraction:
         runner = CliRunner()
 
         with runner.isolated_filesystem():
-            # Create Java project with ASP config in pom.xml properties
+            # Create Java project with ACLI config in pom.xml properties
             pathlib.Path("pom.xml").write_text(
                 """<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -873,9 +873,9 @@ class TestJavaProjectExtraction:
   <artifactId>test-agent</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-agent</asp.name>
-    <asp.language>java</asp.language>
-    <asp.agent_directory>src/main/java</asp.agent_directory>
+    <acli.name>test-java-agent</acli.name>
+    <acli.language>java</acli.language>
+    <acli.agent_directory>src/main/java</acli.agent_directory>
   </properties>
 </project>
 """,

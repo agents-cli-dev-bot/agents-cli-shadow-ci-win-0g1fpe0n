@@ -1,7 +1,7 @@
 # ADK with Agent2Agent (A2A) Protocol: Minimal Agent Example
 
 <p align="center">
-  <img src="https://github.com/GoogleCloudPlatform/agent-starter-pack/blob/main/docs/images/adk_logo.png?raw=true" width="200" alt="ADK Logo" style="margin-right: 40px; vertical-align: middle;">
+  <img src="https://github.com/google/adk-docs/blob/main/docs/assets/adk-social-card.png?raw=true" width="200" alt="ADK Logo" style="margin-right: 40px; vertical-align: middle;">
   <img src="https://github.com/a2aproject/A2A/blob/main/docs/assets/a2a-logo-white.svg?raw=true" width="200" alt="A2A Logo" style="vertical-align: middle;">
 </p>
 

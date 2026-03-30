@@ -15,6 +15,5 @@
 """Scaffold package — project scaffolding, enhancement, and CI/CD setup.
 
 Provides the core logic for creating, enhancing, and upgrading
-agent projects. Originally derived from the Agent Starter Pack,
-with imports rewritten to google.agents.cli.scaffold.
+agent projects.
 """

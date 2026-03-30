@@ -12,11 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for agents init/enhance scaffold commands.
-
-The init and enhance commands now directly invoke vendored ACLI code
-rather than shelling out to agents-cli.
-"""
+"""Tests for agents init/enhance scaffold commands."""
 
 from click.testing import CliRunner
 
@@ -30,7 +26,7 @@ class TestInitCommand:
         runner = CliRunner()
         result = runner.invoke(main, ["init", "--help"])
         assert result.exit_code == 0
-        # Vendored ASP create command help text
+        # Vendored ACLI create command help text
         assert "create" in result.output.lower() or "project" in result.output.lower()
 
     def test_init_command_registered(self):
@@ -55,8 +51,8 @@ class TestEnhanceCommand:
         assert "enhance" in result.output
 
 
-class TestAdditionalAspCommands:
-    """Tests for the additional vendored ASP commands."""
+class TestAdditionalAcliCommands:
+    """Tests for extract and upgrade commands."""
 
     def test_extract_help(self):
         runner = CliRunner()

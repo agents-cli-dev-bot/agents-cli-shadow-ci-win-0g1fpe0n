@@ -117,7 +117,7 @@ agent_directory = "{{cookiecutter.agent_directory}}"
 
 # Generation context
 generated_at = "{{cookiecutter.generated_at}}"
-asp_version = "{{cookiecutter.package_version}}"
+acli_version = "{{cookiecutter.package_version}}"
 
 [tool.agents-cli.create_params]
 # Parameters used during project creation

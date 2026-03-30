@@ -33,8 +33,8 @@ def strip_ansi(text: str) -> str:
 class TestUpgradeErrorCases:
     """Test error handling in upgrade command."""
 
-    def test_missing_asp_metadata(self, tmp_path: pathlib.Path) -> None:
-        """Test error when pyproject.toml has no ASP metadata."""
+    def test_missing_acli_metadata(self, tmp_path: pathlib.Path) -> None:
+        """Test error when pyproject.toml has no ACLI metadata."""
         # Create pyproject.toml without [tool.agents-cli] section
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
@@ -53,9 +53,9 @@ version = "0.1.0"
         assert "No agents-cli metadata found" in output
         assert "[tool.agents-cli]" in output
 
-    def test_missing_asp_version(self, tmp_path: pathlib.Path) -> None:
-        """Test error when metadata exists but asp_version is missing."""
-        # Create pyproject.toml with ASP metadata but no asp_version
+    def test_missing_acli_version(self, tmp_path: pathlib.Path) -> None:
+        """Test error when metadata exists but acli_version is missing."""
+        # Create pyproject.toml with ACLI metadata but no acli_version
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             """
@@ -74,7 +74,7 @@ base_template = "adk"
         output = strip_ansi(result.output)
 
         assert result.exit_code == 1
-        assert "No asp_version found" in output
+        assert "No acli_version found" in output
 
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_already_at_latest_version(
@@ -94,7 +94,7 @@ version = "0.1.0"
 [tool.agents-cli]
 name = "test-project"
 base_template = "adk"
-asp_version = "0.31.0"
+acli_version = "0.31.0"
 """
         )
 
@@ -125,7 +125,7 @@ version = "0.1.0"
 [tool.agents-cli]
 name = "test-project"
 base_template = "adk"
-asp_version = "0.30.0"
+acli_version = "0.30.0"
 """
         )
 
@@ -179,7 +179,7 @@ dependencies = []
 [tool.agents-cli]
 name = "test-project"
 base_template = "adk"
-asp_version = "0.30.0"
+acli_version = "0.30.0"
 """
         pyproject.write_text(original_content)
 
@@ -228,7 +228,7 @@ class TestUpgradeE2E:
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
             '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nasp_version = "0.30.0"'
+            'base_template = "adk"\nacli_version = "0.30.0"'
         )
         readme = tmp_path / "README.md"
         readme.write_text("# Old README")  # Same as old template
@@ -245,10 +245,10 @@ class TestUpgradeE2E:
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
     @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
-    def test_preserve_user_modified_files_when_asp_unchanged(
+    def test_preserve_user_modified_files_when_acli_unchanged(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:
-        """Test that user-modified files are preserved when ASP didn't change them."""
+        """Test that user-modified files are preserved when ACLI didn't change them."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
@@ -270,7 +270,7 @@ class TestUpgradeE2E:
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
             '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nasp_version = "0.30.0"'
+            'base_template = "adk"\nacli_version = "0.30.0"'
         )
         readme = tmp_path / "README.md"
         readme.write_text("# My custom README")  # User modified
@@ -290,7 +290,7 @@ class TestUpgradeE2E:
     def test_detects_conflict_when_both_changed(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:
-        """Test that conflicts are detected when both user and ASP changed a file."""
+        """Test that conflicts are detected when both user and ACLI changed a file."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
@@ -314,7 +314,7 @@ class TestUpgradeE2E:
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
             '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nasp_version = "0.30.0"'
+            'base_template = "adk"\nacli_version = "0.30.0"'
         )
         readme = tmp_path / "README.md"
         readme.write_text("# User modified")  # Different from both templates
@@ -356,7 +356,7 @@ class TestUpgradeE2E:
         pyproject.write_text(
             '[project]\nname = "test"\ndependencies = []\n\n'
             '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nasp_version = "0.30.0"'
+            'base_template = "adk"\nacli_version = "0.30.0"'
         )
         app_dir = tmp_path / "app"
         app_dir.mkdir()
@@ -377,10 +377,10 @@ class TestGoProjectUpgrade:
     """Test upgrade command for Go projects."""
 
     def test_go_project_missing_version(self, tmp_path: pathlib.Path) -> None:
-        """Test error when Go project has no version in .asp.toml."""
-        # Create .asp.toml without version
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        """Test error when Go project has no version in .acli.toml."""
+        # Create .acli.toml without version
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             """
 [project]
 name = "test-go-project"
@@ -395,9 +395,9 @@ base_template = "adk_go"
         output = strip_ansi(result.output)
 
         assert result.exit_code == 1
-        assert "No asp_version found" in output
+        assert "No acli_version found" in output
         # Should mention Go-specific config
-        assert ".asp.toml" in output or "version" in output
+        assert ".acli.toml" in output or "version" in output
 
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_already_at_latest(
@@ -407,8 +407,8 @@ base_template = "adk_go"
         mock_version.return_value = "0.31.0"
 
         # Create Go project with matching version
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             """
 [project]
 name = "test-go-project"
@@ -441,7 +441,7 @@ version = "0.31.0"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".asp.toml").write_text(
+            (template_dir / ".acli.toml").write_text(
                 f'[project]\nname = "test"\nversion = "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
@@ -455,14 +455,14 @@ version = "0.31.0"
         mock_create.side_effect = create_template
 
         # Create Go project with older version
-        asp_toml = tmp_path / ".asp.toml"
+        acli_toml = tmp_path / ".acli.toml"
         original_content = """
 [project]
 name = "test-go-project"
 language = "go"
 version = "0.30.0"
 """
-        asp_toml.write_text(original_content)
+        acli_toml.write_text(original_content)
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
         readme = tmp_path / "README.md"
         original_readme = "# Old README"
@@ -475,7 +475,7 @@ version = "0.30.0"
         assert result.exit_code == 0
         assert "Dry run complete" in output
         # Verify files weren't modified
-        assert asp_toml.read_text() == original_content
+        assert acli_toml.read_text() == original_content
         assert readme.read_text() == original_readme
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -493,7 +493,7 @@ version = "0.30.0"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".asp.toml").write_text(
+            (template_dir / ".acli.toml").write_text(
                 f'[project]\nname = "test"\nversion = "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
@@ -506,8 +506,8 @@ version = "0.30.0"
         mock_create.side_effect = create_template
 
         # Create Go project with file matching old template
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             '[project]\nname = "test"\nlanguage = "go"\nversion = "0.30.0"'
         )
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
@@ -529,7 +529,7 @@ version = "0.30.0"
     def test_go_project_preserve_user_modified_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:
-        """Test that user-modified Go files are preserved when ASP didn't change."""
+        """Test that user-modified Go files are preserved when ACLI didn't change."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
@@ -537,7 +537,7 @@ version = "0.30.0"
             del _args, _version
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / ".asp.toml").write_text(
+            (template_dir / ".acli.toml").write_text(
                 '[project]\nname = "test"\nversion = "0.31.0"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
@@ -548,8 +548,8 @@ version = "0.30.0"
         mock_create.side_effect = create_template
 
         # Create Go project with user-modified file
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             '[project]\nname = "test"\nlanguage = "go"\nversion = "0.30.0"'
         )
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
@@ -580,7 +580,7 @@ version = "0.30.0"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".asp.toml").write_text(
+            (template_dir / ".acli.toml").write_text(
                 f'[project]\nname = "test"\nversion = "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
@@ -593,8 +593,8 @@ version = "0.30.0"
         mock_create.side_effect = create_template
 
         # Create Go project with user-modified file (different from both templates)
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             '[project]\nname = "test"\nlanguage = "go"\nversion = "0.30.0"'
         )
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
@@ -624,7 +624,7 @@ version = "0.30.0"
             del _args, _version
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / ".asp.toml").write_text(
+            (template_dir / ".acli.toml").write_text(
                 '[project]\nname = "test"\nversion = "0.31.0"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
@@ -635,8 +635,8 @@ version = "0.30.0"
         mock_create.side_effect = create_template
 
         # Create Go project with agent code
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             """
 [project]
 name = "test-go-project"
@@ -664,10 +664,10 @@ agent_directory = "agent"
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
     @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
-    def test_go_project_updates_version_in_asp_toml(
+    def test_go_project_updates_version_in_acli_config(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:
-        """Test that Go project version is updated in .asp.toml."""
+        """Test that Go project version is updated in .acli.toml config."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
@@ -676,7 +676,7 @@ agent_directory = "agent"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".asp.toml").write_text(
+            (template_dir / ".acli.toml").write_text(
                 f'[project]\nname = "test"\nversion = "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
@@ -688,8 +688,8 @@ agent_directory = "agent"
         mock_create.side_effect = create_template
 
         # Create Go project
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             """
 [project]
 name = "test-go-project"
@@ -707,8 +707,8 @@ version = "0.30.0"
         assert result.exit_code == 0
         assert "Upgrade complete" in output
 
-        # Verify .asp.toml was updated with new version
-        updated_content = asp_toml.read_text()
+        # Verify .acli.toml was updated with new version
+        updated_content = acli_toml.read_text()
         assert 'version = "0.31.0"' in updated_content
         assert "0.30.0" not in updated_content
 
@@ -717,8 +717,8 @@ class TestJavaProjectUpgrade:
     """Test upgrade command for Java projects."""
 
     def test_java_project_missing_version(self, tmp_path: pathlib.Path) -> None:
-        """Test error when Java project has no asp.version in pom.xml."""
-        # Create pom.xml without asp.version property
+        """Test error when Java project has no acli.version in pom.xml."""
+        # Create pom.xml without acli.version property
         (tmp_path / "pom.xml").write_text(
             """<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -727,9 +727,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test-java-project</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-project</asp.name>
-    <asp.language>java</asp.language>
-    <asp.base_template>adk_java</asp.base_template>
+    <acli.name>test-java-project</acli.name>
+    <acli.language>java</acli.language>
+    <acli.base_template>adk_java</acli.base_template>
   </properties>
 </project>
 """
@@ -740,7 +740,7 @@ class TestJavaProjectUpgrade:
         output = strip_ansi(result.output)
 
         assert result.exit_code == 1
-        assert "No asp_version found" in output
+        assert "No acli_version found" in output
         # Should mention Java-specific config
         assert "pom.xml" in output or "version" in output
 
@@ -760,10 +760,10 @@ class TestJavaProjectUpgrade:
   <artifactId>test-java-project</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-project</asp.name>
-    <asp.language>java</asp.language>
-    <asp.base_template>adk_java</asp.base_template>
-    <asp.version>0.31.0</asp.version>
+    <acli.name>test-java-project</acli.name>
+    <acli.language>java</acli.language>
+    <acli.base_template>adk_java</acli.base_template>
+    <acli.version>0.31.0</acli.version>
   </properties>
 </project>
 """
@@ -799,9 +799,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>{v}</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>{v}</acli.version>
   </properties>
 </project>
 """
@@ -823,9 +823,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test-java-project</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-project</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>0.30.0</asp.version>
+    <acli.name>test-java-project</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>0.30.0</acli.version>
   </properties>
 </project>
 """
@@ -868,9 +868,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>{v}</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>{v}</acli.version>
   </properties>
 </project>
 """
@@ -892,9 +892,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>0.30.0</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>0.30.0</acli.version>
   </properties>
 </project>
 """
@@ -917,7 +917,7 @@ class TestJavaProjectUpgrade:
     def test_java_project_preserve_user_modified_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:
-        """Test that user-modified Java files are preserved when ASP didn't change."""
+        """Test that user-modified Java files are preserved when ACLI didn't change."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
@@ -933,9 +933,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>0.31.0</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>0.31.0</acli.version>
   </properties>
 </project>
 """
@@ -955,9 +955,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>0.30.0</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>0.30.0</acli.version>
   </properties>
 </project>
 """
@@ -997,9 +997,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>{v}</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>{v}</acli.version>
   </properties>
 </project>
 """
@@ -1021,9 +1021,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>0.30.0</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>0.30.0</acli.version>
   </properties>
 </project>
 """
@@ -1062,10 +1062,10 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>0.31.0</asp.version>
-    <asp.agent_directory>src/main/java</asp.agent_directory>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>0.31.0</acli.version>
+    <acli.agent_directory>src/main/java</acli.agent_directory>
   </properties>
 </project>
 """
@@ -1087,11 +1087,11 @@ class TestJavaProjectUpgrade:
   <artifactId>test-java-project</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-project</asp.name>
-    <asp.language>java</asp.language>
-    <asp.base_template>adk_java</asp.base_template>
-    <asp.version>0.30.0</asp.version>
-    <asp.agent_directory>src/main/java</asp.agent_directory>
+    <acli.name>test-java-project</acli.name>
+    <acli.language>java</acli.language>
+    <acli.base_template>adk_java</acli.base_template>
+    <acli.version>0.30.0</acli.version>
+    <acli.agent_directory>src/main/java</acli.agent_directory>
   </properties>
 </project>
 """
@@ -1133,9 +1133,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>{v}</asp.version>
+    <acli.name>test</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>{v}</acli.version>
   </properties>
 </project>
 """
@@ -1157,9 +1157,9 @@ class TestJavaProjectUpgrade:
   <artifactId>test-java-project</artifactId>
   <version>1.0.0</version>
   <properties>
-    <asp.name>test-java-project</asp.name>
-    <asp.language>java</asp.language>
-    <asp.version>0.30.0</asp.version>
+    <acli.name>test-java-project</acli.name>
+    <acli.language>java</acli.language>
+    <acli.version>0.30.0</acli.version>
   </properties>
 </project>
 """
@@ -1175,7 +1175,7 @@ class TestJavaProjectUpgrade:
 
         # Verify pom.xml was updated with new version
         updated_content = pom_file.read_text()
-        assert "<asp.version>0.31.0</asp.version>" in updated_content
+        assert "<acli.version>0.31.0</acli.version>" in updated_content
         assert "0.30.0" not in updated_content
 
 

@@ -66,7 +66,7 @@ src/google/agents/cli/
   _trust.py            # require_confirmation() decorator
   auth.py              # Authentication helpers
   setup/               # Skills install/remove/update + auth commands
-  scaffold/            # Project scaffolding (vendored from Agent Starter Pack)
+  scaffold/            # Project scaffolding
     commands/          # init, enhance, upgrade
     agents/            # Agent templates (adk, adk_a2a, agentic_rag)
     base_templates/    # Base project templates

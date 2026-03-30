@@ -132,9 +132,9 @@ def check_and_execute_with_version_lock(
     locked: bool = False,
     project_name: str | None = None,
 ) -> bool:
-    """Check if remote template has agent-starter-pack version lock.
+    """Check if remote template has agents-cli version lock.
 
-    Since the ASP code is vendored into agents-cli, version locking
+    Since the ACLI code is vendored into agents-cli, version locking
     is no longer needed — we always use the vendored version. This
     function now simply logs the version info and returns False to let
     the caller proceed with the vendored code.
@@ -142,15 +142,15 @@ def check_and_execute_with_version_lock(
     Returns:
         Always False (proceed with vendored code).
     """
-    if locked or os.environ.get("ASP_SKIP_VERSION_LOCK") == "1":
+    if locked or os.environ.get("ACLI_SKIP_VERSION_LOCK") == "1":
         return False
 
     uv_lock_path = template_dir / "uv.lock"
-    version = parse_agent_starter_pack_version_from_lock(uv_lock_path)
+    version = parse_acli_version_from_lock(uv_lock_path)
 
     if version:
         logging.debug(
-            f"Remote template specifies agent-starter-pack version {version}; "
+            f"Remote template specifies agents-cli version {version}; "
             f"using vendored code instead."
         )
 
@@ -166,7 +166,7 @@ def fetch_remote_template(
     """Fetch remote template and return path to template directory.
 
     Uses Git to clone the remote repository. If the template contains a uv.lock
-    with agent-starter-pack version constraint, will execute nested uvx command.
+    with agents-cli version constraint, will execute nested uvx command.
 
     Args:
         spec: Remote template specification
@@ -179,7 +179,7 @@ def fetch_remote_template(
         - Path to the fetched template directory.
         - Path to the top-level temporary directory that should be cleaned up.
     """
-    temp_dir = tempfile.mkdtemp(prefix="asp_remote_template_")
+    temp_dir = tempfile.mkdtemp(prefix="acli_remote_template_")
     temp_path = pathlib.Path(temp_dir)
     repo_path = temp_path / "repo"
 
@@ -599,17 +599,17 @@ def display_adk_caveat_if_needed(agents: dict[int, dict[str, Any]]) -> None:
     ]
     if inferred_agents:
         console.print(
-            "\n[blue]ℹ️  Note: Agents marked with * are templated using starter pack heuristics for ADK samples.[/]"
+            "\n[blue]ℹ️  Note: Agents marked with * are templated using Agents CLI heuristics for ADK samples.[/]"
         )
         console.print(
-            "[dim]   The starter pack attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
+            "[dim]   Agents CLI attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
         )
 
 
-def parse_agent_starter_pack_version_from_lock(
+def parse_acli_version_from_lock(
     uv_lock_path: pathlib.Path,
 ) -> str | None:
-    """Parse agent-starter-pack version from uv.lock file.
+    """Parse agents-cli version from uv.lock file.
 
     Args:
         uv_lock_path: Path to uv.lock file

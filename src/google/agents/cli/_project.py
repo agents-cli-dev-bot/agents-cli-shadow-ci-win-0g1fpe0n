@@ -73,21 +73,21 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
     project_name = project_section.get("name", "")
     version = project_section.get("version", "0.0.0")
 
-    # Read ASP config from [tool.agents-cli]
-    asp = data.get("tool", {}).get("agents-cli", {})
-    create_params = asp.get("create_params", {})
+    # Read ACLI config from [tool.agents-cli]
+    acli = data.get("tool", {}).get("agents-cli", {})
+    create_params = acli.get("create_params", {})
 
     return ProjectConfig(
         project_name=project_name,
         version=version,
         deployment_target=create_params.get("deployment_target", "none"),
-        agent_directory=asp.get("agent_directory", "app"),
-        is_a2a=asp.get("is_a2a", False),
+        agent_directory=acli.get("agent_directory", "app"),
+        is_a2a=acli.get("is_a2a", False),
         requires_data_ingestion=create_params.get("include_data_ingestion", False),
-        region=asp.get("region", "us-central1"),
+        region=acli.get("region", "us-central1"),
         extra={
             k: v
-            for k, v in asp.items()
+            for k, v in acli.items()
             if k
             not in {
                 "agent_directory",
@@ -102,12 +102,12 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
 def check_cli_version(cfg: ProjectConfig) -> None:
     """Warn if the running CLI version doesn't match the version that scaffolded the project.
 
-    Compares ``asp_version`` from ``[tool.agents-cli]`` with the running
+    Compares ``acli_version`` from ``[tool.agents-cli]`` with the running
     ``__version__``.  Emits a warning with upgrade guidance when there is a
     mismatch; never blocks execution.
     """
-    asp_version = cfg.extra.get("asp_version")
-    if not asp_version:
+    acli_version = cfg.extra.get("acli_version")
+    if not acli_version:
         return
 
     from google.agents.cli import __version__
@@ -116,20 +116,20 @@ def check_cli_version(cfg: ProjectConfig) -> None:
         return tuple(int(x) for x in v.split("."))
 
     try:
-        project_ver = _parse(asp_version)
+        project_ver = _parse(acli_version)
         cli_ver = _parse(__version__)
     except Exception:
         return
 
     if cli_ver < project_ver:
         click.echo(
-            f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {asp_version},"
+            f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {acli_version},"
             f" running {__version__}.\n"
-            f"   Upgrade the CLI: uv tool install agents-cli@{asp_version}\n"
+            f"   Upgrade the CLI: uv tool install agents-cli@{acli_version}\n"
         )
     elif cli_ver > project_ver:
         click.echo(
-            f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {asp_version},"
+            f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {acli_version},"
             f" running {__version__}.\n"
             "   Upgrade the project: agents-cli upgrade\n"
         )

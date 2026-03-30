@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # Base image for data processing pipelines (Vertex AI Search)
-# Versions match agent_starter_pack/agents/agentic_rag/data_ingestion/pyproject.toml
+# Versions match agents_cli/agents/agentic_rag/data_ingestion/pyproject.toml
 FROM python:3.11-slim
 
 # Prevent Python from writing .pyc files

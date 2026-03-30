@@ -3,7 +3,7 @@
 A Java agent built with Google's Agent Development Kit (ADK).
 {%- if extracted|default(false) %}
 
-Extracted from a project generated with [`googleCloudPlatform/agent-starter-pack`](https://github.com/GoogleCloudPlatform/agent-starter-pack)
+Extracted from a project generated with Agents CLI
 {%- endif %}
 
 ## Project Structure
@@ -103,7 +103,7 @@ make install && make playground
 This is a minimal extracted agent. To add deployment infrastructure (CI/CD, Terraform, Cloud Run support) and testing scaffolding, run:
 
 ```bash
-agent-starter-pack enhance
+agents-cli enhance
 ```
 
 This will restore the full project structure with deployment capabilities.
@@ -149,17 +149,16 @@ Use `make inspector` to launch the A2A Protocol Inspector for interactive testin
 
 ## Keeping Up-to-Date
 
-To upgrade this project to the latest agent-starter-pack version:
+To upgrade this project to the latest agents-cli version:
 
 ```bash
-uvx agent-starter-pack upgrade
+uvx agents-cli upgrade
 ```
 
-This intelligently merges updates while preserving your customizations. Use `--dry-run` to preview changes first. See the [upgrade CLI reference](https://googlecloudplatform.github.io/agent-starter-pack/cli/upgrade.html) for details.
+This intelligently merges updates while preserving your customizations. Use `--dry-run` to preview changes first.
 
 ## Learn More
 
 - [ADK for Java Documentation](https://google.github.io/adk-docs/)
 - [Vertex AI Documentation](https://cloud.google.com/vertex-ai/docs)
-- [Agent Starter Pack](https://github.com/GoogleCloudPlatform/agent-starter-pack)
 {%- endif %}

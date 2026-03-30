@@ -37,7 +37,7 @@ else:
 from google.agents.cli.scaffold.utils.generation_metadata import metadata_to_cli_args
 
 
-def load_asp_metadata(pyproject_path: pathlib.Path) -> dict[str, Any]:
+def load_acli_metadata(pyproject_path: pathlib.Path) -> dict[str, Any]:
     """Load agents-cli metadata from pyproject.toml.
 
     Args:
@@ -69,7 +69,7 @@ description = "A test agent"
 base_template = "adk"
 agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "cloud_run"
@@ -81,7 +81,7 @@ frontend_type = "None"
         pyproject_path = tmp_path / "pyproject.toml"
         pyproject_path.write_text(pyproject_content)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
 
         # Core required fields for remote template compatibility
         assert "name" in metadata
@@ -91,7 +91,7 @@ frontend_type = "None"
 
         # Generation context fields
         assert "generated_at" in metadata
-        assert "asp_version" in metadata
+        assert "acli_version" in metadata
 
         # create_params section
         assert "create_params" in metadata
@@ -114,7 +114,7 @@ description = "A test agent"
 base_template = "adk"
 agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "cloud_run"
@@ -127,7 +127,7 @@ frontend_type = "streamlit"
         pyproject_path = tmp_path / "pyproject.toml"
         pyproject_path.write_text(pyproject_content)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
         create_params = metadata["create_params"]
 
         # String fields in metadata
@@ -136,7 +136,7 @@ frontend_type = "streamlit"
         assert isinstance(metadata["base_template"], str)
         assert isinstance(metadata["agent_directory"], str)
         assert isinstance(metadata["generated_at"], str)
-        assert isinstance(metadata["asp_version"], str)
+        assert isinstance(metadata["acli_version"], str)
 
         # String fields in create_params
         assert isinstance(create_params["deployment_target"], str)
@@ -166,7 +166,7 @@ description = "A test agent"
 base_template = "adk"
 agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "agent_engine"
@@ -179,7 +179,7 @@ frontend_type = "None"
         pyproject_path = tmp_path / "pyproject.toml"
         pyproject_path.write_text(pyproject_content)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
         create_params = metadata["create_params"]
 
         # session_type should be "none" for agent_engine
@@ -201,7 +201,7 @@ description = "A test agent"
 base_template = "adk"
 agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "cloud_run"
@@ -214,7 +214,7 @@ frontend_type = "None"
         pyproject_path = tmp_path / "pyproject.toml"
         pyproject_path.write_text(pyproject_content_no_ingestion)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
         create_params = metadata["create_params"]
 
         assert create_params["include_data_ingestion"] is False
@@ -232,7 +232,7 @@ description = "A test agent"
 base_template = "agentic_rag"
 agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "cloud_run"
@@ -244,7 +244,7 @@ frontend_type = "None"
 """
         pyproject_path.write_text(pyproject_content_with_ingestion)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
         create_params = metadata["create_params"]
 
         assert create_params["include_data_ingestion"] is True
@@ -326,7 +326,7 @@ description = "ADK RAG agent"
 base_template = "agentic_rag"
 agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "cloud_run"
@@ -339,7 +339,7 @@ frontend_type = "streamlit"
         pyproject_path = tmp_path / "pyproject.toml"
         pyproject_path.write_text(pyproject_content)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
 
         # Map metadata to CLI args
         cli_args = metadata_to_cli_args(metadata)
@@ -389,7 +389,7 @@ description = "Test agent"
 base_template = "adk"
 agent_directory = "custom_app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "agent_engine"
@@ -400,7 +400,7 @@ frontend_type = "None"
         pyproject_path = tmp_path / "pyproject.toml"
         pyproject_path.write_text(pyproject_content)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
         create_params = metadata["create_params"]
 
         # Verify metadata can be used to determine original settings
@@ -428,7 +428,7 @@ description = "My custom agent"
 base_template = "adk"
 agent_directory = "app"
 generated_at = "2025-12-04T15:35:34.021638+00:00"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "cloud_run"
@@ -439,7 +439,7 @@ frontend_type = "None"
         pyproject_path = tmp_path / "pyproject.toml"
         pyproject_path.write_text(pyproject_content)
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
 
         # These fields are required by load_remote_template_config()
         assert "name" in metadata
@@ -553,7 +553,7 @@ class TestMetadataEnablesIdenticalRecreation:
         pyproject_path = project1_dir / "test-project" / "pyproject.toml"
         assert pyproject_path.exists(), f"pyproject.toml not found at {pyproject_path}"
 
-        metadata = load_asp_metadata(pyproject_path)
+        metadata = load_acli_metadata(pyproject_path)
 
         # Verify metadata has required fields
         assert "base_template" in metadata, "Missing base_template in metadata"
@@ -590,7 +590,7 @@ class TestMetadataEnablesIdenticalRecreation:
 
         # Allow generated_at to differ (it's a timestamp)
         filtered_differences = [
-            d for d in differences if "generated_at" not in d and "asp_version" not in d
+            d for d in differences if "generated_at" not in d and "acli_version" not in d
         ]
 
         assert not filtered_differences, (
@@ -651,7 +651,7 @@ class TestMetadataEnablesIdenticalRecreation:
     ) -> list[str]:
         """Compare pyproject.toml files using TOML parsing.
 
-        Ignores dynamic fields like generated_at and asp_version.
+        Ignores dynamic fields like generated_at and acli_version.
 
         Args:
             file1: First pyproject.toml path
@@ -669,9 +669,9 @@ class TestMetadataEnablesIdenticalRecreation:
 
         # Pop keys that are expected to differ before comparison
         for data in [data1, data2]:
-            if asp_metadata := data.get("tool", {}).get("agents-cli"):
-                asp_metadata.pop("generated_at", None)
-                asp_metadata.pop("asp_version", None)
+            if acli_metadata := data.get("tool", {}).get("agents-cli"):
+                acli_metadata.pop("generated_at", None)
+                acli_metadata.pop("acli_version", None)
 
         if data1 != data2:
             differences.append(

@@ -73,12 +73,12 @@ def test_create_with_local_path(
 
     # The template path should now be inside a temporary directory
     actual_template_path = call_kwargs["template_dir"]
-    assert "asp_local_template_" in str(actual_template_path)
+    assert "acli_local_template_" in str(actual_template_path)
     assert actual_template_path.name == ".template"
 
     # The remote_template_path should also be the temporary directory
     actual_remote_path = call_kwargs["remote_template_path"]
-    assert "asp_local_template_" in str(actual_remote_path)
+    assert "acli_local_template_" in str(actual_remote_path)
     assert actual_remote_path.name == "my-local-template"
 
 

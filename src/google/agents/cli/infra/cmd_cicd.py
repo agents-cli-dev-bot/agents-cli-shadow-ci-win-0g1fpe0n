@@ -195,29 +195,29 @@ def prompt_for_git_provider() -> str:
 
 def validate_working_directory() -> None:
     """Ensure we're in the project root directory."""
-    # Accept pyproject.toml (Python), .asp.toml (Go), or pom.xml (Java)
+    # Accept pyproject.toml (Python), .acli.toml (Go), or pom.xml (Java)
     if (
         not Path("pyproject.toml").exists()
-        and not Path(".asp.toml").exists()
+        and not Path(".acli.toml").exists()
         and not Path("pom.xml").exists()
     ):
         raise click.UsageError(
             "This command must be run from the project root directory containing "
-            "pyproject.toml (Python), .asp.toml (Go), or pom.xml (Java). "
+            "pyproject.toml (Python), .acli.toml (Go), or pom.xml (Java). "
             "Make sure you are in the folder created by agents-cli."
         )
 
 
 def get_project_name_from_config() -> str | None:
-    """Get project name from pyproject.toml, .asp.toml, or pom.xml.
+    """Get project name from pyproject.toml, .acli.toml, or pom.xml.
 
     Returns:
         Project name if found, None otherwise.
     """
-    # Try .asp.toml first (Go projects)
-    if Path(".asp.toml").exists():
+    # Try .acli.toml first (Go projects)
+    if Path(".acli.toml").exists():
         try:
-            with open(".asp.toml", encoding="utf-8") as f:
+            with open(".acli.toml", encoding="utf-8") as f:
                 for line in f:
                     if line.strip().startswith("name ="):
                         return line.split("=")[1].strip().strip("\"'")

@@ -27,7 +27,7 @@ from rich.prompt import Prompt
 from ..utils.generation_metadata import metadata_to_cli_args
 from ..utils.language import (
     get_language_config,
-    update_asp_version,
+    update_acli_version,
 )
 from ..utils.merge import (
     apply_changes,
@@ -41,7 +41,7 @@ from ..utils.upgrade import (
     write_merged_dependencies,
 )
 from ..utils.version import get_current_version
-from .enhance import get_project_asp_config
+from .enhance import get_project_acli_config
 
 console = Console()
 
@@ -112,27 +112,27 @@ def upgrade(
     # Resolve project path
     project_dir = project_path.resolve()
 
-    metadata = get_project_asp_config(project_dir)
+    metadata = get_project_acli_config(project_dir)
     if not metadata:
         console.print("[bold red]Error:[/bold red] No agents-cli metadata found.")
         console.print(
             "Ensure pyproject.toml has \\[tool.agents-cli] section "
-            "or .asp.toml has \\[project] section."
+            "or .acli.toml has \\[project] section."
         )
         raise SystemExit(1)
 
     # Get language from metadata for language-aware operations
     language = metadata.get("language", "python")
 
-    # Version is normalized to asp_version by get_project_asp_config
-    old_version = metadata.get("asp_version")
+    # Version is normalized to acli_version by get_project_acli_config
+    old_version = metadata.get("acli_version")
     if not old_version:
         console.print(
-            "[bold red]Error:[/bold red] No asp_version found in project metadata."
+            "[bold red]Error:[/bold red] No acli_version found in project metadata."
         )
         lang_config = get_language_config(language)
         config_file = lang_config.get("config_file", "pyproject.toml")
-        version_key = lang_config.get("version_key", "asp_version")
+        version_key = lang_config.get("version_key", "acli_version")
         console.print(
             f"The project metadata is missing the version. "
             f"Please ensure {config_file} has {version_key} set."
@@ -166,7 +166,7 @@ def upgrade(
     cli_args = metadata_to_cli_args(metadata)
 
     # Create temp directories for re-templating
-    temp_base = pathlib.Path(tempfile.mkdtemp(prefix="asp_upgrade_"))
+    temp_base = pathlib.Path(tempfile.mkdtemp(prefix="acli_upgrade_"))
     old_template_dir = temp_base / "old"
     new_template_dir = temp_base / "new"
 
@@ -271,7 +271,7 @@ def upgrade(
 
         # Update metadata version using language-aware utility
         if not dry_run:
-            update_asp_version(project_dir, language, new_version)
+            update_acli_version(project_dir, language, new_version)
 
         # Summary
         console.print()

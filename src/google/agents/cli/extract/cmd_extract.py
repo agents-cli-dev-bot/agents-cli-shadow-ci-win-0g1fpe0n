@@ -41,7 +41,7 @@ from google.agents.cli.scaffold.utils.language import (
     LANGUAGE_CONFIGS,
     detect_language,
     find_agent_file,
-    get_asp_config_for_language,
+    get_acli_config_for_language,
     get_language_config,
 )
 from google.agents.cli.scaffold.utils.template import generate_java_package_vars
@@ -91,8 +91,8 @@ CORE_DEPENDENCIES = {
 }
 
 
-def get_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
-    """Read agent-starter-pack config from project's pyproject.toml.
+def get_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
+    """Read agents-cli config from project's pyproject.toml.
 
     Args:
         project_dir: Path to the project directory
@@ -114,20 +114,20 @@ def get_asp_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
 
 
 def detect_agent_directory(
-    project_dir: pathlib.Path, asp_config: dict[str, Any] | None
+    project_dir: pathlib.Path, acli_config: dict[str, Any] | None
 ) -> str:
     """Detect the agent directory from config or heuristics.
 
     Args:
         project_dir: Path to the project directory
-        asp_config: The ASP config from pyproject.toml
+        acli_config: The ACLI config from pyproject.toml
 
     Returns:
         The agent directory name (e.g., 'app')
     """
-    # First, try to get from ASP config
-    if asp_config and asp_config.get("agent_directory"):
-        return asp_config["agent_directory"]
+    # First, try to get from ACLI config
+    if acli_config and acli_config.get("agent_directory"):
+        return acli_config["agent_directory"]
 
     # Try common patterns (check for Python, TypeScript, and Go agent files)
     for candidate in ["app", "agent", "src"]:
@@ -383,24 +383,24 @@ def process_pyproject_toml(
     output_content = "\n".join(output_lines)
 
     if "[tool.agents-cli]" in output_content:
-        asp_section_end = output_content.find(
+        acli_section_end = output_content.find(
             "\n[", output_content.find("[tool.agents-cli]") + 1
         )
-        if asp_section_end == -1:
-            asp_section_end = len(output_content)
+        if acli_section_end == -1:
+            acli_section_end = len(output_content)
 
         extracted_metadata = (
             f'\n\nextracted = true\nextracted_at = "{datetime.now(UTC).isoformat()}"'
         )
 
-        if asp_section_end == len(output_content):
+        if acli_section_end == len(output_content):
             output_content = output_content.rstrip() + extracted_metadata + "\n"
         else:
             output_content = (
-                output_content[:asp_section_end]
+                output_content[:acli_section_end]
                 + extracted_metadata
                 + "\n"
-                + output_content[asp_section_end:]
+                + output_content[acli_section_end:]
             )
 
     dest_path.write_text(output_content, encoding="utf-8")
@@ -570,19 +570,19 @@ def extract(
             )
             raise SystemExit(1)
 
-    asp_config = get_asp_config_for_language(source_dir, language)
-    if not asp_config and language == "python":
-        asp_config = get_asp_config(source_dir)  # backward compatibility
+    acli_config = get_acli_config_for_language(source_dir, language)
+    if not acli_config and language == "python":
+        acli_config = get_acli_config(source_dir)  # backward compatibility
 
-    if not asp_config:
+    if not acli_config:
         console.print(
-            f"⚠️  [yellow]Warning:[/yellow] No ASP config found in {config_file}.",
+            f"⚠️  [yellow]Warning:[/yellow] No ACLI config found in {config_file}.",
         )
         console.print("   This project may not have been created with agents-cli.")
         if interactive and not click.confirm("Continue anyway?", default=False):
             raise SystemExit(0)
 
-    agent_directory = detect_agent_directory(source_dir, asp_config)
+    agent_directory = detect_agent_directory(source_dir, acli_config)
     agent_dir_path = source_dir / agent_directory
 
     if not agent_dir_path.exists():
@@ -618,8 +618,8 @@ def extract(
 
     # Detect ADK from config or agent file imports
     is_adk = False
-    if asp_config:
-        base_template = asp_config.get("base_template", "")
+    if acli_config:
+        base_template = acli_config.get("base_template", "")
         is_adk = "adk" in base_template.lower()
     elif agent_file and agent_file.exists():
         # Try to detect from agent file imports
@@ -686,16 +686,16 @@ def extract(
         copy_project_files(source_dir, output_dir, language)
 
     console.print("  • Generating README.md...")
-    project_name = asp_config.get("name", "agent") if asp_config else "agent"
+    project_name = acli_config.get("name", "agent") if acli_config else "agent"
     template_context = {
         "agent_directory": agent_directory,
         "project_name": project_name,
         "is_adk": is_adk,
-        "is_adk_live": asp_config.get("is_adk_live", False) if asp_config else False,
-        "is_a2a": asp_config.get("is_a2a", False) if asp_config else False,
+        "is_adk_live": acli_config.get("is_adk_live", False) if acli_config else False,
+        "is_a2a": acli_config.get("is_a2a", False) if acli_config else False,
         "deployment_target": (
-            asp_config.get("deployment_target", "cloud_run")
-            if asp_config
+            acli_config.get("deployment_target", "cloud_run")
+            if acli_config
             else "cloud_run"
         ),
         "settings": {},  # Required by template for command overrides
@@ -707,9 +707,9 @@ def extract(
     readme_context = {
         **template_context,
         "package_version": (
-            asp_config.get("asp_version", "unknown") if asp_config else "unknown"
+            acli_config.get("acli_version", "unknown") if acli_config else "unknown"
         ),
-        "agent_description": (asp_config.get("description", "") if asp_config else ""),
+        "agent_description": (acli_config.get("description", "") if acli_config else ""),
     }
     try:
         readme_content = render_readme_template(language, readme_context)

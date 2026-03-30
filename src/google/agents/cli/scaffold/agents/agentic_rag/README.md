@@ -1,6 +1,6 @@
 # Agentic RAG
 
-This agent enhances the Agent Starter Pack with a production-ready data ingestion pipeline, enriching your Retrieval Augmented Generation (RAG) applications. You will be able to ingest, process, and embed custom data, improving the relevance and context of your generated responses. You can choose between different datastore options including Vertex AI Search and Vertex AI Vector Search depending on your specific needs.
+This agent provides a production-ready RAG setup with a data ingestion pipeline, enabling you to ingest, process, and embed custom data for improved retrieval and response quality. You can choose between different datastore options including Vertex AI Search and Vertex AI Vector Search depending on your specific needs.
 
 The agent provides the infrastructure to create a Vertex AI Pipeline with your custom code. Because it's built on Vertex AI Pipelines, you benefit from features like scheduled runs, recurring executions, and on-demand triggers. For processing terabyte-scale data, we recommend combining Vertex AI Pipelines with data analytics tools like BigQuery or Dataflow.
 
@@ -18,6 +18,6 @@ The agent implements the following architecture:
 - **Flexible Datastore Options:** Choose between Vertex AI Search or Vertex AI Vector Search for efficient data storage and retrieval based on your specific needs.
 - **Automated Data Ingestion Pipeline:** Automates the process of ingesting data from input sources.
 - **Custom Embeddings:** Generates embeddings using Vertex AI Embeddings and incorporates them into your data for enhanced semantic search.
-- **Terraform Deployment:** Ingestion pipeline is instantiated with Terraform alongside the rest of the infrastructure of the starter pack.
-- **CI/CD Integration:** Deployment of ingestion pipelines is added to the CD pipelines of the starter pack.
+- **Terraform Deployment:** Ingestion pipeline is instantiated with Terraform alongside the rest of the infrastructure.
+- **CI/CD Integration:** Deployment of ingestion pipelines is added to the CD pipelines.
 - **Customizable Code:** Easily adapt and customize the code to fit your specific application needs and data sources.

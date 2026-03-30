@@ -116,7 +116,7 @@ agents-cli infra dev  # Runs terraform apply in deployment/terraform/dev/
 - Create the remote function via SQL after deployment
 
 **Cloud SQL sessions:**
-- Already configured when using `--session-type cloud_sql` via the Agent Starter Pack CLI (see `/agents-cli-scaffold`)
+- Already configured when using `--session-type cloud_sql` via the Agents CLI (see `/agents-cli-scaffold`)
 - Additional tables/schemas can be added via migration scripts
 
 ## Terraform State Management

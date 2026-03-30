@@ -27,7 +27,7 @@ from google.agents.cli.scaffold.utils.upgrade import (
     group_results_by_action,
     merge_pyproject_dependencies,
     three_way_compare,
-    update_asp_metadata,
+    update_acli_metadata,
     write_merged_dependencies,
 )
 
@@ -81,12 +81,12 @@ class TestCategorizeFile:
         """Test that Go dependency files are correctly categorized."""
         assert categorize_file("go.mod") == "dependencies"
         assert categorize_file("go.sum") == "dependencies"
-        assert categorize_file(".asp.toml") == "dependencies"
+        assert categorize_file(".acli.toml") == "dependencies"
 
     def test_java_dependencies(self) -> None:
         """Test that Java dependency files are correctly categorized."""
         assert categorize_file("pom.xml") == "dependencies"
-        assert categorize_file(".asp.toml") == "dependencies"
+        assert categorize_file(".acli.toml") == "dependencies"
 
     def test_scaffolding_files(self) -> None:
         """Test that scaffolding files are correctly categorized."""
@@ -156,10 +156,10 @@ class TestThreeWayCompare:
         assert result.action == "auto_update"
         assert "didn't modify" in result.reason.lower()
 
-    def test_preserve_asp_unchanged(
+    def test_preserve_acli_unchanged(
         self, temp_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
-        """Test preserve when ASP didn't change file."""
+        """Test preserve when ACLI didn't change file."""
         project, old_template, new_template = temp_dirs
 
         # User modified file
@@ -171,12 +171,12 @@ class TestThreeWayCompare:
         result = three_way_compare("test.txt", project, old_template, new_template)
 
         assert result.action == "preserve"
-        assert "asp didn't change" in result.reason.lower()
+        assert "acli didn't change" in result.reason.lower()
 
     def test_conflict_both_changed(
         self, temp_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
-        """Test conflict when both user and ASP changed file."""
+        """Test conflict when both user and ACLI changed file."""
         project, old_template, new_template = temp_dirs
 
         # All three have different content
@@ -189,10 +189,10 @@ class TestThreeWayCompare:
         assert result.action == "conflict"
         assert "both" in result.reason.lower()
 
-    def test_new_file_in_asp(
+    def test_new_file_in_acli(
         self, temp_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
-        """Test detection of new file in ASP."""
+        """Test detection of new file in ACLI."""
         project, old_template, new_template = temp_dirs
 
         # Only exists in new template
@@ -203,7 +203,7 @@ class TestThreeWayCompare:
         assert result.action == "new"
         assert "new file" in result.reason.lower()
 
-    def test_new_file_in_asp_with_old_template_version(
+    def test_new_file_in_acli_with_old_template_version(
         self, temp_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
         """Test that a file not in the project is treated as new even if it exists in old template.
@@ -222,7 +222,7 @@ class TestThreeWayCompare:
         assert result.action == "new"
         assert "new file" in result.reason.lower()
 
-    def test_removed_file_in_asp_user_unchanged(
+    def test_removed_file_in_acli_user_unchanged(
         self, temp_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
         """Test detection of removed file when user didn't modify."""
@@ -236,7 +236,7 @@ class TestThreeWayCompare:
 
         assert result.action == "removed"
 
-    def test_removed_file_in_asp_user_modified(
+    def test_removed_file_in_acli_user_modified(
         self, temp_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
         """Test conflict when removed file was modified by user."""
@@ -434,10 +434,10 @@ dependencies = [{deps_str}]
         assert "google-adk" in merged_names
         assert "my-custom-lib" in merged_names
 
-    def test_new_asp_dependency(
+    def test_new_acli_dependency(
         self, pyproject_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
-        """Test detection of new ASP dependency."""
+        """Test detection of new ACLI dependency."""
         current, old_template, new_template = pyproject_dirs
 
         self._write_pyproject(current, ["google-adk>=0.2.0"])
@@ -454,10 +454,10 @@ dependencies = [{deps_str}]
         assert len(added) == 1
         assert added[0].name == "new-dep"
 
-    def test_removed_asp_dependency(
+    def test_removed_acli_dependency(
         self, pyproject_dirs: tuple[pathlib.Path, pathlib.Path, pathlib.Path]
     ) -> None:
-        """Test detection of removed ASP dependency."""
+        """Test detection of removed ACLI dependency."""
         current, old_template, new_template = pyproject_dirs
 
         self._write_pyproject(current, ["google-adk>=0.2.0", "old-dep>=1.0.0"])
@@ -698,8 +698,8 @@ class TestCollectAllFilesDeepExclusion:
             assert "main.py" in files
 
 
-class TestUpdateAspMetadata:
-    """Tests for updating ASP metadata across all supported languages."""
+class TestUpdateAcliMetadata:
+    """Tests for updating ACLI metadata across all supported languages."""
 
     def test_python_updates_create_params(self, tmp_path: pathlib.Path) -> None:
         """Test that Python create_params keys are updated correctly."""
@@ -711,7 +711,7 @@ name = "test-project"
 
 [tool.agents-cli]
 name = "test-project"
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "agent_engine"
@@ -719,7 +719,7 @@ cicd_runner = "skip"
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "cloud_run", "cicd_runner": "github_actions"},
             language="python",
@@ -730,35 +730,35 @@ cicd_runner = "skip"
         assert 'deployment_target = "cloud_run"' in content
         assert 'cicd_runner = "github_actions"' in content
 
-    def test_python_updates_asp_version(self, tmp_path: pathlib.Path) -> None:
-        """Test that asp_version is updated when provided."""
+    def test_python_updates_acli_version(self, tmp_path: pathlib.Path) -> None:
+        """Test that acli_version is updated when provided."""
         pyproject = tmp_path / "pyproject.toml"
         pyproject.write_text(
             """
 [tool.agents-cli]
-asp_version = "0.25.0"
+acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
 deployment_target = "agent_engine"
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "cloud_run"},
-            asp_version="0.30.0",
+            acli_version="0.30.0",
             language="python",
         )
 
         assert result is True
         content = pyproject.read_text()
-        assert 'asp_version = "0.30.0"' in content
+        assert 'acli_version = "0.30.0"' in content
         assert 'deployment_target = "cloud_run"' in content
 
-    def test_go_updates_asp_toml(self, tmp_path: pathlib.Path) -> None:
-        """Test that Go .asp.toml metadata is updated correctly."""
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+    def test_go_updates_acli_toml(self, tmp_path: pathlib.Path) -> None:
+        """Test that Go .acli.toml metadata is updated correctly."""
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             """
 [project]
 base_template = "adk_go"
@@ -769,52 +769,52 @@ cicd_runner = "skip"
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "cloud_run", "cicd_runner": "github_actions"},
-            asp_version="0.30.0",
+            acli_version="0.30.0",
             language="go",
         )
 
         assert result is True
-        content = asp_toml.read_text()
+        content = acli_toml.read_text()
         assert 'deployment_target = "cloud_run"' in content
         assert 'cicd_runner = "github_actions"' in content
         assert 'version = "0.30.0"' in content
 
     def test_java_updates_pom_xml(self, tmp_path: pathlib.Path) -> None:
-        """Test that Java pom.xml ASP properties are updated correctly."""
+        """Test that Java pom.xml ACLI properties are updated correctly."""
         pom = tmp_path / "pom.xml"
         pom.write_text(
             """<?xml version="1.0" encoding="UTF-8"?>
 <project>
   <properties>
-    <asp.version>0.25.0</asp.version>
-    <asp.base_template>adk_java</asp.base_template>
-    <asp.deployment_target>agent_engine</asp.deployment_target>
-    <asp.cicd_runner>skip</asp.cicd_runner>
+    <acli.version>0.25.0</acli.version>
+    <acli.base_template>adk_java</acli.base_template>
+    <acli.deployment_target>agent_engine</acli.deployment_target>
+    <acli.cicd_runner>skip</acli.cicd_runner>
   </properties>
 </project>
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "cloud_run", "cicd_runner": "github_actions"},
-            asp_version="0.30.0",
+            acli_version="0.30.0",
             language="java",
         )
 
         assert result is True
         content = pom.read_text()
-        assert "<asp.deployment_target>cloud_run</asp.deployment_target>" in content
-        assert "<asp.cicd_runner>github_actions</asp.cicd_runner>" in content
-        assert "<asp.version>0.30.0</asp.version>" in content
+        assert "<acli.deployment_target>cloud_run</acli.deployment_target>" in content
+        assert "<acli.cicd_runner>github_actions</acli.cicd_runner>" in content
+        assert "<acli.version>0.30.0</acli.version>" in content
 
-    def test_typescript_updates_asp_toml(self, tmp_path: pathlib.Path) -> None:
-        """Test that TypeScript .asp.toml metadata is updated correctly."""
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+    def test_typescript_updates_acli_toml(self, tmp_path: pathlib.Path) -> None:
+        """Test that TypeScript .acli.toml metadata is updated correctly."""
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             """
 [project]
 base_template = "adk_ts"
@@ -824,14 +824,14 @@ deployment_target = "cloud_run"
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "agent_engine"},
             language="typescript",
         )
 
         assert result is True
-        content = asp_toml.read_text()
+        content = acli_toml.read_text()
         assert 'deployment_target = "agent_engine"' in content
 
     def test_python_removes_stale_keys(self, tmp_path: pathlib.Path) -> None:
@@ -848,7 +848,7 @@ cicd_runner = "skip"
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "agent_engine"},
             language="python",
@@ -868,15 +868,15 @@ cicd_runner = "skip"
             """<?xml version="1.0" encoding="UTF-8"?>
 <project>
   <properties>
-    <asp.deployment_target>cloud_run</asp.deployment_target>
-    <asp.session_type>in_memory</asp.session_type>
-    <asp.cicd_runner>skip</asp.cicd_runner>
+    <acli.deployment_target>cloud_run</acli.deployment_target>
+    <acli.session_type>in_memory</acli.session_type>
+    <acli.cicd_runner>skip</acli.cicd_runner>
   </properties>
 </project>
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "agent_engine"},
             language="java",
@@ -885,14 +885,14 @@ cicd_runner = "skip"
 
         assert result is True
         content = pom.read_text()
-        assert "<asp.deployment_target>agent_engine</asp.deployment_target>" in content
+        assert "<acli.deployment_target>agent_engine</acli.deployment_target>" in content
         assert "session_type" not in content
-        assert "<asp.cicd_runner>skip</asp.cicd_runner>" in content
+        assert "<acli.cicd_runner>skip</acli.cicd_runner>" in content
 
     def test_go_removes_stale_keys(self, tmp_path: pathlib.Path) -> None:
-        """Test that stale keys are removed from .asp.toml."""
-        asp_toml = tmp_path / ".asp.toml"
-        asp_toml.write_text(
+        """Test that stale keys are removed from .acli.toml."""
+        acli_toml = tmp_path / ".acli.toml"
+        acli_toml.write_text(
             """[project]
 deployment_target = "cloud_run"
 session_type = "in_memory"
@@ -900,7 +900,7 @@ cicd_runner = "skip"
 """
         )
 
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "agent_engine"},
             language="go",
@@ -908,14 +908,14 @@ cicd_runner = "skip"
         )
 
         assert result is True
-        content = asp_toml.read_text()
+        content = acli_toml.read_text()
         assert 'deployment_target = "agent_engine"' in content
         assert "session_type" not in content
         assert 'cicd_runner = "skip"' in content
 
     def test_returns_false_for_missing_file(self, tmp_path: pathlib.Path) -> None:
         """Test that missing config file returns False."""
-        result = update_asp_metadata(
+        result = update_acli_metadata(
             tmp_path, {"deployment_target": "cloud_run"}, language="python"
         )
 

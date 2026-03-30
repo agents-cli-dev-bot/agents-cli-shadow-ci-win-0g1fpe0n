@@ -19,9 +19,9 @@ used by extract, enhance, and upgrade commands. It provides:
 
 - LANGUAGE_CONFIGS: Configuration dict for each supported language
 - detect_language(): Detect project language from files
-- get_asp_config_for_language(): Read ASP config based on language
+- get_acli_config_for_language(): Read ACLI config based on language
 - get_language_config(): Get config dict for a language
-- update_asp_version(): Update version in appropriate config file
+- update_acli_version(): Update version in appropriate config file
 """
 
 import logging
@@ -47,7 +47,7 @@ LANGUAGE_CONFIGS: dict[str, dict[str, Any]] = {
         "detection_files": ["pyproject.toml"],
         "config_file": "pyproject.toml",
         "config_path": ["tool", "agents-cli"],
-        "version_key": "asp_version",
+        "version_key": "acli_version",
         "project_files": ["pyproject.toml"],
         "lock_file": "uv.lock",
         "lock_command": ["uv", "lock"],
@@ -60,10 +60,10 @@ LANGUAGE_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "go": {
         "detection_files": ["go.mod"],
-        "config_file": ".asp.toml",
+        "config_file": ".acli.toml",
         "config_path": ["project"],
         "version_key": "version",
-        "project_files": ["go.mod", "go.sum", ".asp.toml"],
+        "project_files": ["go.mod", "go.sum", ".acli.toml"],
         "lock_file": "go.sum",
         "lock_command": ["go", "mod", "tidy"],
         "lock_command_name": "go mod tidy",
@@ -76,9 +76,9 @@ LANGUAGE_CONFIGS: dict[str, dict[str, Any]] = {
     "java": {
         "detection_files": ["pom.xml"],
         "config_file": "pom.xml",
-        "config_format": "maven_properties",  # ASP metadata stored as Maven properties
-        "config_path": [],  # Not used for Maven - we look for asp.* properties
-        "version_key": "asp.version",
+        "config_format": "maven_properties",  # ACLI metadata stored as Maven properties
+        "config_path": [],  # Not used for Maven - we look for acli.* properties
+        "version_key": "acli.version",
         "project_files": ["pom.xml"],
         "lock_file": None,  # Maven doesn't have a separate lock file
         "lock_command": ["mvn", "dependency:resolve"],
@@ -92,7 +92,7 @@ LANGUAGE_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "typescript": {
         "detection_files": ["package.json", "tsconfig.json"],
-        "config_file": ".asp.toml",
+        "config_file": ".acli.toml",
         "config_path": ["project"],
         "version_key": "version",
         "project_files": [
@@ -101,7 +101,7 @@ LANGUAGE_CONFIGS: dict[str, dict[str, Any]] = {
             "tsconfig.json",
             "vitest.config.ts",
             "eslint.config.mjs",
-            ".asp.toml",
+            ".acli.toml",
         ],
         "lock_file": "package-lock.json",
         "lock_command": ["npm", "install", "--package-lock-only"],
@@ -115,16 +115,16 @@ LANGUAGE_CONFIGS: dict[str, dict[str, Any]] = {
 }
 
 
-def _read_maven_asp_properties(pom_path: pathlib.Path) -> dict[str, Any]:
-    """Read ASP properties from a Maven pom.xml file.
+def _read_maven_acli_properties(pom_path: pathlib.Path) -> dict[str, Any]:
+    """Read ACLI properties from a Maven pom.xml file.
 
-    Looks for properties with 'asp.' prefix in the <properties> section.
+    Looks for properties with 'acli.' prefix in the <properties> section.
 
     Args:
         pom_path: Path to the pom.xml file
 
     Returns:
-        Dict with ASP properties (keys without 'asp.' prefix)
+        Dict with ACLI properties (keys without 'acli.' prefix)
     """
     if not pom_path.exists():
         return {}
@@ -146,9 +146,9 @@ def _read_maven_asp_properties(pom_path: pathlib.Path) -> dict[str, Any]:
         for prop in properties:
             # Remove namespace from tag
             tag = prop.tag.replace(ns, "")
-            if tag.startswith("asp."):
-                # Remove 'asp.' prefix and store
-                key = tag[4:]  # Remove 'asp.' prefix
+            if tag.startswith("acli."):
+                # Remove 'acli.' prefix and store
+                key = tag[5:]  # Remove 'acli.' prefix
                 result[key] = prop.text
         return result
     except Exception as e:
@@ -160,8 +160,8 @@ def detect_language(project_dir: pathlib.Path) -> str:
     """Detect the project language using LANGUAGE_CONFIGS.
 
     Detection order:
-    1. Check .asp.toml for explicit language field (Go)
-    2. Check pom.xml for asp.language property (Java)
+    1. Check .acli.toml for explicit language field (Go)
+    2. Check pom.xml for acli.language property (Java)
     3. Check for language-specific detection files (go.mod, pom.xml, pyproject.toml)
     4. Default to Python
 
@@ -171,23 +171,23 @@ def detect_language(project_dir: pathlib.Path) -> str:
     Returns:
         Language key (e.g., 'python', 'go', 'java', 'typescript')
     """
-    # First, check .asp.toml for explicit language declaration (Go, TypeScript use this)
-    asp_toml_path = project_dir / ".asp.toml"
-    if asp_toml_path.exists():
+    # First, check .acli.toml for explicit language declaration (Go, TypeScript use this)
+    acli_toml_path = project_dir / ".acli.toml"
+    if acli_toml_path.exists():
         try:
-            with open(asp_toml_path, "rb") as f:
-                asp_data = tomllib.load(f)
-            language = asp_data.get("project", {}).get("language")
+            with open(acli_toml_path, "rb") as f:
+                acli_data = tomllib.load(f)
+            language = acli_data.get("project", {}).get("language")
             if language and language in LANGUAGE_CONFIGS:
                 return language
         except Exception:
             pass
 
-    # Check pom.xml for asp.language property (Java uses this)
+    # Check pom.xml for acli.language property (Java uses this)
     pom_path = project_dir / "pom.xml"
     if pom_path.exists():
-        asp_props = _read_maven_asp_properties(pom_path)
-        if asp_props.get("language") == "java":
+        acli_props = _read_maven_acli_properties(pom_path)
+        if acli_props.get("language") == "java":
             return "java"
 
     # Check each language's detection files (non-Python first to avoid false positives)
@@ -215,23 +215,23 @@ def detect_language(project_dir: pathlib.Path) -> str:
     return "python"
 
 
-def get_asp_config_for_language(
+def get_acli_config_for_language(
     project_dir: pathlib.Path, language: str
 ) -> dict[str, Any] | None:
-    """Read ASP config based on language configuration.
+    """Read ACLI config based on language configuration.
 
     Uses LANGUAGE_CONFIGS to determine where to look for config.
 
     - Python: Reads from pyproject.toml [tool.agents-cli]
-    - Go: Reads from .asp.toml [project]
-    - Java: Reads asp.* properties from pom.xml <properties>
+    - Go: Reads from .acli.toml [project]
+    - Java: Reads acli.* properties from pom.xml <properties>
 
     Args:
         project_dir: Path to the project directory
         language: Language key (e.g., 'python', 'go', 'java')
 
     Returns:
-        The ASP config dict if found, None otherwise
+        The ACLI config dict if found, None otherwise
     """
     lang_config = LANGUAGE_CONFIGS.get(language)
     if not lang_config:
@@ -249,13 +249,13 @@ def get_asp_config_for_language(
 
     # Handle Maven properties format for Java
     if config_format == "maven_properties":
-        asp_props = _read_maven_asp_properties(config_file_path)
-        # Return None if no ASP properties found
-        if not asp_props:
+        acli_props = _read_maven_acli_properties(config_file_path)
+        # Return None if no ACLI properties found
+        if not acli_props:
             return None
         # Normalize key names: base_template, agent_directory, etc.
-        # Maven properties use asp.base_template -> base_template
-        return asp_props
+        # Maven properties use acli.base_template -> base_template
+        return acli_props
 
     # Handle TOML format (Python, Go)
     config_path = lang_config.get("config_path", [])
@@ -292,14 +292,14 @@ def get_language_config(language: str) -> dict[str, Any]:
     return LANGUAGE_CONFIGS.get(language, LANGUAGE_CONFIGS["python"])
 
 
-def _update_maven_asp_property(
+def _update_maven_acli_property(
     pom_path: pathlib.Path, property_name: str, new_value: str
 ) -> bool:
-    """Update an ASP property in a Maven pom.xml file.
+    """Update an ACLI property in a Maven pom.xml file.
 
     Args:
         pom_path: Path to the pom.xml file
-        property_name: Property name (e.g., 'asp.version')
+        property_name: Property name (e.g., 'acli.version')
         new_value: New value for the property
 
     Returns:
@@ -309,7 +309,7 @@ def _update_maven_asp_property(
         content = pom_path.read_text(encoding="utf-8")
 
         # Use regex to update the property value
-        # Pattern matches: <asp.version>value</asp.version>
+        # Pattern matches: <acli.version>value</acli.version>
         pattern = rf"(<{property_name}>)[^<]*(</)"
         replacement = rf"\g<1>{new_value}\g<2>"
         updated_content = re.sub(pattern, replacement, content)
@@ -325,21 +325,21 @@ def _update_maven_asp_property(
         return False
 
 
-def update_asp_version(
+def update_acli_version(
     project_dir: pathlib.Path,
     language: str,
     new_version: str,
 ) -> bool:
-    """Update the ASP version in the appropriate config file.
+    """Update the ACLI version in the appropriate config file.
 
-    For Python: Updates asp_version in pyproject.toml [tool.agents-cli]
-    For Go: Updates version in .asp.toml [project]
-    For Java: Updates asp.version in pom.xml <properties>
+    For Python: Updates acli_version in pyproject.toml [tool.agents-cli]
+    For Go: Updates version in .acli.toml [project]
+    For Java: Updates acli.version in pom.xml <properties>
 
     Args:
         project_dir: Path to project directory
         language: Language key (e.g., 'python', 'go', 'java')
-        new_version: New ASP version string
+        new_version: New ACLI version string
 
     Returns:
         True if successful, False otherwise
@@ -347,7 +347,7 @@ def update_asp_version(
     lang_config = get_language_config(language)
     config_file = lang_config.get("config_file")
     config_format = lang_config.get("config_format", "toml")
-    version_key = lang_config.get("version_key", "asp_version")
+    version_key = lang_config.get("version_key", "acli_version")
 
     if not config_file:
         return False
@@ -358,7 +358,7 @@ def update_asp_version(
 
     # Handle Maven properties format for Java
     if config_format == "maven_properties":
-        return _update_maven_asp_property(config_path, version_key, new_version)
+        return _update_maven_acli_property(config_path, version_key, new_version)
 
     # Handle TOML format (Python, Go)
     try:

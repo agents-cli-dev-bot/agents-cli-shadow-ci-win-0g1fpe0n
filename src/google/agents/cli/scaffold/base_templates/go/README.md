@@ -3,7 +3,7 @@
 A Go agent built with Google's Agent Development Kit (ADK).
 {%- if extracted|default(false) %}
 
-Extracted from a project generated with [`googleCloudPlatform/agent-starter-pack`](https://github.com/GoogleCloudPlatform/agent-starter-pack)
+Extracted from a project generated with Agents CLI
 {%- endif %}
 
 ## Project Structure
@@ -92,12 +92,12 @@ make install && make playground
 | Command | What It Does |
 |---------|--------------|
 {%- if extracted|default(false) %}
-| `uvx agent-starter-pack enhance` | Add CI/CD pipelines and Terraform infrastructure |
+| `uvx agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
 {%- else %}
-| `uvx agent-starter-pack setup-cicd` | One-command setup of entire CI/CD pipeline + infrastructure |
+| `uvx agents-cli setup-cicd` | One-command setup of entire CI/CD pipeline + infrastructure |
 {%- endif %}
-| `uvx agent-starter-pack upgrade` | Auto-upgrade to latest version while preserving customizations |
-| `uvx agent-starter-pack extract` | Extract minimal, shareable version of your agent |
+| `uvx agents-cli upgrade` | Auto-upgrade to latest version while preserving customizations |
+| `uvx agents-cli extract` | Extract minimal, shareable version of your agent |
 
 ---
 {%- if not extracted|default(false) %}
@@ -105,7 +105,6 @@ make install && make playground
 ## Development
 
 Edit your agent logic in `agent/agent.go` and test with `make playground` - it auto-reloads on save.
-See the [development guide](https://googlecloudplatform.github.io/agent-starter-pack/guide/development-guide) for the full workflow.
 
 ## Deployment
 
@@ -114,11 +113,8 @@ gcloud config set project <your-project-id>
 make deploy
 ```
 
-See the [deployment guide](https://googlecloudplatform.github.io/agent-starter-pack/guide/deployment) for production CI/CD setup.
-
 ## Learn More
 
 - [ADK for Go Documentation](https://google.github.io/adk-docs/)
 - [Vertex AI Documentation](https://cloud.google.com/vertex-ai/docs)
-- [Agent Starter Pack](https://github.com/GoogleCloudPlatform/agent-starter-pack)
 {%- endif %}

@@ -28,8 +28,8 @@ from google.agents.cli.scaffold.utils.remote_template import (
     get_base_template_name,
     load_remote_template_config,
     merge_template_configs,
+    parse_acli_version_from_lock,
     parse_agent_spec,
-    parse_agent_starter_pack_version_from_lock,
 )
 from google.agents.cli.scaffold.utils.template import _extract_agent_garden_labels
 
@@ -507,7 +507,7 @@ class TestParseAgentSpecWithGitSuffix:
         assert spec.git_ref == "main"
 
 
-class TestParseAgentStarterPackVersionFromLock:
+class TestParseAcliVersionFromLock:
     """Test parsing agents-cli version from uv.lock files."""
 
     def test_parse_version_from_valid_lock_file(self) -> None:
@@ -538,11 +538,11 @@ class TestParseAgentStarterPackVersionFromLock:
             mock_toml_load.return_value = lock_content
 
             lock_path = pathlib.Path("/mock/template/uv.lock")
-            result = parse_agent_starter_pack_version_from_lock(lock_path)
+            result = parse_acli_version_from_lock(lock_path)
 
             assert result == "0.14.1"
 
-    def test_parse_version_no_agent_starter_pack(self) -> None:
+    def test_parse_version_no_agents_cli(self) -> None:
         """Test parsing when agents-cli is not in the lock file."""
         lock_content = {
             "version": 1,
@@ -565,7 +565,7 @@ class TestParseAgentStarterPackVersionFromLock:
             mock_toml_load.return_value = lock_content
 
             lock_path = pathlib.Path("/mock/template/uv.lock")
-            result = parse_agent_starter_pack_version_from_lock(lock_path)
+            result = parse_acli_version_from_lock(lock_path)
 
             assert result is None
 
@@ -573,7 +573,7 @@ class TestParseAgentStarterPackVersionFromLock:
         """Test parsing when uv.lock file doesn't exist."""
         with patch("pathlib.Path.exists", return_value=False):
             lock_path = pathlib.Path("/mock/template/uv.lock")
-            result = parse_agent_starter_pack_version_from_lock(lock_path)
+            result = parse_acli_version_from_lock(lock_path)
 
             assert result is None
 
@@ -592,7 +592,7 @@ class TestParseAgentStarterPackVersionFromLock:
             mock_toml_load.side_effect = Exception("Invalid TOML")
 
             lock_path = pathlib.Path("/mock/template/uv.lock")
-            result = parse_agent_starter_pack_version_from_lock(lock_path)
+            result = parse_acli_version_from_lock(lock_path)
 
             assert result is None
             mock_warning.assert_called_once()
@@ -619,7 +619,7 @@ class TestParseAgentStarterPackVersionFromLock:
             mock_toml_load.return_value = lock_content
 
             lock_path = pathlib.Path("/mock/template/uv.lock")
-            result = parse_agent_starter_pack_version_from_lock(lock_path)
+            result = parse_acli_version_from_lock(lock_path)
 
             assert result is None
 
@@ -629,7 +629,7 @@ class TestCheckAndExecuteWithVersionLock:
     """Test version lock checking and execution functionality."""
 
     @patch(
-        "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
+        "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
     def test_no_version_lock_found(self, mock_parse_version: MagicMock) -> None:
         """Test when no version lock is found."""
@@ -642,7 +642,7 @@ class TestCheckAndExecuteWithVersionLock:
         mock_parse_version.assert_called_once_with(template_dir / "uv.lock")
 
     @patch(
-        "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
+        "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
     def test_already_locked_execution(self, mock_parse_version: MagicMock) -> None:
         """Test that locked execution is skipped to prevent recursion."""
@@ -654,7 +654,7 @@ class TestCheckAndExecuteWithVersionLock:
 
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
-        "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
+        "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.Console")
     def test_version_lock_uvx_not_available(
@@ -684,7 +684,7 @@ class TestCheckAndExecuteWithVersionLock:
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
-        "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
+        "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.Console")
     def test_version_lock_successful_execution(
@@ -728,7 +728,7 @@ class TestCheckAndExecuteWithVersionLock:
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
-        "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
+        "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.Console")
     def test_version_lock_execution_failure(
@@ -766,7 +766,7 @@ class TestCheckAndExecuteWithVersionLock:
     @patch("sys.argv", ["agents-cli", "create", "test-project"])
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
-        "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
+        "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.Console")
     def test_version_lock_no_original_spec(
@@ -807,7 +807,7 @@ class TestCheckAndExecuteWithVersionLock:
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
     @patch(
-        "google.agents.cli.scaffold.utils.remote_template.parse_agent_starter_pack_version_from_lock"
+        "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
     @patch("google.agents.cli.scaffold.utils.remote_template.Console")
     def test_version_lock_old_version_no_flags(
@@ -816,7 +816,7 @@ class TestCheckAndExecuteWithVersionLock:
         mock_parse_version: MagicMock,
         mock_subprocess: MagicMock,
     ) -> None:
-        """Test version lock execution with older ASP version that doesn't support --locked flag."""
+        """Test version lock execution with older ACLI version that doesn't support --locked flag."""
         mock_parse_version.return_value = "0.14.0"  # Older version
 
         # Mock uvx availability and execution
