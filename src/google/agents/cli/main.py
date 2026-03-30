@@ -84,7 +84,9 @@ def main():
       agents-cli eval           Run evaluations
       agents-cli deploy         Deploy the agent
     """
-    pass
+    from google.agents.cli.scaffold.utils.version import display_update_message
+
+    display_update_message()
 
 
 # Setup commands

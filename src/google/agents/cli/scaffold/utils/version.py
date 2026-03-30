@@ -71,15 +71,11 @@ def display_update_message() -> None:
                 highlight=False,
             )
             console.print(
-                f"[yellow]Run `pip install --upgrade {PACKAGE_NAME}` to update.",
+                f"[yellow]Run `uv tool upgrade {PACKAGE_NAME}` to update.[/]",
                 highlight=False,
             )
             console.print(
-                f"[yellow]Or, if you used pipx: `pipx upgrade {PACKAGE_NAME}`",
-                highlight=False,
-            )
-            console.print(
-                f"[yellow]Or, if you used uv: `uv pip install --upgrade {PACKAGE_NAME}`",
+                f"[dim]If you installed differently: pip install --upgrade {PACKAGE_NAME} | pipx upgrade {PACKAGE_NAME}[/]",
                 highlight=False,
             )
     except Exception as e:
