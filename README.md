@@ -4,35 +4,17 @@ Unified CLI for the full ADK agent development lifecycle: **scaffold, develop, e
 
 ## Quick Start
 
-### macOS / Linux
+### Prerequisites
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) — Python package manager
+- [Node.js](https://nodejs.org/en/download) — required for skills installation (provides `npx`)
+
+### Install
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/agent-platform/agents-cli/main/install.sh | bash
+uv tool install agents-cli    # install the CLI
+agents-cli setup              # install skills to coding agents
 ```
-
-Or step by step:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh   # install uv (if needed)
-uv tool install agents-cli                          # install the CLI
-agents-cli setup --skip-auth                        # install skills to coding agents
-```
-
-### Windows (PowerShell)
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # install uv
-uv tool install agents-cli                                                             # install the CLI
-# Install Node.js from https://nodejs.org/ (includes npx, needed for skills)
-agents-cli setup --skip-auth                                                           # install skills
-```
-
-### Options
-
-- `--dry-run` — preview what would happen without executing
-- `--workspace` — install skills at project level instead of globally
-- `--skip-auth` — skip the authentication step
-- `-i`, `--interactive` — enable interactive authentication prompt
 
 ## Development Setup (contributors)
 
@@ -40,7 +22,6 @@ agents-cli setup --skip-auth                                                    
 uv sync                          # install dependencies
 uv run agents-cli setup --dev    # editable install + skills
 ```
-
 ## CLI Commands
 
 | Phase | Command | Description |
