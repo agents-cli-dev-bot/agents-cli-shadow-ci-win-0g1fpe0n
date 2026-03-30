@@ -69,6 +69,8 @@ Choose the right deployment target based on your requirements:
 3. **Wait for explicit approval**
 4. Once approved: `agents-cli deploy`
 
+> **Agent Engine timeout recovery:** Agent Engine deploys can take 5-10 minutes and may exceed command timeouts. If the deploy command is cancelled or times out, the deployment continues server-side. Run `agents-cli deploy --status` to check progress — poll every 60 seconds until it reports completion or failure.
+
 **IMPORTANT**: Never run `agents-cli deploy` without explicit human approval.
 
 > **Do NOT run `agents-cli infra dev` before deploying.** It is not a prerequisite. `agents-cli deploy` works on its own for all deployment targets.
@@ -125,7 +127,7 @@ Agent Engine is a managed Vertex AI service for deploying Python ADK agents. Use
 
 > **No `gcloud` CLI exists for Agent Engine.** Deploy via `agents-cli deploy` or `deploy.py`. Query via the Python `vertexai.Client` SDK.
 
-Deployments can take 3-5 minutes. Use `--no-wait` to start a deployment and return immediately, then check on it later with `--status`:
+Deployments can take 5-10 minutes. Use `--no-wait` to start a deployment and return immediately, then check on it later with `--status`:
 
 ```bash
 # Start deployment without blocking
