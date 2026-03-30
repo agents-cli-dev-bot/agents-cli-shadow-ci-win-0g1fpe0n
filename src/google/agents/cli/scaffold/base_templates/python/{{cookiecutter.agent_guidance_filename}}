@@ -1,5 +1,14 @@
 # Coding Agent Guide
 
+## Prerequisites
+
+Install the CLI (one-time):
+```bash
+uv tool install agents-cli
+```
+
+---
+
 ## Development Phases
 
 ### Phase 1: Understand Requirements

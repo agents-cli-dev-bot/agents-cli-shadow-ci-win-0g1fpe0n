@@ -9,36 +9,36 @@ The `init`, `enhance`, and `upgrade` commands are the top-level CLI wrappers. Th
 
 Full flag reference:
 ```bash
-uvx agents-cli init --help
-uvx agents-cli enhance --help
-uvx agents-cli infra prod --help
+agents-cli init --help
+agents-cli enhance --help
+agents-cli infra prod --help
 ```
 
 ## Dev & Testing
 
 | `agents-cli` command | Underlying command |
 |---|---|
-| `uvx agents-cli dev` | `uv run adk web .` |
-| `uvx agents-cli run "prompt"` | `echo "prompt" \| uv run adk run .` |
-| `uvx agents-cli dev --port PORT` | `uv run adk web . --port PORT` |
-| `uvx agents-cli serve` | `uv run uvicorn {agent_dir}.fast_api_app:app --host localhost --port 8000 --reload` |
-| `uvx agents-cli serve --host HOST --port PORT` | `uv run uvicorn {agent_dir}.fast_api_app:app --host HOST --port PORT --reload` |
-| `uvx agents-cli test` | `uv run pytest tests/unit tests/integration` |
-| `uvx agents-cli test --unit-only` | `uv run pytest tests/unit` |
-| `uvx agents-cli test --integration-only` | `uv run pytest tests/integration` |
-| `uvx agents-cli lint` | `uv run ruff check . && uv run ruff format . --check` |
-| `uvx agents-cli lint --fix` | `uv run ruff check . --fix && uv run ruff format .` |
-| `uvx agents-cli lint --mypy` | `uv run ruff check . && uv run ruff format . --check && uv run mypy .` |
-| `uvx agents-cli infra dev` | `terraform init + apply in deployment/terraform/dev/` |
-| `uvx agents-cli deploy` | `agents-cli deploy` |
+| `agents-cli dev` | `uv run adk web .` |
+| `agents-cli run "prompt"` | `echo "prompt" \| uv run adk run .` |
+| `agents-cli dev --port PORT` | `uv run adk web . --port PORT` |
+| `agents-cli serve` | `uv run uvicorn {agent_dir}.fast_api_app:app --host localhost --port 8000 --reload` |
+| `agents-cli serve --host HOST --port PORT` | `uv run uvicorn {agent_dir}.fast_api_app:app --host HOST --port PORT --reload` |
+| `agents-cli test` | `uv run pytest tests/unit tests/integration` |
+| `agents-cli test --unit-only` | `uv run pytest tests/unit` |
+| `agents-cli test --integration-only` | `uv run pytest tests/integration` |
+| `agents-cli lint` | `uv run ruff check . && uv run ruff format . --check` |
+| `agents-cli lint --fix` | `uv run ruff check . --fix && uv run ruff format .` |
+| `agents-cli lint --mypy` | `uv run ruff check . && uv run ruff format . --check && uv run mypy .` |
+| `agents-cli infra dev` | `terraform init + apply in deployment/terraform/dev/` |
+| `agents-cli deploy` | `agents-cli deploy` |
 
 ## Evaluation (ADK CLI)
 
 | `agents-cli` command | Underlying command |
 |---|---|
-| `uvx agents-cli eval` | `uv run adk eval ./{agent_dir} {evalset} --config_file_path {config}` |
-| `uvx agents-cli eval --evalset PATH` | `uv run adk eval ./{agent_dir} PATH --config_file_path {default_config}` |
-| `uvx agents-cli eval --all` | `uv run adk eval ./{agent_dir} {each_evalset} --config_file_path {config}` for each `.evalset.json` in `tests/eval/evalsets/` |
+| `agents-cli eval` | `uv run adk eval ./{agent_dir} {evalset} --config_file_path {config}` |
+| `agents-cli eval --evalset PATH` | `uv run adk eval ./{agent_dir} PATH --config_file_path {default_config}` |
+| `agents-cli eval --all` | `uv run adk eval ./{agent_dir} {each_evalset} --config_file_path {config}` for each `.evalset.json` in `tests/eval/evalsets/` |
 
 For advanced eval control, use `adk eval` directly:
 ```bash
@@ -62,8 +62,8 @@ adk eval_set add_eval_case <agent_path> <eval_set_id> \
 
 | `agents-cli` command | Underlying command |
 |---|---|
-| `uvx agents-cli secret set KEY` | `echo -n VALUE \| gcloud secrets create KEY --data-file=-` |
-| `uvx agents-cli secret list` | `gcloud secrets list` |
+| `agents-cli secret set KEY` | `echo -n VALUE \| gcloud secrets create KEY --data-file=-` |
+| `agents-cli secret list` | `gcloud secrets list` |
 
 ## Rollback (gcloud)
 

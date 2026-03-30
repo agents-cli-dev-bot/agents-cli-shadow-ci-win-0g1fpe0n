@@ -9,8 +9,13 @@ description: >
   Do NOT use for deployment setup (use agents-cli-deploy-guide) or
   API code patterns (use agents-cli-cheatsheet).
 metadata:
-  license: Apache-2.0
   author: Google
+  license: Apache-2.0
+  version: 0.1.3
+  requires:
+    bins:
+      - agents-cli
+    install: "uv tool install agents-cli"
 ---
 
 # ADK Observability Guide

@@ -10,12 +10,17 @@ description: >
   deployment operations (use agents-cli-deploy-guide).
 metadata:
   author: Google
-  version: 0.1.0
-  mcp-server: agents-cli
-  managed-by: agents-cli-setup
+  license: Apache-2.0
+  version: 0.1.3
+  requires:
+    bins:
+      - agents-cli
+    install: "uv tool install agents-cli"
 ---
 
 # ADK Project Scaffolding Guide
+
+> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 Use the `agents-cli` CLI to create new ADK agent projects or enhance existing ones with deployment, CI/CD, and infrastructure scaffolding.
 
@@ -82,7 +87,7 @@ The spec should be thorough enough for another developer to implement the agent 
 ### Create a New Project
 
 ```bash
-uvx agents-cli init <project-name> \
+agents-cli init <project-name> \
   --agent <template> \
   --deployment-target <target> \
   --region <region> \
@@ -100,8 +105,8 @@ For the full flag reference for `init` and `enhance` commands, see `references/f
 ### Enhance an Existing Project
 
 ```bash
-uvx agents-cli enhance . --deployment-target <target>
-uvx agents-cli enhance . --cicd-runner <runner>
+agents-cli enhance . --deployment-target <target>
+agents-cli enhance . --cicd-runner <runner>
 ```
 
 Run this from inside the project directory (or pass the path instead of `.`).
@@ -111,10 +116,10 @@ Run this from inside the project directory (or pass the path instead of `.`).
 Extract a minimal, shareable version of your agent — strips deployment infrastructure while preserving core agent logic:
 
 ```bash
-uvx agents-cli extract <output-path>             # Extract from current directory
-uvx agents-cli extract <output-path> --source .   # Explicit source directory
-uvx agents-cli extract <output-path> --dry-run    # Preview what would be extracted
-uvx agents-cli extract <output-path> --force      # Overwrite output if it exists
+agents-cli extract <output-path>             # Extract from current directory
+agents-cli extract <output-path> --source .   # Explicit source directory
+agents-cli extract <output-path> --dry-run    # Preview what would be extracted
+agents-cli extract <output-path> --force      # Overwrite output if it exists
 ```
 
 ### Upgrade a Project
@@ -122,10 +127,10 @@ uvx agents-cli extract <output-path> --force      # Overwrite output if it exist
 Upgrade an existing project to a newer agents-cli version, intelligently applying updates while preserving your customizations:
 
 ```bash
-uvx agents-cli upgrade                # Upgrade current directory
-uvx agents-cli upgrade <project-path> # Upgrade specific project
-uvx agents-cli upgrade --dry-run      # Preview changes without applying
-uvx agents-cli upgrade --auto-approve  # Auto-apply non-conflicting changes
+agents-cli upgrade                # Upgrade current directory
+agents-cli upgrade <project-path> # Upgrade specific project
+agents-cli upgrade --dry-run      # Preview changes without applying
+agents-cli upgrade --auto-approve  # Auto-apply non-conflicting changes
 ```
 
 ### Execution Modes
@@ -138,10 +143,10 @@ The CLI defaults to **strict programmatic mode** — all required params must be
 
 ```bash
 # Add deployment to an existing prototype (strict programmatic)
-uvx agents-cli enhance . --deployment-target agent_engine
+agents-cli enhance . --deployment-target agent_engine
 
 # Add CI/CD pipeline (ask: GitHub Actions or Cloud Build?)
-uvx agents-cli enhance . --cicd-runner github_actions
+agents-cli enhance . --cicd-runner github_actions
 ```
 
 ---
@@ -171,12 +176,12 @@ Start with `--prototype` to skip CI/CD and Terraform. Focus on getting the agent
 
 ```bash
 # Step 1: Create a prototype
-uvx agents-cli init my-agent --agent adk --prototype
+agents-cli init my-agent --agent adk --prototype
 
 # Step 2: Iterate on the agent code...
 
 # Step 3: Add deployment when ready
-uvx agents-cli enhance . --deployment-target agent_engine
+agents-cli enhance . --deployment-target agent_engine
 ```
 
 ### Agent Engine and session_type
@@ -201,7 +206,7 @@ After scaffolding, save the approved spec from Step 2 to the project root as `DE
 When you need specific files (Terraform, CI/CD workflows, Dockerfile) but don't want to scaffold the current project directly, create a temporary reference project in `/tmp/`:
 
 ```bash
-uvx agents-cli init /tmp/ref-project \
+agents-cli init /tmp/ref-project \
   --agent adk \
   --deployment-target cloud_run
 ```
@@ -233,7 +238,7 @@ This is useful for:
 Using scaffold as reference:
 User says: "I need a Dockerfile for my non-standard project"
 Actions:
-1. Create temp project: `uvx agents-cli init /tmp/ref --agent adk --deployment-target cloud_run`
+1. Create temp project: `agents-cli init /tmp/ref --agent adk --deployment-target cloud_run`
 2. Copy relevant files (Dockerfile, etc.) from /tmp/ref
 3. Delete temp project
 Result: Infrastructure files adapted to the actual project
@@ -244,7 +249,7 @@ A2A project:
 User says: "Build me a Python agent that exposes A2A and deploys to Cloud Run"
 Actions:
 1. Follow the standard flow (gather requirements, DESIGN_SPEC, scaffold)
-2. `uvx agents-cli init my-a2a-agent --agent adk_a2a --deployment-target cloud_run --prototype`
+2. `agents-cli init my-a2a-agent --agent adk_a2a --deployment-target cloud_run --prototype`
 Result: Valid A2A imports and Dockerfile — no manual A2A code written.
 
 ---
@@ -253,12 +258,7 @@ Result: Valid A2A imports and Dockerfile — no manual A2A code written.
 
 ### `agents-cli` command not found
 
-Install `uv` then install the CLI:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-uv tool install agents-cli
-```
+See `/agents-cli-dev-guide` → **Setup** section.
 
 ---
 

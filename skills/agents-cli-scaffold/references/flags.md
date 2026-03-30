@@ -1,6 +1,6 @@
 # Command Flag Reference
 
-## `uvx agents-cli init` Flags
+## `agents-cli init` Flags
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
@@ -22,9 +22,9 @@
 | `--auto-approve` / `--yes` | `-y` | off | Non-interactive: skip prompts, use defaults for missing params |
 | `--interactive` | `-i` | off | Interactive mode: show menus and prompts (for use in terminals) |
 
-For all available flags, run `uvx agents-cli init --help`.
+For all available flags, run `agents-cli init --help`.
 
-## `uvx agents-cli enhance` Flags
+## `agents-cli enhance` Flags
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
@@ -45,4 +45,4 @@ For all available flags, run `uvx agents-cli init --help`.
 | `--auto-approve` / `--yes` | `-y` | off | Non-interactive: skip prompts, use defaults for missing params |
 | `--interactive` | `-i` | off | Interactive mode: show menus and prompts (for use in terminals) |
 
-For all available flags, run `uvx agents-cli enhance --help`.
+For all available flags, run `agents-cli enhance --help`.

@@ -10,7 +10,7 @@
 **Steps:**
 1. If prototype, first add Terraform/CI-CD files using the Agent Starter Pack CLI (see `/agents-cli-scaffold` for full options):
    ```bash
-   uvx agents-cli enhance . --cicd-runner github_actions
+   agents-cli enhance . --cicd-runner github_actions
    ```
 
 2. Ensure you're logged in to GitHub CLI:
@@ -20,7 +20,7 @@
 
 3. Run infra prod:
    ```bash
-   uvx agents-cli infra prod \
+   agents-cli infra prod \
      --staging-project YOUR_STAGING_PROJECT \
      --prod-project YOUR_PROD_PROJECT \
      --repository-name YOUR_REPO_NAME \
@@ -43,7 +43,7 @@
 | `--cicd-project` | Separate GCP project for CI/CD infrastructure. Defaults to prod project |
 | `--local-state` | Store Terraform state locally instead of in GCS (see `references/terraform-patterns.md`) |
 
-Run `uvx agents-cli infra prod --help` for the full flag reference (Cloud Build options, dev project, region, etc.).
+Run `agents-cli infra prod --help` for the full flag reference (Cloud Build options, dev project, region, etc.).
 
 ## Choosing a CI/CD Runner
 

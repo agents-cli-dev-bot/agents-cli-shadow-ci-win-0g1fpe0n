@@ -8,11 +8,18 @@ description: >
   Do NOT use for API code patterns (use agents-cli-cheatsheet), evaluation
   (use agents-cli-eval-guide), or project scaffolding (use agents-cli-scaffold).
 metadata:
-  license: Apache-2.0
   author: Google
+  license: Apache-2.0
+  version: 0.1.3
+  requires:
+    bins:
+      - agents-cli
+    install: "uv tool install agents-cli"
 ---
 
 # ADK Deployment Guide
+
+> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 > Prefer using the `agents-cli` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline. If your project isn't scaffolded yet, see `/agents-cli-scaffold` to add deployment support first.
 
@@ -58,25 +65,25 @@ Choose the right deployment target based on your requirements:
 
 **Task tracking:** Deployment involves multiple sequential steps (infra setup, CI/CD configuration, deploy, verification). Use a task list to track progress through these steps — skipping one often causes failures in later steps that are hard to trace back.
 
-1. If prototype (no deployment target), first enhance: `uvx agents-cli enhance . --deployment-target <target>`
+1. If prototype (no deployment target), first enhance: `agents-cli enhance . --deployment-target <target>`
 2. **Notify the human**: "Eval scores meet thresholds and tests pass. Ready to deploy to dev?"
 3. **Wait for explicit approval**
-4. Once approved: `uvx agents-cli deploy`
+4. Once approved: `agents-cli deploy`
 
-**IMPORTANT**: Never run `uvx agents-cli deploy` without explicit human approval.
+**IMPORTANT**: Never run `agents-cli deploy` without explicit human approval.
 
-> **Do NOT run `uvx agents-cli infra dev` before deploying.** It is not a prerequisite. `uvx agents-cli deploy` works on its own for all deployment targets.
+> **Do NOT run `agents-cli infra dev` before deploying.** It is not a prerequisite. `agents-cli deploy` works on its own for all deployment targets.
 
 ### Dev Infrastructure Setup (Optional — Advanced)
 
-`uvx agents-cli infra dev` runs `terraform apply` in `deployment/terraform/dev/`. This is **only needed when you want to replicate production infrastructure locally** (service accounts, IAM bindings, telemetry resources, Artifact Registry). It is NOT required for deploying.
+`agents-cli infra dev` runs `terraform apply` in `deployment/terraform/dev/`. This is **only needed when you want to replicate production infrastructure locally** (service accounts, IAM bindings, telemetry resources, Artifact Registry). It is NOT required for deploying.
 
 ```bash
 # Optional — only if you need prod-like infra in dev
-uvx agents-cli infra dev
+agents-cli infra dev
 ```
 
-> **Note:** `uvx agents-cli deploy` doesn't automatically use the Terraform-created `app_sa`. Pass the service account via `uvx agents-cli deploy --service-account SA_EMAIL` or `uv run -m app.app_utils.deploy --service-account SA_EMAIL` for Agent Engine targets.
+> **Note:** `agents-cli deploy` doesn't automatically use the Terraform-created `app_sa`. Pass the service account via `agents-cli deploy --service-account SA_EMAIL` or `uv run -m app.app_utils.deploy --service-account SA_EMAIL` for Agent Engine targets.
 
 ### Deploy Flag Reference
 
@@ -97,7 +104,7 @@ uvx agents-cli infra dev
 | `--list` | List existing deployments and exit | All |
 | `--dry-run` / `-n` | Print what would be executed without running it | All |
 
-Run `uvx agents-cli deploy --help` for the full flag reference. Cloud Run also accepts extra `gcloud` flags after `--` (e.g., `-- --timeout=600`).
+Run `agents-cli deploy --help` for the full flag reference. Cloud Run also accepts extra `gcloud` flags after `--` (e.g., `-- --timeout=600`).
 
 ---
 
@@ -117,16 +124,16 @@ For detailed infrastructure configuration (scaling defaults, Dockerfile, FastAPI
 
 Agent Engine is a managed Vertex AI service for deploying Python ADK agents. Uses source-based deployment (no Dockerfile) via `deploy.py` and the `AdkApp` class.
 
-> **No `gcloud` CLI exists for Agent Engine.** Deploy via `uvx agents-cli deploy` or `deploy.py`. Query via the Python `vertexai.Client` SDK.
+> **No `gcloud` CLI exists for Agent Engine.** Deploy via `agents-cli deploy` or `deploy.py`. Query via the Python `vertexai.Client` SDK.
 
 Deployments can take 3-5 minutes. Use `--no-wait` to start a deployment and return immediately, then check on it later with `--status`:
 
 ```bash
 # Start deployment without blocking
-uvx agents-cli deploy --no-wait
+agents-cli deploy --no-wait
 
 # Check on progress later
-uvx agents-cli deploy --status
+agents-cli deploy --status
 ```
 
 When `--status` detects the operation has completed, it writes `deployment_metadata.json` and prints the same success output as a normal deploy.
@@ -174,7 +181,7 @@ echo -n "NEW_API_KEY" | gcloud secrets versions add MY_SECRET_NAME --data-file=-
 
 **Pass secrets at deploy time (Agent Engine):**
 ```bash
-uvx agents-cli deploy --secrets "API_KEY=my-api-key,DB_PASS=db-password:2"
+agents-cli deploy --secrets "API_KEY=my-api-key,DB_PASS=db-password:2"
 ```
 
 Format: `ENV_VAR=SECRET_ID` or `ENV_VAR=SECRET_ID:VERSION` (defaults to latest). Access in code via `os.environ.get("API_KEY")`.
@@ -189,7 +196,7 @@ See the **agents-cli-observability-guide** skill for observability configuration
 
 ## Testing Your Deployed Agent
 
-The quickest way to test a deployed agent is `uvx agents-cli run --remote "your prompt"` — it handles auth, sessions, and streaming automatically (supports Agent Engine and Cloud Run).
+The quickest way to test a deployed agent is `agents-cli run --remote "your prompt"` — it handles auth, sessions, and streaming automatically (supports Agent Engine and Cloud Run).
 
 For advanced testing (custom headers, session reuse, scripting, load tests), see `references/testing-deployed-agents.md`.
 
@@ -197,7 +204,7 @@ For advanced testing (custom headers, session reuse, scripting, load tests), see
 
 ## Deploying with a UI (IAP)
 
-IAP (Identity-Aware Proxy) secures a Cloud Run service so only authorized Google accounts can access it. Support for IAP deployment via `uvx agents-cli deploy` is planned for a future release.
+IAP (Identity-Aware Proxy) secures a Cloud Run service so only authorized Google accounts can access it. Support for IAP deployment via `agents-cli deploy` is planned for a future release.
 
 For Agent Engine with a custom frontend, use a **decoupled deployment** — deploy the frontend separately to Cloud Run or Cloud Storage, connecting to the Agent Engine backend API.
 
@@ -216,7 +223,7 @@ gcloud run services update-traffic SERVICE_NAME \
   --to-revisions=REVISION_NAME=100 --region=REGION
 ```
 
-Agent Engine doesn't support revision-based rollback — fix and redeploy via `uvx agents-cli deploy`.
+Agent Engine doesn't support revision-based rollback — fix and redeploy via `agents-cli deploy`.
 
 For GKE rollback, use `kubectl rollout undo`:
 ```bash
@@ -263,13 +270,13 @@ For custom infrastructure patterns (Pub/Sub, BigQuery, Eventarc, Cloud SQL, IAM)
 Register a deployed agent with Gemini Enterprise. The command is non-interactive by default (agent-first) — all required values must be provided via flags or environment variables. Pass `--interactive` / `-i` for interactive prompts.
 
 ```bash
-uvx agents-cli register-gemini-enterprise \
+agents-cli register-gemini-enterprise \
   --agent-engine-id projects/PROJECT/locations/REGION/reasoningEngines/ENGINE_ID \
   --gemini-enterprise-app-id projects/NUM/locations/LOC/collections/COL/engines/ENG \
   --display-name "My Agent"
 ```
 
-If `deployment_metadata.json` exists (created by `uvx agents-cli deploy`), the engine ID and registration type are read automatically. Key flags:
+If `deployment_metadata.json` exists (created by `agents-cli deploy`), the engine ID and registration type are read automatically. Key flags:
 
 | Flag | Description |
 |------|-------------|
@@ -282,7 +289,7 @@ If `deployment_metadata.json` exists (created by `uvx agents-cli deploy`), the e
 
 For detailed registration workflows, prerequisites, CI/CD examples, and troubleshooting, see `references/gemini-enterprise.md`.
 
-Run `uvx agents-cli register-gemini-enterprise --help` for the full flag reference.
+Run `agents-cli register-gemini-enterprise --help` for the full flag reference.
 
 ---
 

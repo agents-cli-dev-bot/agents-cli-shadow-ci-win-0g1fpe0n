@@ -51,10 +51,12 @@ Agent generated with `agents-cli` version `{{ cookiecutter.package_version }}`
 {%- if extracted|default(false) %}
 
 - **uv**: Python package manager - [Install](https://docs.astral.sh/uv/getting-started/installation/)
+- **agents-cli**: ADK development CLI - Install with `uv tool install agents-cli`
 {%- else %}
 
 Before you begin, ensure you have:
 - **uv**: Python package manager (used for all dependency management in this project) - [Install](https://docs.astral.sh/uv/getting-started/installation/) ([add packages](https://docs.astral.sh/uv/concepts/dependencies/) with `uv add <package>`)
+- **agents-cli**: ADK development CLI - Install with `uv tool install agents-cli`
 - **Google Cloud SDK**: For GCP services - [Install](https://cloud.google.com/sdk/docs/install)
 {%- if cookiecutter.cicd_runner != 'skip' %}
 - **Terraform**: For infrastructure deployment - [Install](https://developer.hashicorp.com/terraform/downloads)
@@ -66,14 +68,14 @@ Before you begin, ensure you have:
 {%- if extracted|default(false) %}
 
 ```bash
-uvx agents-cli install && uvx agents-cli dev
+agents-cli install && agents-cli dev
 ```
 {%- else %}
 
 Install required packages and launch the local development environment:
 
 ```bash
-uvx agents-cli install && uvx agents-cli dev
+agents-cli install && agents-cli dev
 ```
 
 {%- endif %}
@@ -82,33 +84,33 @@ uvx agents-cli install && uvx agents-cli dev
 
 | Command              | Description                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------- |
-| `uvx agents-cli install` | Install dependencies using uv                                                         |
-| `uvx agents-cli dev`     | Launch local development environment                                                  |
-| `uvx agents-cli lint`    | Run code quality checks                                                               |
+| `agents-cli install` | Install dependencies using uv                                                         |
+| `agents-cli dev`     | Launch local development environment                                                  |
+| `agents-cli lint`    | Run code quality checks                                                               |
 {%- if not extracted|default(false) %}
 {%- if cookiecutter.settings.get("commands", {}).get("extra", {}) %}
 {%- for cmd_name, cmd_value in cookiecutter.settings.get("commands", {}).get("extra", {}).items() %}
-| `uvx agents-cli run {{ cmd_name }}`       | {% if cmd_value is mapping %}{% if cmd_value.description %}{{ cmd_value.description }}{% else %}{% if cookiecutter.deployment_target in cmd_value %}{{ cmd_value[cookiecutter.deployment_target] }}{% else %}{{ cmd_value.command if cmd_value.command is string else "" }}{% endif %}{% endif %}{% else %}{{ cmd_value }}{% endif %} |
+| `agents-cli run {{ cmd_name }}`       | {% if cmd_value is mapping %}{% if cmd_value.description %}{{ cmd_value.description }}{% else %}{% if cookiecutter.deployment_target in cmd_value %}{{ cmd_value[cookiecutter.deployment_target] }}{% else %}{{ cmd_value.command if cmd_value.command is string else "" }}{% endif %}{% endif %}{% else %}{{ cmd_value }}{% endif %} |
 {%- endfor %}
 {%- endif %}
-| `uvx agents-cli test`     | Run unit and integration tests                                                        |
+| `agents-cli test`     | Run unit and integration tests                                                        |
 {%- if cookiecutter.deployment_target in ('cloud_run', 'gke') %}
-| `uvx agents-cli deploy`  | Deploy agent to {{ 'GKE' if cookiecutter.deployment_target == 'gke' else 'Cloud Run' }}                                                                   |
-| `uvx agents-cli serve`   | Launch local development server with hot-reload                                             |
+| `agents-cli deploy`  | Deploy agent to {{ 'GKE' if cookiecutter.deployment_target == 'gke' else 'Cloud Run' }}                                                                   |
+| `agents-cli serve`   | Launch local development server with hot-reload                                             |
 {%- elif cookiecutter.deployment_target == 'agent_engine' %}
-| `uvx agents-cli deploy`  | Deploy agent to Agent Engine                                                                |
+| `agents-cli deploy`  | Deploy agent to Agent Engine                                                                |
 {%- if cookiecutter.is_adk or cookiecutter.is_a2a %}
-| `uvx agents-cli register-gemini-enterprise` | Register deployed agent to Gemini Enterprise                    |
+| `agents-cli register-gemini-enterprise` | Register deployed agent to Gemini Enterprise                    |
 {%- endif -%}
 {%- endif -%}
 {%- if cookiecutter.is_a2a %}
 | [A2A Inspector](https://github.com/a2aproject/a2a-inspector) | Launch A2A Protocol Inspector                                                        |
 {%- endif %}
 {%- if cookiecutter.cicd_runner != 'skip' %}
-| `uvx agents-cli infra dev` | Set up development environment resources using Terraform                                |
+| `agents-cli infra dev` | Set up development environment resources using Terraform                                |
 {%- endif %}
 {%- if cookiecutter.data_ingestion %}
-| `uvx agents-cli data-ingestion` | Run data ingestion pipeline                                                          |
+| `agents-cli data-ingestion` | Run data ingestion pipeline                                                          |
 {%- endif %}
 
 ## 🛠️ Project Management
@@ -116,15 +118,15 @@ uvx agents-cli install && uvx agents-cli dev
 | Command | What It Does |
 |---------|--------------|
 {%- if extracted|default(false) %}
-| `uvx agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
+| `agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
 {%- else %}
 {%- if cookiecutter.cicd_runner == 'skip' %}
-| `uvx agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
+| `agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
 {%- endif %}
-| `uvx agents-cli infra prod` | One-command setup of entire CI/CD pipeline + infrastructure |
+| `agents-cli infra prod` | One-command setup of entire CI/CD pipeline + infrastructure |
 {%- endif %}
-| `uvx agents-cli upgrade` | Auto-upgrade to latest version while preserving customizations |
-| `uvx agents-cli extract` | Extract minimal, shareable version of your agent |
+| `agents-cli upgrade` | Auto-upgrade to latest version while preserving customizations |
+| `agents-cli extract` | Extract minimal, shareable version of your agent |
 
 ---
 {%- endif %}
@@ -132,20 +134,20 @@ uvx agents-cli install && uvx agents-cli dev
 
 ## Development
 
-Edit your agent logic in `{{cookiecutter.agent_directory}}/agent.py` and test with `uvx agents-cli dev` - it auto-reloads on save.
+Edit your agent logic in `{{cookiecutter.agent_directory}}/agent.py` and test with `agents-cli dev` - it auto-reloads on save.
 See the [development guide](https://googlecloudplatform.github.io/agent-starter-pack/guide/development-guide) for the full workflow.
 
 ## Deployment
 
 ```bash
 gcloud config set project <your-project-id>
-uvx agents-cli deploy
+agents-cli deploy
 ```
 {%- if cookiecutter.cicd_runner == 'skip' %}
 
-To add CI/CD and Terraform, run `uvx agents-cli enhance`.
+To add CI/CD and Terraform, run `agents-cli enhance`.
 {%- endif %}
-To set up your production infrastructure, run `uvx agents-cli infra prod`.
+To set up your production infrastructure, run `agents-cli infra prod`.
 See the [deployment guide](https://googlecloudplatform.github.io/agent-starter-pack/guide/deployment) for details.
 
 ## Observability

@@ -2,33 +2,44 @@
 
 Unified CLI for the full ADK agent development lifecycle: **scaffold, develop, evaluate, and deploy** agents on Google Cloud.
 
-## Prerequisites
+## Quick Start
 
-- Python 3.10+
-- [uv](https://docs.astral.sh/uv/)
-
-## Setup
-
-**For development (working on this repo):**
+### macOS / Linux
 
 ```bash
-uv sync
+curl -LsSf https://raw.githubusercontent.com/agent-platform/agents-cli/main/install.sh | bash
 ```
 
-**For global installation (makes `agents-cli` available system-wide):**
+Or step by step:
 
 ```bash
-uv run agents-cli setup --dev
+curl -LsSf https://astral.sh/uv/install.sh | sh   # install uv (if needed)
+uv tool install agents-cli                          # install the CLI
+agents-cli setup --skip-auth                        # install skills to coding agents
 ```
 
-This installs `agents-cli` as a `uv` tool (global CLI access) and installs bundled ADK development skills to any detected coding agents (Claude Code, Gemini CLI, Cursor, Windsurf, etc.).
+### Windows (PowerShell)
 
-Options:
-- `--dev` — also installs `agents-cli` as a `uv` tool for global CLI access
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # install uv
+uv tool install agents-cli                                                             # install the CLI
+# Install Node.js from https://nodejs.org/ (includes npx, needed for skills)
+agents-cli setup --skip-auth                                                           # install skills
+```
+
+### Options
+
 - `--dry-run` — preview what would happen without executing
 - `--workspace` — install skills at project level instead of globally
 - `--skip-auth` — skip the authentication step
-- `-i`, `--interactive` — enable interactive authentication prompt if not already authenticated
+- `-i`, `--interactive` — enable interactive authentication prompt
+
+## Development Setup (contributors)
+
+```bash
+uv sync                          # install dependencies
+uv run agents-cli setup --dev    # editable install + skills
+```
 
 ## CLI Commands
 

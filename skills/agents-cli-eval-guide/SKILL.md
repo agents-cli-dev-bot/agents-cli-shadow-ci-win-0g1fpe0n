@@ -9,11 +9,18 @@ description: >
   Do NOT use for API code patterns (use agents-cli-cheatsheet), deployment
   (use agents-cli-deploy-guide), or project scaffolding (use agents-cli-scaffold).
 metadata:
-  license: Apache-2.0
   author: Google
+  license: Apache-2.0
+  version: 0.1.3
+  requires:
+    bins:
+      - agents-cli
+    install: "uv tool install agents-cli"
 ---
 
 # ADK Evaluation Guide
+
+> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 > **Scaffolded project?** If you used `/agents-cli-scaffold`, you already have `agents-cli eval`, `tests/eval/evalsets/`, and `tests/eval/eval_config.json`. Start with `agents-cli eval` and iterate from there.
 

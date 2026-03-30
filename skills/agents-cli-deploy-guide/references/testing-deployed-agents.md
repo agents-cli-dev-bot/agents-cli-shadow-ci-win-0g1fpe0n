@@ -6,13 +6,13 @@ The fastest way to test any deployed agent is the `run --remote` command — it 
 
 ```bash
 # Test with a single prompt
-uvx agents-cli run --remote "Hello, what can you do?"
+agents-cli run --remote "Hello, what can you do?"
 
 # Agent Engine: uses deployment_metadata.json (created by deploy)
-uvx agents-cli run --remote "Search for flights to NYC"
+agents-cli run --remote "Search for flights to NYC"
 
 # Custom metadata file path
-uvx agents-cli run --remote --metadata-file path/to/metadata.json "Hello!"
+agents-cli run --remote --metadata-file path/to/metadata.json "Hello!"
 ```
 
 Supports **Agent Engine** and **Cloud Run** deployments. GKE is not yet supported via `--remote`.
@@ -45,7 +45,7 @@ async for event in agent.async_stream_query(message="Hello!", user_id="test"):
 
 **Option 3: Playground**
 ```bash
-uvx agents-cli dev
+agents-cli dev
 ```
 
 ## Cloud Run Deployment

@@ -9,8 +9,13 @@ description: >
   Do NOT use for creating new projects (use agents-cli-scaffold) or deployment
   (use agents-cli-deploy-guide).
 metadata:
-  license: Apache-2.0
   author: Google
+  license: Apache-2.0
+  version: 0.1.3
+  requires:
+    bins:
+      - agents-cli
+    install: "uv tool install agents-cli"
 ---
 
 # ADK Cheatsheet

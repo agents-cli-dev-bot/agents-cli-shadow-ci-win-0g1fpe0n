@@ -8,12 +8,17 @@ description: >
   model selection guidance, and troubleshooting steps for ADK development sessions.
 metadata:
   author: Google
-  version: 0.1.0
-  mcp-server: agents-cli
-  managed-by: agents-cli-setup
+  license: Apache-2.0
+  version: 0.1.3
+  requires:
+    bins:
+      - agents-cli
+    install: "uv tool install agents-cli"
 ---
 
 # ADK Development Workflow & Guidelines
+
+> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 ## Session Continuity & Skill Cross-References
 
@@ -24,6 +29,19 @@ Re-read the relevant skill **before** each phase — not after you've already st
 - `/agents-cli-deploy-guide` — use **before deploying**, when choosing a deployment target, or when troubleshooting 403/timeout errors in deployed agents.
 - `/agents-cli-scaffold` — use **before creating or enhancing a project**, when the user wants a new agent or needs to add deployment/CI-CD infrastructure.
 - `/agents-cli-observability-guide` — use **when traces are missing**, latency is unexplained, or you need to set up monitoring for a deployed agent.
+
+---
+
+## Setup
+
+If `agents-cli` is not installed:
+```bash
+uv tool install agents-cli
+```
+
+### `uv` command not found
+
+Install `uv` following the [official installation guide](https://docs.astral.sh/uv/getting-started/installation/index.md).
 
 ---
 
@@ -54,7 +72,7 @@ Before writing any code:
 Implement the agent logic:
 
 1. Write/modify code in the agent directory (check `GEMINI.md` / `CLAUDE.md` for directory name)
-2. Use `uvx agents-cli dev` for interactive testing during development
+2. Use `agents-cli dev` for interactive testing during development
 3. Iterate on the implementation based on user feedback
 
 For ADK API patterns and code examples, use `/agents-cli-cheatsheet`.
@@ -67,10 +85,10 @@ For ADK API patterns and code examples, use `/agents-cli-cheatsheet`.
 It contains the evalset schema, config format, and critical gotchas. Do NOT skip this.
 
 **Tests (`agents-cli test`) are NOT evaluation.** They test code correctness but say nothing about
-whether the agent behaves correctly. Always run `uvx agents-cli eval`.
+whether the agent behaves correctly. Always run `agents-cli eval`.
 
 1. **Start small**: Begin with 1-2 sample eval cases, not a full suite
-2. Run evaluations: `uvx agents-cli eval`
+2. Run evaluations: `agents-cli eval`
 3. Discuss results with the user
 4. Fix issues and iterate on the core cases first
 5. Only after core cases pass, add edge cases and new scenarios
@@ -185,64 +203,64 @@ For flags or behavior not exposed by `agents-cli` — debugging, customization, 
 
 | Command | Purpose |
 |---|---|
-| `uvx agents-cli setup` | Install skills to coding agents |
-| `uvx agents-cli setup --skip-auth` | Install skills, skip authentication step |
-| `uvx agents-cli setup --dry-run` | Preview what setup would do without executing |
-| `uvx agents-cli remove` | Remove skills from coding agents |
-| `uvx agents-cli update` | Reinstall/update skills to latest version |
+| `agents-cli setup` | Install skills to coding agents |
+| `agents-cli setup --skip-auth` | Install skills, skip authentication step |
+| `agents-cli setup --dry-run` | Preview what setup would do without executing |
+| `agents-cli remove` | Remove skills from coding agents |
+| `agents-cli update` | Reinstall/update skills to latest version |
 
 ### Scaffolding
 
 | Command | Purpose |
 |---|---|
-| `uvx agents-cli init <name>` | Create a new project |
-| `uvx agents-cli enhance .` | Add deployment / CI-CD to project |
-| `uvx agents-cli extract <output>` | Extract minimal shareable agent from project |
-| `uvx agents-cli upgrade` | Upgrade project to newer agents-cli version |
+| `agents-cli init <name>` | Create a new project |
+| `agents-cli enhance .` | Add deployment / CI-CD to project |
+| `agents-cli extract <output>` | Extract minimal shareable agent from project |
+| `agents-cli upgrade` | Upgrade project to newer agents-cli version |
 
 ### Development
 
 | Command | Purpose |
 |---|---|
-| `uvx agents-cli dev` | Interactive local testing (ADK web playground) |
-| `uvx agents-cli run "prompt"` | Run agent with a single prompt (non-interactive) |
-| `uvx agents-cli dev --port PORT` | Start playground on a custom port |
-| `uvx agents-cli serve` | Start FastAPI backend server (uvicorn) |
-| `uvx agents-cli serve --host HOST --port PORT` | Start backend on a custom host/port |
-| `uvx agents-cli test` | Run unit and integration tests |
-| `uvx agents-cli test --unit-only` | Run only unit tests |
-| `uvx agents-cli test --integration-only` | Run only integration tests |
-| `uvx agents-cli lint` | Check code quality |
-| `uvx agents-cli lint --fix` | Auto-fix linting issues |
-| `uvx agents-cli lint --mypy` | Also run mypy type checking |
-| `uvx agents-cli install` | Install project dependencies (uv sync) |
+| `agents-cli dev` | Interactive local testing (ADK web playground) |
+| `agents-cli run "prompt"` | Run agent with a single prompt (non-interactive) |
+| `agents-cli dev --port PORT` | Start playground on a custom port |
+| `agents-cli serve` | Start FastAPI backend server (uvicorn) |
+| `agents-cli serve --host HOST --port PORT` | Start backend on a custom host/port |
+| `agents-cli test` | Run unit and integration tests |
+| `agents-cli test --unit-only` | Run only unit tests |
+| `agents-cli test --integration-only` | Run only integration tests |
+| `agents-cli lint` | Check code quality |
+| `agents-cli lint --fix` | Auto-fix linting issues |
+| `agents-cli lint --mypy` | Also run mypy type checking |
+| `agents-cli install` | Install project dependencies (uv sync) |
 
 ### Evaluation
 
 | Command | Purpose |
 |---|---|
-| `uvx agents-cli eval` | Run evaluation against evalsets |
-| `uvx agents-cli eval --evalset F` | Run a specific evalset |
-| `uvx agents-cli eval --all` | Run all evalsets |
-| `uvx agents-cli compare BASE CAND` | Compare two eval result files |
+| `agents-cli eval` | Run evaluation against evalsets |
+| `agents-cli eval --evalset F` | Run a specific evalset |
+| `agents-cli eval --all` | Run all evalsets |
+| `agents-cli compare BASE CAND` | Compare two eval result files |
 
 ### Deployment & Infrastructure
 
 | Command | Purpose |
 |---|---|
-| `uvx agents-cli deploy` | Deploy to dev (requires human approval) |
-| `uvx agents-cli infra dev` | Provision dev infrastructure (Terraform, optional) |
-| `uvx agents-cli infra prod` | Set up CI/CD pipeline + staging/prod infrastructure |
-| `uvx agents-cli secret set KEY` | Store a GCP secret |
-| `uvx agents-cli secret list` | List GCP secrets |
-| `uvx agents-cli secret delete KEY` | Delete a GCP secret |
-| `uvx agents-cli register-gemini-enterprise` | Register agent with Gemini Enterprise |
+| `agents-cli deploy` | Deploy to dev (requires human approval) |
+| `agents-cli infra dev` | Provision dev infrastructure (Terraform, optional) |
+| `agents-cli infra prod` | Set up CI/CD pipeline + staging/prod infrastructure |
+| `agents-cli secret set KEY` | Store a GCP secret |
+| `agents-cli secret list` | List GCP secrets |
+| `agents-cli secret delete KEY` | Delete a GCP secret |
+| `agents-cli register-gemini-enterprise` | Register agent with Gemini Enterprise |
 
 ### Project Info
 
 | Command | Purpose |
 |---|---|
-| `uvx agents-cli info` | Show CLI install path, skills location, and project config |
+| `agents-cli info` | Show CLI install path, skills location, and project config |
 
 Use `agents-cli info` to discover the **CLI install path** — this is where the CLI source code lives. Read files under that path to understand CLI internals, command implementations, or template logic. The command only shows project details when run inside a generated agent project (i.e., one with `[tool.agents-cli]` in `pyproject.toml`).
 
@@ -250,9 +268,9 @@ Use `agents-cli info` to discover the **CLI install path** — this is where the
 
 | Command | Purpose |
 |---|---|
-| `uvx agents-cli login --interactive` | Authenticate with Google for ADK services (`-i` / `--interactive` is required for interactive browser-based authentication) |
-| `uvx agents-cli logout` | Remove authentication credentials |
-| `uvx agents-cli status` | Show authentication status |
+| `agents-cli login --interactive` | Authenticate with Google for ADK services (`-i` / `--interactive` is required for interactive browser-based authentication) |
+| `agents-cli logout` | Remove authentication credentials |
+| `agents-cli status` | Show authentication status |
 
 ---
 
@@ -260,7 +278,7 @@ Use `agents-cli info` to discover the **CLI install path** — this is where the
 
 > **Troubleshooting hint:** If skills seem outdated or incomplete, reinstall:
 > ```
-> uvx agents-cli setup --skip-auth
+> agents-cli setup --skip-auth
 > ```
 > Only do this when you suspect stale skills are causing problems.
 

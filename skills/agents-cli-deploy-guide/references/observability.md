@@ -15,7 +15,7 @@ Always-on distributed tracing via `otel_to_cloud=True` in the FastAPI app. Track
 
 View traces: **Cloud Console → Trace → Trace explorer**
 
-No configuration required. Works in local dev (`uvx agents-cli dev`) and all deployed environments.
+No configuration required. Works in local dev (`agents-cli dev`) and all deployed environments.
 
 ## Prompt-Response Logging
 
@@ -35,11 +35,11 @@ For Agent Engine: the platform requires `true` during deployment, but the app ov
 
 | Environment | Prompt-Response Logging | Why |
 |-------------|------------------------|-----|
-| Local dev (`uvx agents-cli dev`) | Disabled | No `LOGS_BUCKET_NAME` set |
+| Local dev (`agents-cli dev`) | Disabled | No `LOGS_BUCKET_NAME` set |
 | Dev (Terraform deployed) | Enabled (`NO_CONTENT`) | Terraform sets env vars |
 | Staging / Production | Enabled (`NO_CONTENT`) | Terraform sets env vars |
 
-To enable locally, set `LOGS_BUCKET_NAME` and `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=NO_CONTENT` before running `uvx agents-cli dev`.
+To enable locally, set `LOGS_BUCKET_NAME` and `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=NO_CONTENT` before running `agents-cli dev`.
 
 To disable in a deployed environment, set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false` in `deployment/terraform/service.tf` and re-apply.
 
