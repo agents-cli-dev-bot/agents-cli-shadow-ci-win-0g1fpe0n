@@ -75,3 +75,39 @@ resource "google_service_account_iam_binding" "cd" {
     "${local.wif_base_principal}:workflow_dispatch:refs/heads/main",
   ]
 }
+
+resource "google_project_iam_member" "cloudbuild_builder_role" {
+  project = local.project_id
+  role    = "roles/cloudbuild.builds.builder"
+  member  = "serviceAccount:agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com"
+}
+
+resource "google_project_iam_member" "cloudbuild_logging_role" {
+  project = local.project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com"
+}
+
+resource "google_project_iam_member" "cloudbuild_devconnect_role" {
+  project = local.project_id
+  role    = "roles/developerconnect.gitProxyReader"
+  member  = "serviceAccount:agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com"
+}
+
+resource "google_project_iam_member" "user_cloudbuild_editor" {
+  project  = local.project_id
+  role     = "roles/cloudbuild.builds.editor"
+  member   = "agents-cli-team@google.com"
+}
+
+resource "google_project_iam_member" "user_devconnect_admin" {
+  project  = local.project_id
+  role     = "roles/developerconnect.admin"
+  member   = "agents-cli-team@google.com"
+}
+
+resource "google_project_iam_member" "user_secretmanager_admin" {
+  project  = local.project_id
+  role     = "roles/secretmanager.admin"
+  member   = "agents-cli-team@google.com"
+}
