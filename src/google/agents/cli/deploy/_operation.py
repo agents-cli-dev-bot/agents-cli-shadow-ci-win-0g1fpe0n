@@ -12,11 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Read/write helpers for .deploy_operation.json.
+"""Read/write helpers for pending deploy operations in METADATA_FILE.
 
-When ``deploy --no-wait`` starts a long-running deployment, the operation
-name and metadata are persisted to this file so that ``deploy --status``
-can poll it later.
+When a deployment starts (sync or ``--no-wait``), the long-running operation
+name and metadata are persisted as a ``pending_operation`` field inside
+``METADATA_FILE`` so that ``deploy --status`` can poll it later.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import json
 import os
 from typing import Any
 
-OPERATION_FILE = ".deploy_operation.json"
+METADATA_FILE = "deployment_metadata.json"
 
 
 def write_operation(
@@ -35,27 +35,42 @@ def write_operation(
     location: str,
     deployment_target: str,
 ) -> None:
-    """Persist a pending deploy operation to disk."""
-    data = {
+    """Persist a pending deploy operation to METADATA_FILE."""
+    pending = {
         "operation_name": operation_name,
         "project": project,
         "location": location,
         "deployment_target": deployment_target,
         "started_at": datetime.datetime.now(tz=datetime.UTC).isoformat(),
     }
-    with open(OPERATION_FILE, "w", encoding="utf-8") as f:
+
+    # Merge into existing metadata if present
+    data: dict[str, Any] = {}
+    if os.path.exists(METADATA_FILE):
+        with open(METADATA_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+
+    data["pending_operation"] = pending
+    with open(METADATA_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
 
 
 def read_operation() -> dict[str, Any] | None:
-    """Read a previously saved operation, or return None if none exists."""
-    if not os.path.exists(OPERATION_FILE):
+    """Read a pending operation from METADATA_FILE, or None."""
+    if not os.path.exists(METADATA_FILE):
         return None
-    with open(OPERATION_FILE, encoding="utf-8") as f:
-        return json.load(f)
+    with open(METADATA_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+    return data.get("pending_operation")
 
 
 def clear_operation() -> None:
-    """Remove the operation file after completion."""
-    if os.path.exists(OPERATION_FILE):
-        os.remove(OPERATION_FILE)
+    """Remove the pending_operation field from METADATA_FILE."""
+    if not os.path.exists(METADATA_FILE):
+        return
+    with open(METADATA_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+    if "pending_operation" in data:
+        del data["pending_operation"]
+        with open(METADATA_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)

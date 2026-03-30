@@ -24,7 +24,7 @@ from click.testing import CliRunner
 
 from google.agents.cli._project import ProjectConfig, read_project_config
 from google.agents.cli.deploy._operation import (
-    OPERATION_FILE,
+    METADATA_FILE,
     clear_operation,
     read_operation,
     write_operation,
@@ -452,15 +452,18 @@ class TestIntrospectAgentViaSubprocess:
                 return_value=[],
             ) as mock_introspect,
             patch.object(_ae_module, "write_deployment_metadata"),
+            patch.object(_ae_module, "write_operation"),
+            patch.object(_ae_module, "clear_operation"),
+            patch(
+                "google.agents.cli.deploy.agent_engine._agent_engines_utils._await_operation"
+            ),
+            patch("google.agents.cli.deploy.agent_engine.AgentEngine"),
         ):
             mock_client = MagicMock()
             mock_client.agent_engines.list.return_value = []
-            mock_remote = MagicMock()
-            mock_remote.api_resource.name = (
-                "projects/123/locations/us-central1/reasoningEngines/456"
-            )
-            mock_remote.api_resource.spec.service_account = None
-            mock_client.agent_engines.create.return_value = mock_remote
+            mock_operation = MagicMock()
+            mock_operation.name = "projects/123/locations/us-central1/operations/789"
+            mock_client.agent_engines._create.return_value = mock_operation
             with patch(
                 "google.agents.cli.deploy.agent_engine.vertexai.Client",
                 return_value=mock_client,
@@ -502,9 +505,13 @@ class TestOperationFile:
 
     def test_clear_operation(self, tmp_path, monkeypatch):
         monkeypatch.chdir(tmp_path)
-        (tmp_path / OPERATION_FILE).write_text("{}")
+        (tmp_path / METADATA_FILE).write_text(
+            json.dumps({"remote_agent_engine_id": "x", "pending_operation": {"op": 1}})
+        )
         clear_operation()
-        assert not (tmp_path / OPERATION_FILE).exists()
+        data = json.loads((tmp_path / METADATA_FILE).read_text())
+        assert "pending_operation" not in data
+        assert data["remote_agent_engine_id"] == "x"
 
     def test_clear_operation_noop_when_missing(self, tmp_path, monkeypatch):
         monkeypatch.chdir(tmp_path)

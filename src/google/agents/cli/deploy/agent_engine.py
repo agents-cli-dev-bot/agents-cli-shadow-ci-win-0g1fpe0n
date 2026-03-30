@@ -38,6 +38,7 @@ from vertexai._genai.types import AgentEngine, AgentEngineConfig, IdentityType
 
 from google.agents.cli._project import ProjectConfig
 from google.agents.cli.deploy._operation import (
+    METADATA_FILE,
     clear_operation,
     read_operation,
     write_operation,
@@ -133,7 +134,6 @@ def format_env_value(value: Any) -> str:
 def write_deployment_metadata(
     remote_agent: Any,
     cfg: ProjectConfig,
-    metadata_file: str = "deployment_metadata.json",
 ) -> None:
     """Write deployment metadata to file."""
     metadata = {
@@ -143,10 +143,10 @@ def write_deployment_metadata(
         "deployment_timestamp": datetime.datetime.now().isoformat(),
     }
 
-    with open(metadata_file, "w", encoding="utf-8") as f:
+    with open(METADATA_FILE, "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2)
 
-    logging.info(f"Agent Engine ID written to {metadata_file}")
+    logging.info(f"Agent Engine ID written to {METADATA_FILE}")
 
 
 def print_deployment_success(
@@ -477,18 +477,47 @@ def deploy_agent_engine(
         click.echo("   Check status with: agents-cli deploy --status")
         return None
 
-    click.echo(f"\n🚀 {action} agent: {display_name} (this can take 3-5 minutes)...")
+    click.echo(f"\n🚀 {action} agent: {display_name} (this can take 5-10 minutes)...")
 
-    if matching_agents:
-        remote_agent = client.agent_engines.update(
-            name=matching_agents[0].api_resource.name,
-            config=config,
-        )
-    else:
-        remote_agent = client.agent_engines.create(config=config)
+    operation = _start_deploy_operation(
+        client,
+        config,
+        matching_agents,
+        action="update" if matching_agents else "create",
+    )
+    write_operation(
+        operation_name=operation.name,
+        project=project,
+        location=location,
+        deployment_target="agent_engine",
+    )
+    click.echo(f"   Operation: {operation.name}")
+    click.echo(
+        "   If this command is interrupted, run 'google-agents deploy --status' to check progress."
+    )
+
+    # Block until the operation completes
+    _agent_engines_utils._await_operation(
+        operation_name=operation.name,
+        get_operation_fn=client.agent_engines._get_agent_operation,
+    )
+
+    # Build AgentEngine from completed operation
+    completed_op = client.agent_engines._get_agent_operation(
+        operation_name=operation.name,
+    )
+    remote_agent = AgentEngine(
+        api_client=client.agent_engines,
+        api_resource=completed_op.response,
+    )
 
     # Clear secrets if explicitly set to empty
-    if set_secrets is not None and not secrets and matching_agents:
+    if (
+        set_secrets is not None
+        and not secrets
+        and matching_agents
+        and remote_agent.api_resource
+    ):
         clear_op = client.agent_engines._update(
             name=remote_agent.api_resource.name,
             config={
@@ -503,6 +532,7 @@ def deploy_agent_engine(
 
     write_deployment_metadata(remote_agent, cfg)
     print_deployment_success(remote_agent, location, project, cfg)
+    clear_operation()
 
     return remote_agent
 
@@ -560,7 +590,7 @@ def check_agent_engine_operation(
     if not op_data:
         raise click.ClickException(
             "No pending deployment operation found.\n"
-            "  Run 'agents-cli deploy --no-wait' first."
+            "  Run 'agents-cli deploy' or 'agents-cli deploy --no-wait' first."
         )
 
     operation_name = op_data["operation_name"]
