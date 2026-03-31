@@ -39,7 +39,7 @@ from ..utils.remote_template import (
     parse_agent_spec,
 )
 from ..utils.template import (
-    add_base_template_dependencies_interactively,
+    add_base_template_dependencies,
     add_bq_analytics_dependencies,
     get_agent_language,
     get_available_agents,
@@ -1039,7 +1039,7 @@ def create(
 
                 if base_deps:
                     # Call interactive dependency addition
-                    add_base_template_dependencies_interactively(
+                    add_base_template_dependencies(
                         project_path,
                         base_deps,
                         base_template,

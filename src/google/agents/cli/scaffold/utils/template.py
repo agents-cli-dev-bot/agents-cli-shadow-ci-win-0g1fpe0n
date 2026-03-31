@@ -220,7 +220,7 @@ def apply_conditional_files(
             logging.debug(f"Conditional file '{rel_path}' condition True, keeping")
 
 
-def _add_dependencies_interactively(
+def _add_dependencies(
     project_path: pathlib.Path,
     dependencies: list[str],
     success_message: str,
@@ -309,7 +309,7 @@ def _add_dependencies_interactively(
         return False
 
 
-def add_base_template_dependencies_interactively(
+def add_base_template_dependencies(
     project_path: pathlib.Path,
     base_dependencies: list[str],
     base_template_name: str,
@@ -342,7 +342,7 @@ def add_base_template_dependencies_interactively(
     for dep in base_dependencies:
         console.print(f"    • {dep}", style="yellow")
 
-    return _add_dependencies_interactively(
+    return _add_dependencies(
         project_path=project_path,
         dependencies=base_dependencies,
         success_message="Dependencies added successfully",
@@ -378,7 +378,7 @@ def add_bq_analytics_dependencies(
             "\nℹ️  Adding BigQuery Agent Analytics Plugin dependencies...", style="cyan"
         )
 
-    return _add_dependencies_interactively(
+    return _add_dependencies(
         project_path=project_path,
         dependencies=dependencies,
         success_message="BQ Analytics dependencies added successfully",

@@ -19,7 +19,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from google.agents.cli.scaffold.utils.template import (
-    add_base_template_dependencies_interactively,
+    add_base_template_dependencies,
 )
 
 
@@ -39,7 +39,7 @@ class TestAddBaseTemplateDependencies:
         project_path = pathlib.Path("/test/project")
         base_deps = ["google-adk>=1.16.0,<2.0.0", "a2a-sdk~=0.3.22"]
 
-        result = add_base_template_dependencies_interactively(
+        result = add_base_template_dependencies(
             project_path, base_deps, "adk_a2a", auto_approve=True
         )
 
@@ -70,7 +70,7 @@ class TestAddBaseTemplateDependencies:
         project_path = pathlib.Path("/test/project")
         base_deps = ["a2a-sdk~=0.3.22"]
 
-        result = add_base_template_dependencies_interactively(
+        result = add_base_template_dependencies(
             project_path, base_deps, "adk_a2a", auto_approve=False, interactive=True
         )
 
@@ -89,7 +89,7 @@ class TestAddBaseTemplateDependencies:
         project_path = pathlib.Path("/test/project")
         base_deps = ["a2a-sdk~=0.3.22"]
 
-        result = add_base_template_dependencies_interactively(
+        result = add_base_template_dependencies(
             project_path, base_deps, "adk_a2a", auto_approve=False, interactive=True
         )
 
@@ -111,7 +111,7 @@ class TestAddBaseTemplateDependencies:
         project_path = pathlib.Path("/test/project")
         base_deps = ["a2a-sdk~=0.3.22"]
 
-        result = add_base_template_dependencies_interactively(
+        result = add_base_template_dependencies(
             project_path, base_deps, "adk_a2a", auto_approve=True
         )
 
@@ -132,7 +132,7 @@ class TestAddBaseTemplateDependencies:
         ) as mock_subprocess:
             mock_subprocess.side_effect = FileNotFoundError("uv not found")
 
-            result = add_base_template_dependencies_interactively(
+            result = add_base_template_dependencies(
                 project_path, base_deps, "adk_a2a", auto_approve=True
             )
 
@@ -146,7 +146,7 @@ class TestAddBaseTemplateDependencies:
         """Test that empty dependency list returns True without doing anything."""
         project_path = pathlib.Path("/test/project")
 
-        result = add_base_template_dependencies_interactively(
+        result = add_base_template_dependencies(
             project_path, [], "adk", auto_approve=True
         )
 
