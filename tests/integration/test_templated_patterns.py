@@ -48,6 +48,58 @@ def check_runtime_available(agent: str) -> tuple[bool, str]:
     return True, ""
 
 
+def _get_essential_files(
+    project_path: pathlib.Path, extra_params: list[str] | None
+) -> list[str]:
+    """Determine essential files that should exist based on the generated project language.
+
+    Args:
+        project_path: Path to the templated project
+        extra_params: Any extra CLI parameters used during templating
+
+    Returns:
+        List of relative file paths that are essential to the project
+    """
+    # Determine agent directory from extra_params for TS and Python
+    agent_directory = "app"  # default
+    if extra_params:
+        for i, param in enumerate(extra_params):
+            if param in ["-dir", "--agent-directory"] and i + 1 < len(extra_params):
+                agent_directory = extra_params[i + 1]
+                break
+
+    if (project_path / "go.mod").exists():
+        # Go
+        return ["go.mod", "main.go", "agent/agent.go"]
+    elif (project_path / "pom.xml").exists():
+        # Java
+        java_src = project_path / "src" / "main" / "java"
+        java_packages = list(java_src.iterdir()) if java_src.exists() else []
+        if java_packages:
+            package_dir = java_packages[0].name
+            return [
+                "pom.xml",
+                f"src/main/java/{package_dir}/Main.java",
+                f"src/main/java/{package_dir}/Agent.java",
+            ]
+        return ["pom.xml"]
+    elif (project_path / "package.json").exists() and not (
+        project_path / "pyproject.toml"
+    ).exists():
+        # TypeScript
+        return [
+            "package.json",
+            "tsconfig.json",
+            f"{agent_directory}/agent.ts",
+        ]
+    else:
+        # Python
+        return [
+            "pyproject.toml",
+            f"{agent_directory}/agent.py",
+        ]
+
+
 def _run_agent_test(
     agent: str, deployment_target: str, extra_params: list[str] | None = None
 ) -> None:
@@ -88,58 +140,8 @@ def _run_agent_test(
             "Templating project",
         )
 
-        # Detect language based on generated files
-        is_go = (project_path / "go.mod").exists()
-        is_java = (project_path / "pom.xml").exists()
-        is_ts = (project_path / "package.json").exists() and not (
-            project_path / "pyproject.toml"
-        ).exists()
-
-        # Verify essential files based on language
-        if is_go:
-            essential_files = ["go.mod", "main.go", "agent/agent.go"]
-        elif is_java:
-            # Find the Java package directory dynamically
-            java_src = project_path / "src" / "main" / "java"
-            java_packages = list(java_src.iterdir()) if java_src.exists() else []
-            if java_packages:
-                package_dir = java_packages[0].name
-                essential_files = [
-                    "pom.xml",
-                    f"src/main/java/{package_dir}/Main.java",
-                    f"src/main/java/{package_dir}/Agent.java",
-                ]
-            else:
-                essential_files = ["pom.xml"]
-        elif is_ts:
-            # Determine agent directory from extra_params
-            agent_directory = "app"  # default
-            if extra_params:
-                for i, param in enumerate(extra_params):
-                    if param in ["-dir", "--agent-directory"] and i + 1 < len(
-                        extra_params
-                    ):
-                        agent_directory = extra_params[i + 1]
-                        break
-            essential_files = [
-                "package.json",
-                "tsconfig.json",
-                f"{agent_directory}/agent.ts",
-            ]
-        else:
-            # Determine agent directory from extra_params
-            agent_directory = "app"  # default
-            if extra_params:
-                for i, param in enumerate(extra_params):
-                    if param in ["-dir", "--agent-directory"] and i + 1 < len(
-                        extra_params
-                    ):
-                        agent_directory = extra_params[i + 1]
-                        break
-            essential_files = [
-                "pyproject.toml",
-                f"{agent_directory}/agent.py",
-            ]
+        # Verify essential files are present
+        essential_files = _get_essential_files(project_path, extra_params)
 
         for file in essential_files:
             assert (project_path / file).exists(), f"Missing file: {file}"
