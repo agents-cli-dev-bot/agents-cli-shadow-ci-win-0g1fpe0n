@@ -88,6 +88,89 @@ class TestRunCommand:
                 replay_data = json.load(f)
             assert replay_data == {"state": {}, "queries": ["Hello agent"]}
 
+    def test_run_remote_gke_port_forwards_and_queries_sse(self):
+        mock_check_result = MagicMock(returncode=0)
+        mock_response = MagicMock()
+        mock_response.ok = True
+        mock_response.json.return_value = {"id": "session-123"}
+        mock_sse_response = MagicMock()
+        mock_sse_response.ok = True
+        mock_sse_response.iter_lines.return_value = [
+            'data: {"content": {"parts": [{"text": "Hello from GKE"}]}}',
+        ]
+        mock_sse_response.__enter__ = MagicMock(return_value=mock_sse_response)
+        mock_sse_response.__exit__ = MagicMock(return_value=False)
+
+        mock_pf_proc = MagicMock()
+        mock_pf_proc.terminate = MagicMock()
+        mock_pf_proc.wait = MagicMock()
+
+        with (
+            patch(
+                "google.agents.cli._runner.subprocess.run",
+                return_value=mock_check_result,
+            ),
+            patch("google.agents.cli.dev.cmd_run.require_project_root"),
+            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
+            patch("google.agents.cli.dev.cmd_run.require_tool"),
+            patch(
+                "google.agents.cli.dev.cmd_run.read_project_config",
+                return_value=_mock_project_config(
+                    deployment_target="gke", project_name="my-agent"
+                ),
+            ),
+            patch(
+                "google.agents.cli.dev.cmd_run.subprocess.Popen",
+                return_value=mock_pf_proc,
+            ) as mock_popen,
+            patch("google.agents.cli.dev.cmd_run._wait_for_port"),
+            patch(
+                "requests.post", side_effect=[mock_response, mock_sse_response]
+            ) as mock_post,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "--remote", "Hello"])
+            assert result.exit_code == 0, result.output
+            assert "Querying GKE service" in result.output
+            assert "Hello from GKE" in result.output
+            # Verify port-forward was started with correct service
+            popen_args = mock_popen.call_args[0][0]
+            assert "port-forward" in popen_args
+            assert "svc/my-agent" in popen_args
+            assert "-n" in popen_args
+            # Verify session creation uses localhost
+            session_url = mock_post.call_args_list[0][0][0]
+            assert session_url.startswith("http://localhost:")
+            assert session_url.endswith("/apps/app/users/cli-user/sessions")
+            # Verify no Authorization header (GKE port-forward)
+            assert "Authorization" not in mock_post.call_args_list[0][1].get(
+                "headers", {}
+            )
+            # Verify port-forward was cleaned up
+            mock_pf_proc.terminate.assert_called_once()
+
+    def test_run_remote_gke_service_not_found_raises_error(self):
+        mock_result = MagicMock(returncode=1, stderr="NotFound")
+        with (
+            patch(
+                "google.agents.cli._runner.subprocess.run",
+                return_value=mock_result,
+            ),
+            patch("google.agents.cli.dev.cmd_run.require_project_root"),
+            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
+            patch("google.agents.cli.dev.cmd_run.require_tool"),
+            patch(
+                "google.agents.cli.dev.cmd_run.read_project_config",
+                return_value=_mock_project_config(
+                    deployment_target="gke", project_name="my-agent"
+                ),
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "--remote", "Hello"])
+            assert result.exit_code != 0
+            assert "not found" in result.output.lower()
+
 
 class TestServeCommand:
     def test_serve_help(self):

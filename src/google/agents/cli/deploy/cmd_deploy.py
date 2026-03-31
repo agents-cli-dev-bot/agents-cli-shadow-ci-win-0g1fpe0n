@@ -387,6 +387,28 @@ def _check_cloud_run_status(
             click.echo(f"   Reason: {reason}")
 
 
+def _resolve_gcp_project(project: str | None) -> str:
+    """Resolve GCP project from --project flag or gcloud default config."""
+    if project:
+        return project
+
+    result = run(
+        ["gcloud", "config", "get-value", "project"],
+        capture=True,
+        print_cmd=False,
+        check=False,
+    )
+    resolved = result.stdout.strip() if result.returncode == 0 else ""
+    if resolved and resolved != "(unset)":
+        return resolved
+
+    raise click.ClickException(
+        "GCP project ID is required for GKE deployments.\n"
+        "  Pass --project <PROJECT_ID> or set a default:\n"
+        "    gcloud config set project <PROJECT_ID>"
+    )
+
+
 def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     """GKE deployment: single linear flow with conditional steps.
 
@@ -420,21 +442,8 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     region = region or "us-central1"
     cluster_name = cluster_name or f"{service_name}-dev"
 
-    # Resolve project from gcloud if not provided
-    if not image and not project:
-        result = run(
-            ["gcloud", "config", "get-value", "project"],
-            capture=True,
-            print_cmd=False,
-            check=False,
-        )
-        project = result.stdout.strip() if result.returncode == 0 else ""
-        if not project:
-            raise click.ClickException(
-                "Could not determine GCP project. Pass --project or set a default "
-                "project with: gcloud config set project <PROJECT_ID>"
-            )
-
+    # Resolve project early — needed for Terraform, image build, and credentials
+    project = _resolve_gcp_project(project)
     if not image:
         require_tool(
             "terraform",
@@ -472,11 +481,10 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
             f"-chdir={tf_dir}",
             "apply",
             "-auto-approve",
+            f"-var=dev_project_id={project}",
         ]
         for target in deploy_targets:
             apply_args.extend(["-target", target])
-        if project:
-            apply_args.extend(["-var", f"dev_project_id={project}"])
         run(apply_args, check_err_msg="Terraform apply failed")
 
     # Step 2: Get cluster credentials

@@ -19,7 +19,10 @@
 
 import asyncio
 import json
+import socket
+import subprocess
 import tempfile
+import time
 
 import click
 
@@ -29,6 +32,7 @@ from google.agents.cli._project import (
     require_agent_directory,
     require_deployment_target,
     require_project_root,
+    require_tool,
 )
 from google.agents.cli._runner import run
 
@@ -58,7 +62,7 @@ def cmd_run(message: str, remote: bool, metadata_file: str):
 
     \b
     Remote mode (--remote):
-      Queries the deployed agent (Agent Engine or Cloud Run).
+      Queries the deployed agent (Agent Engine, Cloud Run, or GKE).
     """
     require_project_root()
     cfg = read_project_config()
@@ -72,9 +76,7 @@ def cmd_run(message: str, remote: bool, metadata_file: str):
         elif cfg.deployment_target == "cloud_run":
             _run_remote_cloud_run(message, cfg)
         elif cfg.deployment_target == "gke":
-            raise click.ClickException(
-                "Remote run is not yet supported for GKE deployments."
-            )
+            _run_remote_gke(message, cfg)
         else:
             raise click.ClickException(
                 f"Unknown deployment target: {cfg.deployment_target}"
@@ -160,8 +162,6 @@ def _run_remote_agent_engine(
 
 def _run_remote_cloud_run(message: str, cfg: ProjectConfig) -> None:
     """Query a deployed Cloud Run agent via SSE."""
-    import requests
-
     service_name = cfg.project_name or "agent"
     region = cfg.region
 
@@ -207,6 +207,83 @@ def _run_remote_cloud_run(message: str, cfg: ProjectConfig) -> None:
     }
 
     click.echo(f"Querying Cloud Run service: {service_url}")
+    _query_adk_sse(service_url, message, headers)
+
+
+def _run_remote_gke(message: str, cfg: ProjectConfig) -> None:
+    """Query a deployed GKE agent via kubectl port-forward + SSE."""
+    require_tool("kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/")
+
+    service_name = cfg.project_name or "agent"
+
+    # Verify the service exists before attempting port-forward
+    check_result = run(
+        ["kubectl", "get", "service", service_name, "-n", service_name],
+        capture=True,
+        print_cmd=False,
+        check=False,
+    )
+    if check_result.returncode != 0:
+        raise click.ClickException(
+            f"Service '{service_name}' not found in namespace '{service_name}'.\n"
+            "  Ensure the GKE service is deployed.\n"
+            f"  Check with: kubectl get svc -n {service_name}"
+        )
+
+    # Find a free local port
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("", 0))
+        local_port = s.getsockname()[1]
+
+    # Start kubectl port-forward in the background
+    pf_proc = subprocess.Popen(
+        [
+            "kubectl",
+            "port-forward",
+            f"svc/{service_name}",
+            f"{local_port}:8080",
+            "-n",
+            service_name,
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+
+    try:
+        # Wait for port-forward to be ready
+        _wait_for_port(local_port, timeout=15)
+
+        service_url = f"http://localhost:{local_port}"
+        headers = {"Content-Type": "application/json"}
+
+        click.echo(f"Querying GKE service '{service_name}' via port-forward")
+        _query_adk_sse(service_url, message, headers)
+    finally:
+        pf_proc.terminate()
+        try:
+            pf_proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pf_proc.kill()
+
+
+def _wait_for_port(port: int, timeout: int = 15) -> None:
+    """Wait until a local port is accepting connections."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("localhost", port), timeout=1):
+                return
+        except OSError:
+            time.sleep(0.2)
+    raise click.ClickException(
+        "kubectl port-forward did not become ready in time.\n"
+        "  Check cluster connectivity: kubectl cluster-info"
+    )
+
+
+def _query_adk_sse(service_url: str, message: str, headers: dict) -> None:
+    """Create a session and stream an SSE response from an ADK FastAPI agent."""
+    import requests
 
     # Create a session
     session_url = f"{service_url}/apps/app/users/cli-user/sessions"

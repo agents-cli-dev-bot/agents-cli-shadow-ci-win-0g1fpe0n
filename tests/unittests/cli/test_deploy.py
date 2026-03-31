@@ -149,6 +149,8 @@ class TestGenerateRequirementsFile:
                 return_value=[],
             ),
             patch.object(_ae_module, "write_deployment_metadata"),
+            patch.object(_ae_module, "write_operation"),
+            patch.object(_ae_module, "clear_operation"),
         ):
             # Mock the client and agent engine operations
             mock_client = MagicMock()
@@ -781,7 +783,15 @@ class TestDeployImageFlag:
         ):
             runner = CliRunner()
             result = runner.invoke(
-                main, ["deploy", "--image", "gcr.io/proj/img:v1", "--dry-run"]
+                main,
+                [
+                    "deploy",
+                    "--image",
+                    "gcr.io/proj/img:v1",
+                    "--dry-run",
+                    "--project",
+                    "my-proj",
+                ],
             )
             assert "kubectl set image" in result.output
             assert "terraform" not in result.output.lower()
@@ -811,7 +821,7 @@ class TestDeployImageFlag:
             runner.invoke(main, ["deploy", "--project", "my-proj"])
             all_cmds = [call[0][0] for call in mock_run.call_args_list]
             cmd_strs = [" ".join(str(a) for a in cmd) for cmd in all_cmds]
-            # Should have terraform with -target flags
+            # Should have terraform with -target flags and project var
             assert any("terraform" in s for s in cmd_strs)
             tf_apply_cmds = [s for s in cmd_strs if "terraform" in s and "apply" in s]
             assert len(tf_apply_cmds) == 1
@@ -819,7 +829,6 @@ class TestDeployImageFlag:
             assert "-target" in tf_apply
             assert "google_container_cluster.app" in tf_apply
             assert "kubernetes_deployment_v1.app" in tf_apply
-            # Should pass --project as -var
             assert "dev_project_id=my-proj" in tf_apply
             # Should have kubectl commands
             assert any("set image" in s for s in cmd_strs)
@@ -831,11 +840,18 @@ class TestDeployImageFlag:
             deployment_target="gke",
             project_name="test-agent",
         )
-        mock_result = MagicMock(returncode=0, stdout="resolved-proj")
+        mock_result = MagicMock(returncode=0, stdout="10.0.0.1")
+        mock_gcloud_result = MagicMock(returncode=0, stdout="resolved-proj\n")
+
+        def mock_run_side_effect(args, **kwargs):
+            if isinstance(args, list) and "get-value" in args:
+                return mock_gcloud_result
+            return mock_result
+
         with (
             patch(
                 "google.agents.cli.deploy.cmd_deploy.run",
-                return_value=mock_result,
+                side_effect=mock_run_side_effect,
             ) as mock_run,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -881,7 +897,7 @@ class TestDeployImageFlag:
             runner = CliRunner()
             result = runner.invoke(main, ["deploy"])
             assert result.exit_code != 0
-            assert "Could not determine GCP project" in result.output
+            assert "GCP project ID is required" in result.output
 
     def test_deploy_help_shows_image(self):
         """--help output includes --image."""
