@@ -61,6 +61,9 @@ def _parse_and_stream(
     process: subprocess.Popen, secrets: list[str]
 ) -> HarnessResult:
     """Read JSONL lines from the process stdout, stream to stderr, collect."""
+    if not process.stdout:
+        raise ValueError("process.stdout is None")
+
     events: list[dict[str, Any]] = []
     text_parts: list[str] = []
 

@@ -67,10 +67,10 @@ line-length = 90
 target-version = "py311"
 include = ["src/google/agents/cli/**/*.py", "tests/**/*.py"]
 exclude = [
-    "./src/google/agents/cli/scaffold/agents/**/*.py",
-    "./src/google/agents/cli/scaffold/base_templates/**/*.py",
-    "./src/google/agents/cli/scaffold/deployment_targets/**/*.py",
-    "./tests/cicd/scripts/**/*.py",
+    "src/google/agents/cli/scaffold/agents",
+    "src/google/agents/cli/scaffold/base_templates",
+    "src/google/agents/cli/scaffold/deployment_targets",
+    "tests/cicd/scripts",
 ]
 
 [tool.ruff.lint]
@@ -118,5 +118,5 @@ include = ["tests/**"]
 invalid-return-type = "ignore"
 
 [tool.codespell]
-ignore-words-list = "rouge"
-skip = "./locust_env/*,uv.lock,.venv,**/*.ipynb"
+ignore-words-list = "rouge,afterall"
+skip = "./locust_env/*,uv.lock,.venv,venv,**/*.ipynb,**/package-lock.json"

@@ -151,6 +151,63 @@ class TestLintCommand:
             ruff_call = mock_run.call_args_list[1][0][0]
             assert "--fix" in ruff_call
 
+    def test_lint_calls_ty(self):
+        mock_result = MagicMock(returncode=0)
+        with patch(
+            "google.agents.cli._runner.subprocess.run", return_value=mock_result
+        ) as mock_run:
+            runner = CliRunner()
+            runner.invoke(main, ["lint"])
+            # verify we eventual run ty check .
+            ty_calls = [c for c in mock_run.call_args_list if "ty" in c[0][0]]
+            assert len(ty_calls) == 1
+            assert ty_calls[0][0][0] == ["uv", "run", "ty", "check", "."]
+
+    def test_lint_calls_codespell(self):
+        mock_result = MagicMock(returncode=0)
+        with patch(
+            "google.agents.cli._runner.subprocess.run", return_value=mock_result
+        ) as mock_run:
+            runner = CliRunner()
+            runner.invoke(main, ["lint"])
+            codespell_calls = [
+                c for c in mock_run.call_args_list if "codespell" in c[0][0]
+            ]
+            assert len(codespell_calls) == 1
+            assert codespell_calls[0][0][0] == ["uv", "run", "codespell"]
+
+    def test_lint_mypy_mode(self):
+        mock_result = MagicMock(returncode=0)
+        with patch(
+            "google.agents.cli._runner.subprocess.run", return_value=mock_result
+        ) as mock_run:
+            runner = CliRunner()
+            runner.invoke(main, ["lint", "--mypy"])
+            mypy_calls = [c for c in mock_run.call_args_list if "mypy" in c[0][0]]
+            assert len(mypy_calls) == 1
+
+    def test_lint_skip_codespell_mode(self):
+        mock_result = MagicMock(returncode=0)
+        with patch(
+            "google.agents.cli._runner.subprocess.run", return_value=mock_result
+        ) as mock_run:
+            runner = CliRunner()
+            runner.invoke(main, ["lint", "--skip-codespell"])
+            codespell_calls = [
+                c for c in mock_run.call_args_list if "codespell" in c[0][0]
+            ]
+            assert len(codespell_calls) == 0
+
+    def test_lint_skip_ty_mode(self):
+        mock_result = MagicMock(returncode=0)
+        with patch(
+            "google.agents.cli._runner.subprocess.run", return_value=mock_result
+        ) as mock_run:
+            runner = CliRunner()
+            runner.invoke(main, ["lint", "--skip-ty"])
+            ty_calls = [c for c in mock_run.call_args_list if "ty" in c[0][0]]
+            assert len(ty_calls) == 0
+
 
 class TestTestCommand:
     def test_test_help(self):
