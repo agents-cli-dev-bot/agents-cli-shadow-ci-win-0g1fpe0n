@@ -58,6 +58,9 @@ def _strip_callback(
 # See: https://github.com/GoogleCloudPlatform/agent-starter-pack/issues/495
 SDK_MIN_VERSION_FOR_GEMINI_ENTERPRISE = "1.128.0"
 
+# Only Gemini Enterprise (intranet) apps can be connected via registration.
+_GEMINI_ENTERPRISE_APP_TYPE = "APP_TYPE_INTRANET"
+
 # SDK upgrade command constants
 _SDK_UPGRADE_PACKAGE = (
     "google-cloud-aiplatform[adk,agent_engines] "
@@ -642,7 +645,8 @@ def list_gemini_enterprise_apps(
         data = response.json()
         engines = data.get("engines", [])
 
-        return engines
+        # Filter for Gemini Enterprise apps
+        return [e for e in engines if e.get("appType") == _GEMINI_ENTERPRISE_APP_TYPE]
 
     except requests.exceptions.HTTPError as e:
         if (
