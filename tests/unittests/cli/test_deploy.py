@@ -971,7 +971,7 @@ class TestDeployEnvVars:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--env-vars", "FOO=bar"])
+            runner.invoke(main, ["deploy", "--update-env-vars", "FOO=bar"])
             call_args = mock_run.call_args[0][0]
             idx = call_args.index("--update-env-vars")
             env_str = call_args[idx + 1]
@@ -1000,7 +1000,7 @@ class TestDeployEnvVars:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--env-vars", "AGENT_VERSION=custom"])
+            runner.invoke(main, ["deploy", "--update-env-vars", "AGENT_VERSION=custom"])
             call_args = mock_run.call_args[0][0]
             idx = call_args.index("--update-env-vars")
             env_str = call_args[idx + 1]

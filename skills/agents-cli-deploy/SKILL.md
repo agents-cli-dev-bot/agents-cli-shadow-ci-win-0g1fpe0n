@@ -94,7 +94,7 @@ agents-cli infra dev
 | `--region` | GCP region | All |
 | `--service-account` | Service account email for the deployed agent | All |
 | `--secrets` | Comma-separated `ENV=SECRET` or `ENV=SECRET:VERSION` pairs | Agent Engine |
-| `--env-vars` | Comma-separated `KEY=VALUE` environment variables | Agent Engine |
+| `--update-env-vars` | Comma-separated `KEY=VALUE` environment variables | Agent Engine, Cloud Run |
 | `--agent-identity` | Enable agent identity (Preview) | Agent Engine |
 | `--memory` | Memory limit (default: `4Gi`) | Cloud Run |
 | `--port` | Container port | Cloud Run |

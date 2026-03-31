@@ -42,7 +42,9 @@ from google.agents.cli.deploy.agent_engine import (
 @click.option(
     "--agent-identity", is_flag=True, default=False, help="Enable agent identity."
 )
-@click.option("--env-vars", default=None, help="Comma-separated KEY=VALUE env vars.")
+@click.option(
+    "--update-env-vars", default=None, help="Comma-separated KEY=VALUE env vars."
+)
 @click.option(
     "--iap",
     is_flag=True,
@@ -103,7 +105,7 @@ def cmd_deploy(
     region,
     secrets,
     agent_identity,
-    env_vars,
+    update_env_vars,
     iap,
     port,
     memory,
@@ -166,7 +168,7 @@ def cmd_deploy(
             cfg=cfg,
             project=project,
             location=region or "us-central1",
-            set_env_vars=env_vars,
+            set_env_vars=update_env_vars,
             set_secrets=secrets,
             service_account=service_account,
             agent_identity=agent_identity,
@@ -217,7 +219,7 @@ def cmd_deploy(
             args.extend(["--service-account", service_account])
 
         # Inject environment variables (AGENT_VERSION auto-set, user can override)
-        env_var_map = parse_key_value_pairs(env_vars)
+        env_var_map = parse_key_value_pairs(update_env_vars)
         env_var_map.setdefault("AGENT_VERSION", cfg.version)
         env_var_str = ",".join(f"{k}={v}" for k, v in env_var_map.items())
         args.extend(["--update-env-vars", env_var_str])
