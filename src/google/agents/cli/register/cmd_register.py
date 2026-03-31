@@ -295,7 +295,9 @@ def get_access_token() -> str:
         RuntimeError: If authentication fails
     """
     try:
-        credentials, _ = default()
+        credentials, _ = default(
+            scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
         auth_req = GoogleAuthRequest()
         credentials.refresh(auth_req)
         return credentials.token
@@ -333,41 +335,6 @@ def _build_api_headers(
     return headers
 
 
-def get_identity_token() -> str:
-    """Get Google Cloud identity token.
-
-    First checks for ID_TOKEN environment variable (useful in CI/CD environments
-    like Cloud Build where the token is fetched in a separate step).
-    Falls back to gcloud CLI.
-
-    Returns:
-        Identity token string
-
-    Raises:
-        RuntimeError: If authentication fails
-    """
-    # Check for pre-fetched token in environment variable (e.g., from Cloud Build)
-    env_token = os.getenv("ID_TOKEN", "").strip()
-    if env_token:
-        return env_token
-
-    try:
-        result = run_gcloud_command(
-            ["auth", "print-identity-token"],
-            capture_output=True,
-            check=True,
-        )
-        return result.stdout.strip()
-    except subprocess.CalledProcessError as e:
-        console_err.print(f"Error getting identity token: {e.stderr}")
-        console_err.print("Please ensure you are authenticated with 'gcloud auth login'")
-        raise RuntimeError("Failed to get identity token") from e
-    except FileNotFoundError as e:
-        console_err.print("Error: gcloud command not found")
-        console_err.print("Please install Google Cloud SDK")
-        raise RuntimeError("Failed to get identity token") from e
-
-
 def fetch_agent_card_from_url(url: str, deployment_target: str) -> dict | None:
     """Fetch agent card from a URL with proper authentication.
 
@@ -385,13 +352,39 @@ def fetch_agent_card_from_url(url: str, deployment_target: str) -> dict | None:
         if deployment_target == "agent_engine":
             access_token = get_access_token()
             headers["Authorization"] = f"Bearer {access_token}"
-        elif deployment_target in ("cloud_run", "gke"):
-            identity_token = get_identity_token()
+        elif deployment_target == "cloud_run":
+            # Cloud Run requires an ID token with audience matching the service URL.
+            # Use IAM generateIdToken API which works with WIF, SA keys, and ADC.
+            from urllib.parse import urlparse
+
+            parsed = urlparse(url)
+            audience = f"{parsed.scheme}://{parsed.netloc}"
+            try:
+                credentials, _ = default(
+                    scopes=["https://www.googleapis.com/auth/cloud-platform"]
+                )
+                credentials.refresh(GoogleAuthRequest())
+                sa_email = credentials.service_account_email
+                iam_response = requests.post(
+                    f"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{sa_email}:generateIdToken",
+                    headers={"Authorization": f"Bearer {credentials.token}"},
+                    json={"audience": audience, "includeEmail": True},
+                )
+                iam_response.raise_for_status()
+                identity_token = iam_response.json()["token"]
+            except (AttributeError, requests.exceptions.HTTPError):
+                # Fallback for local dev with gcloud auth login (no SA credentials)
+                result = run_gcloud_command(
+                    ["auth", "print-identity-token"],
+                    capture_output=True,
+                    check=True,
+                )
+                identity_token = result.stdout.strip()
             headers["Authorization"] = f"Bearer {identity_token}"
         else:
             raise ValueError(
-                f"Unknown deployment target: {deployment_target}. "
-                f"Expected 'agent_engine', 'cloud_run', or 'gke'"
+                f"Unsupported deployment target: {deployment_target}. "
+                f"Expected 'agent_engine' or 'cloud_run'"
             )
 
         response = requests.get(url, headers=headers, timeout=10)

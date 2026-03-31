@@ -77,7 +77,9 @@ def _get_credentials_and_token() -> tuple:
     import google.auth
     import google.auth.transport.requests
 
-    credentials, project = google.auth.default()
+    credentials, project = google.auth.default(
+        scopes=["https://www.googleapis.com/auth/cloud-platform"]
+    )
 
     # Refresh credentials to get valid token
     auth_req = google.auth.transport.requests.Request()

@@ -161,13 +161,13 @@ def cmd_deploy(
         if dry_run:
             click.echo(
                 f"  Would deploy to Vertex AI Agent Engine: project={project or '<ADC>'}"
-                f", region={region or 'us-central1'}"
+                f", region={region}"
             )
             return
         deploy_agent_engine(
             cfg=cfg,
             project=project,
-            location=region or "us-central1",
+            location=region,
             set_env_vars=update_env_vars,
             set_secrets=secrets,
             service_account=service_account,
@@ -181,6 +181,19 @@ def cmd_deploy(
             "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
         )
         service_name = cfg.project_name or "agent"
+
+        # Resolve project from ADC if not explicitly provided
+        if not project:
+            try:
+                result = subprocess.run(
+                    ["gcloud", "config", "get-value", "project"],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                project = result.stdout.strip() or None
+            except (subprocess.CalledProcessError, OSError):
+                pass
 
         # Build set of CLI-managed args for conflict detection
         managed_args = {
@@ -221,6 +234,30 @@ def cmd_deploy(
         # Inject environment variables (AGENT_VERSION auto-set, user can override)
         env_var_map = parse_key_value_pairs(update_env_vars)
         env_var_map.setdefault("AGENT_VERSION", cfg.version)
+
+        # Set APP_URL so the service knows its own URL (used by A2A agent cards, etc.)
+        if "APP_URL" not in env_var_map and project:
+            try:
+                result = subprocess.run(
+                    [
+                        "gcloud",
+                        "projects",
+                        "describe",
+                        project,
+                        "--format=value(projectNumber)",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                project_number = result.stdout.strip()
+                env_var_map["APP_URL"] = (
+                    f"https://{service_name}-{project_number}.{region}.run.app"
+                )
+            except (subprocess.CalledProcessError, OSError):
+                click.echo(
+                    "  ⚠️  Could not determine project number — skipping APP_URL injection."
+                )
         env_var_str = ",".join(f"{k}={v}" for k, v in env_var_map.items())
         args.extend(["--update-env-vars", env_var_str])
 
@@ -316,15 +353,13 @@ def _enable_cloud_run_apis(project: str | None) -> None:
         run([*enable_base, api], capture=True, print_cmd=False, check=False)
 
 
-def _check_deploy_status(
-    cfg: ProjectConfig, project: str | None, region: str | None
-) -> None:
+def _check_deploy_status(cfg: ProjectConfig, project: str | None, region: str) -> None:
     """Check the status of a pending --no-wait deployment."""
     if cfg.deployment_target == "agent_engine":
         check_agent_engine_operation(
             cfg=cfg,
             project=project,
-            location=region or "us-central1",
+            location=region,
         )
     elif cfg.deployment_target == "cloud_run":
         _check_cloud_run_status(cfg, project, region)
@@ -334,9 +369,7 @@ def _check_deploy_status(
         raise click.ClickException(f"Unknown deployment target: {cfg.deployment_target}")
 
 
-def _check_cloud_run_status(
-    cfg: ProjectConfig, project: str | None, region: str | None
-) -> None:
+def _check_cloud_run_status(cfg: ProjectConfig, project: str | None, region: str) -> None:
     """Check the status of the Cloud Run service."""
     require_tool(
         "gcloud",
@@ -439,7 +472,6 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     )
     require_tool("kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/")
     service_name = cfg.project_name or "agent"
-    region = region or "us-central1"
     cluster_name = cluster_name or f"{service_name}-dev"
 
     # Resolve project early — needed for Terraform, image build, and credentials
@@ -586,12 +618,10 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     )
 
 
-def _list_deployments(
-    cfg: ProjectConfig, project: str | None, region: str | None
-) -> None:
+def _list_deployments(cfg: ProjectConfig, project: str | None, region: str) -> None:
     """List existing deployments for the current project's deployment target."""
     if cfg.deployment_target == "agent_engine":
-        _list_agent_engine_deployments(project, region or "us-central1")
+        _list_agent_engine_deployments(project, region)
     elif cfg.deployment_target == "cloud_run":
         _list_cloud_run_deployments(project, region)
     elif cfg.deployment_target == "gke":

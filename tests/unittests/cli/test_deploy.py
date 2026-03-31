@@ -223,6 +223,10 @@ class TestDeployCommand:
                 return_value=mock_result,
             ) as mock_run,
             patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
@@ -272,6 +276,10 @@ class TestDeployCommand:
                 return_value=mock_result,
             ) as mock_run,
             patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
@@ -305,6 +313,10 @@ class TestDeployCommand:
                 return_value=mock_result,
             ) as mock_run,
             patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
@@ -332,6 +344,10 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
                 return_value=mock_result,
             ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
@@ -559,6 +575,10 @@ class TestDeployNoWait:
                 return_value=mock_result,
             ) as mock_run,
             patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
@@ -694,6 +714,10 @@ class TestDeployImageFlag:
                 return_value=mock_result,
             ) as mock_run,
             patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
@@ -720,6 +744,10 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
                 return_value=mock_result,
             ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
@@ -952,6 +980,10 @@ class TestDeployEnvVars:
                 return_value=mock_result,
             ) as mock_run,
             patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
@@ -979,6 +1011,10 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
                 return_value=mock_result,
             ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
@@ -1008,6 +1044,10 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
                 return_value=mock_result,
             ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
