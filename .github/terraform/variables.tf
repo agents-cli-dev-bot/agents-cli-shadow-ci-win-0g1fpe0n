@@ -12,23 +12,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-steps:
-  - name: "europe-west4-docker.pkg.dev/production-ai-template/starter-pack/e2e-tests"
-    id: install-dependencies
-    entrypoint: /bin/bash
-    args:
-      - "-c"
-      - |
-        uv sync --locked
+variable "cicd_runner_project_id" {
+  type        = string
+  description = "Google Cloud Project ID where CI/CD pipelines will execute."
+}
 
-  - name: "europe-west4-docker.pkg.dev/production-ai-template/starter-pack/e2e-tests"
-    id: test-templated-agents
-    entrypoint: /bin/bash
-    args:
-      - "-c"
-      - |
-        uv run pytest tests/integration/test_remote_templating.py
+variable "repo_name" {
+  description = "Name of the repository we are running tests for."
+  type        = string
+}
 
-logsBucket: gs://${PROJECT_ID}-logs-data/build-logs
-options:
-  defaultLogsBucketBehavior: REGIONAL_USER_OWNED_BUCKET
+variable "e2e_test_project_ids" {
+  description = "List of E2E test project IDs (dev, staging, prod)"
+  type        = list(string)
+  default = [
+    "agents-cli-test-dev-qi5zi1",
+    "agents-cli-test-staging-uej0f0",
+    "agents-cli-test-prod-lyrgc4",
+  ]
+}

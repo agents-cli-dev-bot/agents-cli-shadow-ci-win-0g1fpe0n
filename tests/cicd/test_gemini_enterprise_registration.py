@@ -255,7 +255,9 @@ class TestGeminiEnterpriseRegistration:
                         f"Deleting Gemini Enterprise registration: {agent_resource_name}"
                     )
 
-                    credentials, _ = default()
+                    credentials, _ = default(
+                        scopes=["https://www.googleapis.com/auth/cloud-platform"]
+                    )
                     auth_req = GoogleAuthRequest()
                     credentials.refresh(auth_req)
                     access_token = credentials.token
@@ -494,7 +496,9 @@ class TestGeminiEnterpriseRegistration:
                         f"Deleting Gemini Enterprise registration: {agent_resource_name}"
                     )
 
-                    credentials, _ = default()
+                    credentials, _ = default(
+                        scopes=["https://www.googleapis.com/auth/cloud-platform"]
+                    )
                     auth_req = GoogleAuthRequest()
                     credentials.refresh(auth_req)
                     access_token = credentials.token

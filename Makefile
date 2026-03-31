@@ -32,7 +32,7 @@ install:
 	uv sync --dev --extra lint --frozen
 
 SCENARIO ?= support_bot
-PROJECT_ID ?= acli-test-cicd
+PROJECT_ID ?= agents-cli-test-cicd-u75kiv
 REGION ?= europe-west4
 
 simulate:
@@ -42,6 +42,6 @@ simulate:
 		--region $(REGION) \
 		--project $(PROJECT_ID) \
 		--gcs-source-staging-dir gs://$(PROJECT_ID)-logs-data/source \
-		--service-account projects/$(PROJECT_ID)/serviceAccounts/cicd-tests-runner-sa@$(PROJECT_ID).iam.gserviceaccount.com \
+		--service-account projects/$(PROJECT_ID)/serviceAccounts/wif-agents-cli-cd@$(PROJECT_ID).iam.gserviceaccount.com \
 		--async
 	@echo "Artifacts will be at: https://console.cloud.google.com/storage/browser/$(PROJECT_ID)-logs-data/simulator/"

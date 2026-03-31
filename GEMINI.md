@@ -328,28 +328,24 @@ _TEST_AGENT_COMBINATION="agentic_rag,agent_engine,--datastore,vertex_ai_search" 
 
 ### Cloud Build (`.cloudbuild/`)
 
-| Pipeline | Purpose |
-|----------|---------|
-| `ci/test.yaml` | Unit tests on PRs |
-| `ci/lint.yaml` | Linting on PRs |
-| `ci/test_templated_agents.yaml` | Per-combination template tests |
-| `ci/lint_templated_agents.yaml` | Per-combination template linting |
-| `ci/test_pipeline_parity.yaml` | Pipeline consistency checks |
-| `ci/test_agent_directory.yaml` | Agent directory structure tests |
-| `ci/test_remote_template.yaml` | Remote template tests |
-| `ci/build_use_wheel.yaml` | Wheel build verification |
-| `cd/test_e2e.yaml` | E2E deployment tests (on merge) |
-| `cd/test_gemini_enterprise.yaml` | Gemini Enterprise registration (on merge) |
+| Path | Purpose |
+|------|---------|
+| `cd/simulate.yaml` | Agent simulator (Gemini + Claude build agents end-to-end) |
+| `containers/` | Docker images for E2E tests and data processing |
 
 ### GitHub Actions (`.github/workflows/`)
 
-- `test-windows.yml` — Windows compatibility tests
+All CI/CD pipelines run on GitHub Actions using self-hosted runners with Workload Identity Federation for GCP auth.
 
-### Terraform (`.cloudbuild/terraform/`)
+### E2E Test Bot Account
 
-Manages Cloud Build triggers, service accounts, scheduled cleanup, and storage for the CI/CD infrastructure using `acli-test-*` projects.
+The E2E deployment tests use a GitHub bot account (`agents-cli-dev-bot`). The bot password is stored in Secret Manager: `projects/569187589892/secrets/GH_BOT_PASSWORD`. This is needed to set up the GitHub account and access test repositories created during E2E runs.
 
-> **Note on Terraform changes:** The `test-templated-agents` and `lint-templated-agents` CI triggers won't work for validating Terraform changes directly — those pipelines test generated agent projects, not infrastructure code. When modifying Terraform files, validate locally with `cd .cloudbuild/terraform && terraform init -backend=false && terraform validate`, and use `terraform plan -var-file=vars/env.tfvars` to preview changes against the real state.
+### Terraform (`.github/terraform/`)
+
+Manages GitHub Actions WIF, service accounts, APIs, storage, and IAM for the CI/CD infrastructure using `agents-cli-test-*` projects.
+
+> **Note on Terraform changes:** Validate locally with `cd .github/terraform && terraform init -backend=false && terraform validate`, and use `terraform plan -var-file=vars/env.tfvars` to preview changes against the real state.
 
 ---
 

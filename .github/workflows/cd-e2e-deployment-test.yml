@@ -1,0 +1,271 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: 'cd-e2e-deployment-test'
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths-ignore:
+      - '**/*.md'
+      - '**/Makefile'
+  workflow_dispatch:
+    inputs:
+      combination:
+        description: 'Single combo to test (e.g. "adk,cloud_run,-dir,tag"). Leave empty to run all.'
+        required: false
+        default: ''
+
+permissions:
+  contents: 'read'
+  id-token: 'write'
+
+jobs:
+  determine-matrix:
+    name: 'Determine E2E Matrix'
+    if: "!startsWith(github.event.head_commit.message, 'build(deps)')"
+    runs-on: 'self-hosted'
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      dev_terraform_changed: ${{ steps.check-dev-tf.outputs.changed }}
+    steps:
+      - uses: 'actions/checkout@v4'
+        with:
+          fetch-depth: 0
+
+      - name: 'Set up Python'
+        uses: 'actions/setup-python@v5'
+        with:
+          python-version: '3.11'
+
+      - name: 'Get all changed files'
+        id: 'changed-files'
+        uses: tj-actions/changed-files@e0021407031f5be11a464abee9a0776171c79891 # v47.0.1
+        with:
+          json: true
+          escape_json: false
+
+      - name: 'Set matrix output'
+        id: 'set-matrix'
+        shell: 'bash'
+        run: |
+          if [ -n "$SINGLE_COMBO" ]; then
+            MATRIX_JSON="[{\"name\":\"manual\",\"value\":\"$SINGLE_COMBO\"}]"
+          else
+            MATRIX_JSON=$(python tools/ci/gen_template_agent_test_matrix.py)
+          fi
+          echo "matrix json:"
+          echo "$MATRIX_JSON"
+          echo "matrix=${MATRIX_JSON}" >> $GITHUB_OUTPUT
+        env:
+          SINGLE_COMBO: ${{ github.event.inputs.combination }}
+          CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
+          GLOBAL_TRIGGER_PATTERNS: |
+            [
+              ".github/workflows/cd-e2e-deployment-test.yml",
+              "src/google/agents/cli/**",
+              "src/google/agents/cli/scaffold/base_templates/_shared/**",
+              "src/google/agents/cli/scaffold/base_templates/python/**",
+              "src/google/agents/cli/scaffold/agents/agentic_rag/data_ingestion/**",
+              "tests/cicd/test_e2e_deployment.py",
+              "src/google/agents/cli/scaffold/resources/locks/**",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          CONFIGS: |
+            [
+              {
+                "name": "adk-agent_engine",
+                "value": "adk,agent_engine,-dir,tag",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/python/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run",
+                "value": "adk,cloud_run,-dir,tag",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/python/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-agent_engine-vertex_ai_search",
+                "value": "agentic_rag,agent_engine,--datastore,vertex_ai_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/python/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-cloud_run-vertex_ai_vector_search",
+                "value": "agentic_rag,cloud_run,--datastore,vertex_ai_vector_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/python/**"
+                ]
+              },
+              {
+                "name": "adk-cloud_run-cloud_sql",
+                "value": "adk,cloud_run,--session-type,cloud_sql",
+                "paths": [
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/python/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-agent_engine",
+                "value": "adk_a2a,agent_engine",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/python/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-cloud_run",
+                "value": "adk_a2a,cloud_run",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/python/**"
+                ]
+              },
+              {
+                "name": "adk-gke",
+                "value": "adk,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/python/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-gke-vertex_ai_search",
+                "value": "agentic_rag,gke,--datastore,vertex_ai_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/python/**"
+                ]
+              },
+              {
+                "name": "adk_a2a-gke",
+                "value": "adk_a2a,gke",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/python/**"
+                ]
+              }
+            ]
+            # TODO: add github_actions cicd-runner combos once org policy
+            # constraints/iam.workloadIdentityPoolProviders is updated to
+            # allow token.actions.githubusercontent.com on the CICD project.
+            # Example: "adk,agent_engine,--cicd-runner,github_actions"
+
+      - name: 'Check if dev terraform changed'
+        id: 'check-dev-tf'
+        shell: 'bash'
+        run: |
+          if echo '${{ steps.changed-files.outputs.all_changed_files }}' | grep -q 'terraform/dev'; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "Dev terraform files changed — will include dev infra deployment"
+          else
+            echo "No dev terraform changes — skipping dev infra deployment"
+          fi
+
+  e2e-test:
+    needs: 'determine-matrix'
+    if: ${{ needs.determine-matrix.outputs.matrix != '[]' && needs.determine-matrix.outputs.matrix != '' }}
+    name: 'E2E Deploy: ${{ matrix.combination.name }}'
+    runs-on: 'self-hosted'
+    timeout-minutes: 720
+    strategy:
+      fail-fast: false
+      matrix:
+        combination: ${{ fromJSON(needs.determine-matrix.outputs.matrix) }}
+
+    steps:
+      - uses: 'actions/checkout@v4'
+
+      - name: 'Set up Python'
+        uses: 'actions/setup-python@v5'
+        with:
+          python-version: '3.11'
+
+      - name: 'Install uv'
+        uses: 'astral-sh/setup-uv@v5'
+
+      - name: 'Install dependencies'
+        run: 'uv sync --dev --locked'
+
+      - name: 'Authenticate to GCP'
+        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
+          service_account: 'wif-agents-cli-cd@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
+
+      - name: 'Setup gcloud'
+        uses: 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' # ratchet:google-github-actions/setup-gcloud@v3
+        with:
+          install_components: 'alpha,beta'
+
+      - name: 'Setup Terraform'
+        uses: 'hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd' # ratchet:hashicorp/setup-terraform@v3
+
+      - name: 'Build and cache wheel in GCS'
+        run: |
+          GCS_PREFIX="gs://agents-cli-test-cicd-u75kiv-logs-data/wheels/${{ github.sha }}"
+          EXISTING=$(gcloud storage ls "${GCS_PREFIX}/*.whl" 2>/dev/null | head -1)
+          if [ -n "$EXISTING" ]; then
+            echo "Wheel already exists at $EXISTING, skipping build"
+            echo "WHEEL_GCS_URI=$EXISTING" >> $GITHUB_ENV
+          else
+            uv build --wheel
+            WHEEL_FILE=$(ls dist/*.whl)
+            WHEEL_BASENAME=$(basename "$WHEEL_FILE")
+            GCS_URI="${GCS_PREFIX}/${WHEEL_BASENAME}"
+            gcloud storage cp "$WHEEL_FILE" "$GCS_URI"
+            echo "WHEEL_GCS_URI=$GCS_URI" >> $GITHUB_ENV
+            echo "Uploaded wheel to $GCS_URI"
+          fi
+
+      - name: 'Print expected test repo URL'
+        shell: 'bash'
+        run: |
+          AGENT=$(echo "${{ matrix.combination.value }}" | cut -d',' -f1)
+          AGENT_HASH=$(echo -n "$AGENT" | sha1sum | cut -c1-8)
+          COMMIT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          echo "::notice::Expected repo: https://github.com/agents-cli-dev-bot/test-${AGENT_HASH}-${COMMIT_SHA}"
+
+      - name: 'Run E2E deployment tests'
+        run: 'uv run pytest tests/cicd/test_e2e_deployment.py -v -x'  # -x: stop on first failure
+        env:
+          GITHUB_PAT: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GITHUB_APP_INSTALLATION_ID: ${{ vars.GH_APP_INSTALLATION_ID }}
+          _TEST_AGENT_COMBINATION: ${{ matrix.combination.value }}
+          E2E_DEV_PROJECT: 'agents-cli-test-dev-qi5zi1'
+          E2E_STAGING_PROJECT: 'agents-cli-test-staging-uej0f0'
+          E2E_PROD_PROJECT: 'agents-cli-test-prod-lyrgc4'
+          E2E_CICD_PROJECT: 'agents-cli-test-cicd-u75kiv'
+          E2E_INCLUDE_DEV_INFRA: ${{ needs.determine-matrix.outputs.dev_terraform_changed }}
+          RUN_E2E_TESTS: '1'

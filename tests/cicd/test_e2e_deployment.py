@@ -357,8 +357,9 @@ class TestE2EDeployment:
                             "approve",
                             build_id,
                             f"--project={project_id}",
-                            f'--comment="Automated approval for {environment} deployment from E2E test"',
+                            f"--comment=Automated approval for {environment} deployment from E2E test",
                             f"--location={region}",
+                            "--quiet",
                         ]
                     )
                     logger.info(f"✅ Approved build {build_id}")
@@ -930,8 +931,9 @@ class TestE2EDeployment:
                 "Skipping test: GITHUB_PAT and GITHUB_APP_INSTALLATION_ID environment variables are required"
             )
 
+        commit_sha = os.environ.get("GITHUB_SHA", f"{int(time.time())}")[:8]
         agent_hash = hashlib.sha1(config.agent.encode("utf-8")).hexdigest()[:8]
-        unique_id = f"{agent_hash}-{int(time.time())}"
+        unique_id = f"{agent_hash}-{commit_sha}"
         logger.info(
             f"\n🚀 Starting E2E deployment test for {config.agent} + {config.deployment_target} with ID: {unique_id}"
         )
@@ -940,6 +942,7 @@ class TestE2EDeployment:
         staging_project = None
         prod_project = None
         cicd_project = None
+        test_succeeded = False
 
         try:
             dev_project, staging_project, prod_project, cicd_project = (
@@ -1043,10 +1046,11 @@ class TestE2EDeployment:
                             github_pat,
                             "--github-app-installation-id",
                             github_app_installation_id,
-                            "--dev-project",
-                            dev_project,
                         ]
                     )
+
+                if os.environ.get("E2E_INCLUDE_DEV_INFRA") and dev_project:
+                    setup_cmd.extend(["--dev-project", dev_project])
 
                 run_command(
                     setup_cmd,
@@ -1188,6 +1192,7 @@ class TestE2EDeployment:
                     retry_with_recommit=False,
                 )
 
+            test_succeeded = True
             logger.info("\n✅ E2E deployment test completed successfully!")
         except Exception as e:
             logger.error(f"\n❌ Test failed with error: {e}")
@@ -1198,14 +1203,27 @@ class TestE2EDeployment:
             logger.info(f"Project Directory: {new_project_dir}")
             logger.info(f"GitHub Repository: {project_name}")
 
-            try:
-                self.cleanup_resources(
-                    new_project_dir,
-                    project_name,
-                    str(cicd_project),
-                    region,
-                    config.deployment_target,
-                    actual_cicd_runner,
+            # Only cleanup on the last retry attempt or on success —
+            # retries reuse resources (SHA-based project names are idempotent).
+            execution_count = getattr(request.node, "execution_count", 1)
+            reruns = request.node.get_closest_marker("flaky")
+            max_reruns = reruns.kwargs.get("reruns", 0) if reruns else 0
+            is_last_attempt = test_succeeded or execution_count > max_reruns
+
+            if is_last_attempt:
+                try:
+                    self.cleanup_resources(
+                        new_project_dir,
+                        project_name,
+                        str(cicd_project),
+                        region,
+                        config.deployment_target,
+                        actual_cicd_runner,
+                    )
+                except Exception as e:
+                    logger.error(f"Error during cleanup: {e}")
+            else:
+                logger.info(
+                    f"Skipping cleanup (attempt {execution_count}/{max_reruns + 1}) "
+                    "— retries will reuse existing resources"
                 )
-            except Exception as e:
-                logger.error(f"Error during cleanup: {e}")
