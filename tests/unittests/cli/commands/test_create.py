@@ -26,35 +26,19 @@ from google.agents.cli.scaffold.commands.create import (
     display_more_options_submenu,
     normalize_project_name,
 )
+from google.agents.cli.scaffold.utils.template import BQ_ANALYTICS_DEPS
+
+# NOTE: fs is a fake fileystem fixture provided by pyfakefs.
 
 
 @pytest.fixture
-def mock_cwd() -> Generator[MagicMock, None, None]:
-    """Mock for current working directory"""
-    with patch("pathlib.Path.cwd") as mock:
-        mock.return_value = Path("/mock/cwd")
-        yield mock
+def spy_console() -> Generator[MagicMock, None, None]:
+    """Spy for the module-level console. Wraps the real console so output is still captured."""
+    from google.agents.cli.scaffold.commands.create import console
 
-
-@pytest.fixture
-def mock_mkdir() -> Generator[MagicMock, None, None]:
-    """Mock directory creation"""
-    with patch("pathlib.Path.mkdir") as mock:
-        yield mock
-
-
-@pytest.fixture
-def mock_resolve() -> Generator[MagicMock, None, None]:
-    """Mock path resolution to be simple and predictable."""
-    with patch("pathlib.Path.resolve") as mock:
-        # resolve() is called on the cwd path. It should return the mocked cwd path.
-        mock.return_value = Path("/mock/cwd")
-        yield mock
-
-
-@pytest.fixture
-def mock_console() -> Generator[MagicMock, None, None]:
-    with patch("google.agents.cli.scaffold.commands.create.console") as mock:
+    with patch(
+        "google.agents.cli.scaffold.commands.create.console", wraps=console
+    ) as mock:
         yield mock
 
 
@@ -65,53 +49,9 @@ def mock_process_template() -> Generator[MagicMock, None, None]:
 
 
 @pytest.fixture
-def mock_get_template_path() -> Generator[MagicMock, None, None]:
-    with patch("google.agents.cli.scaffold.commands.create.get_template_path") as mock:
-        mock.return_value = Path("/mock/template/path")
-        yield mock
-
-
-@pytest.fixture
-def mock_prompt_deployment_target() -> Generator[MagicMock, None, None]:
-    with patch(
-        "google.agents.cli.scaffold.commands.create.prompt_deployment_target"
-    ) as mock:
-        mock.return_value = "cloud_run"
-        yield mock
-
-
-@pytest.fixture
 def mock_subprocess() -> Generator[MagicMock, None, None]:
-    with patch("google.agents.cli.scaffold.commands.create.subprocess.run") as mock:
+    with patch("subprocess.run") as mock:
         mock.return_value = MagicMock(returncode=0)
-        yield mock
-
-
-@pytest.fixture
-def mock_get_deployment_targets() -> Generator[MagicMock, None, None]:
-    """Mock get_deployment_targets to return a list of targets."""
-    with patch(
-        "google.agents.cli.scaffold.commands.create.get_deployment_targets"
-    ) as mock:
-        mock.return_value = ["cloud_run", "agent_engine", "gke"]
-        yield mock
-
-
-@pytest.fixture
-def mock_load_template_config() -> Generator[MagicMock, None, None]:
-    """Mocks the template config loading to prevent file system access."""
-    with patch("google.agents.cli.scaffold.commands.create.load_template_config") as mock:
-        mock.return_value = {
-            "name": "custom_a2a",
-            "description": "Custom A2A Agent",
-            "settings": {
-                "deployment_targets": ["cloud_run", "agent_engine", "gke"],
-                "requires_data_ingestion": False,
-                "commands": {"extra": {"dev": "uv run app/main.py"}},
-            },
-            "has_pipeline": True,
-            "frontend": "None",
-        }
         yield mock
 
 
@@ -148,116 +88,127 @@ def mock_verify_credentials_and_vertex() -> Generator[MagicMock, None, None]:
 
 
 class TestCreateCommand:
+    @pytest.fixture(autouse=True)
+    def setup_templates(self, fs):
+        """Setup template directories in pyfakefs."""
+        import yaml
+
+        from google.agents.cli.scaffold.utils import template as template_utils
+
+        # Determine the base path relative to the template utils module
+        template_utils_path = Path(template_utils.__file__)
+        base_path = template_utils_path.parent.parent / "agents"
+
+        template_config = {
+            "name": "custom_a2a",
+            "description": "Custom A2A Agent",
+            "settings": {
+                "deployment_targets": ["cloud_run", "agent_engine", "gke"],
+                "requires_data_ingestion": False,
+                "commands": {"extra": {"dev": "uv run app/main.py"}},
+            },
+            "has_pipeline": True,
+            "frontend": "None",
+        }
+
+        for agent in ["custom_a2a", "another-agent", "adk", "adk_a2a", "agentic_rag"]:
+            template_dir = base_path / agent / ".template"
+            fs.create_dir(template_dir)
+            fs.create_file(
+                template_dir / "templateconfig.yaml", contents=yaml.dump(template_config)
+            )
+
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+    )
     def test_create_with_all_options(
         self,
-        mock_console: MagicMock,
+        fs,
         mock_verify_credentials_and_vertex: MagicMock,
         mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_cwd: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test create command with all options provided"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(
-                create,
-                [
-                    "test-project",
-                    "--agent",
-                    "1",
-                    "--deployment-target",
-                    "cloud_run",
-                    "--datastore",
-                    "vertex_ai_vector_search",
-                    "--auto-approve",
-                    "--region",
-                    "us-central1",
-                ],
-                catch_exceptions=False,
-            )
+        result = runner.invoke(
+            create,
+            [
+                "test-project",
+                "--agent",
+                "1",
+                "--deployment-target",
+                "cloud_run",
+                "--datastore",
+                "vertex_ai_vector_search",
+                "--auto-approve",
+                "--region",
+                "us-central1",
+            ],
+            catch_exceptions=False,
+        )
 
         assert result.exit_code == 0, result.output
         # Auto-approve uses fast verification path
         mock_verify_credentials_and_vertex.assert_called_once()
         mock_process_template.assert_called_once()
-        mock_load_template_config.assert_called_once()
 
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+    )
     def test_create_with_auto_approve(
         self,
-        mock_console: MagicMock,
+        fs,
         mock_verify_credentials_and_vertex: MagicMock,
         mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_prompt_deployment_target: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test create command with auto-approve flag"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(
-                create, ["test-project", "--agent", "1", "--auto-approve"]
-            )
+        result = runner.invoke(
+            create, ["/mock/cwd/test-project", "--agent", "1", "--auto-approve"]
+        )
 
         assert result.exit_code == 0, result.output
         # Auto-approve uses fast verification path
         mock_verify_credentials_and_vertex.assert_called_once()
         mock_process_template.assert_called_once()
-        mock_load_template_config.assert_called_once()
 
+    @pytest.mark.usefixtures(
+        "mock_verify_credentials_and_vertex",
+        "mock_process_template",
+    )
     def test_create_interactive(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
-        mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_prompt_deployment_target: MagicMock,
-        mock_subprocess: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
+        fs,
     ) -> None:
         """Test create command in interactive mode"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
         with (
-            patch("pathlib.Path.exists", return_value=False),
             patch("rich.prompt.IntPrompt.ask") as mock_int_prompt,
             patch("rich.prompt.Prompt.ask") as mock_prompt,
         ):
-            mock_int_prompt.return_value = 1  # Select first agent
+            # 1. Select agent, 2. Select deployment target, 3. Select CI/CD runner
+            mock_int_prompt.side_effect = [1, 1, 1]
             # Respond with a valid choice ("Y") for credential confirmation
             mock_prompt.return_value = "Y"
 
-            result = runner.invoke(create, ["test-project", "--interactive"])
+            result = runner.invoke(create, ["/mock/cwd/test-project", "--interactive"])
 
         assert result.exit_code == 0, result.output
-        mock_get_available_agents.assert_called()
-        mock_load_template_config.assert_called_once()
 
-    def test_create_existing_project_dir(
-        self, mock_console: MagicMock, mock_cwd: MagicMock, mock_resolve: MagicMock
-    ) -> None:
+    def test_create_existing_project_dir(self, fs) -> None:
         """Test create command with existing project directory"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd/existing-project")
 
-        with patch("pathlib.Path.exists", return_value=True):
-            # This should now exit cleanly, not raise an exception
-            result = runner.invoke(create, ["existing-project"], catch_exceptions=False)
+        # This should now exit cleanly, not raise an exception
+        result = runner.invoke(
+            create, ["/mock/cwd/existing-project"], catch_exceptions=False
+        )
 
         # The function should return cleanly, resulting in exit code 0.
         assert result.exit_code == 0
@@ -265,38 +216,35 @@ class TestCreateCommand:
         assert "Error: Project directory" in result.output
         assert "already exists" in result.output
 
+    @pytest.mark.usefixtures(
+        "mock_verify_credentials_and_vertex",
+        "mock_process_template",
+    )
     def test_create_gcp_credential_change(
         self,
+        fs,
         mock_subprocess: MagicMock,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
-        mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_prompt_deployment_target: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test create command with GCP credential change"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
         with (
-            patch("pathlib.Path.exists", return_value=False),
+            patch("rich.prompt.IntPrompt.ask") as mock_int_prompt,
             patch("rich.prompt.Prompt.ask") as mock_prompt,
             patch("builtins.input", return_value="1"),  # Mock CI/CD runner selection
             patch(
                 "shutil.which", return_value="gcloud"
             ),  # Mock shutil.which for consistent test behavior
         ):
+            # Deployment target selection
+            mock_int_prompt.return_value = 1
             mock_prompt.side_effect = ["edit", "y"]
 
             result = runner.invoke(
                 create,
                 [
-                    "test-project",
+                    "/mock/cwd/test-project",
                     "--agent",
                     "1",
                     "--deployment-target",
@@ -318,7 +266,6 @@ class TestCreateCommand:
             timeout=None,
             shell=False,
         )
-        mock_load_template_config.assert_called_once()
 
     def test_create_with_missing_agent_name(self) -> None:
         """Test create command fails with missing agent name"""
@@ -330,51 +277,49 @@ class TestCreateCommand:
         assert "--agent is required" in result.output
         assert "Available agents:" in result.output
 
-    def test_create_with_invalid_agent_name(
-        self,
-        mock_get_available_agents: MagicMock,
-    ) -> None:
+    def test_create_with_invalid_agent_name(self, fs) -> None:
         """Test create command fails with invalid agent name"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
-        with patch("pathlib.Path.exists", return_value=False):
-            # FIX: Add --auto-approve to prevent calling an unmocked interactive prompt.
-            with pytest.raises(ValueError, match="Invalid agent name or number"):
-                runner.invoke(
-                    create,
-                    ["test-project", "--agent", "non_existent_agent", "--auto-approve"],
-                    catch_exceptions=False,
-                )
-
-    def test_create_with_none_deployment_target(
-        self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
-        mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_cwd: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
-    ) -> None:
-        """Test create command with 'none' deployment target skips CI/CD and shows enhance hint"""
-        runner = CliRunner()
-
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(
+        # FIX: Add --auto-approve to prevent calling an unmocked interactive prompt.
+        with pytest.raises(ValueError, match="Invalid agent name or number"):
+            runner.invoke(
                 create,
                 [
-                    "test-project",
+                    "/mock/cwd/test-project",
                     "--agent",
-                    "1",
-                    "--deployment-target",
-                    "none",
+                    "non_existent_agent",
                     "--auto-approve",
                 ],
                 catch_exceptions=False,
             )
+
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+        "mock_verify_credentials_and_vertex",
+    )
+    def test_create_with_none_deployment_target(
+        self,
+        fs,
+        mock_process_template: MagicMock,
+    ) -> None:
+        """Test create command with 'none' deployment target skips CI/CD and shows enhance hint"""
+        runner = CliRunner()
+        fs.create_dir("/mock/cwd")
+
+        result = runner.invoke(
+            create,
+            [
+                "/mock/cwd/test-project",
+                "--agent",
+                "1",
+                "--deployment-target",
+                "none",
+                "--auto-approve",
+            ],
+            catch_exceptions=False,
+        )
 
         assert result.exit_code == 0, result.output
         mock_process_template.assert_called_once()
@@ -403,9 +348,7 @@ class TestCreateCommand:
             in result.output
         )
 
-    def test_display_agent_selection(
-        self, mock_get_available_agents: MagicMock, mock_console: MagicMock
-    ) -> None:
+    def test_display_agent_selection(self, mock_get_available_agents: MagicMock) -> None:
         """Test agent selection display and prompt"""
         with patch("rich.prompt.IntPrompt.ask") as mock_prompt:
             mock_prompt.return_value = 1
@@ -416,9 +359,8 @@ class TestCreateCommand:
         assert result.bq_analytics is False
         mock_get_available_agents.assert_called_once()
 
-    def test_display_agent_selection_more_options(
-        self, mock_get_available_agents: MagicMock, mock_console: MagicMock
-    ) -> None:
+    @pytest.mark.usefixtures("mock_get_available_agents")
+    def test_display_agent_selection_more_options(self) -> None:
         """Test selecting 'More Options' dispatches to submenu"""
         with (
             patch("rich.prompt.IntPrompt.ask") as mock_prompt,
@@ -434,9 +376,7 @@ class TestCreateCommand:
         assert result.agent == "adk"
         mock_submenu.assert_called_once_with(None)
 
-    def test_more_options_bq_analytics(
-        self, mock_get_available_agents: MagicMock, mock_console: MagicMock
-    ) -> None:
+    def test_more_options_bq_analytics(self) -> None:
         """Test More Options bq-analytics flow sets bq_analytics=True"""
         with (
             patch("rich.prompt.IntPrompt.ask") as mock_prompt,
@@ -451,7 +391,7 @@ class TestCreateCommand:
         assert result.agent == "adk"
         assert result.bq_analytics is True
 
-    def test_more_options_adk_samples(self, mock_console: MagicMock) -> None:
+    def test_more_options_adk_samples(self) -> None:
         """Test More Options submenu dispatches to adk-samples"""
         with (
             patch("rich.prompt.IntPrompt.ask") as mock_prompt,
@@ -466,7 +406,7 @@ class TestCreateCommand:
         assert result.agent == "adk@some/agent"
         mock_adk.assert_called_once()
 
-    def test_more_options_custom_url(self, mock_console: MagicMock) -> None:
+    def test_more_options_custom_url(self) -> None:
         """Test More Options custom URL flow"""
         with (
             patch("rich.prompt.IntPrompt.ask") as mock_int_prompt,
@@ -483,7 +423,7 @@ class TestCreateCommand:
         assert result.agent == "https://github.com/user/repo"
         assert result.bq_analytics is False
 
-    def test_more_options_custom_url_invalid(self, mock_console: MagicMock) -> None:
+    def test_more_options_custom_url_invalid(self) -> None:
         """Test More Options custom URL with invalid URL retries"""
         with (
             patch("rich.prompt.IntPrompt.ask") as mock_int_prompt,
@@ -504,7 +444,7 @@ class TestCreateCommand:
 
         assert result.agent == "adk"
 
-    def test_more_options_back(self, mock_console: MagicMock) -> None:
+    def test_more_options_back(self) -> None:
         """Test More Options back navigation"""
         with (
             patch("rich.prompt.IntPrompt.ask") as mock_prompt,
@@ -519,126 +459,112 @@ class TestCreateCommand:
         assert result.agent == "custom_a2a"
         mock_agent_sel.assert_called_once()
 
-    def test_normalize_project_name(self, mock_console: MagicMock) -> None:
+    def test_normalize_project_name(self, spy_console: MagicMock) -> None:
         """Test the normalize_project_name function directly"""
         # Test with uppercase characters
         result = normalize_project_name("TestProject")
         assert result == "testproject"
-        mock_console.print.assert_any_call(
+        spy_console.print.assert_any_call(
             "Note: Project names are normalized (lowercase, hyphens only) for better compatibility with cloud resources and tools.",
             style="dim",
         )
-        mock_console.print.assert_any_call(
+        spy_console.print.assert_any_call(
             "Info: Converting to lowercase for compatibility: 'TestProject' -> 'testproject'",
             style="bold yellow",
         )
 
         # Reset mock for next test
-        mock_console.reset_mock()
+        spy_console.reset_mock()
 
         # Test with underscores
         result = normalize_project_name("test_project")
         assert result == "test-project"
-        mock_console.print.assert_any_call(
+        spy_console.print.assert_any_call(
             "Info: Replacing underscores with hyphens for compatibility: 'test_project' -> 'test-project'",
             style="yellow",
         )
 
         # Reset mock for next test
-        mock_console.reset_mock()
+        spy_console.reset_mock()
 
         # Test with both uppercase and underscores
         result = normalize_project_name("Test_Project")
         assert result == "test-project"
-        mock_console.print.assert_any_call(
+        spy_console.print.assert_any_call(
             "Note: Project names are normalized (lowercase, hyphens only) for better compatibility with cloud resources and tools.",
             style="dim",
         )
-        mock_console.print.assert_any_call(
+        spy_console.print.assert_any_call(
             "Info: Converting to lowercase for compatibility: 'Test_Project' -> 'test_project'",
             style="bold yellow",
         )
-        mock_console.print.assert_any_call(
+        spy_console.print.assert_any_call(
             "Info: Replacing underscores with hyphens for compatibility: 'test_project' -> 'test-project'",
             style="yellow",
         )
 
         # Test with already normalized name
-        mock_console.reset_mock()
+        spy_console.reset_mock()
         result = normalize_project_name("test-project")
         assert result == "test-project"
-        mock_console.print.assert_not_called()
+        spy_console.print.assert_not_called()
 
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+        "mock_verify_credentials_and_vertex",
+    )
     def test_create_auto_approve_defaults_project_name(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
+        fs,
         mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test create command defaults project name to 'my-agent' in auto-approve mode"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(create, ["--agent", "1", "-y"])
+        result = runner.invoke(create, ["--agent", "1", "-y"])
 
         assert result.exit_code == 0, result.output
         assert "Defaulting to 'my-agent'" in result.output
         mock_process_template.assert_called_once()
 
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+        "mock_verify_credentials_and_vertex",
+    )
     def test_create_auto_approve_defaults_agent(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
+        fs,
         mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test create command defaults agent to first available in auto-approve mode"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(create, ["test-project", "-y"])
+        result = runner.invoke(create, ["/mock/cwd/test-project", "-y"])
 
         assert result.exit_code == 0, result.output
         assert "--agent not specified. Defaulting to 'custom_a2a'" in result.output
         mock_process_template.assert_called_once()
 
+    @pytest.mark.usefixtures(
+        "mock_verify_credentials_and_vertex",
+    )
     def test_create_interactive_prompts_for_project_name(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
+        fs,
         mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_get_available_agents: MagicMock,
-        mock_prompt_deployment_target: MagicMock,
-        mock_subprocess: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test create command prompts for project name when not provided"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
         with (
-            patch("pathlib.Path.exists", return_value=False),
             patch("rich.prompt.IntPrompt.ask") as mock_int_prompt,
             patch("rich.prompt.Prompt.ask") as mock_prompt,
         ):
-            mock_int_prompt.return_value = 1  # Select first agent
+            # 1. Select agent, 2. Select deployment target, 3. Select CI/CD runner
+            mock_int_prompt.side_effect = [1, 1, 1]
             # First call for project name, second for credential confirmation
             mock_prompt.side_effect = ["my-custom-project", "Y"]
 
@@ -647,34 +573,28 @@ class TestCreateCommand:
         assert result.exit_code == 0, result.output
         mock_process_template.assert_called_once()
 
+    @pytest.mark.usefixtures(
+        "mock_verify_credentials_and_vertex",
+    )
     def test_create_with_adk_flag(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
+        fs,
         mock_process_template: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test --adk flag sets adk, agent_engine, prototype mode, and skips prompts"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
-        with (
-            patch("pathlib.Path.exists", return_value=False),
-            patch(
-                "google.agents.cli.scaffold.commands.create.get_available_agents"
-            ) as mock_agents,
-        ):
+        with patch(
+            "google.agents.cli.scaffold.commands.create.get_available_agents"
+        ) as mock_agents:
             # Include adk in available agents
             mock_agents.return_value = {
                 1: {"name": "adk", "description": "ADK Base Agent"},
                 2: {"name": "custom_a2a", "description": "Custom A2A Agent"},
             }
             # Only --adk flag needed - no -s or -y required
-            result = runner.invoke(create, ["test-project", "--adk"])
+            result = runner.invoke(create, ["/mock/cwd/test-project", "--adk"])
 
         assert result.exit_code == 0, result.output
         mock_process_template.assert_called_once()
@@ -685,21 +605,20 @@ class TestCreateCommand:
         assert call_kwargs["deployment_target"] == "agent_engine"
         assert call_kwargs["cicd_runner"] == "skip"  # prototype mode
 
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+        "mock_verify_credentials_and_vertex",
+    )
     def test_create_with_bq_analytics_flag(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
+        fs,
         mock_process_template: MagicMock,
         mock_get_available_agents: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
+        mock_subprocess: MagicMock,
     ) -> None:
         """Test create command with --bq-analytics flag"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
         # Configure available agents to include 'adk'
         mock_get_available_agents.return_value = {
@@ -711,38 +630,44 @@ class TestCreateCommand:
             },
         }
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(
-                create,
-                [
-                    "test-project",
-                    "--agent",
-                    "adk",
-                    "--bq-analytics",
-                    "--auto-approve",
-                ],
-            )
+        result = runner.invoke(
+            create,
+            [
+                "/mock/cwd/test-project",
+                "--agent",
+                "adk",
+                "--bq-analytics",
+                "--auto-approve",
+            ],
+        )
 
         assert result.exit_code == 0, result.output
         mock_process_template.assert_called_once()
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["bq_analytics"] is True
 
+        # Verify BigQuery Analytics dependencies were added
+        mock_subprocess.assert_any_call(
+            ["uv", "add", *BQ_ANALYTICS_DEPS],
+            cwd=Path("/mock/cwd/test-project"),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+        "mock_verify_credentials_and_vertex",
+    )
     def test_create_without_bq_analytics_flag(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
+        fs,
         mock_process_template: MagicMock,
         mock_get_available_agents: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
     ) -> None:
         """Test create command defaults bq_analytics to False"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
         # Configure available agents to include 'adk'
         mock_get_available_agents.return_value = {
@@ -754,32 +679,30 @@ class TestCreateCommand:
             },
         }
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(
-                create,
-                ["test-project", "--agent", "adk", "--auto-approve"],
-            )
+        result = runner.invoke(
+            create,
+            ["/mock/cwd/test-project", "--agent", "adk", "--auto-approve"],
+        )
 
         assert result.exit_code == 0, result.output
         mock_process_template.assert_called_once()
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["bq_analytics"] is False
 
+    @pytest.mark.usefixtures(
+        "mock_get_available_agents",
+        "mock_verify_credentials_and_vertex",
+    )
     def test_create_bq_analytics_with_non_adk_agent(
         self,
-        mock_console: MagicMock,
-        mock_verify_credentials_and_vertex: MagicMock,
+        fs,
         mock_process_template: MagicMock,
         mock_get_available_agents: MagicMock,
-        mock_get_template_path: MagicMock,
-        mock_cwd: MagicMock,
-        mock_mkdir: MagicMock,
-        mock_resolve: MagicMock,
-        mock_load_template_config: MagicMock,
-        mock_get_deployment_targets: MagicMock,
+        mock_subprocess: MagicMock,
     ) -> None:
         """Test --bq-analytics flag with non-ADK agent logic"""
         runner = CliRunner()
+        fs.create_dir("/mock/cwd")
 
         # Configure available agents to include 'custom_a2a'
         mock_get_available_agents.return_value = {
@@ -791,19 +714,27 @@ class TestCreateCommand:
             },
         }
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = runner.invoke(
-                create,
-                [
-                    "test-project",
-                    "--agent",
-                    "custom_a2a",
-                    "--bq-analytics",
-                    "--auto-approve",
-                ],
-            )
+        result = runner.invoke(
+            create,
+            [
+                "/mock/cwd/test-project",
+                "--agent",
+                "custom_a2a",
+                "--bq-analytics",
+                "--auto-approve",
+            ],
+        )
 
         assert result.exit_code == 0, result.output
         mock_process_template.assert_called_once()
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["bq_analytics"] is True
+
+        # Verify BigQuery Analytics dependencies were added
+        mock_subprocess.assert_any_call(
+            ["uv", "add", *BQ_ANALYTICS_DEPS],
+            cwd=Path("/mock/cwd/test-project"),
+            capture_output=True,
+            text=True,
+            check=True,
+        )

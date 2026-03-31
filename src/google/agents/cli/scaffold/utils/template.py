@@ -351,6 +351,10 @@ def add_base_template_dependencies_interactively(
     )
 
 
+# Dependencies for BigQuery Agent Analytics Plugin
+BQ_ANALYTICS_DEPS = ["google-adk[bigquery-analytics]>=1.21.0"]
+
+
 def add_bq_analytics_dependencies(
     project_path: pathlib.Path,
     auto_approve: bool = False,
@@ -366,7 +370,7 @@ def add_bq_analytics_dependencies(
     Returns:
         True if dependencies were added successfully, False otherwise
     """
-    dependencies = ["google-adk[bigquery-analytics]>=1.21.0"]
+    dependencies = BQ_ANALYTICS_DEPS
 
     if interactive:
         console = Console()
