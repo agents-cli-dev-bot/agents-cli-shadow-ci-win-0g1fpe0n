@@ -7,7 +7,7 @@ description: >
   the ADK development lifecycle and coding guidelines.
   Always active — provides the full workflow (scaffold, build, evaluate,
   deploy, publish, observe), code preservation rules, model selection
-  guidance, and troubleshooting steps for ADK development sessions.
+  guidance, and troubleshooting steps for ADK or any agent development.
 metadata:
   author: Google
   license: Apache-2.0
@@ -55,13 +55,26 @@ Install `uv` following the [official installation guide](https://docs.astral.sh/
 
 Before writing or scaffolding anything, understand what you're building.
 
-If `DESIGN_SPEC.md` already exists, read it — it is your primary source of truth. Otherwise, clarify with the user:
+If `DESIGN_SPEC.md` already exists, read it — it is your primary source of truth. Otherwise:
+
+Do NOT proceed to planning, scaffolding, or coding. Ask the user the questions below and wait for their answers. You MUST have the user's answers before moving on. Do not assume, research, or fill in the blanks yourself. The user's intent drives everything — skipping this step leads to wasted work.
+
+**Always ask:**
 
 1. **What problem will the agent solve?** — Core purpose and capabilities
 2. **External APIs or data sources needed?** — Tools, integrations, auth requirements
 3. **Safety constraints?** — What the agent must NOT do, guardrails
+4. **Deployment preference?** — Prototype first (recommended) or full deployment? If deploying: Agent Engine, Cloud Run, or GKE?
 
-Then write a `DESIGN_SPEC.md` with the user's approval. At minimum include these sections — expand with more detail if the user wants a thorough spec:
+**Ask based on context:**
+
+- If **retrieval or search over data** mentioned (RAG, semantic search, vector search, embeddings, similarity search, data ingestion) → **Datastore?** Options: `vertex_ai_vector_search` (embeddings, similarity search) or `vertex_ai_search` (document search, search engine).
+- If agent should be **available to other agents** → **A2A protocol?** Enables the agent as an A2A-compatible service.
+- If **full deployment** chosen → **CI/CD runner?** GitHub Actions (default) or Google Cloud Build?
+- If **Cloud Run** or **GKE** chosen → **Session storage?** In-memory (default), Cloud SQL (persistent), or Agent Engine (managed).
+- If **deployment with CI/CD** chosen → **Git repository?** Does one already exist, or should one be created? If creating, public or private?
+
+Once you have the user's answers, write a `DESIGN_SPEC.md` with the user's approval. See `/agents-cli-scaffold` for how these choices map to CLI flags. At minimum include these sections — expand with more detail if the user wants a thorough spec:
 
 ```markdown
 # DESIGN_SPEC.md
@@ -98,9 +111,16 @@ Implement the agent logic:
 
 1. Write/modify code in the agent directory (check `GEMINI.md` / `CLAUDE.md` for directory name)
 2. Use `agents-cli dev` for interactive testing during development
-3. Iterate on the implementation based on user feedback
+3. **Quick smoke test**: Use `agents-cli run "your prompt"` to verify the agent works after changes — this is the fastest way to check behavior without leaving the terminal
+4. Iterate on the implementation based on user feedback
 
 For ADK API patterns and code examples, use `/agents-cli-adk-code`. It also includes reference implementations from production agents worth studying.
+
+> **NEVER write pytest tests that assert on LLM output content** (e.g., checking for keywords in responses, verifying persona, validating tone). LLM outputs are non-deterministic — these tests are flaky by nature and belong in eval, not pytest. Use `agents-cli run` for quick checks and `agents-cli eval` for systematic validation.
+
+## Phase 2.5: Provision Datastore (RAG projects only)
+
+For `agentic_rag` projects, provision the datastore before testing: `agents-cli setup-datastore`, then `agents-cli data-ingestion`. Use `setup-datastore` — **not** `infra dev` (same datastore provisioning but faster, skips unrelated Terraform).
 
 ## Phase 3: Evaluate
 
@@ -109,8 +129,14 @@ For ADK API patterns and code examples, use `/agents-cli-adk-code`. It also incl
 **MANDATORY:** Activate `/agents-cli-eval` before running evaluation.
 It contains the evalset schema, config format, and critical gotchas. Do NOT skip this.
 
-**Tests (`agents-cli test`) are NOT evaluation.** They test code correctness but say nothing about
-whether the agent behaves correctly. Always run `agents-cli eval`.
+**Do NOT skip this phase.** After building the agent, you MUST proceed to evaluation. Do NOT write pytest tests to validate agent behavior — that is what eval is for.
+
+**`agents-cli test` vs `agents-cli eval` — know the difference:**
+- **`agents-cli test`** (pytest) — Tests *code correctness*: imports work, functions return expected types, API contracts hold. Does NOT test whether the agent behaves well.
+- **`agents-cli eval`** — Tests *agent behavior*: response quality, tool usage, persona consistency, safety compliance. This is what validates your agent actually works.
+- **`agents-cli run "prompt"`** — Quick one-off smoke test during development. Use this for fast iteration, not pytest.
+
+**NEVER write pytest tests that check LLM response content** (e.g., asserting pirate keywords appear, checking if the agent mentions allergies). LLM outputs are non-deterministic. Use eval with LLM-as-judge criteria instead.
 
 1. **Start small**: Begin with 1-2 sample eval cases, not a full suite
 2. Run evaluations: `agents-cli eval`

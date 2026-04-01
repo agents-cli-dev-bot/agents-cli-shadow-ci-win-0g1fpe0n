@@ -28,21 +28,19 @@ Use the `agents-cli` CLI to create new ADK agent projects or enhance existing on
 
 ## Step 1: Choose Architecture
 
-Assumes you have a clear understanding of the agent's purpose and constraints. If not, see Phase 0 of `/agents-cli-workflow` first.
+Assumes you have a clear understanding of the agent's purpose and constraints — including deployment preference, datastore needs, A2A, CI/CD, and session storage. If not, see **Phase 0** of `/agents-cli-workflow` first; it has the full list of questions to ask the user.
 
-**Always ask:**
+**Mapping user choices to CLI flags:**
 
-1. **Deployment preference?** — Prototype first (recommended) or full deployment? If deploying: Agent Engine, Cloud Run, or GKE?
-
-**Ask based on context:**
-
-- If **retrieval or search over data** mentioned (RAG, semantic search, vector search, embeddings, similarity search, data ingestion) → **Datastore?** Use `--agent agentic_rag --datastore <choice>`:
-  - `vertex_ai_vector_search` — for embeddings, similarity search, vector search
-  - `vertex_ai_search` — for document search, search engine
-- If agent should be **available to other agents** → **A2A protocol?** Use `--agent adk_a2a` to expose the agent as an A2A-compatible service.
-- If **full deployment** chosen → **CI/CD runner?** GitHub Actions (default) or Google Cloud Build?
-- If **Cloud Run** or **GKE** chosen → **Session storage?** In-memory (default), Cloud SQL (persistent), or Agent Engine (managed).
-- If **deployment with CI/CD** chosen → **Git repository?** Does one already exist, or should one be created? If creating, public or private?
+| Choice | CLI flag |
+|--------|----------|
+| RAG with vector search | `--agent agentic_rag --datastore vertex_ai_vector_search` |
+| RAG with document search | `--agent agentic_rag --datastore vertex_ai_search` |
+| A2A protocol | `--agent adk_a2a` |
+| Prototype (no deployment) | `--prototype` |
+| Deployment target | `--deployment-target <agent_engine\|cloud_run\|gke>` |
+| CI/CD runner | `--cicd-runner <github_actions\|cloud_build>` |
+| Session storage | `--session-type <in_memory\|cloud_sql\|agent_engine>` |
 
 ---
 
@@ -166,6 +164,16 @@ After scaffolding, save `DESIGN_SPEC.md` to the project root if it isn't there a
 
 **Key files to customize:** `app/agent.py` (instruction, tools, model), `app/tools.py` (custom tool functions), `.env` (project ID, location, API keys).
 **Files to preserve:** `pyproject.toml` `[tool.agents-cli]` section (CLI reads this), deployment configs under `deployment/`, `Makefile`, `app/__init__.py` (the `App(name=...)` must match the directory name — default `app`).
+
+**RAG projects (`agentic_rag`) — provision datastore first:**
+Before running `agents-cli dev` or testing your RAG agent, you must provision the datastore and ingest data:
+```bash
+agents-cli setup-datastore   # Provision datastore infrastructure
+agents-cli data-ingestion    # Ingest data into the datastore
+```
+Use `setup-datastore` — **not** `infra dev`. Both provision the datastore, but `setup-datastore` is faster because it skips unrelated Terraform. Without this step, the agent won't have data to search over.
+
+**Verifying your agent works:** Use `agents-cli run "test prompt"` for quick smoke tests, then `agents-cli eval` for systematic validation. Do NOT write pytest tests that assert on LLM response content — that belongs in eval.
 
 ---
 
