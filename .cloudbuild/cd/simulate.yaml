@@ -26,7 +26,8 @@ steps:
         uv build --wheel --out-dir /workspace/dist
         WHEEL_FILE=$$(ls /workspace/dist/*.whl)
         WHEEL_BASENAME=$$(basename "$$WHEEL_FILE")
-        GCS_URI="gs://${PROJECT_ID}-logs-data/wheels/${COMMIT_SHA}/$${WHEEL_BASENAME}"
+        TIMESTAMP=$$(date -u +"%Y-%m-%d_%H%M%S")
+        GCS_URI="gs://${PROJECT_ID}-logs-data/wheels/$${TIMESTAMP}/$${WHEEL_BASENAME}"
         gsutil cp "$$WHEEL_FILE" "$$GCS_URI"
         echo "$$GCS_URI" > /workspace/wheel_gcs_uri.txt
         echo "Wheel built and uploaded to $$GCS_URI"
@@ -89,12 +90,13 @@ steps:
         # Scenario name may differ from filename (e.g. smoke-test vs smoke_test)
         SCENARIO_DIR=$$(ls /workspace/simulator-output/)
         SRC="/workspace/simulator-output/$${SCENARIO_DIR}"
-        GCS_DIR="gs://${PROJECT_ID}-logs-data/simulator/$${SCENARIO_DIR}/${COMMIT_SHA}"
+        TIMESTAMP=$$(date -u +"%Y-%m-%d_%H%M%S")
+        GCS_DIR="gs://${PROJECT_ID}-logs-data/simulator/$${SCENARIO_DIR}/$${TIMESTAMP}"
         echo "Uploading results to $${GCS_DIR}/"
         gsutil -m cp "$${SRC}/result.json" "$${SRC}/transcript.md" "$${SRC}/project-code.tar.gz" "$${GCS_DIR}/"
         echo "_________________________________________________________________________"
         echo "Results uploaded to $${GCS_DIR}/"
-        echo "HTTP link: https://console.cloud.google.com/storage/browser/${PROJECT_ID}-logs-data/simulator/$${SCENARIO_DIR}/${COMMIT_SHA}"
+        echo "HTTP link: https://console.cloud.google.com/storage/browser/${PROJECT_ID}-logs-data/simulator/$${SCENARIO_DIR}/$${TIMESTAMP}"
         echo "_________________________________________________________________________"
 
   - name: "europe-west4-docker.pkg.dev/production-ai-template/starter-pack/e2e-tests"

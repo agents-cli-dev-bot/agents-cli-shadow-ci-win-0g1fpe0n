@@ -43,4 +43,4 @@ simulate:
 		--project $(PROJECT_ID) \
 		--gcs-source-staging-dir gs://$(PROJECT_ID)-logs-data/source \
 		--async
-	@echo "Artifacts will be at: https://console.cloud.google.com/storage/browser/$(PROJECT_ID)-logs-data/simulator/"
+	@echo "Artifacts will be at: https://console.cloud.google.com/storage/browser/$(PROJECT_ID)-logs-data/simulator/$(SCENARIO)/"
