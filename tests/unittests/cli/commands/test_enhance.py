@@ -21,6 +21,7 @@ import pytest
 from click.testing import CliRunner
 
 from google.agents.cli.scaffold.commands.enhance import (
+    _backfill_create_params_from_config,
     _build_enhance_create_args,
     _prompt_customize_overrides,
     display_base_template_selection,
@@ -2657,3 +2658,100 @@ class TestSmartMergeBackup:
 
             assert result.exit_code == 0, f"Failed with output:\n{result.output}"
             mock_backup.assert_not_called()
+
+
+class TestBackfillCreateParamsFromConfig:
+    """Tests for _backfill_create_params_from_config."""
+
+    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    def test_no_saved_config_returns_input(
+        self, mock_get_config: MagicMock, tmp_path: pathlib.Path
+    ) -> None:
+        """When no saved config exists, returns cli_params unchanged."""
+        mock_get_config.return_value = None
+        cli_params = {"deployment_target": None, "datastore": None}
+        result = _backfill_create_params_from_config(tmp_path, cli_params)
+        assert result == {"deployment_target": None, "datastore": None}
+
+    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    def test_no_create_params_returns_input(
+        self, mock_get_config: MagicMock, tmp_path: pathlib.Path
+    ) -> None:
+        """When saved config has no create_params, returns cli_params unchanged."""
+        mock_get_config.return_value = {"base_template": "adk"}
+        cli_params = {"deployment_target": None, "datastore": None}
+        result = _backfill_create_params_from_config(tmp_path, cli_params)
+        assert result == {"deployment_target": None, "datastore": None}
+
+    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    def test_backfills_none_params_from_saved(
+        self, mock_get_config: MagicMock, tmp_path: pathlib.Path
+    ) -> None:
+        """None CLI params are backfilled from saved create_params."""
+        mock_get_config.return_value = {
+            "create_params": {
+                "deployment_target": "cloud_run",
+                "datastore": "vertex_ai_vector_search",
+                "session_type": "cloud_sql",
+                "cicd_runner": "github_actions",
+            }
+        }
+        cli_params = {
+            "deployment_target": None,
+            "cicd_runner": None,
+            "session_type": None,
+            "datastore": None,
+        }
+        result = _backfill_create_params_from_config(tmp_path, cli_params)
+        assert result == {
+            "deployment_target": "cloud_run",
+            "cicd_runner": "github_actions",
+            "session_type": "cloud_sql",
+            "datastore": "vertex_ai_vector_search",
+        }
+
+    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    def test_cli_value_takes_precedence(
+        self, mock_get_config: MagicMock, tmp_path: pathlib.Path
+    ) -> None:
+        """Explicitly provided CLI values are not overwritten by saved config."""
+        mock_get_config.return_value = {
+            "create_params": {
+                "deployment_target": "cloud_run",
+                "datastore": "vertex_ai_vector_search",
+            }
+        }
+        cli_params = {
+            "deployment_target": "agent_engine",
+            "datastore": None,
+        }
+        result = _backfill_create_params_from_config(tmp_path, cli_params)
+        assert result["deployment_target"] == "agent_engine"
+        assert result["datastore"] == "vertex_ai_vector_search"
+
+    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    def test_deployment_target_none_string_preserved(
+        self, mock_get_config: MagicMock, tmp_path: pathlib.Path
+    ) -> None:
+        """deployment_target='none' (prototype mode) is a valid saved value."""
+        mock_get_config.return_value = {
+            "create_params": {
+                "deployment_target": "none",
+            }
+        }
+        cli_params = {"deployment_target": None}
+        result = _backfill_create_params_from_config(tmp_path, cli_params)
+        assert result["deployment_target"] == "none"
+
+    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    def test_does_not_mutate_input(
+        self, mock_get_config: MagicMock, tmp_path: pathlib.Path
+    ) -> None:
+        """Input dict is not mutated."""
+        mock_get_config.return_value = {
+            "create_params": {"datastore": "vertex_ai_search"}
+        }
+        cli_params = {"datastore": None}
+        result = _backfill_create_params_from_config(tmp_path, cli_params)
+        assert cli_params["datastore"] is None
+        assert result["datastore"] == "vertex_ai_search"

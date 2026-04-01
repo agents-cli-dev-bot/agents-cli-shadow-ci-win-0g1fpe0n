@@ -199,18 +199,11 @@ def build_args_from_config(
     if agent_directory:
         args.extend(["--agent-directory", agent_directory])
 
-    # Add all create_params dynamically
-    # "skip" is filtered out so enhance can prompt for CI/CD on prototype projects
-    create_params = project_config.get("create_params", {})
-    for key, value in create_params.items():
-        if _should_skip_config_value(value):
-            continue
-
-        arg_name = f"--{key.replace('_', '-')}"
-        if value is True:
-            args.append(arg_name)
-        else:
-            args.extend([arg_name, str(value)])
+    # Add create_params via metadata_to_cli_args (single source of truth for
+    # which keys are valid CLI options and how to convert them)
+    args.extend(
+        metadata_to_cli_args({"create_params": project_config.get("create_params", {})})
+    )
 
     # Merge CLI overrides (these take precedence over saved config)
     # This ensures user-provided args like --cicd-runner are passed through
@@ -747,6 +740,35 @@ def _build_enhance_create_args(
                     args.pop(i)
 
     return args
+
+
+def _backfill_create_params_from_config(
+    current_dir: pathlib.Path,
+    cli_params: dict[str, Any],
+) -> dict[str, Any]:
+    """Merge CLI create_params with saved project config, filling in gaps.
+
+    Args:
+        current_dir: Project directory to read config from
+        cli_params: Create param names to CLI-provided values (None if not provided)
+
+    Returns:
+        Dict with None values filled from saved create_params. CLI values
+        always take precedence.
+    """
+    config = get_project_acli_config(current_dir)
+    if not config:
+        return cli_params
+
+    saved = config.get("create_params", {})
+    if not saved:
+        return cli_params
+
+    result = cli_params.copy()
+    for key in result:
+        if result[key] is None and key in saved and saved[key] is not None:
+            result[key] = saved[key]
+    return result
 
 
 def _run_smart_merge(
@@ -1555,16 +1577,28 @@ def enhance(
         final_cli_overrides["settings"] = final_cli_overrides.get("settings", {})
         final_cli_overrides["settings"]["agent_directory"] = final_agent_directory
 
+    # Merge CLI params with saved config to avoid resetting params
+    # not explicitly passed on the CLI (e.g. --datastore, --session-type).
+    effective_create_params = _backfill_create_params_from_config(
+        pathlib.Path.cwd(),
+        {
+            "deployment_target": deployment_target,
+            "cicd_runner": cicd_runner,
+            "session_type": session_type,
+            "datastore": datastore,
+        },
+    )
+
     # Call the create command with in-folder mode enabled
     ctx.invoke(
         create,
         project_name=project_name,
         agent=agent_spec,
-        deployment_target=deployment_target,
-        cicd_runner=cicd_runner,
+        deployment_target=effective_create_params["deployment_target"],
+        cicd_runner=effective_create_params["cicd_runner"],
         prototype=prototype,
-        datastore=datastore,
-        session_type=session_type,
+        datastore=effective_create_params["datastore"],
+        session_type=effective_create_params["session_type"],
         debug=debug,
         output_dir=None,  # Use current directory
         auto_approve=auto_approve,

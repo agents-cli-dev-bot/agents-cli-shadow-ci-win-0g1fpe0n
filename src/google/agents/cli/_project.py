@@ -93,7 +93,6 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
                 "agent_directory",
                 "is_a2a",
                 "region",
-                "create_params",
             }
         },
     )
