@@ -12,7 +12,7 @@ worth studying when building your own agents.
     && git sparse-checkout set python/agents/<sample-name>
   ```
 - To scaffold a new project from a sample (only if the user asks):
-  `google-agents init my-project --agent adk@<sample-name>`
+  `agents-cli init my-project --agent adk@<sample-name>`
 
 ## Curated Samples
 

@@ -88,3 +88,5 @@ For the ADK docs index (titles and URLs for fetching documentation pages), use `
 
 - `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
 - `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows

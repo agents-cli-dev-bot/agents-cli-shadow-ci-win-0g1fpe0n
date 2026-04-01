@@ -35,7 +35,7 @@ For deeper details, consult these reference files in `references/`:
 - **`cicd-pipeline.md`** — Full CI/CD pipeline setup, `infra prod` flags, runner comparison, WIF auth, pipeline stages
 - **`testing-deployed-agents.md`** — Testing instructions per deployment target, curl examples, load tests
 
-> **Observability:** See the **agents-cli-observability** skill for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
+> **Observability:** See the `/agents-cli-observability` skill for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
 
 ---
 
@@ -276,6 +276,7 @@ For registering deployed agents with Gemini Enterprise, see `/agents-cli-publish
 
 - `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
 - `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
 - `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
 - `/agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
 - `/agents-cli-publish` — Gemini Enterprise registration

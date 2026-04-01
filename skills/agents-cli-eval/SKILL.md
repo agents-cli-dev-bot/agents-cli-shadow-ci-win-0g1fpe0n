@@ -320,5 +320,6 @@ User says: "tool_trajectory_avg_score is 0, what's wrong?"
 
 - `/agents-cli-workflow` — Development workflow and the spec-driven build-evaluate-deploy lifecycle
 - `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
 - `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
 - `/agents-cli-observability` — Cloud Trace, logging, and monitoring for debugging agent behavior

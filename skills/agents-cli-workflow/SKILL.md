@@ -2,10 +2,12 @@
 name: agents-cli-workflow
 description: >
   This skill should be used when the user wants to "develop an agent",
-  "run the agent locally", "debug agent code", "test an agent", or needs
+  "run the agent locally", "debug agent code", "test an agent",
+  "deploy an agent", "publish an agent", "monitor an agent", or needs
   the ADK development lifecycle and coding guidelines.
-  Always active — provides the spec-driven workflow, code preservation rules,
-  model selection guidance, and troubleshooting steps for ADK development sessions.
+  Always active — provides the full workflow (scaffold, build, evaluate,
+  deploy, publish, observe), code preservation rules, model selection
+  guidance, and troubleshooting steps for ADK development sessions.
 metadata:
   author: Google
   license: Apache-2.0
@@ -24,11 +26,15 @@ metadata:
 
 Re-read the relevant skill **before** each phase — not after you've already started and hit a problem. Context compaction may have dropped earlier skill content.
 
-- `/agents-cli-adk-code` — use **before writing agent code**, when you need API patterns, tool definitions, callback signatures, or state management examples.
-- `/agents-cli-eval` — use **before running any eval**, not after scores come back bad. It contains evalset schema, metric selection, and the eval-fix loop methodology.
-- `/agents-cli-deploy` — use **before deploying**, when choosing a deployment target, or when troubleshooting 403/timeout errors in deployed agents.
-- `/agents-cli-scaffold` — use **before creating or enhancing a project**, when the user wants a new agent or needs to add deployment/CI-CD infrastructure.
-- `/agents-cli-observability` — use **when traces are missing**, latency is unexplained, or you need to set up monitoring for a deployed agent.
+| Phase | Skill | When to load |
+|-------|-------|--------------|
+| 0 — Understand | — | No skill needed — read `DESIGN_SPEC.md` or clarify goals with the user |
+| 1 — Scaffold | `/agents-cli-scaffold` | Before creating or enhancing a project |
+| 2 — Build | `/agents-cli-adk-code` | Before writing agent code — API patterns, tools, callbacks, state |
+| 3 — Evaluate | `/agents-cli-eval` | Before running any eval — evalset schema, metrics, eval-fix loop |
+| 4 — Deploy | `/agents-cli-deploy` | Before deploying — target selection, troubleshooting 403/timeouts |
+| 5 — Publish | `/agents-cli-publish` | After deploying, if registering with Gemini Enterprise (optional) |
+| 6 — Observe | `/agents-cli-observability` | After deploying — traces, logging, monitoring setup |
 
 ---
 
@@ -45,27 +51,46 @@ Install `uv` following the [official installation guide](https://docs.astral.sh/
 
 ---
 
-## DESIGN_SPEC.md — Your Primary Reference
+## Phase 0: Understand
 
-**IMPORTANT**: If `DESIGN_SPEC.md` exists in this project, it is your primary source of truth.
+Before writing or scaffolding anything, understand what you're building.
 
-Read it FIRST to understand:
-- Functional requirements and capabilities
-- Success criteria and quality thresholds
-- Agent behavior constraints
-- Expected tools and integrations
+If `DESIGN_SPEC.md` already exists, read it — it is your primary source of truth. Otherwise, clarify with the user:
 
-**The spec is your contract.** All implementation decisions should align with it.
+1. **What problem will the agent solve?** — Core purpose and capabilities
+2. **External APIs or data sources needed?** — Tools, integrations, auth requirements
+3. **Safety constraints?** — What the agent must NOT do, guardrails
 
----
+Then write a `DESIGN_SPEC.md` with the user's approval. At minimum include these sections — expand with more detail if the user wants a thorough spec:
 
-## Phase 1: Understand the Spec
+```markdown
+# DESIGN_SPEC.md
 
-Before writing any code:
-1. Read `DESIGN_SPEC.md` thoroughly
-2. Identify the core capabilities required
-3. Note any constraints or things the agent should NOT do
-4. Understand success criteria for evaluation
+## Overview
+Describe the agent's purpose and how it works.
+
+## Example Use Cases
+Concrete examples with expected inputs and outputs.
+
+## Tools Required
+Each tool with its purpose, API details, and authentication needs.
+
+## Constraints & Safety Rules
+Specific rules — not just generic statements.
+
+## Success Criteria
+Measurable outcomes for evaluation.
+```
+
+Optional sections for more detailed specs: **Edge Cases to Handle**, **Architecture & Sub-Agents**, **Data Sources & Auth**, **Non-Functional Requirements**.
+
+Once you have a clear understanding, check if the project was already created or enhanced by agents-cli — run `agents-cli info` from the project root. If it shows project config, skip to **Phase 2**. Otherwise, proceed to **Phase 1**.
+
+## Phase 1: Scaffold (if needed)
+
+Use `/agents-cli-scaffold` to create a new project or import an existing one into the agents-cli format (adding deployment, CI/CD, infrastructure). It covers architecture choices (deployment target, agent type, session storage) and project creation or enhancement.
+
+Skip this phase if the project was already created or enhanced by agents-cli — run `agents-cli info` from the project root to check.
 
 ## Phase 2: Build and Implement
 
@@ -75,7 +100,7 @@ Implement the agent logic:
 2. Use `agents-cli dev` for interactive testing during development
 3. Iterate on the implementation based on user feedback
 
-For ADK API patterns and code examples, use `/agents-cli-adk-code`.
+For ADK API patterns and code examples, use `/agents-cli-adk-code`. It also includes reference implementations from production agents worth studying.
 
 ## Phase 3: Evaluate
 
@@ -109,6 +134,14 @@ Once evaluation thresholds are met:
 3. Deploy when ready: `agents-cli deploy`
 
 **IMPORTANT**: Never deploy without explicit human approval.
+
+## Phase 5: Publish (optional)
+
+Not all agents require this — currently supporting Gemini Enterprise. See `/agents-cli-publish` for registration modes, flags, and troubleshooting.
+
+## Phase 6: Observe
+
+After deploying, use observability tools to monitor agent behavior in production. See `/agents-cli-observability` for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
 
 ---
 
@@ -177,7 +210,7 @@ Before finalizing any code replacement, verify the following:
 
 - **Troubleshooting:**
   - Check `/agents-cli-adk-code` first — it covers most common patterns
-  - Use WebFetch on URLs from `agents-cli-adk-code/references/adk-docs-index.md` for deep dives
+  - Use WebFetch on URLs from the ADK docs index (`curl https://google.github.io/adk-docs/llms.txt`) for deep dives
   - When encountering persistent errors, a targeted web search often finds solutions faster
   - **CLI command failures:** run `agents-cli <command> --help` — the output ends with a `Source:` line pointing to the exact source file implementing that command. Read it to understand the logic and diagnose failures. Use `agents-cli info` to get the full CLI install path if you need to browse across multiple files.
 
@@ -188,16 +221,19 @@ Before finalizing any code replacement, verify the following:
 
 ---
 
-## Scaffold as Reference
+## Using a Temporary Scaffold as Reference
 
-When you need specific infrastructure files but don't want to scaffold the current project directly,
-use `/agents-cli-scaffold` to create a temporary reference project in `/tmp/` and copy over what you need.
+When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but don't want to modify the current project, use `/agents-cli-scaffold` to create a temporary project in `/tmp/` and copy over what you need.
 
 ---
 
-## Development Commands
+## Reference Files
 
-For flags or behavior not exposed by `agents-cli` — debugging, customization, edge cases — see `references/internals.md` for the full underlying command map.
+| File | Contents |
+|------|----------|
+| `references/internals.md` | Underlying tools and commands that `agents-cli` wraps (adk, pytest, ruff, uvicorn) |
+
+## Development Commands
 
 ### Setup & Skills
 
@@ -286,9 +322,10 @@ Use `agents-cli info` to discover the **CLI install path** — this is where the
 
 ## Related Skills
 
-- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/agents-cli-scaffold` — Project creation, requirements gathering, and enhancement
+- `/agents-cli-adk-code` — ADK Python API quick reference and production sample agents
 - `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
 - `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
-- `/agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
 - `/agents-cli-publish` — Gemini Enterprise registration
+- `/agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
+

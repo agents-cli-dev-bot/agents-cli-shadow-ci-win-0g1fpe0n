@@ -26,18 +26,13 @@ Use the `agents-cli` CLI to create new ADK agent projects or enhance existing on
 
 ---
 
-## Step 1: Gather Requirements
+## Step 1: Choose Architecture
 
-Ask these questions in two rounds. Start with the use case, then move to architecture.
-
-Start with the use case, then ask follow-ups based on answers.
+Assumes you have a clear understanding of the agent's purpose and constraints. If not, see Phase 0 of `/agents-cli-workflow` first.
 
 **Always ask:**
 
-1. **What problem will the agent solve?** — Core purpose and capabilities
-2. **External APIs or data sources needed?** — Tools, integrations, auth requirements
-3. **Safety constraints?** — What the agent must NOT do, guardrails
-4. **Deployment preference?** — Prototype first (recommended) or full deployment? If deploying: Agent Engine, Cloud Run, or GKE?
+1. **Deployment preference?** — Prototype first (recommended) or full deployment? If deploying: Agent Engine, Cloud Run, or GKE?
 
 **Ask based on context:**
 
@@ -49,40 +44,9 @@ Start with the use case, then ask follow-ups based on answers.
 - If **Cloud Run** or **GKE** chosen → **Session storage?** In-memory (default), Cloud SQL (persistent), or Agent Engine (managed).
 - If **deployment with CI/CD** chosen → **Git repository?** Does one already exist, or should one be created? If creating, public or private?
 
-
 ---
 
-## Step 2: Write DESIGN_SPEC.md
-
-Compose a **detailed** spec with these sections. Present the full spec for user approval before scaffolding.
-
-```markdown
-# DESIGN_SPEC.md
-
-## Overview
-2-3 paragraphs describing the agent's purpose and how it works.
-
-## Example Use Cases
-3-5 concrete examples with expected inputs and outputs.
-
-## Tools Required
-Each tool with its purpose, API details, and authentication needs.
-
-## Constraints & Safety Rules
-Specific rules — not just generic statements.
-
-## Success Criteria
-Measurable outcomes for evaluation.
-
-## Edge Cases to Handle
-At least 3-5 scenarios the agent must handle gracefully.
-```
-
-The spec should be thorough enough for another developer to implement the agent without additional context.
-
----
-
-## Step 3: Create or Enhance the Project
+## Step 2: Create or Enhance the Project
 
 ### Create a New Project
 
@@ -100,7 +64,11 @@ agents-cli init <project-name> \
 - Auto-detect the guidance filename based on the IDE you are running in and pass `--agent-guidance-filename` accordingly (`GEMINI.md` for Gemini CLI, `CLAUDE.md` for Claude Code, `AGENTS.md` for OpenAI Codex/other).
 - When enhancing an existing project, check where the agent code lives. If it's not in `app/`, pass `--agent-directory <dir>` (e.g. `--agent-directory agent`). Getting this wrong causes enhance to miss or misplace files.
 
-For the full flag reference for `init` and `enhance` commands, see `references/flags.md`.
+### Reference Files
+
+| File | Contents |
+|------|----------|
+| `references/flags.md` | Full flag reference for `init` and `enhance` commands |
 
 ### Enhance an Existing Project
 
@@ -190,9 +158,9 @@ When using `agent_engine` as the deployment target, Agent Engine manages session
 
 ---
 
-## Step 4: Save DESIGN_SPEC.md and Load Dev Workflow
+## Step 3: Load Dev Workflow
 
-After scaffolding, save the approved spec from Step 2 to the project root as `DESIGN_SPEC.md`.
+After scaffolding, save `DESIGN_SPEC.md` to the project root if it isn't there already.
 
 **Then immediately load `/agents-cli-workflow`** — it contains the development workflow, coding guidelines, and operational rules you must follow when implementing the agent.
 
@@ -248,7 +216,7 @@ Result: Infrastructure files adapted to the actual project
 A2A project:
 User says: "Build me a Python agent that exposes A2A and deploys to Cloud Run"
 Actions:
-1. Follow the standard flow (gather requirements, DESIGN_SPEC, scaffold)
+1. Follow the standard flow (understand requirements, choose architecture, scaffold)
 2. `agents-cli init my-a2a-agent --agent adk_a2a --deployment-target cloud_run --prototype`
 Result: Valid A2A imports and Dockerfile — no manual A2A code written.
 
