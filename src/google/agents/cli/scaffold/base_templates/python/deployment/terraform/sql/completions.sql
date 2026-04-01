@@ -24,6 +24,7 @@ WITH log_refs AS (
     labels,
     trace,
     span_id,
+    JSON_VALUE(labels, '$.\"gen_ai.conversation.id\"') AS conversation_id,
     JSON_VALUE(labels, '$.\"gen_ai.input.messages_ref\"') AS input_ref,
     JSON_VALUE(labels, '$.\"gen_ai.output.messages_ref\"') AS output_ref
   FROM `${project_id}.${logs_link_id}._AllLogs`
@@ -39,6 +40,7 @@ unpivoted_refs AS (
     labels,
     trace,
     span_id,
+    conversation_id,
     input_ref AS messages_ref_uri,
     'input' AS message_type
   FROM log_refs
@@ -52,6 +54,7 @@ unpivoted_refs AS (
     labels,
     trace,
     span_id,
+    conversation_id,
     output_ref AS messages_ref_uri,
     'output' AS message_type
   FROM log_refs
@@ -66,6 +69,7 @@ joined_data AS (
     lr.labels,
     lr.trace,
     lr.span_id,
+    lr.conversation_id,
     lr.messages_ref_uri,
     lr.message_type,
     SPLIT(REGEXP_EXTRACT(lr.messages_ref_uri, r'/([^/]+)\.jsonl'), '_')[OFFSET(0)] AS api_call_id,
@@ -85,6 +89,7 @@ flattened AS (
     labels,
     trace,
     span_id,
+    conversation_id,
     messages_ref_uri,
     message_type,
     api_call_id,
@@ -104,16 +109,34 @@ flattened AS (
   CROSS JOIN UNNEST(parts) AS part WITH OFFSET AS part_idx
 ),
 
--- Deduplicate by trace: keep only the latest log entry per trace
+-- Stage 1: Deduplicate within a trace — keep only the latest log entry
 -- (Tool calls create multiple log entries with same trace but different timestamps)
-deduplicated AS (
+dedup_within_trace AS (
   SELECT
     *,
     ROW_NUMBER() OVER (
-      PARTITION BY trace, message_type, role, message_idx, part_idx
+      PARTITION BY conversation_id, trace, message_type, role, message_idx, part_idx
       ORDER BY timestamp DESC
     ) AS row_num
   FROM flattened
+),
+
+-- Stage 2: Deduplicate across traces within a conversation
+-- Input files contain full conversation history, so earlier messages repeat in later traces.
+-- For inputs: keep only the latest trace's copy of each message.
+-- For outputs: each trace has a unique response, so keep all.
+dedup_across_traces AS (
+  SELECT
+    *,
+    CASE
+      WHEN message_type = 'input' THEN ROW_NUMBER() OVER (
+        PARTITION BY conversation_id, message_type, role, message_idx, part_idx
+        ORDER BY timestamp ASC
+      )
+      ELSE 1
+    END AS cross_trace_row_num
+  FROM dedup_within_trace
+  WHERE row_num = 1
 )
 
 SELECT
@@ -122,6 +145,7 @@ SELECT
   insert_id,
   trace,
   span_id,
+  conversation_id,
   api_call_id,
 
   -- Message metadata
@@ -147,6 +171,8 @@ SELECT
   -- Raw fields
   labels,
   messages_ref_uri
-FROM deduplicated
-WHERE row_num = 1  -- Keep only the latest entry per trace/message/part
-ORDER BY trace ASC, message_type ASC, message_idx ASC, part_idx ASC
+FROM dedup_across_traces
+WHERE cross_trace_row_num = 1
+  -- Exclude assistant messages echoed back as input context (already captured as output)
+  AND NOT (message_type = 'input' AND role = 'assistant')
+ORDER BY conversation_id ASC, timestamp ASC, message_type ASC, message_idx ASC, part_idx ASC
