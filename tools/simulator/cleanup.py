@@ -1,0 +1,133 @@
+"""Clean up GCP resources created during a simulator run."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import subprocess
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+
+def _run(cmd: list[str], cwd: Path | None = None) -> None:
+    """Run a command, log it, never raise."""
+    log.info("Running: %s (cwd=%s)", " ".join(cmd), cwd)
+    try:
+        subprocess.run(cmd, cwd=cwd, check=False, text=True)
+    except Exception as e:
+        log.error("Command failed: %s", e)
+
+
+def _find_project_dir(workdir: Path) -> Path | None:
+    """Find the generated project directory containing deployment/terraform."""
+    for candidate in [workdir, *(p for p in workdir.iterdir() if p.is_dir())]:
+        if (candidate / "deployment" / "terraform").is_dir():
+            return candidate
+    return None
+
+
+def cleanup(workdir: Path) -> None:
+    """Find and destroy terraform resources, Cloud Run services, and GitHub repos."""
+    project_dir = _find_project_dir(workdir)
+
+    if project_dir:
+        tf_root = project_dir / "deployment" / "terraform"
+
+        # Destroy dev terraform first (skip if no state)
+        dev_tf = tf_root / "dev"
+        if (dev_tf / ".terraform").exists() or (dev_tf / "terraform.tfstate").exists():
+            log.info("Destroying dev terraform resources...")
+            _run(
+                ["terraform", "destroy", "-auto-approve", "-var-file=vars/env.tfvars"],
+                cwd=dev_tf,
+            )
+        else:
+            log.info("No dev terraform state, skipping")
+
+        # Then prod/staging (skip if no state)
+        if (tf_root / ".terraform").exists() or (tf_root / "terraform.tfstate").exists():
+            log.info("Destroying prod/staging terraform resources...")
+            _run(
+                ["terraform", "destroy", "-auto-approve", "-var-file=vars/env.tfvars"],
+                cwd=tf_root,
+            )
+        else:
+            log.info("No prod/staging terraform state, skipping")
+    else:
+        log.info("No deployment/terraform directory found, skipping terraform cleanup")
+
+    # Delete GitHub repo if one was created
+    for candidate in [workdir, *(p for p in workdir.iterdir() if p.is_dir())]:
+        if (candidate / ".git").is_dir():
+            try:
+                result = subprocess.run(
+                    ["git", "remote", "get-url", "origin"],
+                    cwd=candidate,
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                repo_slug = "/".join(
+                    result.stdout.strip().rstrip(".git").split("/")[-2:]
+                )
+                if repo_slug:
+                    log.info("Deleting GitHub repo: %s", repo_slug)
+                    _run(["gh", "repo", "delete", repo_slug, "--yes"])
+            except Exception as e:
+                log.info("Could not determine GitHub repo: %s", e)
+            break
+
+    # Delete Cloud Run services matching scenario name
+    scenario_name = workdir.name
+    log.info("Checking for Cloud Run services matching '%s'...", scenario_name)
+    try:
+        result = subprocess.run(
+            [
+                "gcloud",
+                "run",
+                "services",
+                "list",
+                "--region=us-central1",
+                f"--filter=metadata.name~{scenario_name}",
+                "--format=value(name)",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for svc in result.stdout.strip().splitlines():
+            if svc:
+                log.info("Deleting Cloud Run service: %s", svc)
+                _run(
+                    [
+                        "gcloud",
+                        "run",
+                        "services",
+                        "delete",
+                        svc,
+                        "--region=us-central1",
+                        "--quiet",
+                    ]
+                )
+    except Exception as e:
+        log.info("Cloud Run cleanup skipped: %s", e)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Clean up GCP resources created during a simulator run"
+    )
+    parser.add_argument("workdir", type=Path, help="Simulator working directory")
+    parser.add_argument("-v", "--verbose", action="store_true")
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s %(levelname)-8s %(message)s",
+    )
+    cleanup(args.workdir)
+
+
+if __name__ == "__main__":
+    main()

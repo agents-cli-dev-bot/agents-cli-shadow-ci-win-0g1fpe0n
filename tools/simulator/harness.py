@@ -190,6 +190,25 @@ class Harness:
         local_agents = self.workdir / ".agents" / "skills"
         local_agents.mkdir(parents=True, exist_ok=True)
 
+        # Clean up any .git directory brought by Cloud Build source upload
+        # and set up a git identity so the agent doesn't waste turns on it.
+        git_dir = self.workdir / ".git"
+        if git_dir.exists():
+            shutil.rmtree(git_dir)
+            log.info("Removed stale .git from workdir")
+        subprocess.run(
+            ["git", "init"], cwd=self.workdir,
+            capture_output=True, check=False,
+        )
+        subprocess.run(
+            ["git", "config", "user.email", "simulator@test.example.com"],
+            cwd=self.workdir, capture_output=True, check=False,
+        )
+        subprocess.run(
+            ["git", "config", "user.name", "Simulator"],
+            cwd=self.workdir, capture_output=True, check=False,
+        )
+
         # Resolve skills directory (default: repo root skills/)
         if skills_dir is None:
             repo_root = Path(__file__).parent.parent.parent

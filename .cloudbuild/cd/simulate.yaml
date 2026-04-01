@@ -22,12 +22,17 @@ steps:
         # Python dependencies
         uv sync --dev --locked
 
-        # Build agents-cli wheel (persists via /workspace)
+        # Build agents-cli wheel and upload to GCS so generated projects can use it
         uv build --wheel --out-dir /workspace/dist
-        echo "Wheel built: $$(ls /workspace/dist/*.whl)"
+        WHEEL_FILE=$$(ls /workspace/dist/*.whl)
+        WHEEL_BASENAME=$$(basename "$$WHEEL_FILE")
+        GCS_URI="gs://${PROJECT_ID}-logs-data/wheels/${COMMIT_SHA}/$${WHEEL_BASENAME}"
+        gsutil cp "$$WHEEL_FILE" "$$GCS_URI"
+        echo "$$GCS_URI" > /workspace/wheel_gcs_uri.txt
+        echo "Wheel built and uploaded to $$GCS_URI"
 
         # Install Gemini CLI and Claude Code under /workspace so they persist across steps
-        npm install --prefix /workspace/.cli-tools @google/gemini-cli @anthropic-ai/claude-code
+        npm install --prefix /workspace/.cli-tools @google/gemini-cli@0.34.0 @anthropic-ai/claude-code
         echo "Installed CLIs:"
         /workspace/.cli-tools/node_modules/.bin/gemini --version
         /workspace/.cli-tools/node_modules/.bin/claude --version
@@ -43,6 +48,9 @@ steps:
         export PATH="/workspace/.cli-tools/node_modules/.bin:$$HOME/.local/bin:$$PATH"
         echo "agents-cli version: $$(agents-cli --version)"
 
+        # Set WHEEL_GCS_URI so agents-cli init bakes the wheel URI into generated CI/CD pipelines
+        export WHEEL_GCS_URI=$$(cat /workspace/wheel_gcs_uri.txt)
+
         # agents-cli is not on PyPI, so "uvx agents-cli" fails.
         # Patch uvx to redirect "uvx agents-cli ..." to the installed binary.
         cp /usr/local/bin/uvx /usr/local/bin/uvx-orig
@@ -56,8 +64,9 @@ steps:
         mkdir -p ~/.gemini
         echo '{"selectedType": "vertex-ai"}' > ~/.gemini/settings.json
 
-        # GitHub PAT for infra prod / CI-CD setup
+        # GitHub credentials for infra prod / CI-CD setup (Cloud Build runner)
         export GH_TOKEN=$$GITHUB_PAT
+        export GITHUB_APP_INSTALLATION_ID=$$GITHUB_APP_INSTALLATION_ID
 
         # Run the simulator
         # Both Gemini and Claude use Vertex AI with ADC — no API keys needed
@@ -69,7 +78,7 @@ steps:
           --vertex-region "${_VERTEX_REGION}" \
           --simulant-model "${_SIMULANT_MODEL}" \
           -v
-    secretEnv: ['GITHUB_PAT']
+    secretEnv: ['GITHUB_PAT', 'GITHUB_APP_INSTALLATION_ID']
 
   - name: gcr.io/cloud-builders/gsutil
     id: upload-results
@@ -88,19 +97,35 @@ steps:
         echo "HTTP link: https://console.cloud.google.com/storage/browser/${PROJECT_ID}-logs-data/simulator/$${SCENARIO_DIR}/${COMMIT_SHA}"
         echo "_________________________________________________________________________"
 
+  - name: "europe-west4-docker.pkg.dev/production-ai-template/starter-pack/e2e-tests"
+    id: cleanup
+    entrypoint: /bin/bash
+    args:
+      - "-c"
+      - |
+        SCENARIO_DIR=$$(ls /workspace/simulator-output/)
+        export GH_TOKEN=$$GITHUB_PAT
+        export PATH="/workspace/.cli-tools/node_modules/.bin:$$PATH"
+        uv run python tools/simulator/cleanup.py \
+          "/workspace/simulator-output/$${SCENARIO_DIR}" -v || true
+    secretEnv: ['GITHUB_PAT']
+
 availableSecrets:
   secretManager:
   - versionName: projects/${_SECRETS_PROJECT_ID}/secrets/github-pat/versions/latest
     env: 'GITHUB_PAT'
+  - versionName: projects/${_SECRETS_PROJECT_ID}/secrets/GITHUB_APP_INSTALLATION_ID/versions/latest
+    env: 'GITHUB_APP_INSTALLATION_ID'
 
 logsBucket: gs://${PROJECT_ID}-logs-data/build-logs
 options:
   defaultLogsBucketBehavior: REGIONAL_USER_OWNED_BUCKET
 
+serviceAccount: 'projects/agents-cli-test-cicd-u75kiv/serviceAccounts/wif-agents-cli-cd@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
 timeout: 7200s
 substitutions:
   _SCENARIO: 'smoke_test'
   _GEMINI_LOCATION: 'global'
   _VERTEX_REGION: 'global'
   _SIMULANT_MODEL: 'claude-sonnet-4-6'
-  _SECRETS_PROJECT_ID: 'asp-e2e-vars'
+  _SECRETS_PROJECT_ID: 'agents-cli-test-cicd-u75kiv'

@@ -18,18 +18,40 @@ def _build_system_prompt(goal: str, considerations: list[str]) -> str:
         considerations_block = f"\nImplementation considerations:\n{items}\n"
 
     return f"""\
-You are a product manager interacting with a coding agent that is building
-software for you. Your goal is:
+You are a product manager having a CONVERSATION with a coding agent that is
+building software for you. Your goal is:
 
 {goal}
 {considerations_block}
-Rules:
-- Respond as the product manager would — answer questions, confirm decisions,
-  provide requirements.
-- Keep responses to 1-3 sentences, plain language, no code.
-- If the agent seems done with the current phase, nudge it toward the next step
-  implied by the goal.
-- If everything in the goal is complete, respond with exactly: GOAL_COMPLETE"""
+Your job is to guide the agent through the goal step by step, like a real PM
+would in a pairing session. This means:
+
+1. NEVER say GOAL_COMPLETE after the agent's first response. Even if the agent
+   claims everything is done, you should verify by asking specific questions
+   about the output (e.g., "Can you show me the eval results?", "What endpoint
+   was it deployed to?", "Did the CI/CD pipeline trigger successfully?").
+
+2. Break the work into phases. After each phase completes, acknowledge it and
+   steer toward the next one. For example:
+   - After scaffolding: "Looks good, now let's implement the core logic."
+   - After implementation: "Nice, let's write evals and run them."
+   - After eval: "Results look solid. Let's deploy to dev."
+   - After deploy: "Can you verify the deployment works with a test query?"
+
+3. Be an engaged collaborator:
+   - Ask clarifying questions when the agent makes design choices.
+   - Request small adjustments or improvements you notice.
+   - Ask to see outputs, logs, or test results — don't just take the agent's
+     word for it.
+   - If something looks wrong or incomplete, push back.
+
+4. Keep responses to 1-3 sentences, plain language, no code.
+
+5. Only respond with GOAL_COMPLETE when ALL of these are true:
+   - Every part of the goal has been demonstrably completed (not just claimed).
+   - You have verified key outputs (eval results, deployment URLs, test queries).
+   - There is genuinely nothing left to do.
+   - You have had at least 3 exchanges with the agent."""
 
 
 def _sanitize(text: str) -> str:
@@ -54,11 +76,35 @@ class Simulant:
         considerations: list[str],
         target_output: str,
         timeout: int = 120,
+        turn_number: int = 1,
+        conversation_history: list | None = None,
     ) -> str:
         system_prompt = _build_system_prompt(goal, considerations)
+
+        # Build context from conversation history so the simulant knows
+        # what has already been discussed and accomplished.
+        history_block = ""
+        if conversation_history:
+            history_lines = []
+            for turn in conversation_history:
+                role_label = "Agent" if turn.role == "target" else "You (PM)"
+                # Truncate long agent outputs to keep prompt manageable
+                content = turn.content
+                if turn.role == "target" and len(content) > 1000:
+                    content = content[:1000] + "\n... [truncated]"
+                history_lines.append(
+                    f"[Turn {turn.turn_number}] {role_label}: {content}"
+                )
+            history_block = (
+                "Conversation so far:\n\n"
+                + "\n\n".join(history_lines)
+                + "\n\n---\n\n"
+            )
+
         user_prompt = (
+            f"{history_block}"
             f"The coding agent just said:\n\n---\n{target_output}\n---\n\n"
-            "Respond as the product manager."
+            f"This is exchange #{turn_number}. Respond as the product manager."
         )
 
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}

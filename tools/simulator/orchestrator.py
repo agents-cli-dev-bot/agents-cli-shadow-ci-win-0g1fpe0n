@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 import tarfile
 import time
+import uuid
 from pathlib import Path
 
 from tools.simulator.harness import Harness
@@ -45,18 +47,39 @@ def _build_initial_prompt(scenario: Scenario) -> str:
         "do NOT run `gcloud auth login`, `gh auth login`, or any interactive auth flows."
     )
 
+    cicd_auth_info = ""
+    if os.environ.get("GITHUB_APP_INSTALLATION_ID"):
+        cicd_auth_info = (
+            "\n\nCI/CD credentials are available as environment variables:\n"
+            "- $GH_TOKEN — GitHub PAT (use with --github-pat)\n"
+            "- $GITHUB_APP_INSTALLATION_ID — GitHub App Installation ID "
+            "(use with --github-app-installation-id)"
+        )
+
+    considerations_block = ""
+    if scenario.considerations:
+        items = "\n".join(f"- {c}" for c in scenario.considerations)
+        considerations_block = f"\n\nImplementation requirements:\n{items}"
+
     return f"""\
 {scenario.goal}
 
 {project_info}
 
-{auth_info}
+{auth_info}{cicd_auth_info}{considerations_block}
 
 Only create/modify files in the CURRENT DIRECTORY and subdirectories. \
 Never use ../ or absolute paths."""
 
 
 def run_scenario(scenario: Scenario, base_dir: Path) -> SimulationResult:
+    # Append a short unique ID so concurrent runs don't clash on
+    # GCP resources (repos, terraform state, service accounts, etc.).
+    run_id = uuid.uuid4().hex[:6]
+    scenario.considerations.append(
+        f"Use '{scenario.name}-{run_id}' as the project name"
+    )
+
     workdir = base_dir / scenario.name
 
     # Clean previous run so the target agent always starts from scratch
@@ -81,7 +104,11 @@ def run_scenario(scenario: Scenario, base_dir: Path) -> SimulationResult:
     try:
         # Initial turn: send the goal to the target agent
         initial_prompt = _build_initial_prompt(scenario)
-        log.info("Sending initial prompt to target agent")
+
+        # Save the prompt locally so the agent can re-read it at any time
+        prompt_file = workdir / "PROMPT.md"
+        prompt_file.write_text(initial_prompt, encoding="utf-8")
+        log.info("Saved prompt to %s", prompt_file)
         harness_result = harness.send_initial(
             initial_prompt, timeout=scenario.config.timeout_seconds
         )
@@ -114,6 +141,8 @@ def run_scenario(scenario: Scenario, base_dir: Path) -> SimulationResult:
                 goal=scenario.goal,
                 considerations=scenario.considerations,
                 target_output=target_text,
+                turn_number=turn_counter,
+                conversation_history=turns,
             )
 
             elapsed = time.monotonic() - start_time

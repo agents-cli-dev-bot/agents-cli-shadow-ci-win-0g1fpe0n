@@ -42,6 +42,5 @@ simulate:
 		--region $(REGION) \
 		--project $(PROJECT_ID) \
 		--gcs-source-staging-dir gs://$(PROJECT_ID)-logs-data/source \
-		--service-account projects/$(PROJECT_ID)/serviceAccounts/wif-agents-cli-cd@$(PROJECT_ID).iam.gserviceaccount.com \
 		--async
 	@echo "Artifacts will be at: https://console.cloud.google.com/storage/browser/$(PROJECT_ID)-logs-data/simulator/"
