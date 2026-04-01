@@ -175,7 +175,12 @@ def _run_npx_skills(args, spinner_msg):
     default=False,
     help="Enable interactive authentication prompt if not already authenticated.",
 )
-def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
+@click.option(
+    "--skills-source",
+    default=None,
+    help="Skills source: local path, GitHub owner/repo, or URL. Overrides the bundled skills.",
+)
+def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
     """Install agents-cli and skills to detected coding agents.
 
     Installs the agents-cli tool (via uv tool install) and detects
@@ -192,7 +197,8 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive):
     _print_logo()
 
     scope = "workspace" if workspace else "global"
-    args = ["npx", "-y", "skills", "add", str(SKILLS_DATA_DIR), "-y", "--all"]
+    source = skills_source or str(SKILLS_DATA_DIR)
+    args = ["npx", "-y", "skills", "add", source, "-y", "--all"]
     if not workspace:
         args.append("-g")
 
