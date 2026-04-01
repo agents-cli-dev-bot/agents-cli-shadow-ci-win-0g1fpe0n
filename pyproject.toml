@@ -2,6 +2,7 @@
 name = "agents-cli"
 dynamic = ["version"]
 description = "Agents CLI — Agent Development Lifecycle toolchain for ADK"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
   "click>=8.1.8,<9",

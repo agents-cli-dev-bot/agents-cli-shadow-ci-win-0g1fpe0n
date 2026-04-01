@@ -12,16 +12,16 @@ generate-lock:
 
 lint:
 	uv sync --dev --extra lint
+	uv run python tools/ci/check_headers.py --fix
 	uv run ruff check . --config pyproject.toml --fix
 	uv run ruff format . --config pyproject.toml
 	uv run ty check ./src/google/agents/cli ./tests
-
 lint-check:
 	uv sync --dev --extra lint
+	uv run python tools/ci/check_headers.py
 	uv run ruff check . --config pyproject.toml
 	uv run ruff format . --check --config pyproject.toml
 	uv run ty check ./src/google/agents/cli ./tests
-
 lint-templated-agents:
 	uv run tests/integration/test_template_linting.py
 
