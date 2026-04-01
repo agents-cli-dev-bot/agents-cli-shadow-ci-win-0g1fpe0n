@@ -338,803 +338,792 @@ def create(
     agent_guidance_filename: str = "GEMINI.md",
 ) -> None:
     """Create GCP-based AI agent projects from templates."""
-    try:
-        console = Console()
+    console = Console()
 
-        # Display welcome banner (unless skipped)
-        if not skip_welcome:
-            display_welcome_banner(agent, agent_garden=agent_garden, quiet=auto_approve)
+    # Display welcome banner (unless skipped)
+    if not skip_welcome:
+        display_welcome_banner(agent, agent_garden=agent_garden, quiet=auto_approve)
 
-        # Handle missing project name
-        if not project_name:
-            if interactive:
-                # Convert output_dir to Path for directory existence check
-                check_dir = (
-                    pathlib.Path(output_dir) if output_dir else pathlib.Path.cwd()
-                ).resolve()
+    # Handle missing project name
+    if not project_name:
+        if interactive:
+            # Convert output_dir to Path for directory existence check
+            check_dir = (
+                pathlib.Path(output_dir) if output_dir else pathlib.Path.cwd()
+            ).resolve()
 
-                while True:
-                    project_name = Prompt.ask(
-                        "\n> Enter a name for your project",
-                        default="my-agent",
-                        show_default=True,
+            while True:
+                project_name = Prompt.ask(
+                    "\n> Enter a name for your project",
+                    default="my-agent",
+                    show_default=True,
+                )
+                if len(project_name) > 26:
+                    console.print(
+                        f"Error: Project name '{project_name}' exceeds 26 characters. Please use a shorter name.",
+                        style="bold red",
                     )
-                    if len(project_name) > 26:
-                        console.print(
-                            f"Error: Project name '{project_name}' exceeds 26 characters. Please use a shorter name.",
-                            style="bold red",
-                        )
-                        continue
-                    # Check if directory already exists
-                    normalized_name = normalize_project_name(project_name)
-                    if (check_dir / normalized_name).exists():
-                        console.print(
-                            f"Error: Project directory '{check_dir / normalized_name}' already exists. Please choose a different name.",
-                            style="bold red",
-                        )
-                        continue
-                    break
-            elif auto_approve:
-                project_name = "my-agent"
-                console.print(
-                    f"Info: Project name not specified. Defaulting to '{project_name}' in auto-approve mode.",
-                    style="yellow",
-                )
-            else:
-                raise click.UsageError(
-                    "project-name is required in programmatic mode. "
-                    "Pass -i / --interactive for interactive mode or provide the project name as argument."
-                )
-
-        # Validate project name (for CLI-provided names)
-        if len(project_name) > 26:
+                    continue
+                # Check if directory already exists
+                normalized_name = normalize_project_name(project_name)
+                if (check_dir / normalized_name).exists():
+                    console.print(
+                        f"Error: Project directory '{check_dir / normalized_name}' already exists. Please choose a different name.",
+                        style="bold red",
+                    )
+                    continue
+                break
+        elif auto_approve:
+            project_name = "my-agent"
             console.print(
-                f"Error: Project name '{project_name}' exceeds 26 characters. Please use a shorter name.",
+                f"Info: Project name not specified. Defaulting to '{project_name}' in auto-approve mode.",
+                style="yellow",
+            )
+        else:
+            raise click.UsageError(
+                "project-name is required in programmatic mode. "
+                "Pass -i / --interactive for interactive mode or provide the project name as argument."
+            )
+
+    # Validate project name (for CLI-provided names)
+    if len(project_name) > 26:
+        console.print(
+            f"Error: Project name '{project_name}' exceeds 26 characters. Please use a shorter name.",
+            style="bold red",
+        )
+        return
+
+    project_name = normalize_project_name(project_name)
+
+    # Setup debug logging if enabled
+    if debug:
+        logging.basicConfig(level=logging.DEBUG)
+        console.print("> Debug mode enabled")
+        logging.debug("Starting CLI in debug mode")
+
+    # Handle --adk quickstart flag
+    if adk:
+        console.print(
+            "⚡ ADK quickstart: adk + Agent Engine + prototype mode\n",
+            style="cyan",
+        )
+
+        if agent and agent != "adk":
+            console.print(
+                f"Info: --agent '{agent}' ignored due to --adk flag (using adk).",
+                style="yellow",
+            )
+        agent = "adk"
+
+        if deployment_target and deployment_target != "agent_engine":
+            console.print(
+                f"Info: --deployment-target '{deployment_target}' ignored due to --adk flag (using agent_engine).",
+                style="yellow",
+            )
+        deployment_target = "agent_engine"
+
+        # Enable prototype mode and auto-approve
+        prototype = True
+        auto_approve = True
+
+        if debug:
+            logging.debug(
+                "ADK quickstart mode: agent=adk, deployment_target=agent_engine, prototype=True, auto_approve=True"
+            )
+
+    # Convert output_dir to Path if provided, otherwise use current directory
+    destination_dir = pathlib.Path(output_dir) if output_dir else pathlib.Path.cwd()
+    destination_dir = destination_dir.resolve()  # Convert to absolute path
+
+    if in_folder:
+        # For in-folder templating, use the current directory directly
+        project_path = destination_dir
+        # In-folder mode is permissive - we assume the user wants to enhance their existing repo
+
+        # Create backup of entire directory before in-folder templating
+        from ..utils.backup import create_project_backup
+
+        try:
+            create_project_backup(
+                project_path,
+                console=console,
+                auto_approve=auto_approve,
+                interactive=interactive,
+            )
+        except click.Abort:
+            console.print("✋ [red]Operation cancelled.[/red]")
+            return
+
+        console.print()
+    else:
+        # Check if project would exist in output directory
+        project_path = destination_dir / project_name
+        if project_path.exists():
+            console.print(
+                f"Error: Project directory '{project_path}' already exists",
                 style="bold red",
             )
             return
 
-        project_name = normalize_project_name(project_name)
+    # Resolve agent name aliases (backwards compatibility)
+    agent = resolve_agent_alias(agent)
 
-        # Setup debug logging if enabled
-        if debug:
-            logging.basicConfig(level=logging.DEBUG)
-            console.print("> Debug mode enabled")
-            logging.debug("Starting CLI in debug mode")
+    # Agent selection - handle remote templates
+    selected_agent = None
+    template_source_path = None
+    temp_dir_to_clean = None
+    remote_spec = None
+    agents = get_available_agents(deployment_target=deployment_target)
 
-        # Handle --adk quickstart flag
-        if adk:
-            console.print(
-                "⚡ ADK quickstart: adk + Agent Engine + prototype mode\n",
-                style="cyan",
+    if agent:
+        if agent.startswith("local@"):
+            path_str = agent.split("@", 1)[1]
+            local_path = pathlib.Path(path_str).resolve()
+            if not local_path.is_dir():
+                raise click.ClickException(
+                    f"Local path not found or not a directory: {local_path}"
+                )
+
+            # Create a temporary directory and copy the local template to it
+            temp_dir = tempfile.mkdtemp(prefix="acli_local_template_")
+            temp_dir_to_clean = temp_dir
+            template_source_path = pathlib.Path(temp_dir) / local_path.name
+            shutil.copytree(
+                local_path,
+                template_source_path,
+                ignore=get_standard_ignore_patterns(),
             )
 
-            if agent and agent != "adk":
-                console.print(
-                    f"Info: --agent '{agent}' ignored due to --adk flag (using adk).",
-                    style="yellow",
-                )
-            agent = "adk"
+            # Check for version lock and execute nested command if found
+            from ..utils.remote_template import check_and_execute_with_version_lock
 
-            if deployment_target and deployment_target != "agent_engine":
-                console.print(
-                    f"Info: --deployment-target '{deployment_target}' ignored due to --adk flag (using agent_engine).",
-                    style="yellow",
-                )
-            deployment_target = "agent_engine"
-
-            # Enable prototype mode and auto-approve
-            prototype = True
-            auto_approve = True
-
-            if debug:
-                logging.debug(
-                    "ADK quickstart mode: agent=adk, deployment_target=agent_engine, prototype=True, auto_approve=True"
-                )
-
-        # Convert output_dir to Path if provided, otherwise use current directory
-        destination_dir = pathlib.Path(output_dir) if output_dir else pathlib.Path.cwd()
-        destination_dir = destination_dir.resolve()  # Convert to absolute path
-
-        if in_folder:
-            # For in-folder templating, use the current directory directly
-            project_path = destination_dir
-            # In-folder mode is permissive - we assume the user wants to enhance their existing repo
-
-            # Create backup of entire directory before in-folder templating
-            from ..utils.backup import create_project_backup
-
-            try:
-                create_project_backup(
-                    project_path,
-                    console=console,
-                    auto_approve=auto_approve,
-                    interactive=interactive,
-                )
-            except click.Abort:
-                console.print("✋ [red]Operation cancelled.[/red]")
+            if check_and_execute_with_version_lock(
+                template_source_path, agent, locked, project_name
+            ):
+                # If we executed with locked version, cleanup and exit
+                shutil.rmtree(temp_dir, ignore_errors=True)
                 return
 
-            console.print()
+            selected_agent = f"local_{template_source_path.name}"
+            if locked:
+                # In locked mode, show a nicer message
+                console.print("✅ Using version-locked template", style="green")
+            else:
+                console.print(f"Using local template: {local_path}")
+            logging.debug(
+                f"Copied local template to temporary dir: {template_source_path}"
+            )
         else:
-            # Check if project would exist in output directory
-            project_path = destination_dir / project_name
-            if project_path.exists():
+            # Check if it's a remote template specification
+            remote_spec = parse_agent_spec(agent)
+            if remote_spec:
+                if remote_spec.is_adk_samples:
+                    console.print(
+                        f"> Fetching template: {remote_spec.template_path}",
+                        style="bold blue",
+                    )
+                else:
+                    console.print(f"Fetching remote template: {agent}")
+                template_source_path, temp_dir_path = fetch_remote_template(
+                    remote_spec, agent, locked, project_name
+                )
+                temp_dir_to_clean = str(temp_dir_path)
+                selected_agent = (
+                    f"remote_{hash(agent)}"  # Generate unique name for remote template
+                )
+
+                # Show informational message for ADK samples with smart defaults
+                if remote_spec.is_adk_samples:
+                    config = load_remote_template_config(
+                        template_source_path, is_adk_sample=True
+                    )
+                    if not config.get("has_explicit_config", True):
+                        console = Console()
+                        console.print(
+                            "\n[blue]ℹ️  Note: Agents CLI uses heuristics to template this ADK sample agent.[/]"
+                        )
+                        console.print(
+                            "[dim]   Agents CLI attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
+                        )
+            else:
+                # Handle local agent selection
+                agents = get_available_agents(include_hidden=True)
+                # First check if it's a valid agent name
+                if any(p["name"] == agent for p in agents.values()):
+                    selected_agent = agent
+                else:
+                    # Try numeric agent selection if input is a number
+                    try:
+                        agent_num = int(agent)
+                        if agent_num in agents:
+                            selected_agent = agents[agent_num]["name"]
+                        else:
+                            raise ValueError(f"Invalid agent number: {agent_num}")
+                    except ValueError as err:
+                        raise ValueError(
+                            f"Invalid agent name or number: {agent}"
+                        ) from err
+
+    # Agent selection
+    final_agent = selected_agent
+    if not final_agent:
+        if interactive:
+            selection_result = display_agent_selection(deployment_target)
+            final_agent = selection_result.agent
+            if selection_result.bq_analytics:
+                bq_analytics = True
+        elif auto_approve:
+            # Default to first available agent in auto-approve mode
+            if not agents:
+                raise click.ClickException(
+                    "Error: No agents available for the selected deployment target."
+                )
+            final_agent = next(iter(agents.values()))["name"]
+            console.print(
+                f"Info: --agent not specified. Defaulting to '{final_agent}' in auto-approve mode.",
+                style="yellow",
+            )
+        else:
+            available_agents = ", ".join(x["name"] for x in agents.values())
+            raise click.UsageError(
+                "--agent is required in programmatic mode. "
+                "Pass -i / --interactive for interactive mode or --agent to specify. "
+                f"Available agents: {available_agents}"
+            )
+
+        # If browse functionality returned a remote agent spec, process it like CLI input
+        if final_agent and parse_agent_spec(final_agent) is not None:
+            # Set agent to the returned spec for remote processing
+            agent = final_agent
+
+            # Process the remote template spec just like CLI input
+            remote_spec = parse_agent_spec(agent)
+            if remote_spec:
+                if remote_spec.is_adk_samples:
+                    console.print(
+                        f"> Fetching template: {remote_spec.template_path}",
+                        style="bold blue",
+                    )
+                else:
+                    console.print(f"Fetching remote template: {agent}")
+                template_source_path, temp_dir_path = fetch_remote_template(
+                    remote_spec, agent, locked, project_name
+                )
+                temp_dir_to_clean = str(temp_dir_path)
+                final_agent = (
+                    f"remote_{hash(agent)}"  # Generate unique name for remote template
+                )
+
+                # Show informational message for ADK samples with smart defaults
+                if remote_spec.is_adk_samples:
+                    config = load_remote_template_config(
+                        template_source_path, is_adk_sample=True
+                    )
+                    if not config.get("has_explicit_config", True):
+                        console = Console()
+                        console.print(
+                            "\n[blue]ℹ️  Note: Agents CLI uses heuristics to template this ADK sample agent.[/]"
+                        )
+                        console.print(
+                            "[dim]   Agents CLI attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
+                        )
+
+    if debug:
+        logging.debug(f"Selected agent: {final_agent}")
+
+    # Load template configuration based on whether it's remote or local
+    # Track original base template to detect actual overrides (not just selection)
+    original_base_template: str | None = None
+    if template_source_path:
+        # Prepare CLI overrides for remote template config
+        # Initialize cli_overrides if not provided (e.g., from enhance command)
+        if cli_overrides is None:
+            cli_overrides = {}
+
+        # First, get the original base template BEFORE applying cli_overrides
+        # This allows us to detect if user is actually overriding vs selecting same
+        original_config = load_remote_template_config(
+            template_source_path,
+            None,  # No CLI overrides to get original value
+            is_adk_sample=remote_spec.is_adk_samples if remote_spec else False,
+        )
+        original_base_template = get_base_template_name(original_config)
+
+        if base_template:
+            # Validate that the base template exists
+            if not validate_base_template(base_template):
+                available_templates = get_available_base_templates()
                 console.print(
-                    f"Error: Project directory '{project_path}' already exists",
+                    f"Error: Base template '{base_template}' not found.",
+                    style="bold red",
+                )
+                console.print(
+                    f"Available base templates: {', '.join(available_templates)}",
+                    style="yellow",
+                )
+                raise click.Abort()
+            cli_overrides["base_template"] = base_template
+
+        # Load remote template config with CLI overrides
+        source_config = load_remote_template_config(
+            template_source_path,
+            cli_overrides,
+            is_adk_sample=remote_spec.is_adk_samples if remote_spec else False,
+        )
+
+        # Remote templates now work even without pyproject.toml thanks to defaults
+        if debug and source_config:
+            logging.debug(f"Final remote template config: {source_config}")
+
+        # Load base template config for inheritance
+        base_template_name = get_base_template_name(source_config)
+        if debug:
+            logging.debug(f"Using base template: {base_template_name}")
+
+        base_template_path = (
+            pathlib.Path(__file__).parent.parent
+            / "agents"
+            / base_template_name
+            / ".template"
+        )
+        base_config = load_template_config(base_template_path)
+
+        # Merge configs: remote inherits from and overrides base
+        config = merge_template_configs(base_config, source_config)
+        # For remote templates, use the template/ subdirectory as the template source
+        template_path = template_source_path / ".template"
+    else:
+        template_path = (
+            pathlib.Path(__file__).parent.parent / "agents" / final_agent / ".template"
+        )
+        config = load_template_config(template_path)
+
+        # Apply CLI overrides for local templates if provided (e.g., from enhance command)
+        if cli_overrides:
+            config = merge_template_configs(config, cli_overrides)
+            if debug:
+                logging.debug(
+                    f"Applied CLI overrides to local template config: {cli_overrides}"
+                )
+    # Warn if using a hidden (experimental) agent template
+    if final_agent and not remote_spec:
+        if config.get("hidden", False):
+            console.print(
+                f"Warning: '{final_agent}' is an experimental template and is not fully supported for agentic development.",
+                style="yellow",
+            )
+
+    # Data ingestion and datastore selection
+    # Check language early for data ingestion validation
+    early_agent_language = get_agent_language(final_agent)
+
+    # Non-Python agents don't support data ingestion
+    if early_agent_language != "python":
+        if datastore:
+            console.print(
+                f"Warning: {early_agent_language.capitalize()} agents do not support data ingestion. "
+                "Ignoring --datastore flag.",
+                style="yellow",
+            )
+            datastore = None
+
+    # Auto-enable data ingestion when agent requires it or --datastore is provided
+    requires_data_ingestion = config and config.get("settings", {}).get(
+        "requires_data_ingestion"
+    )
+    include_data_ingestion = bool(datastore) or bool(requires_data_ingestion)
+
+    if include_data_ingestion and not datastore and early_agent_language == "python":
+        if interactive:
+            datastore = prompt_datastore_selection(final_agent)
+        elif auto_approve:
+            datastore = next(iter(DATASTORES.keys()))
+            console.print(
+                f"Info: --datastore not specified. Defaulting to '{datastore}' in auto-approve mode.",
+                style="yellow",
+            )
+        else:
+            raise click.UsageError(
+                "--datastore is required for this agent in programmatic mode. "
+                "Pass -i / --interactive for interactive mode or --datastore to specify."
+            )
+    if debug and include_data_ingestion:
+        logging.debug(f"Data ingestion enabled: {include_data_ingestion}")
+        logging.debug(f"Selected datastore type: {datastore}")
+
+    # Deployment target selection
+    # For remote templates, we need to use the base template name for deployment target selection
+    deployment_agent_name = final_agent
+    remote_config = None
+    if template_source_path:
+        # Use the base template name from remote config for deployment target selection
+        deployment_agent_name = get_base_template_name(config)
+        remote_config = config
+
+    final_deployment = deployment_target
+    if not final_deployment:
+        if prototype:
+            final_deployment = "none"
+            console.print(
+                "Info: Prototype mode: using deployment_target='none'.",
+                style="yellow",
+            )
+        else:
+            available_targets = get_deployment_targets(
+                deployment_agent_name, remote_config=remote_config
+            )
+            if not available_targets:
+                raise click.ClickException(
+                    f"Error: No deployment targets available for agent '{deployment_agent_name}'."
+                )
+            # Auto-select if only one target available, in auto-approve mode, or strict programmatic
+            if len(available_targets) == 1:
+                final_deployment = available_targets[0]
+                console.print(
+                    f"Info: Using '{final_deployment}' (only available deployment target for this agent).",
+                    style="yellow",
+                )
+            elif interactive:
+                final_deployment = prompt_deployment_target(
+                    deployment_agent_name, remote_config=remote_config
+                )
+            elif auto_approve:
+                final_deployment = available_targets[0]
+                console.print(
+                    f"Info: --deployment-target not specified. Defaulting to '{final_deployment}' in auto-approve mode.",
+                    style="yellow",
+                )
+            else:
+                raise click.UsageError(
+                    "--deployment-target is required in programmatic mode. "
+                    "Pass -i / --interactive for interactive mode or --deployment-target to specify."
+                )
+    if debug:
+        logging.debug(f"Selected deployment target: {final_deployment}")
+
+    # Session type validation and selection (only for agents that require session management)
+    final_session_type = session_type
+
+    # Get agent language for language-specific validation
+    agent_language = get_agent_language(deployment_agent_name, remote_config)
+
+    # Non-Python agents only support in-memory sessions
+    if agent_language != "python":
+        final_session_type = "in_memory"
+        if session_type and session_type != "in_memory":
+            console.print(
+                f"Warning: {agent_language.capitalize()} agents only support in-memory sessions. "
+                "Using in-memory sessions for this agent.",
+                style="yellow",
+            )
+    else:
+        # Python agents - check if session management is required
+        requires_session = config.get("settings", {}).get("requires_session", False)
+
+        # Session type selection is only available for these agents on cloud_run
+        session_type_supported_agents = ("adk", "agentic_rag")
+
+        if requires_session:
+            if final_deployment == "agent_engine" and session_type:
+                console.print(
+                    "Error: --session-type cannot be used with agent_engine deployment target. "
+                    "Agent Engine handles session management internally.",
                     style="bold red",
                 )
                 return
 
-        # Resolve agent name aliases (backwards compatibility)
-        agent = resolve_agent_alias(agent)
-
-        # Agent selection - handle remote templates
-        selected_agent = None
-        template_source_path = None
-        temp_dir_to_clean = None
-        remote_spec = None
-        agents = get_available_agents(deployment_target=deployment_target)
-
-        if agent:
-            if agent.startswith("local@"):
-                path_str = agent.split("@", 1)[1]
-                local_path = pathlib.Path(path_str).resolve()
-                if not local_path.is_dir():
-                    raise click.ClickException(
-                        f"Local path not found or not a directory: {local_path}"
-                    )
-
-                # Create a temporary directory and copy the local template to it
-                temp_dir = tempfile.mkdtemp(prefix="acli_local_template_")
-                temp_dir_to_clean = temp_dir
-                template_source_path = pathlib.Path(temp_dir) / local_path.name
-                shutil.copytree(
-                    local_path,
-                    template_source_path,
-                    ignore=get_standard_ignore_patterns(),
-                )
-
-                # Check for version lock and execute nested command if found
-                from ..utils.remote_template import check_and_execute_with_version_lock
-
-                if check_and_execute_with_version_lock(
-                    template_source_path, agent, locked, project_name
-                ):
-                    # If we executed with locked version, cleanup and exit
-                    shutil.rmtree(temp_dir, ignore_errors=True)
-                    return
-
-                selected_agent = f"local_{template_source_path.name}"
-                if locked:
-                    # In locked mode, show a nicer message
-                    console.print("✅ Using version-locked template", style="green")
-                else:
-                    console.print(f"Using local template: {local_path}")
-                logging.debug(
-                    f"Copied local template to temporary dir: {template_source_path}"
-                )
-            else:
-                # Check if it's a remote template specification
-                remote_spec = parse_agent_spec(agent)
-                if remote_spec:
-                    if remote_spec.is_adk_samples:
-                        console.print(
-                            f"> Fetching template: {remote_spec.template_path}",
-                            style="bold blue",
-                        )
-                    else:
-                        console.print(f"Fetching remote template: {agent}")
-                    template_source_path, temp_dir_path = fetch_remote_template(
-                        remote_spec, agent, locked, project_name
-                    )
-                    temp_dir_to_clean = str(temp_dir_path)
-                    selected_agent = f"remote_{hash(agent)}"  # Generate unique name for remote template
-
-                    # Show informational message for ADK samples with smart defaults
-                    if remote_spec.is_adk_samples:
-                        config = load_remote_template_config(
-                            template_source_path, is_adk_sample=True
-                        )
-                        if not config.get("has_explicit_config", True):
-                            console = Console()
-                            console.print(
-                                "\n[blue]ℹ️  Note: Agents CLI uses heuristics to template this ADK sample agent.[/]"
-                            )
-                            console.print(
-                                "[dim]   Agents CLI attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
-                            )
-                else:
-                    # Handle local agent selection
-                    agents = get_available_agents(include_hidden=True)
-                    # First check if it's a valid agent name
-                    if any(p["name"] == agent for p in agents.values()):
-                        selected_agent = agent
-                    else:
-                        # Try numeric agent selection if input is a number
-                        try:
-                            agent_num = int(agent)
-                            if agent_num in agents:
-                                selected_agent = agents[agent_num]["name"]
+            if final_deployment == "none":
+                final_session_type = "in_memory"
+            elif final_deployment in ("cloud_run", "gke"):
+                if deployment_agent_name in session_type_supported_agents:
+                    # Allow session type selection for supported agents
+                    if not session_type:
+                        if interactive:
+                            final_session_type = prompt_session_type_selection()
+                        else:
+                            final_session_type = "in_memory"
+                            if not auto_approve:
+                                pass  # strict programmatic: use default silently
                             else:
-                                raise ValueError(f"Invalid agent number: {agent_num}")
-                        except ValueError as err:
-                            raise ValueError(
-                                f"Invalid agent name or number: {agent}"
-                            ) from err
-
-        # Agent selection
-        final_agent = selected_agent
-        if not final_agent:
-            if interactive:
-                selection_result = display_agent_selection(deployment_target)
-                final_agent = selection_result.agent
-                if selection_result.bq_analytics:
-                    bq_analytics = True
-            elif auto_approve:
-                # Default to first available agent in auto-approve mode
-                if not agents:
-                    raise click.ClickException(
-                        "Error: No agents available for the selected deployment target."
-                    )
-                final_agent = next(iter(agents.values()))["name"]
-                console.print(
-                    f"Info: --agent not specified. Defaulting to '{final_agent}' in auto-approve mode.",
-                    style="yellow",
-                )
-            else:
-                available_agents = ", ".join(x["name"] for x in agents.values())
-                raise click.UsageError(
-                    "--agent is required in programmatic mode. "
-                    "Pass -i / --interactive for interactive mode or --agent to specify. "
-                    f"Available agents: {available_agents}"
-                )
-
-            # If browse functionality returned a remote agent spec, process it like CLI input
-            if final_agent and parse_agent_spec(final_agent) is not None:
-                # Set agent to the returned spec for remote processing
-                agent = final_agent
-
-                # Process the remote template spec just like CLI input
-                remote_spec = parse_agent_spec(agent)
-                if remote_spec:
-                    if remote_spec.is_adk_samples:
-                        console.print(
-                            f"> Fetching template: {remote_spec.template_path}",
-                            style="bold blue",
-                        )
-                    else:
-                        console.print(f"Fetching remote template: {agent}")
-                    template_source_path, temp_dir_path = fetch_remote_template(
-                        remote_spec, agent, locked, project_name
-                    )
-                    temp_dir_to_clean = str(temp_dir_path)
-                    final_agent = f"remote_{hash(agent)}"  # Generate unique name for remote template
-
-                    # Show informational message for ADK samples with smart defaults
-                    if remote_spec.is_adk_samples:
-                        config = load_remote_template_config(
-                            template_source_path, is_adk_sample=True
-                        )
-                        if not config.get("has_explicit_config", True):
-                            console = Console()
-                            console.print(
-                                "\n[blue]ℹ️  Note: Agents CLI uses heuristics to template this ADK sample agent.[/]"
-                            )
-                            console.print(
-                                "[dim]   Agents CLI attempts to create a working codebase, but you'll need to follow the generated README for complete setup.[/]"
-                            )
-
-        if debug:
-            logging.debug(f"Selected agent: {final_agent}")
-
-        # Load template configuration based on whether it's remote or local
-        # Track original base template to detect actual overrides (not just selection)
-        original_base_template: str | None = None
-        if template_source_path:
-            # Prepare CLI overrides for remote template config
-            # Initialize cli_overrides if not provided (e.g., from enhance command)
-            if cli_overrides is None:
-                cli_overrides = {}
-
-            # First, get the original base template BEFORE applying cli_overrides
-            # This allows us to detect if user is actually overriding vs selecting same
-            original_config = load_remote_template_config(
-                template_source_path,
-                None,  # No CLI overrides to get original value
-                is_adk_sample=remote_spec.is_adk_samples if remote_spec else False,
-            )
-            original_base_template = get_base_template_name(original_config)
-
-            if base_template:
-                # Validate that the base template exists
-                if not validate_base_template(base_template):
-                    available_templates = get_available_base_templates()
-                    console.print(
-                        f"Error: Base template '{base_template}' not found.",
-                        style="bold red",
-                    )
-                    console.print(
-                        f"Available base templates: {', '.join(available_templates)}",
-                        style="yellow",
-                    )
-                    raise click.Abort()
-                cli_overrides["base_template"] = base_template
-
-            # Load remote template config with CLI overrides
-            source_config = load_remote_template_config(
-                template_source_path,
-                cli_overrides,
-                is_adk_sample=remote_spec.is_adk_samples if remote_spec else False,
-            )
-
-            # Remote templates now work even without pyproject.toml thanks to defaults
-            if debug and source_config:
-                logging.debug(f"Final remote template config: {source_config}")
-
-            # Load base template config for inheritance
-            base_template_name = get_base_template_name(source_config)
-            if debug:
-                logging.debug(f"Using base template: {base_template_name}")
-
-            base_template_path = (
-                pathlib.Path(__file__).parent.parent
-                / "agents"
-                / base_template_name
-                / ".template"
-            )
-            base_config = load_template_config(base_template_path)
-
-            # Merge configs: remote inherits from and overrides base
-            config = merge_template_configs(base_config, source_config)
-            # For remote templates, use the template/ subdirectory as the template source
-            template_path = template_source_path / ".template"
-        else:
-            template_path = (
-                pathlib.Path(__file__).parent.parent
-                / "agents"
-                / final_agent
-                / ".template"
-            )
-            config = load_template_config(template_path)
-
-            # Apply CLI overrides for local templates if provided (e.g., from enhance command)
-            if cli_overrides:
-                config = merge_template_configs(config, cli_overrides)
-                if debug:
-                    logging.debug(
-                        f"Applied CLI overrides to local template config: {cli_overrides}"
-                    )
-        # Warn if using a hidden (experimental) agent template
-        if final_agent and not remote_spec:
-            if config.get("hidden", False):
-                console.print(
-                    f"Warning: '{final_agent}' is an experimental template and is not fully supported for agentic development.",
-                    style="yellow",
-                )
-
-        # Data ingestion and datastore selection
-        # Check language early for data ingestion validation
-        early_agent_language = get_agent_language(final_agent)
-
-        # Non-Python agents don't support data ingestion
-        if early_agent_language != "python":
-            if datastore:
-                console.print(
-                    f"Warning: {early_agent_language.capitalize()} agents do not support data ingestion. "
-                    "Ignoring --datastore flag.",
-                    style="yellow",
-                )
-                datastore = None
-
-        # Auto-enable data ingestion when agent requires it or --datastore is provided
-        requires_data_ingestion = config and config.get("settings", {}).get(
-            "requires_data_ingestion"
-        )
-        include_data_ingestion = bool(datastore) or bool(requires_data_ingestion)
-
-        if include_data_ingestion and not datastore and early_agent_language == "python":
-            if interactive:
-                datastore = prompt_datastore_selection(final_agent)
-            elif auto_approve:
-                datastore = next(iter(DATASTORES.keys()))
-                console.print(
-                    f"Info: --datastore not specified. Defaulting to '{datastore}' in auto-approve mode.",
-                    style="yellow",
-                )
-            else:
-                raise click.UsageError(
-                    "--datastore is required for this agent in programmatic mode. "
-                    "Pass -i / --interactive for interactive mode or --datastore to specify."
-                )
-        if debug and include_data_ingestion:
-            logging.debug(f"Data ingestion enabled: {include_data_ingestion}")
-            logging.debug(f"Selected datastore type: {datastore}")
-
-        # Deployment target selection
-        # For remote templates, we need to use the base template name for deployment target selection
-        deployment_agent_name = final_agent
-        remote_config = None
-        if template_source_path:
-            # Use the base template name from remote config for deployment target selection
-            deployment_agent_name = get_base_template_name(config)
-            remote_config = config
-
-        final_deployment = deployment_target
-        if not final_deployment:
-            if prototype:
-                final_deployment = "none"
-                console.print(
-                    "Info: Prototype mode: using deployment_target='none'.",
-                    style="yellow",
-                )
-            else:
-                available_targets = get_deployment_targets(
-                    deployment_agent_name, remote_config=remote_config
-                )
-                if not available_targets:
-                    raise click.ClickException(
-                        f"Error: No deployment targets available for agent '{deployment_agent_name}'."
-                    )
-                # Auto-select if only one target available, in auto-approve mode, or strict programmatic
-                if len(available_targets) == 1:
-                    final_deployment = available_targets[0]
-                    console.print(
-                        f"Info: Using '{final_deployment}' (only available deployment target for this agent).",
-                        style="yellow",
-                    )
-                elif interactive:
-                    final_deployment = prompt_deployment_target(
-                        deployment_agent_name, remote_config=remote_config
-                    )
-                elif auto_approve:
-                    final_deployment = available_targets[0]
-                    console.print(
-                        f"Info: --deployment-target not specified. Defaulting to '{final_deployment}' in auto-approve mode.",
-                        style="yellow",
-                    )
+                                console.print(
+                                    "Info: --session-type not specified. Defaulting to 'in_memory' in auto-approve mode.",
+                                    style="yellow",
+                                )
                 else:
-                    raise click.UsageError(
-                        "--deployment-target is required in programmatic mode. "
-                        "Pass -i / --interactive for interactive mode or --deployment-target to specify."
-                    )
-        if debug:
-            logging.debug(f"Selected deployment target: {final_deployment}")
-
-        # Session type validation and selection (only for agents that require session management)
-        final_session_type = session_type
-
-        # Get agent language for language-specific validation
-        agent_language = get_agent_language(deployment_agent_name, remote_config)
-
-        # Non-Python agents only support in-memory sessions
-        if agent_language != "python":
+                    # For unsupported agents, always use in_memory
+                    final_session_type = "in_memory"
+                    if session_type and session_type != "in_memory":
+                        console.print(
+                            f"Warning: Session type selection is only available for {', '.join(session_type_supported_agents)} agents. "
+                            "Using in-memory sessions for this agent.",
+                            style="yellow",
+                        )
+        else:
+            # Agents that don't require session management always use in-memory sessions
             final_session_type = "in_memory"
             if session_type and session_type != "in_memory":
                 console.print(
-                    f"Warning: {agent_language.capitalize()} agents only support in-memory sessions. "
+                    "Warning: Session type options are only available for agents that require session management. "
                     "Using in-memory sessions for this agent.",
                     style="yellow",
                 )
-        else:
-            # Python agents - check if session management is required
-            requires_session = config.get("settings", {}).get("requires_session", False)
 
-            # Session type selection is only available for these agents on cloud_run
-            session_type_supported_agents = ("adk", "agentic_rag")
+    if debug and final_session_type:
+        logging.debug(f"Selected session type: {final_session_type}")
 
-            if requires_session:
-                if final_deployment == "agent_engine" and session_type:
-                    console.print(
-                        "Error: --session-type cannot be used with agent_engine deployment target. "
-                        "Agent Engine handles session management internally.",
-                        style="bold red",
-                    )
-                    return
-
-                if final_deployment == "none":
-                    final_session_type = "in_memory"
-                elif final_deployment in ("cloud_run", "gke"):
-                    if deployment_agent_name in session_type_supported_agents:
-                        # Allow session type selection for supported agents
-                        if not session_type:
-                            if interactive:
-                                final_session_type = prompt_session_type_selection()
-                            else:
-                                final_session_type = "in_memory"
-                                if not auto_approve:
-                                    pass  # strict programmatic: use default silently
-                                else:
-                                    console.print(
-                                        "Info: --session-type not specified. Defaulting to 'in_memory' in auto-approve mode.",
-                                        style="yellow",
-                                    )
-                    else:
-                        # For unsupported agents, always use in_memory
-                        final_session_type = "in_memory"
-                        if session_type and session_type != "in_memory":
-                            console.print(
-                                f"Warning: Session type selection is only available for {', '.join(session_type_supported_agents)} agents. "
-                                "Using in-memory sessions for this agent.",
-                                style="yellow",
-                            )
-            else:
-                # Agents that don't require session management always use in-memory sessions
-                final_session_type = "in_memory"
-                if session_type and session_type != "in_memory":
-                    console.print(
-                        "Warning: Session type options are only available for agents that require session management. "
-                        "Using in-memory sessions for this agent.",
-                        style="yellow",
-                    )
-
-        if debug and final_session_type:
-            logging.debug(f"Selected session type: {final_session_type}")
-
-        # CI/CD runner selection
-        # --prototype flag or agent_garden mode defaults to "skip" (minimal project)
-        if prototype or agent_garden:
-            if cicd_runner and cicd_runner != "skip":
-                console.print(
-                    f"Info: --cicd-runner '{cicd_runner}' ignored due to {'--prototype' if prototype else '--agent-garden'} flag.",
-                    style="yellow",
-                )
-            final_cicd_runner = "skip"
-            if debug:
-                logging.debug("Prototype mode: setting cicd_runner to 'skip'")
-        elif final_deployment == "none":
-            if cicd_runner and cicd_runner != "skip":
-                console.print(
-                    f"Info: --cicd-runner '{cicd_runner}' ignored for deployment_target='none'.",
-                    style="yellow",
-                )
-            final_cicd_runner = "skip"
-            if debug:
-                logging.debug("deployment_target='none': setting cicd_runner to 'skip'")
-        elif cicd_runner:
-            final_cicd_runner = cicd_runner
-        elif interactive:
-            final_cicd_runner = prompt_cicd_runner_selection()
-        else:
-            final_cicd_runner = "skip"
-            if auto_approve:
-                console.print(
-                    "Info: --cicd-runner not specified. Defaulting to 'skip' (simple mode) in auto-approve mode.",
-                    style="yellow",
-                )
+    # CI/CD runner selection
+    # --prototype flag or agent_garden mode defaults to "skip" (minimal project)
+    if prototype or agent_garden:
+        if cicd_runner and cicd_runner != "skip":
+            console.print(
+                f"Info: --cicd-runner '{cicd_runner}' ignored due to {'--prototype' if prototype else '--agent-garden'} flag.",
+                style="yellow",
+            )
+        final_cicd_runner = "skip"
         if debug:
-            logging.debug(f"Selected CI/CD runner: {final_cicd_runner}")
+            logging.debug("Prototype mode: setting cicd_runner to 'skip'")
+    elif final_deployment == "none":
+        if cicd_runner and cicd_runner != "skip":
+            console.print(
+                f"Info: --cicd-runner '{cicd_runner}' ignored for deployment_target='none'.",
+                style="yellow",
+            )
+        final_cicd_runner = "skip"
+        if debug:
+            logging.debug("deployment_target='none': setting cicd_runner to 'skip'")
+    elif cicd_runner:
+        final_cicd_runner = cicd_runner
+    elif interactive:
+        final_cicd_runner = prompt_cicd_runner_selection()
+    else:
+        final_cicd_runner = "skip"
+        if auto_approve:
+            console.print(
+                "Info: --cicd-runner not specified. Defaulting to 'skip' (simple mode) in auto-approve mode.",
+                style="yellow",
+            )
+    if debug:
+        logging.debug(f"Selected CI/CD runner: {final_cicd_runner}")
 
-        # Region confirmation (only in interactive mode, if not explicitly passed via CLI)
+    # Region confirmation (only in interactive mode, if not explicitly passed via CLI)
+    if interactive and ctx.get_parameter_source("region") != ParameterSource.COMMANDLINE:
+        # Show Agent Engine supported regions link if agent_garden flag is set
+        if agent_garden:
+            console.print(
+                "\n📍 [blue]Agent Engine Supported Regions:[/blue]\n"
+                "   [cyan]https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview#supported-regions[/cyan]"
+            )
+        region = prompt_region_confirmation(region, agent_garden=agent_garden)
+    if debug:
+        logging.debug(f"Selected region: {region}")
+
+    # GCP Setup
+    logging.debug("Setting up GCP...")
+
+    creds_info = {}
+    if not skip_checks and not google_api_key:
+        # Set up GCP environment
+        try:
+            creds_info = setup_gcp_environment(
+                auto_approve=auto_approve,
+                interactive=interactive,
+                skip_checks=skip_checks,
+                region=region,
+                debug=debug,
+                agent_garden=agent_garden,
+            )
+        except Exception as e:
+            if debug:
+                logging.warning(f"GCP environment setup failed: {e}")
+            console.print(f"> ⚠️  {e}", style="bold yellow")
+            console.print("> Continuing with template processing...", style="yellow")
+    elif (
+        skip_checks
+        and not google_api_key
+        and (
+            final_agent.endswith("_go")
+            or final_agent.endswith("_java")
+            or final_agent.endswith("_ts")
+        )
+    ):
+        # For Go/Java/TypeScript templates, try to get project ID from gcloud config even when skipping checks
+        # This is needed because their .env requires a valid project ID for local development
+        try:
+            result = subprocess.run(
+                ["gcloud", "config", "get-value", "project"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            project_id = result.stdout.strip()
+            if project_id:
+                creds_info = {"project": project_id}
+                logging.debug(f"Got project ID from gcloud config: {project_id}")
+        except Exception as e:
+            logging.debug(f"Could not get project ID from gcloud: {e}")
+
+    # Process template
+    if not template_source_path:
+        template_path = get_template_path(final_agent, debug=debug)
+    # template_path is already set above for remote templates
+
+    if debug:
+        logging.debug(f"Template path: {template_path}")
+        logging.debug(f"Processing template for project: {project_name}")
+
+    # Create output directory if it doesn't exist
+    if not destination_dir.exists():
+        destination_dir.mkdir(parents=True)
+
+    if debug:
+        logging.debug(f"Output directory: {destination_dir}")
+
+    # Construct CLI overrides for template processing
+    final_cli_overrides = cli_overrides or {}
+    if agent_directory:
+        if "settings" not in final_cli_overrides:
+            final_cli_overrides["settings"] = {}
+        final_cli_overrides["settings"]["agent_directory"] = agent_directory
+
+    try:
+        # Process template (handles both local and remote templates)
+        process_template(
+            agent_name=final_agent,
+            template_dir=template_path,
+            project_name=project_name,
+            deployment_target=final_deployment,
+            cicd_runner=final_cicd_runner,
+            include_data_ingestion=include_data_ingestion,
+            datastore=datastore,
+            session_type=final_session_type,
+            output_dir=destination_dir,
+            remote_template_path=template_source_path,
+            remote_config=config,
+            in_folder=in_folder,
+            cli_overrides=final_cli_overrides,
+            agent_garden=agent_garden,
+            remote_spec=remote_spec,
+            google_api_key=google_api_key,
+            google_cloud_project=creds_info.get("project"),
+            bq_analytics=bq_analytics,
+            agent_guidance_filename=agent_guidance_filename,
+        )
+
+        # Replace region in all files if a different region was specified
+        if region != "us-central1":
+            replace_region_in_files(project_path, region, debug=debug)
+
+        # Handle base template dependencies if override was used
+        # Skip if --skip-deps is set (used when reusing saved config)
+        # Only trigger if the base template is ACTUALLY different from the original
+        # (not just selected from interactive menu but same as default)
+        is_actual_override = (
+            base_template
+            and original_base_template
+            and base_template != original_base_template
+        )
         if (
-            interactive
-            and ctx.get_parameter_source("region") != ParameterSource.COMMANDLINE
+            is_actual_override
+            and base_template
+            and template_source_path
+            and remote_config
+            and not skip_deps
         ):
-            # Show Agent Engine supported regions link if agent_garden flag is set
-            if agent_garden:
-                console.print(
-                    "\n📍 [blue]Agent Engine Supported Regions:[/blue]\n"
-                    "   [cyan]https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview#supported-regions[/cyan]"
-                )
-            region = prompt_region_confirmation(region, agent_garden=agent_garden)
-        if debug:
-            logging.debug(f"Selected region: {region}")
+            # Load base template config to get extra_dependencies
+            base_template_path = get_template_path(base_template, debug=debug)
+            base_config = load_template_config(base_template_path)
+            base_deps = base_config.get("settings", {}).get("extra_dependencies", [])
 
-        # GCP Setup
-        logging.debug("Setting up GCP...")
-
-        creds_info = {}
-        if not skip_checks and not google_api_key:
-            # Set up GCP environment
-            try:
-                creds_info = setup_gcp_environment(
+            if base_deps:
+                # Call interactive dependency addition
+                add_base_template_dependencies(
+                    project_path,
+                    base_deps,
+                    base_template,
                     auto_approve=auto_approve,
                     interactive=interactive,
-                    skip_checks=skip_checks,
-                    region=region,
-                    debug=debug,
-                    agent_garden=agent_garden,
                 )
-            except Exception as e:
-                if debug:
-                    logging.warning(f"GCP environment setup failed: {e}")
-                console.print(f"> ⚠️  {e}", style="bold yellow")
-                console.print("> Continuing with template processing...", style="yellow")
-        elif (
-            skip_checks
-            and not google_api_key
-            and (
-                final_agent.endswith("_go")
-                or final_agent.endswith("_java")
-                or final_agent.endswith("_ts")
+
+        # Add BQ Analytics dependencies if the flag was set
+        if bq_analytics:
+            console.print(
+                "\n[bold blue]Adding BigQuery Agent Analytics Plugin dependencies...[/]"
             )
-        ):
-            # For Go/Java/TypeScript templates, try to get project ID from gcloud config even when skipping checks
-            # This is needed because their .env requires a valid project ID for local development
             try:
-                result = subprocess.run(
-                    ["gcloud", "config", "get-value", "project"],
-                    capture_output=True,
-                    text=True,
-                    check=False,
+                add_bq_analytics_dependencies(
+                    project_path=project_path,  # Path to the newly created agent project
+                    auto_approve=auto_approve,
+                    interactive=interactive,
                 )
-                project_id = result.stdout.strip()
-                if project_id:
-                    creds_info = {"project": project_id}
-                    logging.debug(f"Got project ID from gcloud config: {project_id}")
             except Exception as e:
-                logging.debug(f"Could not get project ID from gcloud: {e}")
-
-        # Process template
-        if not template_source_path:
-            template_path = get_template_path(final_agent, debug=debug)
-        # template_path is already set above for remote templates
-
-        if debug:
-            logging.debug(f"Template path: {template_path}")
-            logging.debug(f"Processing template for project: {project_name}")
-
-        # Create output directory if it doesn't exist
-        if not destination_dir.exists():
-            destination_dir.mkdir(parents=True)
-
-        if debug:
-            logging.debug(f"Output directory: {destination_dir}")
-
-        # Construct CLI overrides for template processing
-        final_cli_overrides = cli_overrides or {}
-        if agent_directory:
-            if "settings" not in final_cli_overrides:
-                final_cli_overrides["settings"] = {}
-            final_cli_overrides["settings"]["agent_directory"] = agent_directory
-
-        try:
-            # Process template (handles both local and remote templates)
-            process_template(
-                agent_name=final_agent,
-                template_dir=template_path,
-                project_name=project_name,
-                deployment_target=final_deployment,
-                cicd_runner=final_cicd_runner,
-                include_data_ingestion=include_data_ingestion,
-                datastore=datastore,
-                session_type=final_session_type,
-                output_dir=destination_dir,
-                remote_template_path=template_source_path,
-                remote_config=config,
-                in_folder=in_folder,
-                cli_overrides=final_cli_overrides,
-                agent_garden=agent_garden,
-                remote_spec=remote_spec,
-                google_api_key=google_api_key,
-                google_cloud_project=creds_info.get("project"),
-                bq_analytics=bq_analytics,
-                agent_guidance_filename=agent_guidance_filename,
-            )
-
-            # Replace region in all files if a different region was specified
-            if region != "us-central1":
-                replace_region_in_files(project_path, region, debug=debug)
-
-            # Handle base template dependencies if override was used
-            # Skip if --skip-deps is set (used when reusing saved config)
-            # Only trigger if the base template is ACTUALLY different from the original
-            # (not just selected from interactive menu but same as default)
-            is_actual_override = (
-                base_template
-                and original_base_template
-                and base_template != original_base_template
-            )
-            if (
-                is_actual_override
-                and base_template
-                and template_source_path
-                and remote_config
-                and not skip_deps
-            ):
-                # Load base template config to get extra_dependencies
-                base_template_path = get_template_path(base_template, debug=debug)
-                base_config = load_template_config(base_template_path)
-                base_deps = base_config.get("settings", {}).get("extra_dependencies", [])
-
-                if base_deps:
-                    # Call interactive dependency addition
-                    add_base_template_dependencies(
-                        project_path,
-                        base_deps,
-                        base_template,
-                        auto_approve=auto_approve,
-                        interactive=interactive,
-                    )
-
-            # Add BQ Analytics dependencies if the flag was set
-            if bq_analytics:
+                logging.warning(f"Could not add BigQuery Analytics dependencies: {e}")
                 console.print(
-                    "\n[bold blue]Adding BigQuery Agent Analytics Plugin dependencies...[/]"
+                    f"⚠️  [yellow]Warning: Failed to add BigQuery Analytics dependencies: {e}[/yellow]"
                 )
-                try:
-                    add_bq_analytics_dependencies(
-                        project_path=project_path,  # Path to the newly created agent project
-                        auto_approve=auto_approve,
-                        interactive=interactive,
-                    )
-                except Exception as e:
-                    logging.warning(f"Could not add BigQuery Analytics dependencies: {e}")
-                    console.print(
-                        f"⚠️  [yellow]Warning: Failed to add BigQuery Analytics dependencies: {e}[/yellow]"
-                    )
 
-        finally:
-            # Clean up the temporary directory if one was created
-            if temp_dir_to_clean:
-                try:
-                    shutil.rmtree(temp_dir_to_clean)
-                    logging.debug(
-                        f"Successfully cleaned up temporary directory: {temp_dir_to_clean}"
-                    )
-                except OSError as e:
-                    logging.warning(
-                        f"Failed to clean up temporary directory {temp_dir_to_clean}: {e}"
-                    )
-
-        if not in_folder:
-            project_path = destination_dir / project_name
-            cd_path = project_path if output_dir else project_name
-        else:
-            project_path = destination_dir
-            cd_path = "."
-
-        console.print("\n[bold green]✅ Success![/] Your agent project is ready.\n")
-
-        console.print("[bold cyan]📖 Documentation[/]")
-        console.print(f"   README:    [cyan]cat {cd_path}/README.md[/]")
-
-        # Show enhance hint for prototype mode
-        if final_deployment == "none":
-            console.print(
-                "\n[bold cyan]💡 Tip[/]\n"
-                "   Add a deployment target later with: [cyan]agents-cli enhance[/]"
-            )
-        elif final_cicd_runner == "skip":
-            console.print(
-                "\n[bold cyan]💡 Tip[/]\n"
-                "   Once ready for production, run: [cyan]agents-cli enhance[/]"
-            )
-
-        # Determine the correct path to display based on whether output_dir was specified
-        # Check if the agent has a 'dev' command in its settings
-        config.get("settings", {}).get("interactive_command", "playground")
-        if include_data_ingestion and datastore:
-            datastore_name = DATASTORES[datastore]["name"]
-            banner_lines = (
-                f"\n[bold yellow]{'=' * 35}[/]"
-                f"\n[bold yellow]  {datastore_name.upper()} SETUP[/]"
-                f"\n[bold yellow]{'=' * 35}[/]"
-                f"\n  This agent uses [bold]{datastore_name}[/] for grounded responses."
-                "\n  Data must be ingested before the agent can answer questions."
-            )
-            if datastore == "vertex_ai_vector_search":
-                banner_lines += (
-                    "\n\n  See [cyan]data_ingestion/README.md[/] for more info."
+    finally:
+        # Clean up the temporary directory if one was created
+        if temp_dir_to_clean:
+            try:
+                shutil.rmtree(temp_dir_to_clean)
+                logging.debug(
+                    f"Successfully cleaned up temporary directory: {temp_dir_to_clean}"
                 )
-            banner_lines += f"\n[bold yellow]{'=' * 35}[/]"
-            console.print(banner_lines)
+            except OSError as e:
+                logging.warning(
+                    f"Failed to clean up temporary directory {temp_dir_to_clean}: {e}"
+                )
 
-        console.print("\n[bold cyan]🚀 Get Started[/]")
-        if include_data_ingestion:
-            console.print(f"   [bold bright_green]cd {cd_path} && agents-cli install[/]")
-            console.print("   [bold bright_green]agents-cli infra setup-datastore[/]")
-            console.print("   [bold bright_green]agents-cli dev[/]")
-        else:
-            console.print(
-                f"   [bold bright_green]cd {cd_path} && agents-cli install && agents-cli dev[/]"
-            )
-    except Exception:
-        if debug:
-            logging.exception(
-                "An error occurred:"
-            )  # This will print the full stack trace
-        raise
+    if not in_folder:
+        project_path = destination_dir / project_name
+        cd_path = project_path if output_dir else project_name
+    else:
+        project_path = destination_dir
+        cd_path = "."
+
+    console.print("\n[bold green]✅ Success![/] Your agent project is ready.\n")
+
+    console.print("[bold cyan]📖 Documentation[/]")
+    console.print(f"   README:    [cyan]cat {cd_path}/README.md[/]")
+
+    # Show enhance hint for prototype mode
+    if final_deployment == "none":
+        console.print(
+            "\n[bold cyan]💡 Tip[/]\n"
+            "   Add a deployment target later with: [cyan]agents-cli enhance[/]"
+        )
+    elif final_cicd_runner == "skip":
+        console.print(
+            "\n[bold cyan]💡 Tip[/]\n"
+            "   Once ready for production, run: [cyan]agents-cli enhance[/]"
+        )
+
+    # Determine the correct path to display based on whether output_dir was specified
+    # Check if the agent has a 'dev' command in its settings
+    config.get("settings", {}).get("interactive_command", "playground")
+    if include_data_ingestion and datastore:
+        datastore_name = DATASTORES[datastore]["name"]
+        banner_lines = (
+            f"\n[bold yellow]{'=' * 35}[/]"
+            f"\n[bold yellow]  {datastore_name.upper()} SETUP[/]"
+            f"\n[bold yellow]{'=' * 35}[/]"
+            f"\n  This agent uses [bold]{datastore_name}[/] for grounded responses."
+            "\n  Data must be ingested before the agent can answer questions."
+        )
+        if datastore == "vertex_ai_vector_search":
+            banner_lines += "\n\n  See [cyan]data_ingestion/README.md[/] for more info."
+        banner_lines += f"\n[bold yellow]{'=' * 35}[/]"
+        console.print(banner_lines)
+
+    console.print("\n[bold cyan]🚀 Get Started[/]")
+    if include_data_ingestion:
+        console.print(f"   [bold bright_green]cd {cd_path} && agents-cli install[/]")
+        console.print("   [bold bright_green]agents-cli infra setup-datastore[/]")
+        console.print("   [bold bright_green]agents-cli dev[/]")
+    else:
+        console.print(
+            f"   [bold bright_green]cd {cd_path} && agents-cli install && agents-cli dev[/]"
+        )
 
 
 def prompt_region_confirmation(
