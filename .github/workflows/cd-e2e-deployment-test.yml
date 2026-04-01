@@ -176,10 +176,10 @@ jobs:
                 ]
               }
             ]
-            # TODO: add github_actions cicd-runner combos once org policy
-            # constraints/iam.workloadIdentityPoolProviders is updated to
-            # allow token.actions.githubusercontent.com on the CICD project.
-            # Example: "adk,agent_engine,--cicd-runner,github_actions"
+          # TODO: add github_actions cicd-runner combos once org policy
+          # constraints/iam.workloadIdentityPoolProviders is updated to
+          # allow token.actions.githubusercontent.com on the CICD project.
+          # Example: "adk,agent_engine,--cicd-runner,github_actions"
 
       - name: 'Check if dev terraform changed'
         id: 'check-dev-tf'
