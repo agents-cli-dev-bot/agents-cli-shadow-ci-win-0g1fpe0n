@@ -19,19 +19,19 @@
 
 # ---------- Project-level IAM ----------
 
-# CD SA needs owner on CICD project (for E2E tests that create infra, grant roles, etc.)
-resource "google_project_iam_member" "cd_cicd_owner" {
+# CD SA needs admin on CICD project (for E2E tests that create infra, grant roles, etc.)
+resource "google_project_iam_member" "cd_cicd_admin" {
   project = var.cicd_runner_project_id
-  role    = "roles/owner"
+  role    = "roles/admin"
   member  = "serviceAccount:${google_service_account.cd.email}"
 }
 
-# CD SA needs owner on E2E test projects
-resource "google_project_iam_member" "cd_e2e_project_owner" {
+# CD SA needs admin on E2E test projects
+resource "google_project_iam_member" "cd_e2e_project_admin" {
   for_each = toset(var.e2e_test_project_ids)
 
   project = each.key
-  role    = "roles/owner"
+  role    = "roles/admin"
   member  = "serviceAccount:${google_service_account.cd.email}"
 }
 
