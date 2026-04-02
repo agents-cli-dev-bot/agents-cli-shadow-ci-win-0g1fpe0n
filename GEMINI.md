@@ -343,7 +343,7 @@ The E2E deployment tests use a GitHub bot account (`agents-cli-dev-bot`). The bo
 
 Manages GitHub Actions WIF, service accounts, APIs, storage, and IAM for the CI/CD infrastructure using `agents-cli-test-*` projects.
 
-> **Note on Terraform changes:** Validate locally with `cd .github/terraform && terraform init -backend=false && terraform validate`, and use `terraform plan -var-file=vars/env.tfvars` to preview changes against the real state.
+> **Note on Terraform changes:** Validate locally with `cd .github/terraform && terraform init -backend=false && terraform validate`, and use `terraform plan` to preview changes against the real state.
 
 ---
 

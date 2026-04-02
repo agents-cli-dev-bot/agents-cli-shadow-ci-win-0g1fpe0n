@@ -15,9 +15,11 @@
 variable "cicd_runner_project_id" {
   type        = string
   description = "Google Cloud Project ID where CI/CD pipelines will execute."
+  default     = "agents-cli-test-cicd-u75kiv"
 }
 
 variable "repo_name" {
   description = "Name of the repository we are running tests for."
   type        = string
+  default     = "agents-cli"
 }
