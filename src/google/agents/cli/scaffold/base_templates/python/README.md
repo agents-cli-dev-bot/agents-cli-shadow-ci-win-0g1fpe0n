@@ -51,12 +51,12 @@ Agent generated with `agents-cli` version `{{ cookiecutter.package_version }}`
 {%- if extracted|default(false) %}
 
 - **uv**: Python package manager - [Install](https://docs.astral.sh/uv/getting-started/installation/)
-- **agents-cli**: ADK development CLI - Install with `uv tool install agents-cli`
+- **agents-cli**: Agents CLI - Install with `uv tool install agents-cli`
 {%- else %}
 
 Before you begin, ensure you have:
 - **uv**: Python package manager (used for all dependency management in this project) - [Install](https://docs.astral.sh/uv/getting-started/installation/) ([add packages](https://docs.astral.sh/uv/concepts/dependencies/) with `uv add <package>`)
-- **agents-cli**: ADK development CLI - Install with `uv tool install agents-cli`
+- **agents-cli**: Agents CLI - Install with `uv tool install agents-cli`
 - **Google Cloud SDK**: For GCP services - [Install](https://cloud.google.com/sdk/docs/install)
 {%- if cookiecutter.cicd_runner != 'skip' %}
 - **Terraform**: For infrastructure deployment - [Install](https://developer.hashicorp.com/terraform/downloads)
@@ -65,19 +65,22 @@ Before you begin, ensure you have:
 
 
 ## Quick Start
-{%- if extracted|default(false) %}
+
+Install required packages:
 
 ```bash
-agents-cli install && agents-cli dev
+agents-cli install
 ```
-{%- else %}
 
-Install required packages and launch the local development environment:
+Test the agent with a local web server:
 
 ```bash
-agents-cli install && agents-cli dev
+agents-cli dev
 ```
 
+{%- if cookiecutter.is_adk %}
+
+You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`.
 {%- endif %}
 
 ## Commands
