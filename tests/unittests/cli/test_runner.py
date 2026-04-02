@@ -79,3 +79,16 @@ class TestRun:
             print_cmd=False,
             env={"TEST_VAR": "value"},
         )
+
+    def test_escapes_whitespace_in_output(self, capsys):
+        """Arguments with spaces should be escaped in both printed commands and error messages."""
+        with pytest.raises(click.ClickException) as exc_info:
+            run(["ls", "does not exist"], capture=True, print_cmd=True)
+
+        captured = capsys.readouterr()
+
+        # Check printed command
+        assert "ls 'does not exist'" in captured.out
+
+        # Check error message
+        assert "ls 'does not exist'" in str(exc_info.value)

@@ -15,6 +15,7 @@
 """Subprocess helpers for agents CLI."""
 
 import os
+import shlex
 import subprocess
 import sys
 
@@ -54,8 +55,8 @@ def run(
     Returns:
         CompletedProcess instance.
     """
+    cmd_str = shlex.join(args)
     if print_cmd:
-        cmd_str = " ".join(args)
         click.secho(f"  ▸ {cmd_str}", fg="cyan", dim=True)
 
     run_env = None
@@ -82,7 +83,7 @@ def run(
         )
 
     if check and result.returncode != 0:
-        error_msg = check_err_msg or f"Command failed: {' '.join(args)}"
+        error_msg = check_err_msg or f"Command failed: {cmd_str}"
         raise click.ClickException(f"{error_msg} (exit code {result.returncode})")
 
     return result
