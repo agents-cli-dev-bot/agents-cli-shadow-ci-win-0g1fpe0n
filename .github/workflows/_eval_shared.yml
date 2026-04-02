@@ -1,0 +1,134 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: 'Shared Eval'
+
+on:
+  workflow_call:
+    inputs:
+      case_set:
+        required: true
+        type: string
+      generator_set:
+        required: true
+        type: string
+      concurrency:
+        required: false
+        type: string
+        default: "2"
+      run_prefix:
+        required: true
+        type: string
+
+env:
+  PYTHON_VERSION: "3.11"
+  GOOGLE_CLOUD_LOCATION: 'global'
+  GOOGLE_GENAI_USE_VERTEXAI: 'true'
+  GOOGLE_CLOUD_PROJECT: 'agents-cli-test-cicd-u75kiv'
+  PRIVATE_PYTHON_INDEX: 'us-central1-python.pkg.dev/adk-coding-agents/python/simple/'
+  BUILDAH_ISOLATION: 'chroot'
+
+jobs:
+  benchmark:
+    name: "benchmark (${{ inputs.case_set }} / ${{ inputs.generator_set }})"
+    runs-on: 'self-hosted'
+    timeout-minutes: 180
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+
+    steps:
+      - name: 'Runner hardware info'
+        run: |
+          echo "=== CPU ==="
+          nproc && lscpu | grep -E 'Model name|CPU\(s\)|Thread|Core' || true
+          echo "=== Memory ==="
+          free -h || true
+          echo "=== Disk ==="
+          df -h / || true
+          echo "=== Kernel ==="
+          uname -a || true
+      - uses: 'actions/checkout@v4'
+
+      - name: 'Set up Python'
+        uses: 'actions/setup-python@v5'
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: 'Install uv'
+        uses: 'astral-sh/setup-uv@v5'
+
+      - name: 'Install podman'
+        run: sudo apt-get update && sudo apt-get install -y podman
+
+      - name: 'Authenticate to GCP'
+        id: 'auth'
+        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
+          service_account: 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
+          token_format: 'access_token'
+
+      - name: 'Install agent-benchmarks from Artifact Registry'
+        run: |
+          set -euo pipefail
+          ACCESS_TOKEN="${{ steps.auth.outputs.access_token }}"
+          INDEX_URL="https://oauth2accesstoken:${ACCESS_TOKEN}@${{ env.PRIVATE_PYTHON_INDEX }}"
+          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" agent-benchmarks
+          benchmark-runner --help
+      - name: 'Run benchmarks'
+        id: 'run-benchmark'
+        env:
+          CASE_SET: ${{ inputs.case_set }}
+          GENERATOR_SET: ${{ inputs.generator_set }}
+          CONCURRENCY: ${{ inputs.concurrency }}
+          RUN_PREFIX: ${{ inputs.run_prefix }}
+          BENCHMARK_VIEWER_URL: ${{ vars.BENCHMARK_VIEWER_URL }}
+          BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR }}
+          CLAUDE_CODE_USE_VERTEX: "1"
+          CLOUD_ML_REGION: us-east5
+          PODMAN_NO_USERNS: "1"
+        run: |
+          set -euo pipefail
+          RUN_NAME="${RUN_PREFIX}-pip-${GITHUB_RUN_NUMBER}-${CASE_SET}-$(echo ${GITHUB_SHA} | cut -c1-7)"
+          ARGS=(
+            --case-set "${CASE_SET}"
+            --generator-set "${GENERATOR_SET}"
+            --name "${RUN_NAME}"
+            --concurrency "${CONCURRENCY}"
+            --source agents-cli=.
+            --user ci
+            --github-summary
+          )
+          if [ -n "${BENCHMARK_DATA_DIR}" ]; then
+            ARGS+=(--data-dir "${BENCHMARK_DATA_DIR}")
+          fi
+          if [ -n "${BENCHMARK_VIEWER_URL}" ]; then
+            ARGS+=(--viewer-url "${BENCHMARK_VIEWER_URL}")
+          fi
+          sudo -E env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" benchmark-runner "${ARGS[@]}"
+      - name: 'Upload partial results to GCS on failure'
+        if: cancelled() || failure()
+        env:
+          BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR }}
+        run: |
+          if [ -z "${BENCHMARK_DATA_DIR}" ]; then
+            echo "BENCHMARK_DATA_DIR not set; skipping partial upload."
+            exit 0
+          fi
+          RESULT_DIR=$(ls -td ~/.agent_generator/benchmark_runs/* 2>/dev/null | head -1)
+          if [ -n "${RESULT_DIR}" ]; then
+            echo "Uploading partial results from ${RESULT_DIR}..."
+            gcloud storage cp -r "${RESULT_DIR}" "${BENCHMARK_DATA_DIR}/"
+          fi
