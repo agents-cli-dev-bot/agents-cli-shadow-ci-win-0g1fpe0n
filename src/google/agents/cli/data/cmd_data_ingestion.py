@@ -14,6 +14,8 @@
 
 """agents-cli data-ingestion command — run data ingestion pipelines."""
 
+from pathlib import Path
+
 import click
 
 from google.agents.cli._project import read_project_config
@@ -45,12 +47,25 @@ def cmd_data_ingestion(project, region):
             "Set datastore under [tool.agents-cli.create_params] in pyproject.toml."
         )
 
+    if not Path("data_ingestion").is_dir():
+        raise click.ClickException(
+            "data-ingestion requires a data_ingestion/ folder but it is missing.\n"
+            "  Run 'google-agents enhance' to restore it."
+        )
+
     if datastore_type == "vertex_ai_vector_search":
         click.echo("📊 Submitting Vector Search ingestion pipeline...")
+        pipeline_dir = "data_ingestion/data_ingestion_pipeline"
+        run(
+            ["uv", "sync"],
+            cwd=pipeline_dir,
+            check_err_msg="Failed to sync data ingestion dependencies",
+        )
         args = [
             "uv",
             "run",
-            "data_ingestion_pipeline/submit_pipeline.py",
+            "python",
+            "submit_pipeline.py",
         ]
         if project:
             args.extend(["--project", project])
@@ -59,10 +74,16 @@ def cmd_data_ingestion(project, region):
         collection_id = cfg.extra.get("collection_id", "")
         if collection_id:
             args.extend(["--collection-id", collection_id])
-        run(args, check_err_msg="Data ingestion pipeline failed")
+        run(args, cwd=pipeline_dir, check_err_msg="Data ingestion pipeline failed")
 
     elif datastore_type == "vertex_ai_search":
         click.echo("📊 Running Vertex AI Search data ingestion...")
+        ingestion_dir = "data_ingestion"
+        run(
+            ["uv", "sync"],
+            cwd=ingestion_dir,
+            check_err_msg="Failed to sync data ingestion dependencies",
+        )
         # Upload sample data to GCS
         run(
             [
@@ -72,6 +93,7 @@ def cmd_data_ingestion(project, region):
                 "-c",
                 "from data_ingestion_pipeline import upload_sample_data; upload_sample_data()",
             ],
+            cwd=ingestion_dir,
             check_err_msg="Sample data upload failed",
         )
         # Sync connector
