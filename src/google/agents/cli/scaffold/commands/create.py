@@ -381,8 +381,8 @@ def create(
             )
         else:
             raise click.UsageError(
-                "project-name is required in programmatic mode. "
-                "Pass -i / --interactive for interactive mode or provide the project name as argument."
+                "project-name is a required argument in programmatic mode.\n"
+                "You can also use -i / --interactive for interactive mode or --auto-approve / --yes to select defaults."
             )
 
     # Validate project name (for CLI-provided names)
@@ -586,8 +586,8 @@ def create(
         else:
             available_agents = ", ".join(x["name"] for x in agents.values())
             raise click.UsageError(
-                "--agent is required in programmatic mode. "
-                "Pass -i / --interactive for interactive mode or --agent to specify. "
+                "--agent is required in programmatic mode.\n"
+                "You can also use -i / --interactive for interactive mode or --auto-approve / --yes to select defaults.\n"
                 f"Available agents: {available_agents}"
             )
 
@@ -744,8 +744,8 @@ def create(
             )
         else:
             raise click.UsageError(
-                "--datastore is required for this agent in programmatic mode. "
-                "Pass -i / --interactive for interactive mode or --datastore to specify."
+                "--datastore is required for this agent in programmatic mode.\n"
+                "You can also use -i / --interactive for interactive mode or --auto-approve / --yes to select defaults."
             )
     if debug and include_data_ingestion:
         logging.debug(f"Data ingestion enabled: {include_data_ingestion}")
@@ -795,8 +795,8 @@ def create(
                 )
             else:
                 raise click.UsageError(
-                    "--deployment-target is required in programmatic mode. "
-                    "Pass -i / --interactive for interactive mode or --deployment-target to specify."
+                    "--deployment-target is required in programmatic mode.\n"
+                    "You can also use -i / --interactive for interactive mode or --auto-approve / --yes to select defaults."
                 )
     if debug:
         logging.debug(f"Selected deployment target: {final_deployment}")
