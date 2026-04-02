@@ -316,7 +316,7 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 | `agents-cli secret set KEY` | Store a GCP secret |
 | `agents-cli secret list` | List GCP secrets |
 | `agents-cli secret delete KEY` | Delete a GCP secret |
-| `agents-cli register-gemini-enterprise` | Register agent with Gemini Enterprise |
+| `agents-cli publish gemini-enterprise` | Register agent with Gemini Enterprise |
 
 ### Project Info
 

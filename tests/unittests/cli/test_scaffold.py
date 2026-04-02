@@ -64,7 +64,7 @@ class TestAdditionalAcliCommands:
         result = runner.invoke(main, ["upgrade", "--help"])
         assert result.exit_code == 0
 
-    def test_register_gemini_enterprise_help(self):
+    def test_publish_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["register-gemini-enterprise", "--help"])
+        result = runner.invoke(main, ["publish", "--help"])
         assert result.exit_code == 0

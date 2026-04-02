@@ -207,13 +207,13 @@ build-inspector-if-needed:
 # ==============================================================================
 
 # Register agent with Gemini Enterprise for A2A discovery
-# Usage: make register-gemini-enterprise (interactive - will prompt for required details)
+# Usage: make publish-gemini-enterprise (interactive - will prompt for required details)
 # For non-interactive use, set env vars: ID or GEMINI_ENTERPRISE_APP_ID (full GE resource name)
 # Optional env vars: GEMINI_DISPLAY_NAME, GEMINI_DESCRIPTION, AGENT_CARD_URL
-register-gemini-enterprise:
+publish-gemini-enterprise:
 	@PROJECT_ID=$$(gcloud config get-value project 2>/dev/null) && \
 	PROJECT_NUMBER=$$(gcloud projects describe $$PROJECT_ID --format="value(projectNumber)" 2>/dev/null) && \
-	uvx agents-cli@{{ cookiecutter.package_version }} register-gemini-enterprise \
+	uvx agents-cli@{{ cookiecutter.package_version }} publish gemini-enterprise \
 		--agent-card-url="https://{{cookiecutter.project_name}}-$$PROJECT_NUMBER.us-central1.run.app/.well-known/agent-card.json" \
 		--deployment-target="cloud_run" \
 		--project-number="$$PROJECT_NUMBER"

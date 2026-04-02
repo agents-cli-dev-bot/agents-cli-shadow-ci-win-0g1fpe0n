@@ -3,7 +3,7 @@ name: agents-cli-publish
 description: >
   This skill should be used when the user wants to "publish an agent",
   "register an agent with Gemini Enterprise", "publish to Gemini Enterprise",
-  or needs guidance on the agents-cli register-gemini-enterprise command.
+  or needs guidance on the agents-cli publish gemini-enterprise command.
   Covers ADK vs A2A registration modes, programmatic and interactive usage,
   flag reference, auto-detection from deployment metadata, and troubleshooting.
   Do NOT use for deployment (use agents-cli-deploy).
@@ -36,7 +36,7 @@ metadata:
 For standard ADK agents deployed to Agent Engine. The agent is registered directly via its reasoning engine resource name.
 
 ```bash
-agents-cli register-gemini-enterprise \
+agents-cli publish gemini-enterprise \
   --agent-engine-id projects/123456/locations/us-central1/reasoningEngines/789 \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app \
   --display-name "My Agent" \
@@ -50,14 +50,14 @@ For agents using the Agent-to-Agent protocol. Requires an agent card URL — the
 
 ```bash
 # A2A on Cloud Run
-agents-cli register-gemini-enterprise \
+agents-cli publish gemini-enterprise \
   --registration-type a2a \
   --agent-card-url https://my-service-abc123.us-central1.run.app/a2a/app/.well-known/agent-card.json \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app \
   --display-name "My A2A Agent"
 
 # A2A on Agent Engine (card URL is auto-constructed from metadata)
-agents-cli register-gemini-enterprise \
+agents-cli publish gemini-enterprise \
   --registration-type a2a \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app
 ```
@@ -71,7 +71,7 @@ The command is non-interactive by default — pass all required values via flags
 ### Via flags
 
 ```bash
-agents-cli register-gemini-enterprise \
+agents-cli publish gemini-enterprise \
   --agent-engine-id "$AGENT_ENGINE_ID" \
   --gemini-enterprise-app-id "$GEMINI_ENTERPRISE_APP_ID" \
   --display-name "Production Agent" \
@@ -88,7 +88,7 @@ export GEMINI_ENTERPRISE_APP_ID="projects/123456/locations/global/collections/de
 export GEMINI_DISPLAY_NAME="Production Agent"
 export GEMINI_DESCRIPTION="Handles customer queries"
 
-agents-cli register-gemini-enterprise
+agents-cli publish gemini-enterprise
 ```
 
 ---
@@ -98,7 +98,7 @@ agents-cli register-gemini-enterprise
 Pass `--interactive` (or `-i`) to be guided through any missing values with interactive prompts. The command will list available Gemini Enterprise apps, offer to auto-detect the agent engine ID from metadata, and prompt for display name and description.
 
 ```bash
-agents-cli register-gemini-enterprise --interactive
+agents-cli publish gemini-enterprise --interactive
 ```
 
 ---
@@ -135,7 +135,7 @@ When `deployment_metadata.json` exists, the command automatically:
 This means that for the simplest case (ADK agent on Agent Engine), you only need to provide the Gemini Enterprise app ID:
 
 ```bash
-agents-cli register-gemini-enterprise \
+agents-cli publish gemini-enterprise \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app
 ```
 

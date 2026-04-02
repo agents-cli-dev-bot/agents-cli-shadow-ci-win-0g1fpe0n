@@ -94,7 +94,7 @@ make install && make playground
 | `make load-test` | Run load tests (requires running server) |
 | `make inspector` | Launch A2A Protocol Inspector |
 | `make setup-dev-env` | Set up Terraform infrastructure |
-| `make register-gemini-enterprise` | Register agent with Gemini Enterprise |
+| `make publish-gemini-enterprise` | Register agent with Gemini Enterprise |
 {%- endif %}
 {%- if extracted|default(false) %}
 

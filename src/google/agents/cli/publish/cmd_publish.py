@@ -1287,7 +1287,18 @@ def _list_gemini_enterprise_apps(project_id: str | None) -> None:
     console.print(table)
 
 
-@click.command()
+@click.group("publish")
+def publish_group():
+    """Publish agents to various targets.
+
+    \b
+    Subcommands:
+      gemini-enterprise  Register an Agent Engine to Gemini Enterprise
+    """
+    pass
+
+
+@publish_group.command("gemini-enterprise")
 @click.option(
     "--agent-engine-id",
     envvar="AGENT_ENGINE_ID",
@@ -1404,7 +1415,7 @@ def register_gemini_enterprise(
 
     \b
     Use --list to list Gemini Enterprise apps in the current project:
-      agents-cli register-gemini-enterprise --list
+      agents-cli publish gemini-enterprise --list
     """
     if list_apps:
         _list_gemini_enterprise_apps(project_id)

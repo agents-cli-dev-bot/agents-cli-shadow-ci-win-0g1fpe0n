@@ -73,8 +73,8 @@ src/google/agents/cli/
 │   ├── cmd_infra.py         # agents-cli infra dev — optional dev terraform
 │   └── cmd_cicd.py          # agents-cli infra prod — CI/CD pipeline + staging/prod infra
 │
-├── register/                # Registration commands
-│   └── cmd_register.py      # agents-cli register-gemini-enterprise
+├── publish/                 # Publish commands
+│   └── cmd_publish.py       # agents-cli publish gemini-enterprise
 │
 ├── info/                    # Info command
 │   └── cmd_info.py          # agents-cli info — show project config and CLI version
@@ -177,7 +177,7 @@ agents-cli secret             # Secret Manager commands
 agents-cli setup-datastore    # Provision datastore infra for RAG
 agents-cli data-ingestion     # Run data ingestion for RAG
 agents-cli sync-data          # Sync Vertex AI Search data
-agents-cli register-gemini-enterprise  # Register with Gemini Enterprise
+agents-cli publish gemini-enterprise  # Register with Gemini Enterprise
 agents-cli update             # Force reinstall skills to all IDEs
 agents-cli remove             # Remove skills from IDEs
 agents-cli logout             # Remove authentication credentials

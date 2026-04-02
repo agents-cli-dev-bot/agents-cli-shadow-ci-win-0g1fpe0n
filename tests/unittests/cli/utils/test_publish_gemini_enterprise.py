@@ -20,7 +20,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from google.agents.cli.register.cmd_register import (
+from google.agents.cli.publish.cmd_publish import (
     get_current_project_id,
     get_discovery_engine_endpoint,
     get_gemini_enterprise_console_url,
@@ -33,7 +33,7 @@ from google.agents.cli.register.cmd_register import (
 class TestGetCurrentProjectId:
     """Tests for get_current_project_id function."""
 
-    @patch("google.agents.cli.register.cmd_register.default")
+    @patch("google.agents.cli.publish.cmd_publish.default")
     def test_get_current_project_id_success(self, mock_default: MagicMock) -> None:
         """Test getting current project ID from auth defaults."""
         mock_credentials = MagicMock()
@@ -43,7 +43,7 @@ class TestGetCurrentProjectId:
 
         assert result == "my-project-id"
 
-    @patch("google.agents.cli.register.cmd_register.default")
+    @patch("google.agents.cli.publish.cmd_publish.default")
     def test_get_current_project_id_none(self, mock_default: MagicMock) -> None:
         """Test when auth defaults return None for project."""
         mock_credentials = MagicMock()
@@ -53,7 +53,7 @@ class TestGetCurrentProjectId:
 
         assert result is None
 
-    @patch("google.agents.cli.register.cmd_register.default")
+    @patch("google.agents.cli.publish.cmd_publish.default")
     def test_get_current_project_id_error(self, mock_default: MagicMock) -> None:
         """Test when auth defaults fail."""
         mock_default.side_effect = Exception("Auth error")
@@ -207,8 +207,8 @@ class TestParseAgentEngineId:
 class TestListGeminiEnterpriseApps:
     """Tests for list_gemini_enterprise_apps function."""
 
-    @patch("google.agents.cli.register.cmd_register.get_access_token")
-    @patch("google.agents.cli.register.cmd_register.requests.get")
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
     def test_list_apps_success(
         self, mock_get: MagicMock, mock_get_token: MagicMock
     ) -> None:
@@ -243,8 +243,8 @@ class TestListGeminiEnterpriseApps:
         assert result[0]["displayName"] == "Test App 1"
         assert result[1]["displayName"] == "Test App 2"
 
-    @patch("google.agents.cli.register.cmd_register.get_access_token")
-    @patch("google.agents.cli.register.cmd_register.requests.get")
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
     def test_list_apps_empty(
         self, mock_get: MagicMock, mock_get_token: MagicMock
     ) -> None:
@@ -260,8 +260,8 @@ class TestListGeminiEnterpriseApps:
         assert result is not None
         assert len(result) == 0
 
-    @patch("google.agents.cli.register.cmd_register.get_access_token")
-    @patch("google.agents.cli.register.cmd_register.requests.get")
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
     def test_list_apps_404_returns_empty(
         self, mock_get: MagicMock, mock_get_token: MagicMock
     ) -> None:
@@ -280,8 +280,8 @@ class TestListGeminiEnterpriseApps:
 
         assert result == []
 
-    @patch("google.agents.cli.register.cmd_register.get_access_token")
-    @patch("google.agents.cli.register.cmd_register.requests.get")
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
     def test_list_apps_other_error_returns_none(
         self, mock_get: MagicMock, mock_get_token: MagicMock
     ) -> None:

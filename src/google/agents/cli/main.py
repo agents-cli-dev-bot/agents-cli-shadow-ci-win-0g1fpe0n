@@ -38,9 +38,7 @@ from google.agents.cli.extract.cmd_extract import extract as cmd_extract
 from google.agents.cli.info.cmd_info import cmd_info
 from google.agents.cli.infra.cmd_cicd import cicd_group, setup_cicd
 from google.agents.cli.infra.cmd_infra import infra_group
-from google.agents.cli.register.cmd_register import (
-    register_gemini_enterprise as cmd_register_gemini,
-)
+from google.agents.cli.publish.cmd_publish import publish_group
 from google.agents.cli.scaffold.commands.create import create as cmd_init
 from google.agents.cli.scaffold.commands.enhance import enhance as cmd_enhance
 from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade
@@ -127,7 +125,7 @@ main.add_command(cmd_compare, "compare")
 
 # Deploy commands
 main.add_command(cmd_deploy, "deploy")
-main.add_command(cmd_register_gemini, "register-gemini-enterprise")
+main.add_command(publish_group)
 
 # Infra commands (infra dev + infra prod)
 main.add_command(infra_group)

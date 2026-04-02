@@ -50,7 +50,7 @@ uv run agents-cli setup --dev    # editable install + skills
 | | `agents-cli infra dev` | Provision dev infrastructure (optional) |
 | | `agents-cli infra prod` | Set up CI/CD pipeline + staging/prod infrastructure |
 | | `agents-cli deploy` | Deploy the agent to Google Cloud |
-| | `agents-cli register-gemini-enterprise` | Register a deployed agent with Gemini Enterprise |
+| | `agents-cli publish gemini-enterprise` | Register a deployed agent with Gemini Enterprise |
 | **Maintain** | `agents-cli update` | Force reinstall skills to all IDEs |
 | | `agents-cli remove` | Remove skills from IDEs |
 | | `agents-cli logout` | Remove authentication credentials |
@@ -78,7 +78,7 @@ src/google/agents/cli/
   deploy/              # deploy, agent_engine
   extract/             # extract command
   infra/               # infra dev (terraform), infra prod (CI/CD)
-  register/            # register-gemini-enterprise command
+  publish/             # publish command group
   info/                # info command
   secret/              # Secret Manager commands (set, list, delete)
   skills/              # SKILLS_DATA_DIR path resolution

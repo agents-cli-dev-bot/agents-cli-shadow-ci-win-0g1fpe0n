@@ -103,7 +103,7 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 {%- elif cookiecutter.deployment_target == 'agent_engine' %}
 | `agents-cli deploy`  | Deploy agent to Agent Engine                                                                |
 {%- if cookiecutter.is_adk or cookiecutter.is_a2a %}
-| `agents-cli register-gemini-enterprise` | Register deployed agent to Gemini Enterprise                    |
+| `agents-cli publish gemini-enterprise` | Register deployed agent to Gemini Enterprise                    |
 {%- endif -%}
 {%- endif -%}
 {%- if cookiecutter.is_a2a %}

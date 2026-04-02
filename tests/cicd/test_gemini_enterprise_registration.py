@@ -48,7 +48,7 @@ import vertexai
 from google.auth import default
 from google.auth.transport.requests import Request as GoogleAuthRequest
 
-from google.agents.cli.register.cmd_register import (
+from google.agents.cli.publish.cmd_publish import (
     parse_agent_engine_id,
 )
 
@@ -216,7 +216,8 @@ class TestGeminiEnterpriseRegistration:
                     "uv",
                     "run",
                     "agents-cli",
-                    "register-gemini-enterprise",
+                    "publish",
+                    "gemini-enterprise",
                 ],
                 cwd=str(project_path),
                 env={"ID": gemini_app_id},
@@ -457,7 +458,8 @@ class TestGeminiEnterpriseRegistration:
                     "uv",
                     "run",
                     "agents-cli",
-                    "register-gemini-enterprise",
+                    "publish",
+                    "gemini-enterprise",
                 ],
                 cwd=str(project_path),
                 env={"ID": gemini_app_id, "AGENT_CARD_URL": agent_card_url},
