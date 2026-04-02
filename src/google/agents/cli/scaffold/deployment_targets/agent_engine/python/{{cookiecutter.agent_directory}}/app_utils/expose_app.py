@@ -393,6 +393,7 @@ if __name__ == "__main__":
         "--mode",
         choices=["local", "remote"],
         default="local",
+        type=str.lower,
         help="Agent engine mode: 'local' for local agent or 'remote' for deployed agent engine",
     )
     parser.add_argument(

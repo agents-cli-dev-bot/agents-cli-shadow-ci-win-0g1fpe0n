@@ -1461,11 +1461,12 @@ def _handle_interactive_credentials(context: str | None = None) -> dict:
     console.print(f"\n> You are logged in with account: '{creds_info['account']}'")
     console.print(f"> You are using project: '{creds_info['project']}'")
 
-    choices = ["Y", "skip", "edit"]
+    choices = ["y", "skip", "edit"]
     response = Prompt.ask(
         "> Do you want to continue? (The CLI will check if Vertex AI is enabled in this project)",
         choices=choices,
-        default="Y",
+        case_sensitive=False,
+        default="y",
     ).lower()
 
     if response == "skip":

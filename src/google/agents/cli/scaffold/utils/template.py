@@ -794,6 +794,7 @@ def prompt_datastore_selection(
                 Prompt.ask(
                     "\n> This agent supports data ingestion. Would you like to include a data pipeline?",
                     choices=["y", "n"],
+                    case_sensitive=False,
                     default="n",
                 ).lower()
                 == "y"

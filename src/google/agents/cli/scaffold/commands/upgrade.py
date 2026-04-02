@@ -246,8 +246,9 @@ def upgrade(
             proceed = Prompt.ask(
                 prompt_text,
                 choices=["y", "n"],
+                case_sensitive=False,
                 default="y",
-            )
+            ).lower()
             if proceed != "y":
                 console.print("[yellow]Upgrade cancelled.[/yellow]")
                 return
