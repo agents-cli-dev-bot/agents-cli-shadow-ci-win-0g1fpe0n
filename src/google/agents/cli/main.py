@@ -26,7 +26,6 @@ from google.agents.cli.data.cmd_setup_datastore import cmd_setup_datastore
 from google.agents.cli.data.cmd_sync_data import cmd_sync_data
 from google.agents.cli.deploy.cmd_deploy import cmd_deploy
 from google.agents.cli.dev.cmd_dev import cmd_dev
-from google.agents.cli.dev.cmd_inspector import cmd_inspector
 from google.agents.cli.dev.cmd_install import cmd_install
 from google.agents.cli.dev.cmd_lint import cmd_lint
 from google.agents.cli.dev.cmd_run import cmd_run
@@ -112,7 +111,6 @@ main.add_command(cmd_serve, "serve")
 main.add_command(cmd_lint, "lint")
 main.add_command(cmd_test, "test")
 main.add_command(cmd_install, "install")
-main.add_command(cmd_inspector, "inspector")
 
 # Data commands
 main.add_command(cmd_setup_datastore, "setup-datastore")

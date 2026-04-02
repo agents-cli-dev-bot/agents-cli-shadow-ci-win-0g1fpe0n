@@ -48,7 +48,6 @@ src/google/agents/cli/
 │   ├── cmd_dev.py           # agents-cli dev — start local playground
 │   ├── cmd_run.py           # agents-cli run — run agent with a single prompt
 │   ├── cmd_serve.py         # agents-cli serve — start FastAPI backend
-│   ├── cmd_inspector.py     # agents-cli inspector — launch A2A Inspector
 │   ├── cmd_lint.py          # agents-cli lint — ruff check + format
 │   ├── cmd_test.py          # agents-cli test — pytest
 │   └── cmd_install.py       # agents-cli install — uv sync
@@ -160,7 +159,6 @@ agents-cli init my-agent      # Create new agent project
 agents-cli dev                # Start local playground (adk web)
 agents-cli run "prompt"       # Run agent with a single prompt
 agents-cli serve              # Start local agent backend server
-agents-cli inspector          # Launch A2A Inspector
 agents-cli install            # Install project dependencies
 agents-cli test               # Run tests (pytest)
 agents-cli lint               # Run linting (ruff)

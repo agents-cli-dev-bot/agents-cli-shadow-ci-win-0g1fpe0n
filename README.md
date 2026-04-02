@@ -37,7 +37,6 @@ uv run agents-cli setup --dev    # editable install + skills
 | | `agents-cli dev` | Start local ADK playground |
 | | `agents-cli run "prompt"` | Run agent with a single prompt |
 | | `agents-cli serve` | Start local agent backend server |
-| | `agents-cli inspector` | Launch the A2A Inspector |
 | | `agents-cli lint` | Run code quality checks |
 | | `agents-cli test` | Run unit and integration tests |
 | | `agents-cli info` | Show project configuration and CLI version |
@@ -72,7 +71,7 @@ src/google/agents/cli/
     base_templates/    # Base project templates
     deployment_targets/# agent_engine, cloud_run, gke
     utils/             # Template processing, GCP, merge, backup, etc.
-  dev/                 # dev, run, serve, lint, test, install, inspector
+  dev/                 # dev, run, serve, lint, test, install
   data/                # setup-datastore, data-ingestion, sync-data
   eval/                # eval, compare
   deploy/              # deploy, agent_engine
