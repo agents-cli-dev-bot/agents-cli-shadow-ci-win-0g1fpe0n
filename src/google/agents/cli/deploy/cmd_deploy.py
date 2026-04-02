@@ -93,8 +93,8 @@ from google.agents.cli.deploy.agent_engine import (
     help="Check the status of a pending --no-wait deployment.",
 )
 @click.option(
-    "--human",
-    "-h",
+    "--interactive",
+    "-i",
     is_flag=True,
     default=False,
     help="Enable interactive prompts for underlying tooling (gcloud, etc).",
@@ -116,7 +116,7 @@ def cmd_deploy(
     list_deployments,
     no_wait,
     status,
-    human,
+    interactive,
     extra_args,
 ):
     """Deploy the agent.
