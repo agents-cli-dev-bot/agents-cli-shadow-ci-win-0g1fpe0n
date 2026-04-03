@@ -14,6 +14,8 @@
 
 """Root Click group for the 'agents-cli' CLI."""
 
+import os
+import sys
 import traceback
 
 import click
@@ -97,6 +99,10 @@ def main():
       agents-cli eval           Run evaluations
       agents-cli deploy         Deploy the agent
     """
+    # Disable gcloud interactive prompts for all CLI subprocesses
+    # unless the user explicitly passes --interactive / -i.
+    if "--interactive" not in sys.argv and "-i" not in sys.argv:
+        os.environ["CLOUDSDK_CORE_DISABLE_PROMPTS"] = "1"
     from google.agents.cli.scaffold.utils.version import display_update_message
 
     display_update_message()

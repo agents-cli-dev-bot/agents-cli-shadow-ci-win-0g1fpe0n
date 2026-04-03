@@ -21,11 +21,6 @@ import sys
 
 import click
 
-# Disable gcloud interactive prompts automatically for all CLI subprocesses
-# unless the user explicitly passes the --interactive / -i flag to opt-in to interactivity.
-if "--interactive" not in sys.argv and "-i" not in sys.argv:
-    os.environ["CLOUDSDK_CORE_DISABLE_PROMPTS"] = "1"
-
 
 def run(
     args: list[str],
