@@ -34,3 +34,17 @@ class TestErrorHandling:
         assert result.exit_code != 0
         assert "Traceback (most recent call last)" in result.output
         assert "RuntimeError: something broke unexpectedly" in result.output
+
+    def test_unexpected_exception_shows_cli_version(self):
+        """Unhandled exceptions should include CLI version in output."""
+        from google.agents.cli import __version__
+
+        runner = CliRunner()
+        with patch(
+            "google.agents.cli.info.cmd_info.cmd_info.callback",
+            side_effect=RuntimeError("boom"),
+        ):
+            result = runner.invoke(main, ["info"])
+
+        assert result.exit_code != 0
+        assert f"agents-cli v{__version__}" in result.output

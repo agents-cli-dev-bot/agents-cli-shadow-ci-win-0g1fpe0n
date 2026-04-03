@@ -20,7 +20,10 @@ metadata:
 
 # ADK Development Workflow & Guidelines
 
-> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
+> Requires: agents-cli ~= 0.0.1a1
+> If version is behind, run: uv tool install "agents-cli~=0.0.1a1"
+> Check version: agents-cli info
+> [Install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 ## Session Continuity & Skill Cross-References
 

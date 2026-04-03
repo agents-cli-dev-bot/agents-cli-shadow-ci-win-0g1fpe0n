@@ -68,12 +68,15 @@ class _MainGroup(click.Group):
         except click.exceptions.Exit:
             raise
         except click.ClickException:
+            click.echo(f"agents-cli v{__version__}", err=True)
             _print_is_project_moved_tip()
             raise
         except KeyboardInterrupt:
-            Console().print("\nOperation cancelled by user", style="yellow")
+            Console().print(f"\nagents-cli v{__version__}", style="dim")
+            Console().print("Operation cancelled by user", style="yellow")
             ctx.exit(130)
         except Exception:
+            click.echo(f"agents-cli v{__version__}", err=True)
             _print_is_project_moved_tip()
             traceback.print_exc()
             ctx.exit(1)
