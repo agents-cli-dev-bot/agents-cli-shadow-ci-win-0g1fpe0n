@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           ACCESS_TOKEN="${{ steps.auth.outputs.access_token }}"
           INDEX_URL="https://oauth2accesstoken:${ACCESS_TOKEN}@${{ env.PRIVATE_PYTHON_INDEX }}"
-          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" agent-benchmarks
+          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" agent-benchmarks==0.1.dev1574+g5c18b233e
           benchmark-runner --help
       - name: 'Run benchmarks'
         id: 'run-benchmark'
