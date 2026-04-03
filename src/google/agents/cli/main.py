@@ -21,6 +21,7 @@ from rich.console import Console
 
 from google.agents.cli.__init__ import __version__
 from google.agents.cli._click import patch_source_in_help
+from google.agents.cli._project import is_project_moved
 from google.agents.cli.data.cmd_data_ingestion import cmd_data_ingestion
 from google.agents.cli.data.cmd_setup_datastore import cmd_setup_datastore
 from google.agents.cli.data.cmd_sync_data import cmd_sync_data
@@ -48,6 +49,16 @@ from google.agents.cli.setup.cmd_setup import cmd_setup
 from google.agents.cli.setup.cmd_update import cmd_update
 
 
+def _print_is_project_moved_tip() -> None:
+    message = (
+        "\n💡 Tip: It looks like the project folder may have been moved or renamed."
+        " Try running `agents-cli install --clean` to reset the environment, then"
+        " re-run your original command"
+    )
+    if is_project_moved():
+        Console().print(message, style="cyan")
+
+
 class _MainGroup(click.Group):
     """Click group that prints full tracebacks on unhandled exceptions."""
 
@@ -57,11 +68,13 @@ class _MainGroup(click.Group):
         except click.exceptions.Exit:
             raise
         except click.ClickException:
+            _print_is_project_moved_tip()
             raise
         except KeyboardInterrupt:
             Console().print("\nOperation cancelled by user", style="yellow")
             ctx.exit(130)
         except Exception:
+            _print_is_project_moved_tip()
             traceback.print_exc()
             ctx.exit(1)
 

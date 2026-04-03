@@ -349,45 +349,38 @@ class TestInstallCommand:
 
     def test_install_clean_deletes_venv(self, fs):
         """Test that --clean deletes .venv when it exists."""
-        import json
         from pathlib import Path
 
-        fs.create_dir("/mock/project")
-        fs.create_dir("/mock/project/.venv")
+        cwd = Path.cwd()
+        fs.create_file(cwd / "pyproject.toml")
+        fs.create_dir(cwd / ".venv")
 
-        mock_dry_run = MagicMock(returncode=0)
-        mock_dry_run.stdout = json.dumps({"project": {"path": "/mock/project"}})
         mock_sync = MagicMock(returncode=0)
 
         with patch(
-            "google.agents.cli._runner.subprocess.run",
-            side_effect=[mock_dry_run, mock_sync],
+            "google.agents.cli._runner.subprocess.run", return_value=mock_sync
         ) as mock_run:
             runner = CliRunner()
             result = runner.invoke(main, ["install", "--clean"])
             assert result.exit_code == 0
 
-            assert not Path("/mock/project/.venv").exists()
-            # Verify it called uv sync at the end
+            assert not (cwd / ".venv").exists()
             assert mock_run.call_args[0][0] == ["uv", "sync"]
 
     def test_install_clean_no_venv_skips(self, fs):
         """Test that --clean skips deletion when .venv does not exist."""
-        import json
+        from pathlib import Path
 
-        fs.create_dir("/mock/project")
+        cwd = Path.cwd()
+        fs.create_file(cwd / "pyproject.toml")
 
-        mock_dry_run = MagicMock(returncode=0)
-        mock_dry_run.stdout = json.dumps({"project": {"path": "/mock/project"}})
         mock_sync = MagicMock(returncode=0)
 
         with patch(
-            "google.agents.cli._runner.subprocess.run",
-            side_effect=[mock_dry_run, mock_sync],
+            "google.agents.cli._runner.subprocess.run", return_value=mock_sync
         ) as mock_run:
             runner = CliRunner()
             result = runner.invoke(main, ["install", "--clean"])
             assert result.exit_code == 0
 
-            # Should still be able to run uv sync
             assert mock_run.call_args[0][0] == ["uv", "sync"]

@@ -14,13 +14,12 @@
 
 """agents-cli install command — install project dependencies."""
 
-import json
 import logging
 import shutil
-from pathlib import Path
 
 import click
 
+from google.agents.cli._project import find_project_root
 from google.agents.cli._runner import run
 
 
@@ -41,30 +40,13 @@ def cmd_install(clean: bool):
 
 
 def _delete_venv():
-    result = run(
-        ["uv", "sync", "--dry-run", "--output-format", "json", "--quiet"],
-        capture=True,
-        print_cmd=False,
-        check=False,
-    )
-    if result.returncode != 0:
-        logging.warning(
-            f"uv sync --dry-run failed with code {result.returncode}. Stderr: {result.stderr}"
-        )
+    root = find_project_root()
+    if not root:
+        logging.warning("Could not find project root (no pyproject.toml found)")
         return
 
-    try:
-        data = json.loads(result.stdout)
-    except json.JSONDecodeError as e:
-        logging.warning(f"Failed to parse JSON from uv sync: {e}")
-        return
+    venv_path = root / ".venv"
 
-    project_path = data.get("project", {}).get("path")
-    if not project_path:
-        logging.warning("Could not find project path in uv sync output")
-        return
-
-    venv_path = Path(project_path) / ".venv"
     if not venv_path.exists():
         return
 

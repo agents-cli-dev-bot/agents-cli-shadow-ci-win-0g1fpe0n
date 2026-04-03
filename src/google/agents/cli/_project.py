@@ -134,6 +134,41 @@ def check_cli_version(cfg: ProjectConfig) -> None:
         )
 
 
+def find_project_root() -> Path | None:
+    """Find the project root by walking up from the current directory looking for pyproject.toml."""
+    current = Path.cwd()
+    for parent in [current, *current.parents]:
+        if (parent / "pyproject.toml").exists():
+            return parent
+    return None
+
+
+def is_project_moved() -> bool:
+    """Check if the project has been moved by comparing current path with .venv/bin/activate."""
+    root = find_project_root()
+    if not root:
+        return False
+
+    venv_dir = root / ".venv"
+    activate_script = venv_dir / "bin" / "activate"
+    if not activate_script.exists():
+        return False
+
+    try:
+        with open(activate_script, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("VIRTUAL_ENV="):
+                    stored_path_str = line.split("=", 1)[1].strip().strip("'\"")
+                    stored_path = Path(stored_path_str).resolve()
+                    current_path = venv_dir.resolve()
+                    return stored_path != current_path
+    except Exception as e:
+        import logging
+
+        logging.warning(f"Error checking if project moved: {e}")
+    return False
+
+
 # ---------------------------------------------------------------------------
 # Prerequisite guards — reusable checks for CLI commands
 # ---------------------------------------------------------------------------

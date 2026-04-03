@@ -19,6 +19,8 @@ import pytest
 
 from google.agents.cli._project import (
     ProjectConfig,
+    find_project_root,
+    is_project_moved,
     read_project_config,
     require_a2a_project,
     require_agent_directory,
@@ -157,3 +159,59 @@ class TestRequireTool:
     def test_fails_for_missing_tool(self):
         with pytest.raises(click.ClickException):
             require_tool("definitely_not_a_real_tool_12345")
+
+
+class TestFindProjectRoot:
+    """Tests for find_project_root()."""
+
+    def test_finds_root_in_current_dir(self, tmp_path, monkeypatch):
+        (tmp_path / "pyproject.toml").touch()
+        monkeypatch.chdir(tmp_path)
+        assert find_project_root() == tmp_path
+
+    def test_finds_root_in_parent_dir(self, tmp_path, monkeypatch):
+        (tmp_path / "pyproject.toml").touch()
+        sub_dir = tmp_path / "subdir" / "nested"
+        sub_dir.mkdir(parents=True)
+        monkeypatch.chdir(sub_dir)
+        assert find_project_root() == tmp_path
+
+    def test_returns_none_when_no_pyproject(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        assert find_project_root() is None
+
+
+class TestIsProjectMoved:
+    """Tests for is_project_moved()."""
+
+    def test_returns_true_when_venv_path_mismatch(self, tmp_path, monkeypatch):
+        (tmp_path / "pyproject.toml").touch()
+        venv_dir = tmp_path / ".venv"
+        activate_script = venv_dir / "bin" / "activate"
+        activate_script.parent.mkdir(parents=True)
+        # Use a path that is definitely different from tmp_path
+        activate_script.write_text("VIRTUAL_ENV='/different/path/.venv'\n")
+        monkeypatch.chdir(tmp_path)
+
+        assert is_project_moved() is True
+
+    def test_returns_false_when_venv_path_matches(self, tmp_path, monkeypatch):
+        (tmp_path / "pyproject.toml").touch()
+        venv_dir = tmp_path / ".venv"
+        activate_script = venv_dir / "bin" / "activate"
+        activate_script.parent.mkdir(parents=True)
+        activate_script.write_text(f"VIRTUAL_ENV='{venv_dir}'\n")
+        monkeypatch.chdir(tmp_path)
+
+        assert is_project_moved() is False
+
+    def test_returns_false_when_no_venv(self, tmp_path, monkeypatch):
+        (tmp_path / "pyproject.toml").touch()
+        monkeypatch.chdir(tmp_path)
+
+        assert is_project_moved() is False
+
+    def test_returns_false_when_not_in_project(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+
+        assert is_project_moved() is False
