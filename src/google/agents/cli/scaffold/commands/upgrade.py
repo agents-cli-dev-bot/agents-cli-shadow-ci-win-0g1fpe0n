@@ -76,6 +76,7 @@ def _display_version_header(old_version: str, new_version: str) -> None:
 )
 @click.option(
     "--auto-approve",
+    "--yes",
     "-y",
     is_flag=True,
     help="Auto-apply non-conflicting changes without prompts",

@@ -38,6 +38,8 @@ def infra_group():
 @click.option("--project", default=None, help="GCP project ID.")
 @click.option(
     "--auto-approve",
+    "--yes",
+    "-y",
     is_flag=True,
     default=False,
     help="Skip Terraform plan confirmation.",

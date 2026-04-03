@@ -538,6 +538,8 @@ def cicd_group(ctx):
 @click.option("--debug", is_flag=True, help="Enable debug logging")
 @click.option(
     "--auto-approve",
+    "--yes",
+    "-y",
     is_flag=True,
     help="Skip confirmation prompts and proceed automatically",
 )
