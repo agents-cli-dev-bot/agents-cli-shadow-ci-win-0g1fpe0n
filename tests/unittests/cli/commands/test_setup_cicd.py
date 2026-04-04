@@ -435,12 +435,25 @@ class TestSetupCICD:
 
     def test_setup_cicd_with_github_pat(
         self,
-        mock_cwd: MagicMock,
         mock_console: MagicMock,
         mock_run_command: MagicMock,
-        mock_terraform_files: None,
+        fs,
     ) -> None:
         """Test setup with GitHub PAT authentication"""
+        # Create base project structure in fake fs
+        fs.create_file("pyproject.toml", contents="[project]\nname = 'test'\n")
+        fs.create_file("deployment/terraform/variables.tf")
+        fs.create_dir("deployment/terraform/vars")
+        fs.create_dir(".github/workflows")
+
+        # Create source templates that get copied
+        from google.agents.cli.infra import _cicd_utils
+
+        pkg_dir = Path(_cicd_utils.__file__).parent
+        fs.create_file(pkg_dir / "templates" / "build_triggers.tf")
+        fs.create_file(pkg_dir / "templates" / "github_repo.tf")
+        fs.create_file(pkg_dir / "templates" / "variables.tf")
+
         runner = CliRunner()
 
         # Set up mock responses for different command calls
@@ -475,21 +488,12 @@ class TestSetupCICD:
 
         # Mock required dependencies
         with (
-            patch("pathlib.Path.exists", return_value=True) as mock_exists,
             patch("google.agents.cli.infra._cicd_utils.ensure_apis_enabled"),
             patch(
                 "google.agents.cli.infra._cicd_utils.run_command",
                 side_effect=run_command_side_effect,
             ),
-            patch("builtins.open", mock_open()),
-            patch("shutil.copy2"),
         ):
-
-            def exists_side_effect() -> bool:
-                return True
-
-            mock_exists.side_effect = exists_side_effect
-
             result = runner.invoke(
                 setup_cicd,
                 [
@@ -522,11 +526,11 @@ class TestPromptForRepositoryDetails:
 
     @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
     @patch("google.agents.cli.infra.cmd_cicd.run_command")
-    @patch("builtins.open", mock_open(read_data='name = "test-project"\n'))
     def test_prompt_with_all_params_and_create_flag(
-        self, mock_run_command: MagicMock, mock_prompt: MagicMock
+        self, mock_run_command: MagicMock, mock_prompt: MagicMock, fs
     ) -> None:
         """Test when all params are provided with create_repository flag"""
+        fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
 
         name, owner, create = prompt_for_repository_details(
@@ -544,11 +548,11 @@ class TestPromptForRepositoryDetails:
 
     @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
     @patch("google.agents.cli.infra.cmd_cicd.run_command")
-    @patch("builtins.open", mock_open(read_data='name = "test-project"\n'))
     def test_prompt_with_all_params_and_use_existing_flag(
-        self, mock_run_command: MagicMock, mock_prompt: MagicMock
+        self, mock_run_command: MagicMock, mock_prompt: MagicMock, fs
     ) -> None:
         """Test when all params are provided with use_existing_repository flag"""
+        fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
 
         name, owner, create = prompt_for_repository_details(
@@ -567,14 +571,15 @@ class TestPromptForRepositoryDetails:
     @patch("google.agents.cli.infra.cmd_cicd.console")
     @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
     @patch("google.agents.cli.infra.cmd_cicd.run_command")
-    @patch("builtins.open", mock_open(read_data='name = "test-project"\n'))
     def test_prompt_with_params_no_flags(
         self,
         mock_run_command: MagicMock,
         mock_prompt: MagicMock,
         mock_console: MagicMock,
+        fs,
     ) -> None:
         """Test when params are provided but no create/use flags"""
+        fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
         mock_prompt.return_value = "1"  # Choose create new repository
 
@@ -594,11 +599,11 @@ class TestPromptForRepositoryDetails:
 
     @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
     @patch("google.agents.cli.infra.cmd_cicd.run_command")
-    @patch("builtins.open", mock_open(read_data='name = "test-project"\n'))
     def test_prompt_missing_owner(
-        self, mock_run_command: MagicMock, mock_prompt: MagicMock
+        self, mock_run_command: MagicMock, mock_prompt: MagicMock, fs
     ) -> None:
         """Test when repository owner is missing"""
+        fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
         mock_prompt.side_effect = [
             "1",  # Choose create first
@@ -620,11 +625,11 @@ class TestPromptForRepositoryDetails:
 
     @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
     @patch("google.agents.cli.infra.cmd_cicd.run_command")
-    @patch("builtins.open", mock_open(read_data='name = "test-project"\n'))
     def test_prompt_missing_name(
-        self, mock_run_command: MagicMock, mock_prompt: MagicMock
+        self, mock_run_command: MagicMock, mock_prompt: MagicMock, fs
     ) -> None:
         """Test when repository name is missing"""
+        fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
         mock_prompt.side_effect = [
             "2",  # Choose use existing first

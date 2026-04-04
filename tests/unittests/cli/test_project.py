@@ -14,6 +14,7 @@
 
 """Tests for project config reader and prerequisite guards."""
 
+import os
 from pathlib import Path
 
 import click
@@ -48,20 +49,20 @@ class TestProjectConfig:
 class TestReadProjectConfig:
     """Tests for read_project_config()."""
 
-    def test_returns_defaults_when_no_pyproject(self, tmp_path):
-        cfg = read_project_config(str(tmp_path))
+    def test_returns_defaults_when_no_pyproject(self, fs):
+        cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "none"
         assert cfg.agent_directory == "app"
 
-    def test_reads_project_name(self, tmp_path):
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text('[project]\nname = "my-agent"\n')
-        cfg = read_project_config(str(tmp_path))
+    def test_reads_project_name(self, fs):
+        fs.create_file(
+            "/mock_root/pyproject.toml", contents='[project]\nname = "my-agent"\n'
+        )
+        cfg = read_project_config("/mock_root")
         assert cfg.project_name == "my-agent"
 
-    def test_reads_asp_config(self, tmp_path):
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
+    def test_reads_asp_config(self, fs):
+        contents = (
             '[project]\nname = "test"\n'
             "[tool.agents-cli]\n"
             'agent_directory = "my_agent"\n'
@@ -69,59 +70,62 @@ class TestReadProjectConfig:
             "[tool.agents-cli.create_params]\n"
             'deployment_target = "cloud_run"\n'
         )
-        cfg = read_project_config(str(tmp_path))
+        fs.create_file("/mock_root/pyproject.toml", contents=contents)
+        cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "cloud_run"
         assert cfg.agent_directory == "my_agent"
         assert cfg.region == "europe-west1"
 
-    def test_defaults_when_section_missing(self, tmp_path):
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text('[project]\nname = "test"\n')
-        cfg = read_project_config(str(tmp_path))
+    def test_defaults_when_section_missing(self, fs):
+        fs.create_file("/mock_root/pyproject.toml", contents='[project]\nname = "test"\n')
+        cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "none"
         assert cfg.agent_directory == "app"
 
-    def test_extra_fields_collected(self, tmp_path):
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
+    def test_extra_fields_collected(self, fs):
+        contents = (
             '[project]\nname = "test"\n'
             "[tool.agents-cli]\n"
             'custom_field = "value"\n'
             "[tool.agents-cli.create_params]\n"
             'deployment_target = "agent_engine"\n'
         )
-        cfg = read_project_config(str(tmp_path))
+        fs.create_file("/mock_root/pyproject.toml", contents=contents)
+        cfg = read_project_config("/mock_root")
         assert cfg.extra.get("custom_field") == "value"
 
-    def test_uses_cwd_when_no_arg(self, tmp_path, monkeypatch):
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text('[project]\nname = "cwd-test"\n')
-        monkeypatch.chdir(tmp_path)
+    def test_uses_cwd_when_no_arg(self, fs):
+        fs.create_file(
+            "/mock_root/pyproject.toml", contents='[project]\nname = "cwd-test"\n'
+        )
+        os.chdir("/mock_root")
         cfg = read_project_config()
         assert cfg.project_name == "cwd-test"
 
 
 class TestRequireProjectRoot:
-    def test_passes_when_pyproject_exists(self, tmp_path, monkeypatch):
-        (tmp_path / "pyproject.toml").write_text('[project]\nname = "ok"\n')
-        monkeypatch.chdir(tmp_path)
+    def test_passes_when_pyproject_exists(self, fs):
+        fs.create_file("/mock_root/pyproject.toml", contents='[project]\nname = "ok"\n')
+        os.chdir("/mock_root")
         require_project_root()  # should not raise
 
-    def test_fails_when_no_pyproject(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
+    def test_fails_when_no_pyproject(self, fs):
+        fs.create_dir("/mock_root")
+        os.chdir("/mock_root")
         with pytest.raises(click.ClickException):
             require_project_root()
 
 
 class TestRequireAgentDirectory:
-    def test_passes_when_directory_exists(self, tmp_path, monkeypatch):
-        (tmp_path / "app").mkdir()
-        monkeypatch.chdir(tmp_path)
+    def test_passes_when_directory_exists(self, fs):
+        fs.create_dir("/mock_root/app")
+        os.chdir("/mock_root")
         cfg = ProjectConfig(agent_directory="app")
         require_agent_directory(cfg)  # should not raise
 
-    def test_fails_when_directory_missing(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
+    def test_fails_when_directory_missing(self, fs):
+        fs.create_dir("/mock_root")
+        os.chdir("/mock_root")
         cfg = ProjectConfig(agent_directory="nonexistent")
         with pytest.raises(click.ClickException):
             require_agent_directory(cfg)
@@ -166,55 +170,55 @@ class TestRequireTool:
 class TestFindProjectRoot:
     """Tests for find_project_root()."""
 
-    def test_finds_root_in_current_dir(self, tmp_path, monkeypatch):
-        (tmp_path / "pyproject.toml").touch()
-        monkeypatch.chdir(tmp_path)
-        assert find_project_root() == tmp_path
+    def test_finds_root_in_current_dir(self, fs):
+        fs.create_file("/mock_root/pyproject.toml")
+        os.chdir("/mock_root")
+        assert find_project_root() == Path("/mock_root")
 
-    def test_finds_root_in_parent_dir(self, tmp_path, monkeypatch):
-        (tmp_path / "pyproject.toml").touch()
-        sub_dir = tmp_path / "subdir" / "nested"
-        sub_dir.mkdir(parents=True)
-        monkeypatch.chdir(sub_dir)
-        assert find_project_root() == tmp_path
+    def test_finds_root_in_parent_dir(self, fs):
+        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_dir("/mock_root/subdir/nested")
+        os.chdir("/mock_root/subdir/nested")
+        assert find_project_root() == Path("/mock_root")
 
-    def test_returns_none_when_no_pyproject(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
+    def test_returns_none_when_no_pyproject(self, fs):
+        fs.create_dir("/mock_root")
+        os.chdir("/mock_root")
         assert find_project_root() is None
 
 
 class TestIsProjectMoved:
     """Tests for is_project_moved()."""
 
-    def test_returns_true_when_venv_path_mismatch(self, tmp_path, monkeypatch):
-        (tmp_path / "pyproject.toml").touch()
-        venv_dir = tmp_path / ".venv"
-        activate_script = venv_dir / "bin" / "activate"
-        activate_script.parent.mkdir(parents=True)
-        # Use a path that is definitely different from tmp_path
-        activate_script.write_text("VIRTUAL_ENV='/different/path/.venv'\n")
-        monkeypatch.chdir(tmp_path)
+    def test_returns_true_when_venv_path_mismatch(self, fs):
+        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_file(
+            "/mock_root/.venv/bin/activate",
+            contents="VIRTUAL_ENV='/different/path/.venv'\n",
+        )
+        os.chdir("/mock_root")
 
         assert is_project_moved() is True
 
-    def test_returns_false_when_venv_path_matches(self, tmp_path, monkeypatch):
-        (tmp_path / "pyproject.toml").touch()
-        venv_dir = tmp_path / ".venv"
-        activate_script = venv_dir / "bin" / "activate"
-        activate_script.parent.mkdir(parents=True)
-        activate_script.write_text(f"VIRTUAL_ENV='{venv_dir}'\n")
-        monkeypatch.chdir(tmp_path)
+    def test_returns_false_when_venv_path_matches(self, fs):
+        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_file(
+            "/mock_root/.venv/bin/activate",
+            contents="VIRTUAL_ENV='/mock_root/.venv'\n",
+        )
+        os.chdir("/mock_root")
 
         assert is_project_moved() is False
 
-    def test_returns_false_when_no_venv(self, tmp_path, monkeypatch):
-        (tmp_path / "pyproject.toml").touch()
-        monkeypatch.chdir(tmp_path)
+    def test_returns_false_when_no_venv(self, fs):
+        fs.create_file("/mock_root/pyproject.toml")
+        os.chdir("/mock_root")
 
         assert is_project_moved() is False
 
-    def test_returns_false_when_not_in_project(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
+    def test_returns_false_when_not_in_project(self, fs):
+        fs.create_dir("/mock_root")
+        os.chdir("/mock_root")
 
         assert is_project_moved() is False
 

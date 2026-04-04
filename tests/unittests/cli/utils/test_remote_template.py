@@ -185,9 +185,9 @@ class TestFetchRemoteTemplate:
 
 
 class TestLoadRemoteTemplateConfig:
-    def test_load_remote_template_config_primary_location(self) -> None:
+    def test_load_remote_template_config_primary_location(self, fs) -> None:
         """Test loading config from pyproject.toml"""
-        config_content = b"""
+        config_content = """
 [tool.agents-cli]
 name = "test-template"
 description = "Test template"
@@ -195,84 +195,64 @@ description = "Test template"
 [tool.agents-cli.settings]
 requires_data_ingestion = false
 """
+        fs.create_file("/mock/template/pyproject.toml", contents=config_content)
         template_dir = pathlib.Path("/mock/template")
 
-        with (
-            patch("pathlib.Path.exists", return_value=True),
-            patch("builtins.open", mock_open(read_data=config_content)),
-            patch(
-                "google.agents.cli.scaffold.utils.remote_template.tomllib.load"
-            ) as mock_toml_load,
-        ):
-            mock_toml_load.return_value = {
-                "tool": {
-                    "agents-cli": {
-                        "name": "test-template",
-                        "description": "Test template",
-                        "settings": {"requires_data_ingestion": False},
-                    }
-                }
-            }
-            result = load_remote_template_config(template_dir)
+        result = load_remote_template_config(template_dir)
 
-            assert result["name"] == "test-template"
-            assert result["description"] == "Test template"
-            assert result["settings"]["requires_data_ingestion"] is False
+        assert result["name"] == "test-template"
+        assert result["description"] == "Test template"
+        assert result["settings"]["requires_data_ingestion"] is False
 
-    def test_load_remote_template_config_no_file(self) -> None:
+    def test_load_remote_template_config_no_file(self, fs) -> None:
         """Test loading config when no config file exists - returns defaults"""
+        fs.create_dir("/mock/template")
         template_dir = pathlib.Path("/mock/template")
 
-        with patch("pathlib.Path.exists", return_value=False):
-            result = load_remote_template_config(template_dir)
+        result = load_remote_template_config(template_dir)
 
-            # Should return defaults when no pyproject.toml exists
-            assert result == {
-                "base_template": "adk",
-                "name": "template",
-                "description": "",
-                "agent_directory": "app",
-                "has_explicit_config": False,
-            }
+        # Should return defaults when no pyproject.toml exists
+        assert result == {
+            "base_template": "adk",
+            "name": "template",
+            "description": "",
+            "agent_directory": "app",
+            "has_explicit_config": False,
+        }
 
     @patch("google.agents.cli.scaffold.utils.remote_template._detect_flat_structure")
     @patch("google.agents.cli.scaffold.utils.remote_template.logging")
     def test_load_remote_template_config_yaml_error(
-        self, mock_logging: MagicMock, mock_detect_flat: MagicMock
+        self, mock_logging: MagicMock, mock_detect_flat: MagicMock, fs
     ) -> None:
         """Test loading config with TOML parsing error - returns defaults"""
-        template_dir = pathlib.Path("/mock/template")
         mock_detect_flat.return_value = False  # Don't trigger flat structure detection
-
-        with (
-            patch("pathlib.Path.exists", return_value=True),
-            patch(
-                "builtins.open",
-                mock_open(read_data="invalid: yaml: content:"),
-            ),
-        ):
-            result = load_remote_template_config(template_dir)
-
-            # Should return defaults when pyproject.toml parsing fails
-            assert result == {
-                "base_template": "adk",
-                "name": "template",
-                "description": "",
-                "agent_directory": "app",
-                "has_explicit_config": False,
-            }
-            mock_logging.error.assert_called_once()
-
-    def test_load_remote_template_config_with_cli_overrides(self) -> None:
-        """Test loading config with CLI overrides taking precedence"""
+        fs.create_file(
+            "/mock/template/pyproject.toml", contents="invalid: yaml: content:"
+        )
         template_dir = pathlib.Path("/mock/template")
+
+        result = load_remote_template_config(template_dir)
+
+        # Should return defaults when pyproject.toml parsing fails
+        assert result == {
+            "base_template": "adk",
+            "name": "template",
+            "description": "",
+            "agent_directory": "app",
+            "has_explicit_config": False,
+        }
+        mock_logging.error.assert_called_once()
+
+    def test_load_remote_template_config_with_cli_overrides(self, fs) -> None:
+        """Test loading config with CLI overrides taking precedence"""
         cli_overrides = {
             "name": "CLI Override Name",
             "base_template": "custom_base",
             "settings": {"custom_setting": True},
         }
 
-        config_content = b"""
+        config_content = """
 [tool.agents-cli]
 name = "TOML Name"
 description = "TOML Description"
@@ -281,35 +261,17 @@ base_template = "toml_base"
 [tool.agents-cli.settings]
 requires_data_ingestion = true
 """
+        fs.create_file("/mock/template/pyproject.toml", contents=config_content)
+        template_dir = pathlib.Path("/mock/template")
 
-        with (
-            patch("pathlib.Path.exists", return_value=True),
-            patch("builtins.open", mock_open(read_data=config_content)),
-            patch(
-                "google.agents.cli.scaffold.utils.remote_template.tomllib.load"
-            ) as mock_toml_load,
-        ):
-            mock_toml_load.return_value = {
-                "tool": {
-                    "agents-cli": {
-                        "name": "TOML Name",
-                        "description": "TOML Description",
-                        "base_template": "toml_base",
-                        "settings": {"requires_data_ingestion": True},
-                    }
-                }
-            }
+        result = load_remote_template_config(template_dir, cli_overrides=cli_overrides)
 
-            result = load_remote_template_config(
-                template_dir, cli_overrides=cli_overrides
-            )
-
-            # CLI overrides should take precedence
-            assert result["name"] == "CLI Override Name"  # CLI override
-            assert result["base_template"] == "custom_base"  # CLI override
-            assert result["description"] == "TOML Description"  # From TOML
-            assert result["settings"]["custom_setting"] is True  # CLI override
-            assert result["settings"]["requires_data_ingestion"] is True  # From TOML
+        # CLI overrides should take precedence
+        assert result["name"] == "CLI Override Name"  # CLI override
+        assert result["base_template"] == "custom_base"  # CLI override
+        assert result["description"] == "TOML Description"  # From TOML
+        assert result["settings"]["custom_setting"] is True  # CLI override
+        assert result["settings"]["requires_data_ingestion"] is True  # From TOML
 
 
 class TestGetBaseTemplateName:
