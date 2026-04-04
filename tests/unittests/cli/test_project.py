@@ -19,6 +19,7 @@ from pathlib import Path
 
 import click
 import pytest
+import yaml
 
 from google.agents.cli._project import (
     ProjectConfig,
@@ -224,9 +225,22 @@ class TestIsProjectMoved:
 
 
 class TestVersionSync:
-    """CI guardrail: skill version constraint must match CLI __version__."""
+    """CI guardrail: skill version must match CLI __version__."""
 
     _SKILLS_DIR = Path(__file__).parent.parent.parent.parent / "skills"
+
+    def test_workflow_skill_version_matches_cli(self):
+        from google.agents.cli import __version__
+
+        skill_md = self._SKILLS_DIR / "agents-cli-workflow" / "SKILL.md"
+        content = skill_md.read_text(encoding="utf-8")
+        parts = content.split("---", 2)
+        frontmatter = yaml.safe_load(parts[1])
+        skill_version = str(frontmatter["metadata"]["version"])
+        assert skill_version == __version__, (
+            f"Skill version {skill_version} != CLI __version__"
+            f" {__version__}. Update both together."
+        )
 
     def test_workflow_skill_body_constraint_matches_cli(self):
         from google.agents.cli import __version__

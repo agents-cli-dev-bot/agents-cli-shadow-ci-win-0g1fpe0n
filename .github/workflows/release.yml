@@ -1,0 +1,202 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_bump:
+        description: 'Version bump type'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+        default: 'patch'
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # Job 1: Create version bump PR (triggered manually)
+  create-release-pr:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: 'self-hosted'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Configure git
+        run: |
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+
+      - name: Bump version
+        id: bump
+        run: |
+          python3 tools/bump_version.py ${{ inputs.version_bump }}
+          NEW_VERSION=$(python3 -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('src/google/agents/cli/__init__.py').read()).group(1))")
+          echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Update lock file
+        run: uv lock
+
+      - name: Create release branch and PR
+        id: create_pr
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PAT }}
+          NEW_VERSION: ${{ steps.bump.outputs.new_version }}
+        run: |
+          BRANCH="release/v${NEW_VERSION}"
+
+          # Delete existing branch if it exists
+          git push origin --delete "$BRANCH" 2>/dev/null || true
+
+          git checkout -b "$BRANCH"
+          git add -A
+          git commit -m "chore: bump version to ${NEW_VERSION}"
+          git push -u origin "$BRANCH"
+
+          PR_URL=$(gh pr create \
+            --title "chore: release v${NEW_VERSION}" \
+            --body "## Release v${NEW_VERSION}
+
+          This PR was automatically created by the release workflow.
+
+          ### Changes
+          - Bumped \`__version__\` to \`${NEW_VERSION}\`
+          - Updated skill versions in all \`SKILL.md\` frontmatter
+          - Updated version constraint in workflow skill body
+          - Regenerated \`uv.lock\`
+
+          Once merged, skills and wheel will be published to the depot after manual approval." \
+            --label "release" \
+            --head "$BRANCH")
+
+          echo "pr_url=$PR_URL" >> $GITHUB_OUTPUT
+
+      - name: Print PR URL
+        env:
+          PR_URL: ${{ steps.create_pr.outputs.pr_url }}
+        run: |
+          echo "::notice::Release PR created: ${PR_URL}"
+          echo "Review, approve, and merge manually to trigger the publish job."
+
+  # Job 2: Publish skills to depot (triggered when release PR is merged)
+  publish-skills:
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: 'self-hosted'
+    environment: release  # Requires manual approval
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Get version from branch name
+        id: version
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          VERSION="${HEAD_REF#release/v}"
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=v$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Build wheel
+        run: uv build --wheel
+
+      - name: Configure git
+        run: |
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+
+      - name: Publish skills to depot
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # Clone the depot repo
+          DEPOT_DIR=$(mktemp -d)
+          git clone https://depot.code.corp.goog/agent-platform/acli-test-oss "$DEPOT_DIR"
+
+          # Clear existing content (except .git/)
+          find "$DEPOT_DIR" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+
+          # Copy ONLY skills and README — never CLI source code
+          cp -r skills/ "$DEPOT_DIR/skills/"
+          cp README.md "$DEPOT_DIR/README.md"
+
+          # Safety check: verify no CLI code was copied
+          if [ -d "$DEPOT_DIR/src" ] || [ -d "$DEPOT_DIR/tests" ] || [ -f "$DEPOT_DIR/pyproject.toml" ]; then
+            echo "::error::CLI source code detected in depot staging directory. Aborting."
+            exit 1
+          fi
+
+          # Commit and push to depot
+          cd "$DEPOT_DIR"
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: release skills ${TAG}"
+          git push origin main
+
+          # Create tag and release in depot with wheel artifact
+          git tag "${TAG}"
+          git push origin "${TAG}"
+
+          # Create depot release with wheel attached
+          WHEEL_PATH=$(ls ${GITHUB_WORKSPACE}/dist/*.whl)
+          gh release create "${TAG}" "${WHEEL_PATH}" \
+            --title "${TAG}" \
+            --notes "Release ${TAG} — skills and CLI wheel" \
+            --repo https://depot.code.corp.goog/agent-platform/acli-test-oss
+
+      - name: Create and push tag in source repo
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag "${TAG}"
+          git push origin "${TAG}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
