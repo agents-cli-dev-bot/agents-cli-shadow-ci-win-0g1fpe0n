@@ -932,8 +932,9 @@ class TestE2EDeployment:
             )
 
         commit_sha = os.environ.get("GITHUB_SHA", f"{int(time.time())}")[:8]
-        agent_hash = hashlib.sha1(config.agent.encode("utf-8")).hexdigest()[:8]
-        unique_id = f"{agent_hash}-{commit_sha}"
+        combo_str = f"{config.agent}-{config.deployment_target}-{config.extra_params}"
+        combo_hash = hashlib.sha1(combo_str.encode("utf-8")).hexdigest()[:8]
+        unique_id = f"{combo_hash}-{commit_sha}"
         logger.info(
             f"\n🚀 Starting E2E deployment test for {config.agent} + {config.deployment_target} with ID: {unique_id}"
         )
