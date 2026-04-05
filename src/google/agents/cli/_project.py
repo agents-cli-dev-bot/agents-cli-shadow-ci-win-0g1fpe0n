@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import logging
 import shutil
 import sys
 from dataclasses import dataclass, field
@@ -163,8 +164,6 @@ def is_project_moved() -> bool:
                     current_path = venv_dir.resolve()
                     return stored_path != current_path
     except Exception as e:
-        import logging
-
         logging.warning(f"Error checking if project moved: {e}")
     return False
 

@@ -225,21 +225,34 @@ class TestIsProjectMoved:
 
 
 class TestVersionSync:
-    """CI guardrail: skill version must match CLI __version__."""
+    """CI guardrail: all skill versions must match CLI __version__."""
 
     _SKILLS_DIR = Path(__file__).parent.parent.parent.parent / "skills"
 
-    def test_workflow_skill_version_matches_cli(self):
+    def test_all_skill_versions_match_cli(self):
         from google.agents.cli import __version__
 
-        skill_md = self._SKILLS_DIR / "agents-cli-workflow" / "SKILL.md"
-        content = skill_md.read_text(encoding="utf-8")
-        parts = content.split("---", 2)
-        frontmatter = yaml.safe_load(parts[1])
-        skill_version = str(frontmatter["metadata"]["version"])
-        assert skill_version == __version__, (
-            f"Skill version {skill_version} != CLI __version__"
-            f" {__version__}. Update both together."
+        mismatched = []
+        for skill_dir in sorted(self._SKILLS_DIR.iterdir()):
+            if not skill_dir.name.startswith("agents-cli-"):
+                continue
+            skill_md = skill_dir / "SKILL.md"
+            if not skill_md.exists():
+                continue
+            content = skill_md.read_text(encoding="utf-8")
+            parts = content.split("---", 2)
+            if len(parts) < 3:
+                continue
+            frontmatter = yaml.safe_load(parts[1])
+            skill_version = str(
+                (frontmatter or {}).get("metadata", {}).get("version", "")
+            )
+            if skill_version != __version__:
+                mismatched.append(f"{skill_dir.name}: {skill_version}")
+
+        assert not mismatched, (
+            f"Skill version(s) != CLI __version__ {__version__}."
+            f" Update both together: {', '.join(mismatched)}"
         )
 
     def test_workflow_skill_body_constraint_matches_cli(self):

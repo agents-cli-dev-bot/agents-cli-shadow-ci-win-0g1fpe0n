@@ -1069,7 +1069,6 @@ def enhance(
     Run from inside your project directory (pass . as the path) or point to it
     explicitly. Use --dry-run to preview changes before applying them.
     """
-
     # Display welcome banner for enhance command (unless skipped by nested command)
     if not skip_welcome:
         display_welcome_banner(enhance_mode=True, quiet=auto_approve)
