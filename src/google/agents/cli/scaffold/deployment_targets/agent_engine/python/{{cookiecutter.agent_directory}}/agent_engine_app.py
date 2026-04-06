@@ -25,7 +25,7 @@ import nest_asyncio
 {% endif -%}
 import vertexai
 {%- if cookiecutter.is_a2a %}
-from a2a.types import AgentCapabilities, AgentCard, TransportProtocol
+from a2a.types import AgentCapabilities, AgentCard, AgentExtension, TransportProtocol
 {%- endif %}
 from dotenv import load_dotenv
 {%- if cookiecutter.is_a2a %}
@@ -105,7 +105,15 @@ class AgentEngineApp(A2aAgent):
         agent_card_builder = AgentCardBuilder(
             agent=app.root_agent,
             # Agent Engine does not support streaming yet
-            capabilities=AgentCapabilities(streaming=False),
+            capabilities=AgentCapabilities(
+                streaming=False,
+                extensions=[
+                    AgentExtension(
+                        uri="https://google.github.io/adk-docs/a2a/a2a-extension/",
+                        description="Ability to use the new agent executor implementation",
+                    ),
+                ],
+            ),
             rpc_url="http://localhost:9999/",
             agent_version=os.getenv("AGENT_VERSION", "0.1.0"),
         )

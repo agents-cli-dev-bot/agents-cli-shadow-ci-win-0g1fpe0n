@@ -76,9 +76,9 @@ class TestInfoCommand:
             '[project]\nname = "test-agent"\n\n'
             "[tool.agents-cli]\n"
             'agent_directory = "my_agent"\n'
-            "is_a2a = true\n"
             "[tool.agents-cli.create_params]\n"
             'deployment_target = "agent_engine"\n'
+            "is_a2a = true\n"
         )
         runner = CliRunner()
         with patch(

@@ -16,6 +16,7 @@
 
 from unittest.mock import MagicMock, patch
 
+import click
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
@@ -148,6 +149,96 @@ class TestRunCommand:
             )
             # Verify port-forward was cleaned up
             mock_pf_proc.terminate.assert_called_once()
+
+    def test_run_remote_cloud_run_a2a_queries_a2a_endpoint(self):
+        mock_gcloud_result = MagicMock(
+            returncode=0, stdout="https://my-agent-abc123.run.app"
+        )
+        mock_token_result = MagicMock(returncode=0, stdout="fake-token")
+
+        mock_query_a2a = MagicMock(
+            side_effect=lambda card_url, message, headers: click.echo(
+                "Hello from A2A", nl=False
+            )
+        )
+
+        with (
+            patch(
+                "google.agents.cli._runner.subprocess.run",
+                side_effect=[mock_gcloud_result, mock_token_result],
+            ),
+            patch("google.agents.cli.dev.cmd_run.require_project_root"),
+            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
+            patch(
+                "google.agents.cli.dev.cmd_run.read_project_config",
+                return_value=_mock_project_config(
+                    deployment_target="cloud_run",
+                    project_name="my-agent",
+                    is_a2a=True,
+                    agent_directory="app",
+                ),
+            ),
+            patch(
+                "google.agents.cli.dev.cmd_run._query_a2a",
+                new=mock_query_a2a,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "--remote", "Hello"])
+            assert result.exit_code == 0, result.output
+            assert "Hello from A2A" in result.output
+            card_url = mock_query_a2a.call_args[0][0]
+            assert "/a2a/app" in card_url and "agent-card" in card_url
+
+    def test_run_remote_gke_a2a_queries_a2a_endpoint(self):
+        mock_check_result = MagicMock(returncode=0)
+
+        mock_query_a2a = MagicMock(
+            side_effect=lambda card_url, message, headers, url=None: click.echo(
+                "Hello from GKE A2A", nl=False
+            )
+        )
+
+        mock_pf_proc = MagicMock()
+        mock_pf_proc.terminate = MagicMock()
+        mock_pf_proc.wait = MagicMock()
+
+        with (
+            patch(
+                "google.agents.cli._runner.subprocess.run",
+                return_value=mock_check_result,
+            ),
+            patch("google.agents.cli.dev.cmd_run.require_project_root"),
+            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
+            patch("google.agents.cli.dev.cmd_run.require_tool"),
+            patch(
+                "google.agents.cli.dev.cmd_run.read_project_config",
+                return_value=_mock_project_config(
+                    deployment_target="gke",
+                    project_name="my-agent",
+                    is_a2a=True,
+                    agent_directory="app",
+                ),
+            ),
+            patch(
+                "google.agents.cli.dev.cmd_run.subprocess.Popen",
+                return_value=mock_pf_proc,
+            ),
+            patch("google.agents.cli.dev.cmd_run._wait_for_port"),
+            patch(
+                "google.agents.cli.dev.cmd_run._query_a2a",
+                new=mock_query_a2a,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "--remote", "Hello"])
+            assert result.exit_code == 0, result.output
+            assert "Hello from GKE A2A" in result.output
+            card_url = mock_query_a2a.call_args[0][0]
+            assert "/a2a/app" in card_url and "agent-card" in card_url
+            # GKE passes url override for port-forwarded access
+            assert mock_query_a2a.call_args[1]["url"] is not None
+            assert "/a2a/app" in mock_query_a2a.call_args[1]["url"]
 
     def test_run_remote_gke_service_not_found_raises_error(self):
         mock_result = MagicMock(returncode=1, stderr="NotFound")

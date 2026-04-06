@@ -76,6 +76,7 @@ def generate_pyproject(
             "tags": tags,
             "is_adk": "adk" in tags,
             "is_adk_live": "adk_live" in tags,
+            "is_a2a": "a2a" in tags,
             "agent_directory": config.get("agent_directory", "app"),
             "agent_name": config.get("agent_name", ""),
             "agent_description": config.get("description", ""),

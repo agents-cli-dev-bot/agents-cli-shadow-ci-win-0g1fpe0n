@@ -692,7 +692,11 @@ def extract(
         "project_name": project_name,
         "is_adk": is_adk,
         "is_adk_live": acli_config.get("is_adk_live", False) if acli_config else False,
-        "is_a2a": acli_config.get("is_a2a", False) if acli_config else False,
+        "is_a2a": (
+            acli_config.get("create_params", {}).get("is_a2a", False)
+            if acli_config
+            else False
+        ),
         "deployment_target": (
             acli_config.get("deployment_target", "cloud_run")
             if acli_config

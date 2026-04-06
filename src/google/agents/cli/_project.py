@@ -83,7 +83,7 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
         version=version,
         deployment_target=create_params.get("deployment_target", "none"),
         agent_directory=acli.get("agent_directory", "app"),
-        is_a2a=acli.get("is_a2a", False),
+        is_a2a=create_params.get("is_a2a", False),
         requires_data_ingestion=create_params.get("include_data_ingestion", False),
         region=acli.get("region", "us-central1"),
         extra={
@@ -92,7 +92,6 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
             if k
             not in {
                 "agent_directory",
-                "is_a2a",
                 "region",
             }
         },

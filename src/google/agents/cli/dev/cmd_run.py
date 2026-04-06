@@ -23,8 +23,26 @@ import socket
 import subprocess
 import tempfile
 import time
+import uuid
+from pathlib import Path
 
 import click
+import httpx
+import requests
+import vertexai
+from a2a.client import ClientConfig, ClientFactory
+from a2a.types import (
+    AgentCard,
+    Message,
+    Part,
+    Role,
+    TaskArtifactUpdateEvent,
+    TextPart,
+    TransportProtocol,
+)
+from a2a.utils.constants import AGENT_CARD_WELL_KNOWN_PATH
+from google.auth import default as google_auth_default
+from google.auth.transport.requests import Request as GoogleAuthRequest
 
 from google.agents.cli._project import (
     ProjectConfig,
@@ -104,9 +122,7 @@ def _run_local(message: str, cfg: ProjectConfig) -> None:
 def _run_remote_agent_engine(
     message: str, metadata_file: str, cfg: ProjectConfig
 ) -> None:
-    """Query a deployed Agent Engine instance via streaming."""
-    from pathlib import Path
-
+    """Query a deployed Agent Engine instance."""
     meta_path = Path(metadata_file)
     if not meta_path.exists():
         raise click.ClickException(
@@ -134,8 +150,31 @@ def _run_remote_agent_engine(
 
     click.echo(f"Querying Agent Engine: {engine_id}")
 
-    import vertexai
+    if cfg.is_a2a:
+        _run_remote_agent_engine_a2a(message, engine_id, location)
+    else:
+        _run_remote_agent_engine_adk(message, engine_id, location)
 
+
+def _run_remote_agent_engine_a2a(message: str, engine_id: str, location: str) -> None:
+    """Query an A2A Agent Engine instance via the A2A SDK client."""
+    credentials, _ = google_auth_default(
+        scopes=["https://www.googleapis.com/auth/cloud-platform"]
+    )
+    credentials.refresh(GoogleAuthRequest())
+
+    a2a_url = f"https://{location}-aiplatform.googleapis.com/v1beta1/{engine_id}"
+    card_url = f"{a2a_url}/a2a/v1/card"
+    headers = {
+        "Authorization": f"Bearer {credentials.token}",
+        "Content-Type": "application/json",
+    }
+
+    _query_a2a(card_url, message, headers)
+
+
+def _run_remote_agent_engine_adk(message: str, engine_id: str, location: str) -> None:
+    """Query a non-A2A Agent Engine instance via streaming."""
     client = vertexai.Client(location=location)
     agent = client.agent_engines.get(name=engine_id)
 
@@ -207,7 +246,11 @@ def _run_remote_cloud_run(message: str, cfg: ProjectConfig) -> None:
     }
 
     click.echo(f"Querying Cloud Run service: {service_url}")
-    _query_adk_sse(service_url, message, headers)
+    if cfg.is_a2a:
+        card_url = f"{service_url}/a2a/{cfg.agent_directory}{AGENT_CARD_WELL_KNOWN_PATH}"
+        _query_a2a(card_url, message, headers)
+    else:
+        _query_adk_sse(service_url, message, headers)
 
 
 def _run_remote_gke(message: str, cfg: ProjectConfig) -> None:
@@ -257,7 +300,14 @@ def _run_remote_gke(message: str, cfg: ProjectConfig) -> None:
         headers = {"Content-Type": "application/json"}
 
         click.echo(f"Querying GKE service '{service_name}' via port-forward")
-        _query_adk_sse(service_url, message, headers)
+        if cfg.is_a2a:
+            a2a_base = f"{service_url}/a2a/{cfg.agent_directory}"
+            card_url = f"{a2a_base}{AGENT_CARD_WELL_KNOWN_PATH}"
+            # Override the card's URL to route through the port-forward
+            # tunnel, since the card contains the in-cluster service URL.
+            _query_a2a(card_url, message, headers, url=a2a_base)
+        else:
+            _query_adk_sse(service_url, message, headers)
     finally:
         pf_proc.terminate()
         try:
@@ -283,8 +333,6 @@ def _wait_for_port(port: int, timeout: int = 15) -> None:
 
 def _query_adk_sse(service_url: str, message: str, headers: dict) -> None:
     """Create a session and stream an SSE response from an ADK FastAPI agent."""
-    import requests
-
     # Create a session
     session_url = f"{service_url}/apps/app/users/cli-user/sessions"
     session_resp = requests.post(session_url, headers=headers, json={}, timeout=30)
@@ -329,5 +377,75 @@ def _query_adk_sse(service_url: str, message: str, headers: dict) -> None:
                     text = part.get("text")
                     if text:
                         click.echo(text, nl=False)
+
+    click.echo()
+
+
+def _query_a2a(
+    card_url: str, message: str, headers: dict, url: str | None = None
+) -> None:
+    """Query an A2A agent using the A2A SDK client.
+
+    Fetches the agent card, creates a client, sends the message,
+    and prints text from the response artifacts.
+
+    Args:
+        card_url: URL to fetch the agent card from.
+        message: The user message to send.
+        headers: HTTP headers (auth, content-type).
+        url: Override for the agent card's URL. Needed when the card's
+            URL is not directly reachable (e.g. GKE via port-forward).
+    """
+    asyncio.run(_query_a2a_async(card_url, message, headers, url))
+
+
+async def _query_a2a_async(
+    card_url: str, message: str, headers: dict, url: str | None = None
+) -> None:
+    """Async implementation of _query_a2a."""
+    async with httpx.AsyncClient() as http_client:
+        card_resp = await http_client.get(card_url, headers=headers)
+    if card_resp.status_code != 200:
+        raise click.ClickException(
+            f"Failed to fetch agent card (HTTP {card_resp.status_code}):\n"
+            f"  {card_resp.text}"
+        )
+    agent_card = AgentCard(**card_resp.json())
+    if url:
+        agent_card.url = url
+
+    async with httpx.AsyncClient(headers=headers, timeout=120) as client:
+        factory = ClientFactory(
+            ClientConfig(
+                supported_transports=[
+                    TransportProtocol.jsonrpc,
+                    TransportProtocol.http_json,
+                ],
+                httpx_client=client,
+            )
+        )
+        a2a_client = factory.create(agent_card)
+
+        msg = Message(
+            message_id=str(uuid.uuid4()),
+            role=Role.user,
+            parts=[Part(root=TextPart(text=message))],
+        )
+
+        async for event in a2a_client.send_message(msg):
+            if not isinstance(event, tuple):
+                continue
+            task, update = event
+            # Handle incremental artifact updates (streaming)
+            if isinstance(update, TaskArtifactUpdateEvent):
+                for part in update.artifact.parts:
+                    if isinstance(part.root, TextPart) and part.root.text:
+                        click.echo(part.root.text, nl=False)
+            # Handle completed tasks with artifacts (non-streaming)
+            elif update is None and task.artifacts:
+                for artifact in task.artifacts:
+                    for part in artifact.parts:
+                        if isinstance(part.root, TextPart) and part.root.text:
+                            click.echo(part.root.text, nl=False)
 
     click.echo()
