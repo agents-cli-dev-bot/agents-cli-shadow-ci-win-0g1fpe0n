@@ -46,10 +46,10 @@ from google.auth.transport.requests import Request as GoogleAuthRequest
 
 from google.agents.cli._project import (
     ProjectConfig,
+    chdir_project_root,
     read_project_config,
     require_agent_directory,
     require_deployment_target,
-    require_project_root,
     require_tool,
 )
 from google.agents.cli._runner import run
@@ -82,7 +82,7 @@ def cmd_run(message: str, remote: bool, metadata_file: str):
     Remote mode (--remote):
       Queries the deployed agent (Agent Engine, Cloud Run, or GKE).
     """
-    require_project_root()
+    chdir_project_root()
     cfg = read_project_config()
 
     if not remote:

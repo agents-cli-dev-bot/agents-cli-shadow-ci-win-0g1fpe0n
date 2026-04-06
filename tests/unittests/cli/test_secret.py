@@ -69,12 +69,19 @@ class TestSecretSet:
 
     def test_secret_set_falls_back_to_versions_add(self):
         """secret set falls back to gcloud secrets versions add if create fails."""
+
         # First call (create) fails, second call (versions add) succeeds
-        fail_result = MagicMock(returncode=1, stdout="", stderr=b"already exists")
-        success_result = MagicMock(returncode=0, stdout="", stderr=b"")
+        # (Ignore any other subprocess.run calls)
+        def mock_run_side_effect(args, **kwargs):
+            if args[:3] == ["gcloud", "secrets", "create"]:
+                return MagicMock(returncode=1, stdout="", stderr=b"already exists")
+            if args[:4] == ["gcloud", "secrets", "versions", "add"]:
+                return MagicMock(returncode=0, stdout="", stderr=b"")
+            return MagicMock()
+
         with patch(
             "google.agents.cli._runner.subprocess.run",
-            side_effect=[fail_result, success_result],
+            side_effect=mock_run_side_effect,
         ) as mock_run:
             runner = CliRunner()
             result = runner.invoke(

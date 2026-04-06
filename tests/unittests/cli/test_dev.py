@@ -17,9 +17,16 @@
 from unittest.mock import MagicMock, patch
 
 import click
+import pytest
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
+
+
+@pytest.fixture(autouse=True)
+def setup_project_root(fs):
+    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
+    fs.create_dir("app")
 
 
 def _mock_project_config(**kwargs):
@@ -46,8 +53,6 @@ class TestDevCommand:
                 "google.agents.cli.dev.cmd_dev.read_project_config",
                 return_value=_mock_project_config(),
             ),
-            patch("google.agents.cli.dev.cmd_dev.require_project_root"),
-            patch("google.agents.cli.dev.cmd_dev.require_agent_directory"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["dev"])
@@ -67,8 +72,6 @@ class TestRunCommand:
             patch(
                 "google.agents.cli._runner.subprocess.run", return_value=mock_result
             ) as mock_run,
-            patch("google.agents.cli.dev.cmd_run.require_project_root"),
-            patch("google.agents.cli.dev.cmd_run.require_agent_directory"),
             patch(
                 "google.agents.cli.dev.cmd_run.read_project_config",
                 return_value=_mock_project_config(),
@@ -111,7 +114,6 @@ class TestRunCommand:
                 "google.agents.cli._runner.subprocess.run",
                 return_value=mock_check_result,
             ),
-            patch("google.agents.cli.dev.cmd_run.require_project_root"),
             patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
             patch("google.agents.cli.dev.cmd_run.require_tool"),
             patch(
@@ -162,12 +164,18 @@ class TestRunCommand:
             )
         )
 
+        def mock_run_side_effect(args, **kwargs):
+            if args[:4] == ["gcloud", "run", "services", "describe"]:
+                return mock_gcloud_result
+            if args[:3] == ["gcloud", "auth", "print-identity-token"]:
+                return mock_token_result
+            return MagicMock()
+
         with (
             patch(
                 "google.agents.cli._runner.subprocess.run",
-                side_effect=[mock_gcloud_result, mock_token_result],
+                side_effect=mock_run_side_effect,
             ),
-            patch("google.agents.cli.dev.cmd_run.require_project_root"),
             patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
             patch(
                 "google.agents.cli.dev.cmd_run.read_project_config",
@@ -208,7 +216,6 @@ class TestRunCommand:
                 "google.agents.cli._runner.subprocess.run",
                 return_value=mock_check_result,
             ),
-            patch("google.agents.cli.dev.cmd_run.require_project_root"),
             patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
             patch("google.agents.cli.dev.cmd_run.require_tool"),
             patch(
@@ -247,7 +254,6 @@ class TestRunCommand:
                 "google.agents.cli._runner.subprocess.run",
                 return_value=mock_result,
             ),
-            patch("google.agents.cli.dev.cmd_run.require_project_root"),
             patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
             patch("google.agents.cli.dev.cmd_run.require_tool"),
             patch(
@@ -279,8 +285,6 @@ class TestServeCommand:
                 "google.agents.cli.dev.cmd_serve.read_project_config",
                 return_value=_mock_project_config(),
             ),
-            patch("google.agents.cli.dev.cmd_serve.require_project_root"),
-            patch("google.agents.cli.dev.cmd_serve.require_agent_directory"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["serve"])
@@ -438,7 +442,6 @@ class TestInstallCommand:
         from pathlib import Path
 
         cwd = Path.cwd()
-        fs.create_file(cwd / "pyproject.toml")
         fs.create_dir(cwd / ".venv")
 
         mock_sync = MagicMock(returncode=0)
@@ -455,10 +458,6 @@ class TestInstallCommand:
 
     def test_install_clean_no_venv_skips(self, fs):
         """Test that --clean skips deletion when .venv does not exist."""
-        from pathlib import Path
-
-        cwd = Path.cwd()
-        fs.create_file(cwd / "pyproject.toml")
 
         mock_sync = MagicMock(returncode=0)
 

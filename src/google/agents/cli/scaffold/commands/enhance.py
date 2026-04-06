@@ -31,6 +31,8 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
+from google.agents.cli._project import find_project_root
+
 from ..utils.backup import create_project_backup
 from ..utils.generation_metadata import metadata_to_cli_args
 from ..utils.language import (
@@ -109,6 +111,12 @@ def get_project_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
         The returned dict has a consistent structure with keys:
         - base_template, acli_version, agent_directory, create_params, language
     """
+    # Handle the case where we're in a subdirectory under the project root.
+    project_root_dir = find_project_root(project_dir)
+    if project_root_dir is not None:
+        project_dir = project_root_dir
+        console.print(f"[dim]Resolved project root to: {project_dir}[/dim]")
+
     # Detect language first
     language = detect_language(project_dir)
 

@@ -17,11 +17,17 @@
 import json
 from unittest.mock import MagicMock, patch
 
+import pytest
 from click.testing import CliRunner
 
 from google.agents.cli._project import ProjectConfig
 from google.agents.cli.eval.cmd_compare import _diff
 from google.agents.cli.main import main
+
+
+@pytest.fixture(autouse=True)
+def setup_project_root(fs):
+    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
 
 
 class TestEvalCommand:
@@ -41,7 +47,6 @@ class TestEvalCommand:
             patch(
                 "google.agents.cli.eval.cmd_eval.read_project_config", return_value=cfg
             ),
-            patch("google.agents.cli.eval.cmd_eval.require_project_root"),
             patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
         ):
             runner = CliRunner()
@@ -58,7 +63,6 @@ class TestEvalCommand:
             patch(
                 "google.agents.cli.eval.cmd_eval.read_project_config", return_value=cfg
             ),
-            patch("google.agents.cli.eval.cmd_eval.require_project_root"),
             patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
         ):
             runner = CliRunner()
@@ -75,7 +79,6 @@ class TestEvalCommand:
             patch(
                 "google.agents.cli.eval.cmd_eval.read_project_config", return_value=cfg
             ),
-            patch("google.agents.cli.eval.cmd_eval.require_project_root"),
             patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
             patch(
                 "google.agents.cli.eval.cmd_eval.globmod.glob",
@@ -96,31 +99,31 @@ class TestCompareCommand:
         assert result.exit_code == 0
         assert "Compare" in result.output
 
-    def test_compare_produces_diff(self, tmp_path):
-        base_file = tmp_path / "base.json"
-        cand_file = tmp_path / "cand.json"
+    def test_compare_produces_diff(self, fs):
+        base_file = "base.json"
+        cand_file = "cand.json"
 
-        base_file.write_text(json.dumps({"score": 0.8, "metric": "ok"}))
-        cand_file.write_text(json.dumps({"score": 0.9, "metric": "ok"}))
+        fs.create_file(base_file, contents=json.dumps({"score": 0.8, "metric": "ok"}))
+        fs.create_file(cand_file, contents=json.dumps({"score": 0.9, "metric": "ok"}))
 
         runner = CliRunner()
-        result = runner.invoke(main, ["compare", str(base_file), str(cand_file)])
+        result = runner.invoke(main, ["compare", base_file, cand_file])
         assert result.exit_code == 0
         data = json.loads(result.output.strip())
         assert "differences" in data
         assert "score" in data["differences"]
         assert "metric" in data.get("unchanged_keys", [])
 
-    def test_compare_identical_files(self, tmp_path):
-        base_file = tmp_path / "base.json"
-        cand_file = tmp_path / "cand.json"
+    def test_compare_identical_files(self, fs):
+        base_file = "base.json"
+        cand_file = "cand.json"
 
         content = json.dumps({"score": 0.8})
-        base_file.write_text(content)
-        cand_file.write_text(content)
+        fs.create_file(base_file, contents=content)
+        fs.create_file(cand_file, contents=content)
 
         runner = CliRunner()
-        result = runner.invoke(main, ["compare", str(base_file), str(cand_file)])
+        result = runner.invoke(main, ["compare", base_file, cand_file])
         assert result.exit_code == 0
         data = json.loads(result.output.strip())
         assert data["differences"] == {}

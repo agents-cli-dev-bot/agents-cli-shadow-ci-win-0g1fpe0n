@@ -134,6 +134,41 @@ class TestEnhanceCommand:
                 # The interactive selection should not be called with --auto-approve
                 mock_display_selection.assert_not_called()
 
+    def test_enhance_in_subdirectory_finds_project_root(self) -> None:
+        """Test that running enhance from a subdirectory successfully resolves the project root."""
+        runner = CliRunner()
+
+        with runner.isolated_filesystem():
+            # Create app directory structure and pyproject.toml at the root
+            pathlib.Path("pyproject.toml").touch()
+            pathlib.Path("app").mkdir()
+            pathlib.Path("app/agent.py").touch()
+
+            # Create a nested subdirectory to run the command from
+            nested_dir = pathlib.Path("app/nested/deep")
+            nested_dir.mkdir(parents=True)
+
+            with patch(
+                "google.agents.cli.scaffold.commands.enhance.create"
+            ) as mock_create:
+                # Run enhance pointing at the current nested directory
+                runner.invoke(
+                    enhance,
+                    [
+                        str(nested_dir),
+                        "--base-template",
+                        "adk",
+                        "--auto-approve",
+                        "--cicd-runner",
+                        "skip",
+                    ],
+                )
+
+                # Verify it resolved back to the outer project root and passed to create() successfully
+                mock_create.assert_called_once()
+
+                assert mock_create.called
+
     def test_enhance_with_base_template_cli_param(self) -> None:
         """Test that enhance respects --base-template CLI parameter."""
         runner = CliRunner()

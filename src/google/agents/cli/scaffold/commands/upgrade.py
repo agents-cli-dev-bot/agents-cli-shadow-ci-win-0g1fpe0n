@@ -24,6 +24,8 @@ import click
 from rich.console import Console
 from rich.prompt import Prompt
 
+from google.agents.cli._project import find_project_root
+
 from ..utils.generation_metadata import metadata_to_cli_args
 from ..utils.language import (
     get_language_config,
@@ -112,6 +114,11 @@ def upgrade(
 
     # Resolve project path
     project_dir = project_path.resolve()
+    # Handle the case where we're in a subdirectory under the project root.
+    project_root_dir = find_project_root(project_dir)
+    if project_root_dir is not None:
+        project_dir = project_root_dir
+        console.print(f"[dim]Resolved project root to: {project_dir}[/dim]")
 
     metadata = get_project_acli_config(project_dir)
     if not metadata:

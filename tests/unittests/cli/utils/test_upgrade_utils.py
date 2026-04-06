@@ -611,9 +611,10 @@ class TestWriteMergedDependencies:
         result = write_merged_dependencies(pyproject, merged_deps)
 
         assert result is True
-        calls = [c[0][0] for c in mock_run.call_args_list]
-        assert any(cmd[:3] == ["uv", "add", "--frozen"] for cmd in calls)
-        assert not any(cmd[:2] == ["uv", "remove"] for cmd in calls)
+        # Only uv add should be called (google-adk is in both lists)
+        assert len(mock_run.call_args_list) == 1
+        add_call = mock_run.call_args_list[0]
+        assert add_call[0][0][:3] == ["uv", "add", "--frozen"]
 
     @patch("google.agents.cli.scaffold.utils.upgrade.subprocess.run")
     def test_handles_empty_merged_deps(
@@ -629,11 +630,11 @@ class TestWriteMergedDependencies:
         result = write_merged_dependencies(pyproject, [])
 
         assert result is True
-        calls = [c[0][0] for c in mock_run.call_args_list]
-        assert any(
-            cmd[:3] == ["uv", "remove", "--frozen"] and "some-dep" in cmd for cmd in calls
-        )
-        assert not any(cmd[:2] == ["uv", "add"] for cmd in calls)
+        # Should call uv remove for some-dep, no uv add
+        assert len(mock_run.call_args_list) == 1
+        remove_call = mock_run.call_args_list[0]
+        assert remove_call[0][0][:3] == ["uv", "remove", "--frozen"]
+        assert "some-dep" in remove_call[0][0]
 
     def test_returns_false_for_missing_file(self, tmp_path: pathlib.Path) -> None:
         """Test that missing file returns False."""

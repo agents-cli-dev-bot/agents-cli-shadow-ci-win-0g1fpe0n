@@ -23,13 +23,13 @@ import yaml
 
 from google.agents.cli._project import (
     ProjectConfig,
+    chdir_project_root,
     find_project_root,
     is_project_moved,
     read_project_config,
     require_a2a_project,
     require_agent_directory,
     require_deployment_target,
-    require_project_root,
     require_tool,
 )
 
@@ -104,17 +104,41 @@ class TestReadProjectConfig:
         assert cfg.project_name == "cwd-test"
 
 
-class TestRequireProjectRoot:
-    def test_passes_when_pyproject_exists(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents='[project]\nname = "ok"\n')
+class TestChdirProjectRoot:
+    def test_passes_and_stays_when_in_root(self, fs):
+        fs.create_file(
+            "/mock_root/pyproject.toml",
+            contents='[project]\nname = "ok"\n[tool.agents-cli]\n',
+        )
         os.chdir("/mock_root")
-        require_project_root()  # should not raise
+        chdir_project_root()
+        assert Path.cwd() == Path("/mock_root")
 
-    def test_fails_when_no_pyproject(self, fs):
+    def test_changes_dir_when_in_subdir(self, fs):
+        fs.create_file(
+            "/mock_root/pyproject.toml",
+            contents='[project]\nname = "ok"\n[tool.agents-cli]\n',
+        )
+        fs.create_dir("/mock_root/subdir/nested")
+        os.chdir("/mock_root/subdir/nested")
+        chdir_project_root()
+        assert Path.cwd() == Path("/mock_root")
+
+    def test_chdir_with_explicit_dir(self, fs):
+        fs.create_file(
+            "/mock_root/pyproject.toml",
+            contents='[project]\nname = "ok"\n[tool.agents-cli]\n',
+        )
+        fs.create_dir("/mock_root/subdir/nested")
+        os.chdir("/")
+        chdir_project_root(Path("/mock_root/subdir/nested"))
+        assert Path.cwd() == Path("/mock_root")
+
+    def test_fails_when_no_pyproject_found(self, fs):
         fs.create_dir("/mock_root")
         os.chdir("/mock_root")
         with pytest.raises(click.ClickException):
-            require_project_root()
+            chdir_project_root()
 
 
 class TestRequireAgentDirectory:
@@ -172,15 +196,28 @@ class TestFindProjectRoot:
     """Tests for find_project_root()."""
 
     def test_finds_root_in_current_dir(self, fs):
-        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
         os.chdir("/mock_root")
         assert find_project_root() == Path("/mock_root")
 
     def test_finds_root_in_parent_dir(self, fs):
-        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/mock_root/subdir/nested")
         assert find_project_root() == Path("/mock_root")
+
+    def test_finds_root_with_explicit_dir(self, fs):
+        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_dir("/mock_root/subdir/nested")
+        os.chdir("/")
+        assert find_project_root(Path("/mock_root/subdir/nested")) == Path("/mock_root")
+
+    def test_ignores_pyproject_without_metadata(self, fs):
+        fs.create_file(
+            "/mock_root/pyproject.toml", contents="[project]\nname = 'non-agent'\n"
+        )
+        os.chdir("/mock_root")
+        assert find_project_root() is None
 
     def test_returns_none_when_no_pyproject(self, fs):
         fs.create_dir("/mock_root")
@@ -192,7 +229,7 @@ class TestIsProjectMoved:
     """Tests for is_project_moved()."""
 
     def test_returns_true_when_venv_path_mismatch(self, fs):
-        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
         fs.create_file(
             "/mock_root/.venv/bin/activate",
             contents="VIRTUAL_ENV='/different/path/.venv'\n",
@@ -202,7 +239,7 @@ class TestIsProjectMoved:
         assert is_project_moved() is True
 
     def test_returns_false_when_venv_path_matches(self, fs):
-        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
         fs.create_file(
             "/mock_root/.venv/bin/activate",
             contents="VIRTUAL_ENV='/mock_root/.venv'\n",
@@ -212,7 +249,7 @@ class TestIsProjectMoved:
         assert is_project_moved() is False
 
     def test_returns_false_when_no_venv(self, fs):
-        fs.create_file("/mock_root/pyproject.toml")
+        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
         os.chdir("/mock_root")
 
         assert is_project_moved() is False

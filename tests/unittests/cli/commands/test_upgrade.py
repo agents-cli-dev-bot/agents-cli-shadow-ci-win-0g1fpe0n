@@ -199,6 +199,38 @@ class TestUpgradeE2E:
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
     @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_upgrade_in_subdirectory_finds_project_root(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        """Test that running upgrade from a subdirectory successfully resolves to the project root."""
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.return_value = True
+
+        # Create pyproject.toml at the outer root
+        pyproject = tmp_path / "pyproject.toml"
+        pyproject.write_text(
+            '[project]\nname = "test"\ndependencies = []\n\n'
+            '[tool.agents-cli]\nname = "test"\n'
+            'base_template = "adk"\nacli_version = "0.30.0"'
+        )
+
+        # Create a nested directory
+        nested = tmp_path / "app" / "nested" / "deep"
+        nested.mkdir(parents=True)
+
+        runner = CliRunner()
+        # Pass the nested directory as the target path
+        result = runner.invoke(upgrade, [str(nested), "--auto-approve"])
+
+        assert result.exit_code == 0
+        # Verify it successfully read the outer project metadata and completed comparison
+        output = strip_ansi(result.output)
+        assert "Upgrade complete" in output or "No changes needed" in output
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_auto_update_unchanged_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:

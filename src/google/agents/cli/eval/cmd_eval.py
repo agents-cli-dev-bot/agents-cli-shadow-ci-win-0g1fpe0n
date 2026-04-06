@@ -20,9 +20,9 @@ import os
 import click
 
 from google.agents.cli._project import (
+    chdir_project_root,
     read_project_config,
     require_agent_directory,
-    require_project_root,
 )
 from google.agents.cli._runner import run
 
@@ -54,7 +54,7 @@ def cmd_eval(evalset, config, run_all):
     \b
     Runs: uv run adk eval ./{agent_dir} EVALSET --config_file_path CONFIG
     """
-    require_project_root()
+    chdir_project_root()
     cfg = read_project_config()
     require_agent_directory(cfg)
     agent_dir = f"./{cfg.agent_directory}"

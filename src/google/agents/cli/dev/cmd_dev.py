@@ -17,9 +17,9 @@
 import click
 
 from google.agents.cli._project import (
+    chdir_project_root,
     read_project_config,
     require_agent_directory,
-    require_project_root,
 )
 from google.agents.cli._runner import run
 
@@ -32,7 +32,7 @@ def cmd_dev(port):
     \b
     Runs: uv run adk web .
     """
-    require_project_root()
+    chdir_project_root()
     cfg = read_project_config()
     require_agent_directory(cfg)
 

@@ -21,10 +21,10 @@ import click
 
 from google.agents.cli._project import (
     ProjectConfig,
+    chdir_project_root,
     check_cli_version,
     read_project_config,
     require_deployment_target,
-    require_project_root,
     require_tool,
 )
 from google.agents.cli._runner import run
@@ -143,7 +143,7 @@ def cmd_deploy(
     Use --status to check on a --no-wait deployment:
       agents-cli deploy --status
     """
-    require_project_root()
+    chdir_project_root()
     cfg = read_project_config()
     check_cli_version(cfg)
     require_deployment_target(cfg)

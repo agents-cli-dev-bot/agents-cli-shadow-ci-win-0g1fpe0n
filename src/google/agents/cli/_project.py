@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import sys
 from dataclasses import dataclass, field
@@ -134,18 +135,27 @@ def check_cli_version(cfg: ProjectConfig) -> None:
         )
 
 
-def find_project_root() -> Path | None:
-    """Find the project root by walking up from the current directory looking for pyproject.toml."""
-    current = Path.cwd()
-    for parent in [current, *current.parents]:
-        if (parent / "pyproject.toml").exists():
-            return parent
+def find_project_root(dir: Path | None = None) -> Path | None:
+    """Find the project root by walking up looking for pyproject.toml with [tool.agents-cli]."""
+    if dir is None:
+        dir = Path.cwd()
+    for parent in [dir, *dir.parents]:
+        pyproj = parent / "pyproject.toml"
+        if pyproj.exists():
+            try:
+                with open(pyproj, "rb") as f:
+                    data = tomllib.load(f)
+                if "agents-cli" in data.get("tool", {}):
+                    return parent
+            except Exception:
+                # If it fails to parse or is corrupted, skip it
+                pass
     return None
 
 
 def is_project_moved() -> bool:
-    """Check if the project has been moved by comparing current path with .venv/bin/activate."""
-    root = find_project_root()
+    """Check if the project has been moved by comparing the current path with .venv/bin/activate."""
+    root = find_project_root(Path.cwd())
     if not root:
         return False
 
@@ -172,18 +182,28 @@ def is_project_moved() -> bool:
 # ---------------------------------------------------------------------------
 
 
-def require_project_root() -> None:
-    """Raise if pyproject.toml is missing from the working directory."""
-    if not Path("pyproject.toml").exists():
+def chdir_project_root(dir: Path | None = None) -> None:
+    """
+    Locate the project root relative to the supplied directory and chdir to it.
+    Raise if no root is found.
+    """
+    if dir is None:
+        dir = Path.cwd()
+    root = find_project_root(dir)
+    if not root:
         raise click.ClickException(
-            "No pyproject.toml found in the current directory.\n"
+            "No pyproject.toml found in the current directory or its parents.\n"
             "  Run this command from your project root, or create a project first:\n"
             "    agents-cli init my-agent"
         )
+    os.chdir(root)
 
 
 def require_agent_directory(cfg: ProjectConfig) -> None:
-    """Raise if the configured agent_directory doesn't exist."""
+    """
+    Raise if the configured agent_directory doesn't exist.
+    Assumes cwd is the project root.
+    """
     agent_path = Path(cfg.agent_directory)
     if not agent_path.is_dir():
         raise click.ClickException(

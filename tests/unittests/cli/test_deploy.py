@@ -40,12 +40,19 @@ from google.agents.cli.deploy.cmd_deploy import (
 from google.agents.cli.main import main
 
 
+@pytest.fixture(autouse=True)
+def mock_project_root(fs):
+    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
+    fs.create_dir("app")
+
+
 class TestGenerateRequirementsFile:
     """Tests for _generate_requirements_file."""
 
-    def test_generate_requirements_file(self, tmp_path):
+    def test_generate_requirements_file(self, fs):
         """Verifies uv export is called and file is written."""
-        req_path = str(tmp_path / "app" / "app_utils" / ".requirements.txt")
+        fs.create_dir("/app/app_utils")
+        req_path = "/app/app_utils/.requirements.txt"
         mock_result = MagicMock(returncode=0, stdout="google-adk==1.0\nvertexai==2.0\n")
 
         with patch(
@@ -72,9 +79,10 @@ class TestGenerateRequirementsFile:
             content = f.read()
         assert content == "google-adk==1.0\nvertexai==2.0\n"
 
-    def test_generate_requirements_file_fallback(self, tmp_path):
+    def test_generate_requirements_file_fallback(self, fs):
         """Verifies fallback when --no-annotate fails."""
-        req_path = str(tmp_path / ".requirements.txt")
+        fs.create_dir("/app/app_utils")
+        req_path = "/app/app_utils/.requirements.txt"
         fail_result = MagicMock(returncode=1, stderr="unknown flag")
         ok_result = MagicMock(returncode=0, stdout="google-adk==1.0\n")
 
@@ -92,9 +100,10 @@ class TestGenerateRequirementsFile:
         with open(req_path, encoding="utf-8") as f:
             assert f.read() == "google-adk==1.0\n"
 
-    def test_generate_requirements_file_failure(self, tmp_path):
+    def test_generate_requirements_file_failure(self, fs):
         """Verifies ClickException on total failure."""
-        req_path = str(tmp_path / ".requirements.txt")
+        fs.create_dir("/app/app_utils")
+        req_path = "/app/app_utils/.requirements.txt"
         fail_result = MagicMock(returncode=1, stderr="no lockfile found")
 
         with patch(
@@ -121,7 +130,6 @@ class TestGenerateRequirementsFile:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy"])
@@ -201,7 +209,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy"])
@@ -230,7 +237,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -248,7 +254,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy"])
@@ -283,7 +288,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -320,7 +324,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -352,7 +355,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -378,7 +380,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
         ):
             runner = CliRunner()
             runner.invoke(
@@ -502,8 +503,7 @@ class TestIntrospectAgentViaSubprocess:
 class TestOperationFile:
     """Tests for _operation.py helpers."""
 
-    def test_write_and_read_operation(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
+    def test_write_and_read_operation(self, fs):
         write_operation(
             operation_name="projects/123/locations/us-central1/reasoningEngines/456/operations/789",
             project="my-project",
@@ -517,22 +517,23 @@ class TestOperationFile:
         assert data["deployment_target"] == "agent_engine"
         assert "started_at" in data
 
-    def test_read_operation_returns_none_when_missing(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
+    def test_read_operation_returns_none_when_missing(self, fs):
         assert read_operation() is None
 
-    def test_clear_operation(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
-        (tmp_path / METADATA_FILE).write_text(
-            json.dumps({"remote_agent_engine_id": "x", "pending_operation": {"op": 1}})
+    def test_clear_operation(self, fs):
+        fs.create_file(
+            METADATA_FILE,
+            contents=json.dumps(
+                {"remote_agent_engine_id": "x", "pending_operation": {"op": 1}}
+            ),
         )
         clear_operation()
-        data = json.loads((tmp_path / METADATA_FILE).read_text())
+        with open(METADATA_FILE, encoding="utf-8") as f:
+            data = json.loads(f.read())
         assert "pending_operation" not in data
         assert data["remote_agent_engine_id"] == "x"
 
-    def test_clear_operation_noop_when_missing(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
+    def test_clear_operation_noop_when_missing(self, fs):
         clear_operation()  # should not raise
 
 
@@ -554,7 +555,6 @@ class TestDeployNoWait:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy", "--no-wait"])
@@ -582,7 +582,6 @@ class TestDeployNoWait:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -601,7 +600,6 @@ class TestDeployNoWait:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -628,7 +626,6 @@ class TestDeployStatus:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy", "--status"])
@@ -647,7 +644,6 @@ class TestDeployStatus:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy", "--status"])
@@ -678,7 +674,6 @@ class TestDeployStatus:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -721,7 +716,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -752,7 +746,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -777,7 +770,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -806,7 +798,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -842,7 +833,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -885,7 +875,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -919,7 +908,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -937,23 +925,23 @@ class TestDeployImageFlag:
 class TestProjectConfigVersion:
     """Tests for version field in ProjectConfig."""
 
-    def test_version_from_pyproject(self, tmp_path):
+    def test_version_from_pyproject(self, fs):
         """Version is read from [project].version in pyproject.toml."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "my-agent"\nversion = "1.2.3"\n\n'
-            '[tool.agents-cli]\nagent_directory = "app"\n'
-        )
-        cfg = read_project_config(str(tmp_path))
+        with open("pyproject.toml", "w", encoding="utf-8") as f:
+            f.write(
+                '[project]\nname = "my-agent"\nversion = "1.2.3"\n\n'
+                '[tool.agents-cli]\nagent_directory = "app"\n'
+            )
+        cfg = read_project_config(".")
         assert cfg.version == "1.2.3"
 
-    def test_version_defaults_to_zero(self, tmp_path):
+    def test_version_defaults_to_zero(self, fs):
         """Version defaults to 0.0.0 when not present."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "my-agent"\n\n[tool.agents-cli]\nagent_directory = "app"\n'
-        )
-        cfg = read_project_config(str(tmp_path))
+        with open("pyproject.toml", "w", encoding="utf-8") as f:
+            f.write(
+                '[project]\nname = "my-agent"\n\n[tool.agents-cli]\nagent_directory = "app"\n'
+            )
+        cfg = read_project_config(".")
         assert cfg.version == "0.0.0"
 
     def test_version_default_no_pyproject(self):
@@ -987,7 +975,6 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -1019,7 +1006,6 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -1052,7 +1038,6 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
@@ -1074,7 +1059,6 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_project_root"),
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()

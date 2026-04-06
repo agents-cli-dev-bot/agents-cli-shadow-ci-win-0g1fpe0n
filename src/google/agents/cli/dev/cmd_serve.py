@@ -17,9 +17,9 @@
 import click
 
 from google.agents.cli._project import (
+    chdir_project_root,
     read_project_config,
     require_agent_directory,
-    require_project_root,
 )
 from google.agents.cli._runner import run
 
@@ -32,7 +32,7 @@ def cmd_serve(host, port):
 
     Runs: uv run uvicorn {agent_dir}.fast_api_app:app --host HOST --port PORT --reload
     """
-    require_project_root()
+    chdir_project_root()
     cfg = read_project_config()
     require_agent_directory(cfg)
     args = [
