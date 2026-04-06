@@ -58,15 +58,22 @@ class TestDataIngestionCommand:
             result = runner.invoke(main, ["data-ingestion"])
             assert result.exit_code == 0, result.output
 
-            # First call: uv sync in pipeline dir
-            sync_call = mock_run.call_args_list[0]
-            assert sync_call[0][0] == ["uv", "sync"]
-            assert sync_call[1]["cwd"] == "data_ingestion/data_ingestion_pipeline"
-
-            # Second call: uv run python submit_pipeline.py in pipeline dir
-            run_call = mock_run.call_args_list[1]
-            assert run_call[0][0][:4] == ["uv", "run", "python", "submit_pipeline.py"]
-            assert run_call[1]["cwd"] == "data_ingestion/data_ingestion_pipeline"
+            calls_and_cwds = [(c[0][0], c[1].get("cwd")) for c in mock_run.call_args_list]
+            sync_call_entry = (["uv", "sync"], "data_ingestion/data_ingestion_pipeline")
+            run_call_entry = next(
+                (
+                    c
+                    for c in calls_and_cwds
+                    if c[0][:4] == ["uv", "run", "python", "submit_pipeline.py"]
+                    and c[1] == "data_ingestion/data_ingestion_pipeline"
+                ),
+                None,
+            )
+            assert sync_call_entry in calls_and_cwds
+            assert run_call_entry is not None
+            assert calls_and_cwds.index(sync_call_entry) < calls_and_cwds.index(
+                run_call_entry
+            )
 
     def test_vector_search_passes_project_and_region(self):
         mock_result = MagicMock(returncode=0)
@@ -88,11 +95,14 @@ class TestDataIngestionCommand:
             )
             assert result.exit_code == 0, result.output
 
-            run_call = mock_run.call_args_list[1][0][0]
-            assert "--project" in run_call
-            assert "my-proj" in run_call
-            assert "--region" in run_call
-            assert "us-east1" in run_call
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            assert any(
+                "--project" in cmd
+                and "my-proj" in cmd
+                and "--region" in cmd
+                and "us-east1" in cmd
+                for cmd in calls
+            )
 
     def test_vertex_ai_search_syncs_and_runs_in_ingestion_dir(self):
         mock_result = MagicMock(returncode=0)
@@ -112,22 +122,34 @@ class TestDataIngestionCommand:
             result = runner.invoke(main, ["data-ingestion"])
             assert result.exit_code == 0, result.output
 
-            # First call: uv sync in data_ingestion dir
-            sync_call = mock_run.call_args_list[0]
-            assert sync_call[0][0] == ["uv", "sync"]
-            assert sync_call[1]["cwd"] == "data_ingestion"
-
-            # Second call: upload sample data in data_ingestion dir
-            upload_call = mock_run.call_args_list[1]
-            assert "upload_sample_data" in upload_call[0][0][-1]
-            assert upload_call[1]["cwd"] == "data_ingestion"
-
-            # Third call: connector sync runs from project root (no cwd)
-            sync_connector_call = mock_run.call_args_list[2]
-            assert any(
-                "start_connector_run.py" in arg for arg in sync_connector_call[0][0]
+            calls_and_cwds = [(c[0][0], c[1].get("cwd")) for c in mock_run.call_args_list]
+            sync_call_entry = (["uv", "sync"], "data_ingestion")
+            upload_call_entry = next(
+                (
+                    c
+                    for c in calls_and_cwds
+                    if "upload_sample_data" in c[0][-1] and c[1] == "data_ingestion"
+                ),
+                None,
             )
-            assert sync_connector_call[1].get("cwd") is None
+            connector_call_entry = next(
+                (
+                    c
+                    for c in calls_and_cwds
+                    if any("start_connector_run.py" in arg for arg in c[0])
+                    and c[1] is None
+                ),
+                None,
+            )
+            assert sync_call_entry in calls_and_cwds
+            assert upload_call_entry is not None
+            assert connector_call_entry is not None
+            assert calls_and_cwds.index(sync_call_entry) < calls_and_cwds.index(
+                upload_call_entry
+            )
+            assert calls_and_cwds.index(upload_call_entry) < calls_and_cwds.index(
+                connector_call_entry
+            )
 
     def test_missing_data_ingestion_dir_raises_error(self):
         with (

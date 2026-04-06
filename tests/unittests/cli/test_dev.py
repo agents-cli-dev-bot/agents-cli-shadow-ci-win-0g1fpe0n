@@ -304,15 +304,15 @@ class TestLintCommand:
         ) as mock_run:
             runner = CliRunner()
             runner.invoke(main, ["lint"])
-            # First call should be uv sync --dev --extra lint
-            sync_call = mock_run.call_args_list[0][0][0]
-            assert sync_call == ["uv", "sync", "--dev", "--extra", "lint"]
-            # Second call should be ruff check
-            check_call = mock_run.call_args_list[1][0][0]
-            assert check_call == ["uv", "run", "ruff", "check", "."]
-            # Third call should be ruff format --check
-            fmt_call = mock_run.call_args_list[2][0][0]
-            assert fmt_call == ["uv", "run", "ruff", "format", ".", "--check"]
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            sync_cmd = ["uv", "sync", "--dev", "--extra", "lint"]
+            check_cmd = ["uv", "run", "ruff", "check", "."]
+            format_cmd = ["uv", "run", "ruff", "format", ".", "--check"]
+            assert sync_cmd in calls
+            assert check_cmd in calls
+            assert format_cmd in calls
+            assert calls.index(sync_cmd) < calls.index(check_cmd)
+            assert calls.index(sync_cmd) < calls.index(format_cmd)
 
     def test_lint_fix_mode(self):
         mock_result = MagicMock(returncode=0)
@@ -321,9 +321,11 @@ class TestLintCommand:
         ) as mock_run:
             runner = CliRunner()
             runner.invoke(main, ["lint", "--fix"])
-            # Skip sync call (index 0), check the ruff call
-            ruff_call = mock_run.call_args_list[1][0][0]
-            assert "--fix" in ruff_call
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            assert any(
+                cmd[:4] == ["uv", "run", "ruff", "check"] and "--fix" in cmd
+                for cmd in calls
+            )
 
     def test_lint_calls_ty(self):
         mock_result = MagicMock(returncode=0)
@@ -397,18 +399,12 @@ class TestTestCommand:
         ) as mock_run:
             runner = CliRunner()
             runner.invoke(main, ["test"])
-            # First call syncs dev deps
-            sync_call = mock_run.call_args_list[0][0][0]
-            assert sync_call == ["uv", "sync", "--dev"]
-            # Second call runs pytest
-            pytest_call = mock_run.call_args_list[1][0][0]
-            assert pytest_call == [
-                "uv",
-                "run",
-                "pytest",
-                "tests/unit",
-                "tests/integration",
-            ]
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            sync_cmd = ["uv", "sync", "--dev"]
+            pytest_cmd = ["uv", "run", "pytest", "tests/unit", "tests/integration"]
+            assert sync_cmd in calls
+            assert pytest_cmd in calls
+            assert calls.index(sync_cmd) < calls.index(pytest_cmd)
 
     def test_test_unit_only(self):
         mock_result = MagicMock(returncode=0)
@@ -417,9 +413,8 @@ class TestTestCommand:
         ) as mock_run:
             runner = CliRunner()
             runner.invoke(main, ["test", "--unit-only"])
-            # Second call (after sync) runs pytest with unit only
-            pytest_call = mock_run.call_args_list[1][0][0]
-            assert pytest_call == ["uv", "run", "pytest", "tests/unit"]
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            assert ["uv", "run", "pytest", "tests/unit"] in calls
 
 
 class TestInstallCommand:

@@ -56,14 +56,21 @@ class TestInfraDevCommand:
                 runner.invoke(main, ["infra", "dev"])
                 # Should have two calls: terraform init, terraform apply
                 assert mock_run.call_count == 2
-                init_args = mock_run.call_args_list[0][0][0]
-                assert "terraform" in init_args
-                assert "-chdir=deployment/terraform/dev" in init_args
-                assert "init" in init_args
-
-                apply_args = mock_run.call_args_list[1][0][0]
-                assert "terraform" in apply_args
-                assert "apply" in apply_args
+                calls = [c[0][0] for c in mock_run.call_args_list]
+                assert any(
+                    "terraform" in cmd
+                    and "-chdir=deployment/terraform/dev" in cmd
+                    and "init" in cmd
+                    for cmd in calls
+                )
+                assert any("terraform" in cmd and "apply" in cmd for cmd in calls)
+                init_idx = next(
+                    i for i, c in enumerate(calls) if "terraform" in c and "init" in c
+                )
+                apply_idx = next(
+                    i for i, c in enumerate(calls) if "terraform" in c and "apply" in c
+                )
+                assert init_idx < apply_idx
             finally:
                 os.chdir(old_cwd)
 
@@ -85,8 +92,11 @@ class TestInfraDevCommand:
             try:
                 runner = CliRunner()
                 runner.invoke(main, ["infra", "dev", "--auto-approve"])
-                apply_args = mock_run.call_args_list[1][0][0]
-                assert "-auto-approve" in apply_args
+                calls = [c[0][0] for c in mock_run.call_args_list]
+                assert any(
+                    "terraform" in cmd and "apply" in cmd and "-auto-approve" in cmd
+                    for cmd in calls
+                )
             finally:
                 os.chdir(old_cwd)
 
@@ -108,9 +118,14 @@ class TestInfraDevCommand:
             try:
                 runner = CliRunner()
                 runner.invoke(main, ["infra", "dev", "--project", "my-proj"])
-                apply_args = mock_run.call_args_list[1][0][0]
-                assert "-var" in apply_args
-                assert "dev_project_id=my-proj" in apply_args
+                calls = [c[0][0] for c in mock_run.call_args_list]
+                assert any(
+                    "terraform" in cmd
+                    and "apply" in cmd
+                    and "-var" in cmd
+                    and "dev_project_id=my-proj" in cmd
+                    for cmd in calls
+                )
             finally:
                 os.chdir(old_cwd)
 
@@ -132,8 +147,12 @@ class TestInfraDevCommand:
             try:
                 runner = CliRunner()
                 runner.invoke(main, ["infra", "dev"])
-                apply_args = mock_run.call_args_list[1][0][0]
-                assert "-var" not in apply_args
+                calls = [c[0][0] for c in mock_run.call_args_list]
+                apply_calls = [
+                    cmd for cmd in calls if "terraform" in cmd and "apply" in cmd
+                ]
+                assert len(apply_calls) > 0
+                assert all("-var" not in cmd for cmd in apply_calls)
             finally:
                 os.chdir(old_cwd)
 

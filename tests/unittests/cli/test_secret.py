@@ -82,10 +82,14 @@ class TestSecretSet:
             )
             assert result.exit_code == 0
             assert mock_run.call_count == 2
-            # Second call should use "versions add"
-            second_args = mock_run.call_args_list[1][0][0]
-            assert "versions" in second_args
-            assert "add" in second_args
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            assert any("create" in cmd for cmd in calls)
+            assert any("versions" in cmd and "add" in cmd for cmd in calls)
+            create_idx = next(i for i, c in enumerate(calls) if "create" in c)
+            add_idx = next(
+                i for i, c in enumerate(calls) if "versions" in c and "add" in c
+            )
+            assert create_idx < add_idx
 
     def test_secret_set_with_project(self):
         """secret set passes --project to gcloud."""
