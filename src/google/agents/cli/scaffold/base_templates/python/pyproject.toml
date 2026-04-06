@@ -125,10 +125,10 @@ deployment_target = "{{cookiecutter.deployment_target}}"
 session_type = "{{cookiecutter.session_type or 'none'}}"
 cicd_runner = "{{cookiecutter.cicd_runner}}"
 include_data_ingestion = {{ cookiecutter.data_ingestion | lower }}
-{%- if cookiecutter.is_a2a %}
+{% if cookiecutter.is_a2a %}
 is_a2a = true
-{%- endif %}
+{% endif %}
 datastore = "{{cookiecutter.datastore_type or 'none'}}"
-{%- if cookiecutter.agent_guidance_filename != "GEMINI.md" %}
+{% if cookiecutter.agent_guidance_filename != "GEMINI.md" %}
 agent_guidance_filename = "{{cookiecutter.agent_guidance_filename}}"
-{%- endif %}
+{% endif %}
