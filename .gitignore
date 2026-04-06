@@ -215,3 +215,7 @@ agents-cli-main/
 previous_experiment/
 prompt.md
 CLAUDE.md
+
+# Git worktrees
+.worktrees/
+worktrees/
