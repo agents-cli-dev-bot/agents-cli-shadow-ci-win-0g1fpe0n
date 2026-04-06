@@ -22,6 +22,7 @@ import yaml
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
+from google.agents.cli.setup.cmd_setup import SKILLS_NPX_PACKAGE
 
 
 def _parse_frontmatter(content):
@@ -119,7 +120,7 @@ class TestSetupCallsNpxSkills:
         assert result.exit_code == 0
         call_args = mock_popen.call_args[0][0]
         assert "npx" in call_args
-        assert "skills" in call_args
+        assert SKILLS_NPX_PACKAGE in call_args
         assert "add" in call_args
         assert any("skills" in str(a) for a in call_args)
         assert "-g" in call_args
@@ -453,7 +454,7 @@ class TestRemoveCallsNpxSkills:
         assert result.exit_code == 0
         call_args = mock_popen.call_args[0][0]
         assert "npx" in call_args
-        assert "skills" in call_args
+        assert SKILLS_NPX_PACKAGE in call_args
         assert "remove" in call_args
         assert "-g" in call_args
 
@@ -480,7 +481,7 @@ class TestUpdateCallsNpxSkills:
         assert result.exit_code == 0
         call_args = mock_popen.call_args[0][0]
         assert "npx" in call_args
-        assert "skills" in call_args
+        assert SKILLS_NPX_PACKAGE in call_args
         assert "update" in call_args
         assert "-g" in call_args
 
