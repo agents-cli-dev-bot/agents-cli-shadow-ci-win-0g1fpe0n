@@ -37,7 +37,7 @@ REGION ?= europe-west4
 
 simulate:
 	gcloud builds submit . \
-		--config .cloudbuild/cd/simulate.yaml \
+		--config tools/simulator/cloudbuild/simulate.yaml \
 		--substitutions _SCENARIO=$(SCENARIO) \
 		--region $(REGION) \
 		--project $(PROJECT_ID) \

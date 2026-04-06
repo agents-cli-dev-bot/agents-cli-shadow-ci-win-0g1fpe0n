@@ -134,7 +134,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 | Deployment-specific logic | `scaffold/deployment_targets/<target>/` | Base templates for shared code |
 | Agent-specific feature | `scaffold/agents/<agent>/` | Other agents for consistency |
 | New CLI command/flag | CLI modules under `src/google/agents/cli/` | Existing commands for patterns |
-| CI/CD changes | Both `.github/` AND `.cloudbuild/` | Keep in sync |
+| CI/CD changes | `.github/` | May also need to adjust integration or e2e tests |
 
 ---
 
@@ -297,6 +297,8 @@ make simulate PROJECT_ID=my-project    # run on a different GCP project
 
 Scenarios live in `tools/simulator/scenarios/`. Results are uploaded to `gs://acli-test-cicd-logs-data/simulator/`. See `tools/simulator/README.md` for details.
 
+`tools/simulator/cloudbuild/` contains relevant cloud build files, and `tools/simulator/containers/` contains Docker images.
+
 ### Common Test Combinations
 
 ```bash
@@ -323,13 +325,6 @@ _TEST_AGENT_COMBINATION="agentic_rag,agent_engine,--datastore,vertex_ai_search" 
 ---
 
 ## CI/CD Integration
-
-### Cloud Build (`.cloudbuild/`)
-
-| Path | Purpose |
-|------|---------|
-| `cd/simulate.yaml` | Agent simulator (Gemini + Claude build agents end-to-end) |
-| `containers/` | Docker images for E2E tests and data processing |
 
 ### GitHub Actions (`.github/workflows/`)
 
