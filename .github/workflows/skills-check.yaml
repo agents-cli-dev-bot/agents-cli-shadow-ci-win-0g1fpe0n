@@ -16,7 +16,6 @@ name: Skills Snippet Validation on PR and Schedule
 
 on:
   pull_request:
-    branches: [ "main" ]
     paths:
       - 'skills/**/*.md'
       - 'tools/skills/**'

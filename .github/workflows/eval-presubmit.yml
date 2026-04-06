@@ -16,7 +16,6 @@ name: 'Eval Presubmit'
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - 'benchmarks/**'
       - 'tools/**'

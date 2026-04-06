@@ -16,8 +16,6 @@ name: 'test-windows-compatibility'
 
 on:
   pull_request:
-    branches:
-      - 'main'
     paths:
       - 'pyproject.toml'
   merge_group:

@@ -16,8 +16,6 @@ name: 'lint-templated-agents'
 
 on:
   pull_request:
-    branches:
-      - 'main'
   merge_group:
 
 concurrency:
