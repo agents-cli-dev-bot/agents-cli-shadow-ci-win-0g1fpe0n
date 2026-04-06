@@ -299,8 +299,11 @@ def cmd_deploy(
         if process.returncode != 0:
             stderr = "".join(stderr_chars)
             if "SERVICE_DISABLED" in stderr:
-                _enable_cloud_run_apis(project)
-                run(args, check_err_msg="Cloud Run deployment failed")
+                raise click.ClickException(
+                    "Cloud Run or Cloud Build API is not enabled.\n"
+                    "Please enable them by running:\n"
+                    f"  gcloud services enable cloudbuild.googleapis.com run.googleapis.com --project={project}"
+                )
             else:
                 raise click.ClickException(
                     f"Cloud Run deployment failed (exit code {process.returncode})"
@@ -341,16 +344,6 @@ def _extract_labels(extra_args):
         else:
             remaining.append(arg)
     return labels, remaining
-
-
-def _enable_cloud_run_apis(project: str | None) -> None:
-    """Enable Cloud Build and Cloud Run APIs, then retry the deployment."""
-    click.echo("Enabling required APIs (Cloud Build, Cloud Run)...")
-    enable_base = ["gcloud", "services", "enable"]
-    if project:
-        enable_base.extend(["--project", project])
-    for api in ("cloudbuild.googleapis.com", "run.googleapis.com"):
-        run([*enable_base, api], capture=True, print_cmd=False, check=False)
 
 
 def _check_deploy_status(cfg: ProjectConfig, project: str | None, region: str) -> None:

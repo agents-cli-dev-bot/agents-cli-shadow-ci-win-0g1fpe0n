@@ -108,45 +108,9 @@ def create_github_connection(
     console.print("\n🔗 Creating GitHub connection...")
 
     # First, ensure required APIs are enabled
-    console.print("🔧 Ensuring required APIs are enabled...")
-    try:
-        # Enable Cloud Build API
-        run_command(
-            [
-                "gcloud",
-                "services",
-                "enable",
-                "cloudbuild.googleapis.com",
-                "--project",
-                project_id,
-            ],
-            capture_output=True,
-            check=False,  # Don't fail if already enabled
-        )
-        console.print("✅ Cloud Build API enabled")
-
-        # Enable Secret Manager API
-        run_command(
-            [
-                "gcloud",
-                "services",
-                "enable",
-                "secretmanager.googleapis.com",
-                "--project",
-                project_id,
-            ],
-            capture_output=True,
-            check=False,  # Don't fail if already enabled
-        )
-        console.print("✅ Secret Manager API enabled")
-
-        # Wait for the APIs to fully initialize and create the service account
-        console.print(
-            "⏳ Waiting for Cloud Build service account to be created (this typically takes 5-10 seconds)..."
-        )
-        time.sleep(10)
-    except subprocess.CalledProcessError as e:
-        console.print(f"⚠️ Could not enable required APIs: {e}", style="yellow")
+    require_apis_enabled(
+        project_id, ["cloudbuild.googleapis.com", "secretmanager.googleapis.com"]
+    )
 
     # Get the Cloud Build service account and grant permissions with retry logic
     try:
@@ -426,14 +390,15 @@ def print_cicd_summary(
     )
 
 
-def ensure_apis_enabled(project_id: str, apis: list[str]) -> None:
-    """Check and enable required APIs and set up necessary permissions.
+def require_apis_enabled(project_id: str, apis: list[str]) -> None:
+    """Check required APIs and fail if not enabled.
 
     Args:
-        project_id: GCP project ID where APIs should be enabled
-        apis: List of API service names to check and enable
+        project_id: GCP project ID where APIs should be checked
+        apis: List of API service names to check
     """
     console.print("\n🔍 Checking required APIs...")
+    missing_apis = []
     for api in apis:
         try:
             # Check if API is enabled
@@ -451,64 +416,23 @@ def ensure_apis_enabled(project_id: str, apis: list[str]) -> None:
 
             services = json.loads(result.stdout)
             if not services:  # API not enabled
-                console.print(f"📡 Enabling {api}...")
-                run_command(
-                    ["gcloud", "services", "enable", api, f"--project={project_id}"]
-                )
-                console.print(f"✅ Enabled {api}")
+                missing_apis.append(api)
             else:
                 console.print(f"✅ {api} already enabled")
         except subprocess.CalledProcessError as e:
-            console.print(f"❌ Failed to check/enable {api}: {e!s}", style="bold red")
+            console.print(f"❌ Failed to check {api}: {e!s}", style="bold red")
             raise
 
-    # Get the Cloud Build service account
-    console.print("\n🔑 Setting up service account permissions...")
-    try:
-        result = run_command(
-            ["gcloud", "projects", "get-iam-policy", project_id, "--format=json"],
-            capture_output=True,
-        )
-
-        project_number = get_project_number(project_id)
-
-        cloudbuild_sa = (
-            f"service-{project_number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
-        )
-
-        # Grant Secret Manager Admin role to Cloud Build service account
-        console.print(f"📦 Granting Secret Manager Admin role to {cloudbuild_sa}...")
-        run_command(
-            [
-                "gcloud",
-                "projects",
-                "add-iam-policy-binding",
-                project_id,
-                f"--member=serviceAccount:{cloudbuild_sa}",
-                "--role=roles/secretmanager.admin",
-                "--condition=None",
-            ]
-        )
-        console.print("✅ Permissions granted to Cloud Build service account")
-
-    except (PermissionError, ValueError) as e:
-        console.print(
-            f"❌ Failed to set up service account permissions: {e!s}", style="bold red"
-        )
-        raise
-    except subprocess.CalledProcessError as e:
-        console.print(
-            f"❌ Failed to set up service account permissions: {e!s}", style="bold red"
-        )
-        raise
-    except Exception as e:
-        console.print(
-            f"❌ Failed to set up service account permissions: {e!s}", style="bold red"
-        )
-        raise
-
-    # Add a small delay to allow API enablement and IAM changes to propagate
-    time.sleep(10)
+    if missing_apis:
+        console.print("\n❌ Missing required APIs:", style="bold red")
+        for api in missing_apis:
+            console.print(f"  • {api}")
+        console.print("\nPlease enable them by running:")
+        for api in missing_apis:
+            console.print(
+                f"  [cyan]gcloud services enable {api} --project={project_id}[/]"
+            )
+        raise click.ClickException("Required APIs are not enabled.")
 
 
 @backoff.on_exception(

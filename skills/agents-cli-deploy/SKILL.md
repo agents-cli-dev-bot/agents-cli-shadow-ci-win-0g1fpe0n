@@ -166,6 +166,21 @@ Check `deployment/terraform/iam.tf` for exact role bindings. Cross-project permi
 
 ---
 
+## Required APIs
+
+The following Google Cloud APIs must be enabled in your project for the skills and deployment to work:
+
+- **`cloudbuild.googleapis.com`** — Required for building container images and running CI/CD pipelines.
+- **`secretmanager.googleapis.com`** — Required for managing secrets and API keys.
+- **`run.googleapis.com`** — Required for deploying to Cloud Run.
+
+Ensure these are enabled before running deployment or CI/CD setup commands:
+```bash
+gcloud services enable cloudbuild.googleapis.com secretmanager.googleapis.com run.googleapis.com --project=YOUR_PROJECT_ID
+```
+
+---
+
 ## Secret Manager (for API Credentials)
 
 Instead of passing sensitive keys as environment variables, use GCP Secret Manager.

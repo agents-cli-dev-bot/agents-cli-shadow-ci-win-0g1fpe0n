@@ -340,7 +340,7 @@ class TestSetupCICD:
             patch("pathlib.Path.exists", return_value=True),
             patch("shutil.copy2"),
             patch("builtins.open", mock_open()),
-            patch("google.agents.cli.infra._cicd_utils.ensure_apis_enabled"),
+            patch("google.agents.cli.infra._cicd_utils.require_apis_enabled"),
             patch(
                 "google.agents.cli.infra._cicd_utils.run_command",
                 side_effect=run_command_side_effect,
@@ -488,7 +488,7 @@ class TestSetupCICD:
 
         # Mock required dependencies
         with (
-            patch("google.agents.cli.infra._cicd_utils.ensure_apis_enabled"),
+            patch("google.agents.cli.infra._cicd_utils.require_apis_enabled"),
             patch(
                 "google.agents.cli.infra._cicd_utils.run_command",
                 side_effect=run_command_side_effect,
