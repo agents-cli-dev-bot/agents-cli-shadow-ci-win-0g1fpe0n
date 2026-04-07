@@ -46,6 +46,22 @@ def mock_project_root(fs):
     fs.create_dir("app")
 
 
+@pytest.fixture(autouse=True)
+def _mock_resolve_project():
+    """All deploy tests get a resolved project by default.
+
+    Tests that exercise project resolution directly should mock ``run``
+    to return appropriate gcloud output instead of relying on this
+    fixture.  The fixture is an ``autouse`` convenience so that the
+    majority of tests don't need to care about project resolution.
+    """
+    with patch(
+        "google.agents.cli.deploy.cmd_deploy._try_resolve_gcp_project",
+        return_value="test-project",
+    ):
+        yield
+
+
 class TestGenerateRequirementsFile:
     """Tests for _generate_requirements_file."""
 
@@ -147,10 +163,6 @@ class TestGenerateRequirementsFile:
             patch(
                 "google.agents.cli.deploy.agent_engine._generate_requirements_file"
             ) as mock_gen,
-            patch(
-                "google.agents.cli.deploy.agent_engine.google.auth.default",
-                return_value=(None, "test-project"),
-            ),
             patch("google.agents.cli.deploy.agent_engine.vertexai"),
             patch(
                 "google.agents.cli.deploy.agent_engine._introspect_agent_via_subprocess",
@@ -181,7 +193,9 @@ class TestGenerateRequirementsFile:
                     project_name="test-agent",
                 )
                 try:
-                    deploy_agent_engine(cfg=cfg, requirements_file="/tmp/reqs.txt")
+                    deploy_agent_engine(
+                        cfg=cfg, project="test-project", requirements_file="/tmp/reqs.txt"
+                    )
                 except Exception:
                     pass  # We only care that _generate was NOT called
                 mock_gen.assert_not_called()
@@ -461,10 +475,6 @@ class TestIntrospectAgentViaSubprocess:
 
         with (
             patch("google.agents.cli.deploy.agent_engine._generate_requirements_file"),
-            patch(
-                "google.agents.cli.deploy.agent_engine.google.auth.default",
-                return_value=(None, "test-project"),
-            ),
             patch("google.agents.cli.deploy.agent_engine.vertexai"),
             patch(
                 "google.agents.cli.deploy.agent_engine._introspect_agent_via_subprocess",
@@ -494,7 +504,7 @@ class TestIntrospectAgentViaSubprocess:
                     agent_directory="app",
                     project_name="test-agent",
                 )
-                deploy_agent_engine(cfg=cfg)
+                deploy_agent_engine(cfg=cfg, project="test-project")
                 mock_introspect.assert_called_once_with(
                     "app.agent_engine_app", "agent_engine"
                 )
@@ -859,17 +869,15 @@ class TestDeployImageFlag:
             project_name="test-agent",
         )
         mock_result = MagicMock(returncode=0, stdout="10.0.0.1")
-        mock_gcloud_result = MagicMock(returncode=0, stdout="resolved-proj\n")
-
-        def mock_run_side_effect(args, **kwargs):
-            if isinstance(args, list) and "get-value" in args:
-                return mock_gcloud_result
-            return mock_result
 
         with (
             patch(
+                "google.agents.cli.deploy.cmd_deploy._try_resolve_gcp_project",
+                return_value="resolved-proj",
+            ),
+            patch(
                 "google.agents.cli.deploy.cmd_deploy.run",
-                side_effect=mock_run_side_effect,
+                return_value=mock_result,
             ) as mock_run,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -881,8 +889,6 @@ class TestDeployImageFlag:
             runner.invoke(main, ["deploy"])
             all_cmds = [call[0][0] for call in mock_run.call_args_list]
             cmd_strs = [" ".join(str(a) for a in cmd) for cmd in all_cmds]
-            # First call should be gcloud config get-value project
-            assert "gcloud config get-value project" in cmd_strs[0]
             # Terraform should use resolved project
             tf_apply_cmds = [s for s in cmd_strs if "terraform" in s and "apply" in s]
             assert len(tf_apply_cmds) == 1
@@ -898,11 +904,10 @@ class TestDeployImageFlag:
             deployment_target="gke",
             project_name="test-agent",
         )
-        mock_result = MagicMock(returncode=0, stdout="")
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy.run",
-                return_value=mock_result,
+                "google.agents.cli.deploy.cmd_deploy._try_resolve_gcp_project",
+                return_value=None,
             ),
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -913,7 +918,7 @@ class TestDeployImageFlag:
             runner = CliRunner()
             result = runner.invoke(main, ["deploy"])
             assert result.exit_code != 0
-            assert "GCP project ID is required" in result.output
+            assert "Could not determine GCP project" in result.output
 
     def test_deploy_help_shows_image(self):
         """--help output includes --image."""

@@ -149,6 +149,16 @@ def cmd_deploy(
     require_deployment_target(cfg)
     region = region or cfg.region
 
+    # Resolve project once upfront — all deployment targets need it
+    if not project:
+        project = _try_resolve_gcp_project()
+    if not project:
+        raise click.ClickException(
+            "Could not determine GCP project.\n"
+            "  Pass --project <PROJECT_ID> or set a default:\n"
+            "    gcloud config set project <PROJECT_ID>"
+        )
+
     if status:
         _check_deploy_status(cfg, project, region)
         return
@@ -160,7 +170,7 @@ def cmd_deploy(
     if cfg.deployment_target == "agent_engine":
         if dry_run:
             click.echo(
-                f"  Would deploy to Vertex AI Agent Engine: project={project or '<ADC>'}"
+                f"  Would deploy to Vertex AI Agent Engine: project={project}"
                 f", region={region}"
             )
             return
@@ -181,19 +191,6 @@ def cmd_deploy(
             "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
         )
         service_name = cfg.project_name or "agent"
-
-        # Resolve project from ADC if not explicitly provided
-        if not project:
-            try:
-                result = subprocess.run(
-                    ["gcloud", "config", "get-value", "project"],
-                    capture_output=True,
-                    text=True,
-                    check=True,
-                )
-                project = result.stdout.strip() or None
-            except (subprocess.CalledProcessError, OSError):
-                pass
 
         # Build set of CLI-managed args for conflict detection
         managed_args = {
@@ -346,7 +343,17 @@ def _extract_labels(extra_args):
     return labels, remaining
 
 
-def _check_deploy_status(cfg: ProjectConfig, project: str | None, region: str) -> None:
+def _enable_cloud_run_apis(project: str | None) -> None:
+    """Enable Cloud Build and Cloud Run APIs, then retry the deployment."""
+    click.echo("Enabling required APIs (Cloud Build, Cloud Run)...")
+    enable_base = ["gcloud", "services", "enable"]
+    if project:
+        enable_base.extend(["--project", project])
+    for api in ("cloudbuild.googleapis.com", "run.googleapis.com"):
+        run([*enable_base, api], capture=True, print_cmd=False, check=False)
+
+
+def _check_deploy_status(cfg: ProjectConfig, project: str, region: str) -> None:
     """Check the status of a pending --no-wait deployment."""
     if cfg.deployment_target == "agent_engine":
         check_agent_engine_operation(
@@ -413,11 +420,11 @@ def _check_cloud_run_status(cfg: ProjectConfig, project: str | None, region: str
             click.echo(f"   Reason: {reason}")
 
 
-def _resolve_gcp_project(project: str | None) -> str:
-    """Resolve GCP project from --project flag or gcloud default config."""
-    if project:
-        return project
+def _try_resolve_gcp_project() -> str | None:
+    """Try to resolve GCP project from gcloud default config.
 
+    Returns the project ID if found, or None with a warning if not.
+    """
     result = run(
         ["gcloud", "config", "get-value", "project"],
         capture=True,
@@ -428,11 +435,7 @@ def _resolve_gcp_project(project: str | None) -> str:
     if resolved and resolved != "(unset)":
         return resolved
 
-    raise click.ClickException(
-        "GCP project ID is required for GKE deployments.\n"
-        "  Pass --project <PROJECT_ID> or set a default:\n"
-        "    gcloud config set project <PROJECT_ID>"
-    )
+    return None
 
 
 def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
@@ -467,8 +470,6 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     service_name = cfg.project_name or "agent"
     cluster_name = cluster_name or f"{service_name}-dev"
 
-    # Resolve project early — needed for Terraform, image build, and credentials
-    project = _resolve_gcp_project(project)
     if not image:
         require_tool(
             "terraform",

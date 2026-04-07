@@ -29,7 +29,6 @@ import warnings
 from typing import Any
 
 import click
-import google.auth
 import vertexai
 from google.cloud import resourcemanager_v3
 from google.iam.v1 import iam_policy_pb2, policy_pb2
@@ -284,7 +283,7 @@ def _generate_requirements_file(requirements_path: str) -> None:
 
 def deploy_agent_engine(
     cfg: ProjectConfig,
-    project: str | None = None,
+    project: str,
     location: str = "us-central1",
     display_name: str | None = None,
     description: str = "",
@@ -363,13 +362,6 @@ def deploy_agent_engine(
     # Enable telemetry by default
     env_vars.setdefault("GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY", "true")
     env_vars.setdefault("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "true")
-
-    if not project:
-        _, project = google.auth.default()
-    if not project:
-        raise click.ClickException(
-            "Could not determine GCP project. Pass --project or set a default project."
-        )
 
     print("""
     ╔═══════════════════════════════════════════════════════════╗
@@ -582,7 +574,7 @@ def _start_deploy_operation(
 
 def check_agent_engine_operation(
     cfg: ProjectConfig,
-    project: str | None = None,
+    project: str,
     location: str = "us-central1",
 ) -> None:
     """Check the status of a pending Agent Engine deploy operation."""
@@ -594,18 +586,10 @@ def check_agent_engine_operation(
         )
 
     operation_name = op_data["operation_name"]
-    project = project or op_data.get("project")
     location = (
         location if location != "us-central1" else op_data.get("location", location)
     )
     started_at = op_data.get("started_at", "")
-
-    if not project:
-        _, project = google.auth.default()
-    if not project:
-        raise click.ClickException(
-            "Could not determine GCP project. Pass --project or set a default project."
-        )
 
     client = vertexai.Client(project=project, location=location)
     operation = client.agent_engines._get_agent_operation(
