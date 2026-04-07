@@ -41,7 +41,7 @@ def write_operation(
         "project": project,
         "location": location,
         "deployment_target": deployment_target,
-        "started_at": datetime.datetime.now(tz=datetime.UTC).isoformat(),
+        "started_at": datetime.datetime.now(tz=datetime.timezone.utc).isoformat(),
     }
 
     # Merge into existing metadata if present

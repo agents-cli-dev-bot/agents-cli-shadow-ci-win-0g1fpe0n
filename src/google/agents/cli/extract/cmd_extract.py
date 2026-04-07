@@ -24,14 +24,15 @@ from datetime import datetime
 from typing import Any
 
 if sys.version_info >= (3, 11):
-    import tomllib
     from datetime import UTC
+
+    import tomllib
 else:
     from datetime import timezone
 
     import tomli as tomllib
 
-    UTC = timezone.utc  # noqa: UP017 - Required for Python 3.10 compatibility
+    UTC = timezone.utc
 
 import click
 from jinja2 import Environment, FileSystemLoader, StrictUndefined

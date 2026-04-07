@@ -29,7 +29,7 @@ if sys.version_info >= (3, 11):
 else:
     from datetime import timezone
 
-    UTC = timezone.utc  # noqa: UP017 - Required for Python 3.10 compatibility
+    UTC = timezone.utc
 
 import yaml
 from cookiecutter.main import cookiecutter
