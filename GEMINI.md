@@ -321,6 +321,20 @@ _TEST_AGENT_COMBINATION="agentic_rag,agent_engine,--datastore,vertex_ai_search" 
 - [ ] One alternate agent with same deployment target
 - [ ] One alternate deployment target with same agent
 
+### Testing Conventions
+
+- **Test the public API, not private functions.** Avoid writing dedicated test classes for `_`-prefixed helpers — they couple tests to implementation details and break on refactors. Instead, test the public command/function and let it exercise internals. If a private function is complex enough to need its own test grid, consider promoting it to a public function in its own module.
+- **Mock at boundaries, not internals.** Avoid `@mock.patch` on private functions from the same module — it makes tests brittle because any refactor (rename, inline, extract) breaks them. Mock at external boundaries instead: `subprocess.run`, network calls, filesystem.
+- **Use pyfakefs for filesystem tests.** Prefer the `fs` fixture (from pyfakefs) over `tmp_path` + mocks. It provides a fake in-memory filesystem that isolates tests without touching disk:
+  ```python
+  def test_reads_config(self, fs):
+      fs.create_file("/project/pyproject.toml", contents='[project]\nname = "my-agent"\n')
+      cfg = read_project_config("/project")
+      assert cfg.project_name == "my-agent"
+  ```
+- **Keep test files aligned with source.** Tests for `src/.../publish/cmd_publish.py` belong in `tests/.../test_publish.py`, not scattered across unrelated directories.
+- **Don't over-test.** Prefer a few focused tests on the public function over many small test classes for each private helper. Redundant tests add maintenance burden without improving coverage.
+
 ---
 
 ## CI/CD Integration
@@ -393,6 +407,19 @@ from google.agents.cli._output import emit, ExitCode
 
 ---
 
+## Code Conventions
+
+- **Single source of truth for constants.** Extract magic strings and repeated values into module-level constants. Import the constant rather than duplicating the string. Example: `METADATA_FILE` is defined once in `deploy/_operation.py` and imported wherever needed.
+- **Don't silently swallow exceptions.** Avoid bare `except Exception: pass`. At minimum, log the error with `logging.warning()`. If a silent fallback is intentional (e.g., graceful degradation for optional features), add a comment explaining the rationale.
+- **Use `logging.warning()` for all warnings.** Don't use `click.echo(..., err=True)` for warnings — we are converging on `logging` everywhere (see b/499673325). Use `click.echo()` only for normal user-facing CLI output (stdout).
+- **Provide actionable error messages.** Tell the user what went wrong AND how to fix it. Example: *"data_ingestion folder is missing — rerun `agents-cli enhance` to restore it"* is better than *"folder not found"*.
+- **Comment non-obvious behavior.** If code does something surprising (e.g., overriding a URL because of kubectl port-forward semantics), add a brief comment explaining why. Don't comment obvious code.
+- **Python 3.10 compatibility.** The project requires `>=3.10`. Avoid 3.11+ APIs — e.g., use `datetime.timezone.utc` instead of `datetime.UTC`.
+- **CLI flag naming.** Follow gcloud conventions. Use `--yes` / `--auto-approve` (via the `@require_confirmation()` decorator in `_trust.py`) for non-interactive mode. Use `--force` only for overwrite/destructive semantics, not as a synonym for auto-approve.
+- **Config key placement.** New project-level configuration goes under `[tool.agents-cli.create_params]` in pyproject.toml, not at the `[tool.agents-cli]` top level.
+
+---
+
 ## Pull Request Best Practices
 
 Use `ggh` (not `gh`) for all GitHub CLI operations (creating PRs, listing checks, etc.). It has the same interface as `gh` but is configured for the corp GitHub instance.
@@ -419,3 +446,8 @@ When opening a PR that changes files under `skills/`, add the `skills` label: `g
 ## Changes
 - What was modified and why
 ```
+
+### PR Review Guidelines
+
+- **Keep PRs small and focused.** Separate functional changes (renames, refactors, feature additions) into distinct PRs. Don't combine unrelated changes — it makes review harder and increases risk.
+- **Check ripple effects.** When renaming a flag, constant, or file, search the entire codebase — templates, tests, docs, and CI configs — for all references. A partial rename is worse than no rename.
