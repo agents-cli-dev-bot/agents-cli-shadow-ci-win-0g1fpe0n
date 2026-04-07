@@ -23,6 +23,9 @@ from pathlib import Path
 import click
 import yaml
 
+# Pin the skills npm package to avoid executing an unverified version.
+SKILLS_NPX_PACKAGE = "skills@1.4.8"
+
 _SKILLS_CHECK_INTERVAL = 24 * 60 * 60  # 24 hours in seconds
 _SKILLS_CHECK_STAMP = Path.home() / ".agents" / ".acli_skills_check"
 
@@ -105,6 +108,35 @@ def _find_installed_skills() -> dict[str, str]:
         pass
 
     return result
+
+
+def get_installed_skills() -> list[dict] | None:
+    """Return installed agents-cli skills as a list of dicts.
+
+    Returns None if the query fails.
+    """
+    import json
+    import subprocess
+
+    try:
+        result = subprocess.run(
+            ["npx", "-y", SKILLS_NPX_PACKAGE, "list", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if result.returncode != 0:
+            logging.warning(
+                "npx skills list failed (exit %d): %s",
+                result.returncode,
+                result.stderr.strip(),
+            )
+            return None
+        skills = json.loads(result.stdout)
+        return [s for s in skills if s.get("name", "").startswith("agents-cli-")]
+    except (subprocess.TimeoutExpired, FileNotFoundError, json.JSONDecodeError) as e:
+        logging.warning("Could not query installed skills: %s", e)
+        return None
 
 
 def _skills_check_is_due() -> bool:

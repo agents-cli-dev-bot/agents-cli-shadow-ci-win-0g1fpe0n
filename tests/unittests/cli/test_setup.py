@@ -21,8 +21,8 @@ from unittest.mock import MagicMock, patch
 import yaml
 from click.testing import CliRunner
 
+from google.agents.cli._skills_check import SKILLS_NPX_PACKAGE
 from google.agents.cli.main import main
-from google.agents.cli.setup.cmd_setup import SKILLS_NPX_PACKAGE
 
 
 def _parse_frontmatter(content):

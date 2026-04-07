@@ -16,8 +16,9 @@
 
 import click
 
+from google.agents.cli._skills_check import SKILLS_NPX_PACKAGE
 from google.agents.cli._trust import require_confirmation
-from google.agents.cli.setup.cmd_setup import SKILLS_NPX_PACKAGE, _run_npx_skills
+from google.agents.cli.setup.cmd_setup import _run_npx_skills
 
 
 @click.command("remove")

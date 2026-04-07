@@ -22,10 +22,7 @@ from pathlib import Path
 import click
 
 from google.agents.cli._runner import run
-from google.agents.cli.skills import SKILLS_DATA_DIR
-
-# Pin the skills npm package to avoid executing an unverified version.
-SKILLS_NPX_PACKAGE = "skills@1.4.8"
+from google.agents.cli._skills_check import SKILLS_NPX_PACKAGE
 
 _MOTTOS = [
     "Give your coding agent the power to build ADK projects.",
@@ -200,7 +197,12 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
     _print_logo()
 
     scope = "workspace" if workspace else "global"
-    source = skills_source or str(SKILLS_DATA_DIR)
+    default_skills_source = "google/agents-cli/skills"
+    if dev and not skills_source:
+        # In dev mode, use skills from the local repo checkout
+        source = str(Path.cwd() / "skills")
+    else:
+        source = skills_source or default_skills_source
     args = ["npx", "-y", SKILLS_NPX_PACKAGE, "add", source, "-y", "--all"]
     if not workspace:
         args.append("-g")

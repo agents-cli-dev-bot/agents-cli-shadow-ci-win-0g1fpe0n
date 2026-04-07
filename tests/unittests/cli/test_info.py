@@ -94,6 +94,60 @@ class TestInfoCommand:
             assert "cli_version" in data
             assert "project_root" in data
 
+    def test_info_installed_skills_displayed(self, tmp_path):
+        """Installed skills appear in output grouped by scope."""
+        runner = CliRunner()
+        mock_skills = [
+            {"name": "agents-cli-workflow", "scope": "global", "path": "/x"},
+            {"name": "agents-cli-deploy", "scope": "global", "path": "/y"},
+            {"name": "agents-cli-eval", "scope": "workspace", "path": "/z"},
+        ]
+        with (
+            runner.isolated_filesystem(temp_dir=tmp_path),
+            patch(
+                "google.agents.cli.info.cmd_info.get_installed_skills",
+                return_value=mock_skills,
+            ),
+        ):
+            result = runner.invoke(main, ["info"])
+            assert result.exit_code == 0
+            assert "agents-cli-workflow" in result.output
+            assert "2 (global)" in result.output
+            assert "1 (workspace)" in result.output
+
+            # JSON output also includes skills
+            result = runner.invoke(main, ["info", "--json"])
+            data = json.loads(result.output)
+            assert data["installed_skills"] == mock_skills
+
+    def test_info_no_skills_installed(self, tmp_path):
+        """Shows 'none' when no skills are installed."""
+        runner = CliRunner()
+        with (
+            runner.isolated_filesystem(temp_dir=tmp_path),
+            patch(
+                "google.agents.cli.info.cmd_info.get_installed_skills",
+                return_value=[],
+            ),
+        ):
+            result = runner.invoke(main, ["info"])
+            assert result.exit_code == 0
+            assert "none" in result.output
+
+    def test_info_skills_query_failure(self, tmp_path):
+        """Shows fallback message when npx fails."""
+        runner = CliRunner()
+        with (
+            runner.isolated_filesystem(temp_dir=tmp_path),
+            patch(
+                "google.agents.cli.info.cmd_info.get_installed_skills",
+                return_value=None,
+            ),
+        ):
+            result = runner.invoke(main, ["info"])
+            assert result.exit_code == 0
+            assert "could not query" in result.output
+
     def test_info_nested_directory(self, tmp_path):
         """Shows note when running from a subdirectory."""
         pyproject = tmp_path / "pyproject.toml"
