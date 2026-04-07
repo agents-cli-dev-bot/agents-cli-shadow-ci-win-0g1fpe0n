@@ -22,6 +22,7 @@ from google.agents.cli._project import read_project_config, require_tool
 from google.agents.cli._runner import run
 from google.agents.cli.data._helpers import (
     get_datastore_type,
+    require_project_id,
     require_rag_project,
     resolve_project_id,
 )
@@ -69,6 +70,9 @@ def cmd_setup_datastore(project, region):
             "Set datastore under [tool.agents-cli.create_params] in pyproject.toml."
         )
 
+    project_id = require_project_id(project)
+    var_args = ["-var", f"dev_project_id={project_id}"]
+
     require_tool(
         "terraform",
         "Install Terraform: https://developer.hashicorp.com/terraform/install",
@@ -80,16 +84,10 @@ def cmd_setup_datastore(project, region):
     # Init terraform
     run([*tf_base, "init"], check_err_msg="Terraform init failed")
 
-    var_args = []
-    if project:
-        var_args.extend(["-var", f"dev_project_id={project}"])
-
     if datastore_type == "vertex_ai_vector_search":
         click.echo("🔧 Provisioning Vertex AI Vector Search datastore...")
         targets = [
             "-target=null_resource.vector_search_collection_dev",
-            "-target=google_storage_bucket.data_ingestion_PIPELINE_GCS_ROOT",
-            "-target=google_project_iam_member.vertexai_pipeline_sa_roles",
         ]
         run(
             [*tf_base, "apply", "-auto-approve", *var_args, *targets],

@@ -35,6 +35,17 @@ def resolve_project_id(project: str | None) -> str | None:
         return None
 
 
+def require_project_id(project: str | None) -> str:
+    """Resolve project ID, raising ClickException if unresolvable."""
+    project_id = resolve_project_id(project)
+    if not project_id:
+        raise click.ClickException(
+            "Could not determine GCP project ID.\n"
+            "  Use --project or set a default with: gcloud config set project <PROJECT_ID>"
+        )
+    return project_id
+
+
 def require_rag_project(cfg):
     """Raise if the current project is not an agentic_rag project."""
     base_template = cfg.extra.get("base_template", "")

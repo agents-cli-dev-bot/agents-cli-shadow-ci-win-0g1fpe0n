@@ -16,6 +16,7 @@
 
 from unittest.mock import MagicMock, patch
 
+import click
 from click.testing import CliRunner
 
 from google.agents.cli._project import ProjectConfig
@@ -41,7 +42,7 @@ class TestDataIngestionCommand:
         assert result.exit_code == 0
         assert "vertex_ai_vector_search" in result.output
 
-    def test_vector_search_syncs_and_runs_in_pipeline_dir(self):
+    def test_vector_search_runs_locally_by_default(self):
         mock_result = MagicMock(returncode=0)
         mock_path = MagicMock()
         mock_path.return_value.is_dir.return_value = True
@@ -54,29 +55,36 @@ class TestDataIngestionCommand:
                 return_value=_rag_config("vertex_ai_vector_search"),
             ),
             patch("google.agents.cli.data.cmd_data_ingestion.Path", mock_path),
+            patch(
+                "google.agents.cli.data.cmd_data_ingestion.require_project_id",
+                return_value="auto-proj",
+            ),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["data-ingestion"])
             assert result.exit_code == 0, result.output
 
-            calls_and_cwds = [(c[0][0], c[1].get("cwd")) for c in mock_run.call_args_list]
-            sync_call_entry = (["uv", "sync"], "data_ingestion/data_ingestion_pipeline")
-            run_call_entry = next(
-                (
-                    c
-                    for c in calls_and_cwds
-                    if c[0][:4] == ["uv", "run", "python", "submit_pipeline.py"]
-                    and c[1] == "data_ingestion/data_ingestion_pipeline"
-                ),
-                None,
-            )
-            assert sync_call_entry in calls_and_cwds
-            assert run_call_entry is not None
-            assert calls_and_cwds.index(sync_call_entry) < calls_and_cwds.index(
-                run_call_entry
-            )
+            # First call: uv sync in pipeline dir
+            sync_call = mock_run.call_args_list[0]
+            assert sync_call[0][0] == ["uv", "sync"]
+            assert sync_call[1]["cwd"] == "data_ingestion/data_ingestion_pipeline"
 
-    def test_vector_search_passes_project_and_region(self):
+            # Second call: submit_pipeline.py with --local flag
+            run_call = mock_run.call_args_list[1]
+            args = run_call[0][0]
+            assert args[:4] == ["uv", "run", "python", "submit_pipeline.py"]
+            assert run_call[1]["cwd"] == "data_ingestion/data_ingestion_pipeline"
+            assert "--local" in args
+            assert "--project" in args
+            assert "auto-proj" in args
+            assert "--collection-id" in args
+            assert "testproject-collection" in args
+            # Remote-only params should NOT be present in local mode
+            assert "--service-account" not in args
+            assert "--pipeline-root" not in args
+            assert "--pipeline-name" not in args
+
+    def test_vector_search_remote_passes_all_params(self):
         mock_result = MagicMock(returncode=0)
         mock_path = MagicMock()
         mock_path.return_value.is_dir.return_value = True
@@ -89,21 +97,36 @@ class TestDataIngestionCommand:
                 return_value=_rag_config("vertex_ai_vector_search"),
             ),
             patch("google.agents.cli.data.cmd_data_ingestion.Path", mock_path),
+            patch(
+                "google.agents.cli.data.cmd_data_ingestion.require_project_id",
+                return_value="my-proj",
+            ),
         ):
             runner = CliRunner()
             result = runner.invoke(
-                main, ["data-ingestion", "--project", "my-proj", "--region", "us-east1"]
+                main,
+                [
+                    "data-ingestion",
+                    "--remote",
+                    "--project",
+                    "my-proj",
+                    "--region",
+                    "us-east1",
+                ],
             )
             assert result.exit_code == 0, result.output
 
-            calls = [c[0][0] for c in mock_run.call_args_list]
-            assert any(
-                "--project" in cmd
-                and "my-proj" in cmd
-                and "--region" in cmd
-                and "us-east1" in cmd
-                for cmd in calls
-            )
+            run_call = mock_run.call_args_list[1][0][0]
+            assert "--project" in run_call
+            assert "my-proj" in run_call
+            assert "--region" in run_call
+            assert "us-east1" in run_call
+            assert "--service-account" in run_call
+            assert "testproject-rag@my-proj.iam.gserviceaccount.com" in run_call
+            assert "--pipeline-root" in run_call
+            assert "gs://my-proj-testproject-rag" in run_call
+            assert "--pipeline-name" in run_call
+            assert "--local" not in run_call
 
     def test_vertex_ai_search_runs_connector_sync(self):
         mock_result = MagicMock(returncode=0)
@@ -115,6 +138,10 @@ class TestDataIngestionCommand:
                 "google.agents.cli.data.cmd_data_ingestion.read_project_config",
                 return_value=_rag_config("vertex_ai_search"),
             ),
+            patch(
+                "google.agents.cli.data.cmd_data_ingestion.require_project_id",
+                return_value="auto-proj",
+            ),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["data-ingestion"])
@@ -123,7 +150,12 @@ class TestDataIngestionCommand:
             # Only one call: connector sync (no uv sync, no upload)
             assert len(mock_run.call_args_list) == 1
             sync_call = mock_run.call_args_list[0]
-            assert any("start_connector_run.py" in arg for arg in sync_call[0][0])
+            args = sync_call[0][0]
+            assert any("start_connector_run.py" in arg for arg in args)
+            assert "--project" in args
+            assert "auto-proj" in args
+            assert "--region" in args
+            assert "--collection-id" in args
             assert sync_call[1].get("cwd") is None
 
     def test_missing_data_ingestion_dir_raises_error(self):
@@ -133,6 +165,10 @@ class TestDataIngestionCommand:
                 return_value=_rag_config("vertex_ai_vector_search"),
             ),
             patch("google.agents.cli.data.cmd_data_ingestion.Path") as mock_path,
+            patch(
+                "google.agents.cli.data.cmd_data_ingestion.require_project_id",
+                return_value="test-proj",
+            ),
         ):
             mock_path.return_value.is_dir.return_value = False
             runner = CliRunner()
@@ -168,3 +204,19 @@ class TestDataIngestionCommand:
             result = runner.invoke(main, ["data-ingestion"])
             assert result.exit_code != 0
             assert "RAG" in result.output
+
+    def test_fails_when_project_unresolvable(self):
+        with (
+            patch(
+                "google.agents.cli.data.cmd_data_ingestion.read_project_config",
+                return_value=_rag_config("vertex_ai_vector_search"),
+            ),
+            patch(
+                "google.agents.cli.data.cmd_data_ingestion.require_project_id",
+                side_effect=click.ClickException("Could not determine GCP project ID."),
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["data-ingestion"])
+            assert result.exit_code != 0
+            assert "project" in result.output.lower()

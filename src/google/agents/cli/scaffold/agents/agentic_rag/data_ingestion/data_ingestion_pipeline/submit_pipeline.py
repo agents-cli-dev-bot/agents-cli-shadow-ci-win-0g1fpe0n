@@ -35,7 +35,7 @@ def parse_args() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(description="Pipeline configuration")
     parser.add_argument(
-        "--project-id", default=os.getenv("PROJECT_ID"), help="GCP Project ID"
+        "--project", default=os.getenv("PROJECT_ID"), help="GCP Project ID"
     )
     parser.add_argument(
         "--region", default=os.getenv("REGION"), help="Vertex AI Pipelines region"
@@ -86,7 +86,7 @@ def parse_args() -> argparse.Namespace:
     if parsed_args.local:
         missing_params = []
         required_params = {
-            "project_id": parsed_args.project_id,
+            "project_id": parsed_args.project,
             "region": parsed_args.region,
             "collection_id": parsed_args.collection_id,
         }
@@ -106,7 +106,7 @@ def parse_args() -> argparse.Namespace:
     # Validate required parameters for remote execution
     missing_params = []
     required_params = {
-        "project_id": parsed_args.project_id,
+        "project_id": parsed_args.project,
         "region": parsed_args.region,
         "service_account": parsed_args.service_account,
         "pipeline_root": parsed_args.pipeline_root,
@@ -144,7 +144,7 @@ def run_local(args: argparse.Namespace) -> None:
 
     logging.info("Running pipeline locally...")
     pipeline(
-        project_id=args.project_id,
+        project_id=args.project,
         location=args.region,
         schedule_time=datetime.now(timezone.utc).isoformat(),
         collection_id=args.collection_id,
@@ -197,11 +197,11 @@ if __name__ == "__main__":
         "display_name": args.pipeline_name,
         "template_path": PIPELINE_FILE_NAME,
         "pipeline_root": args.pipeline_root,
-        "project": args.project_id,
+        "project": args.project,
         "enable_caching": (not args.disable_caching),
         "location": args.region,
         "parameter_values": {
-            "project_id": args.project_id,
+            "project_id": args.project,
             "location": args.region,
             "schedule_time": dsl.PIPELINE_JOB_SCHEDULE_TIME_UTC_PLACEHOLDER,
             "collection_id": args.collection_id,
@@ -225,7 +225,7 @@ if __name__ == "__main__":
 
         schedule_list = pipeline_job_schedule.list(
             filter=f'display_name="{args.pipeline_name} Weekly Ingestion Job"',
-            project=args.project_id,
+            project=args.project,
             location=args.region,
         )
         logging.info("Schedule lists found: %s", schedule_list)

@@ -20,7 +20,11 @@ import click
 
 from google.agents.cli._project import read_project_config
 from google.agents.cli._runner import run
-from google.agents.cli.data._helpers import get_datastore_type, require_rag_project
+from google.agents.cli.data._helpers import (
+    get_datastore_type,
+    require_project_id,
+    require_rag_project,
+)
 
 
 @click.command("data-ingestion")
@@ -29,7 +33,13 @@ from google.agents.cli.data._helpers import get_datastore_type, require_rag_proj
 @click.option(
     "--collection-id", default=None, help="Collection ID for the data connector."
 )
-def cmd_data_ingestion(project, region, collection_id):
+@click.option(
+    "--remote",
+    is_flag=True,
+    default=False,
+    help="Submit pipeline to Vertex AI Pipelines instead of running locally.",
+)
+def cmd_data_ingestion(project, region, collection_id, remote):
     """Run data ingestion for RAG agents.
 
     \b
@@ -47,6 +57,7 @@ def cmd_data_ingestion(project, region, collection_id):
             "Set datastore under [tool.agents-cli.create_params] in pyproject.toml."
         )
 
+    project_id = require_project_id(project)
     # Resolve collection ID: CLI flag > default convention from Terraform
     collection_id = collection_id or f"{cfg.project_name}-collection"
 
@@ -57,7 +68,6 @@ def cmd_data_ingestion(project, region, collection_id):
                 "  Run 'agents-cli enhance' to restore it."
             )
 
-        click.echo("📊 Submitting Vector Search ingestion pipeline...")
         pipeline_dir = "data_ingestion/data_ingestion_pipeline"
         run(
             ["uv", "sync"],
@@ -69,23 +79,50 @@ def cmd_data_ingestion(project, region, collection_id):
             "run",
             "python",
             "submit_pipeline.py",
+            "--project",
+            project_id,
+            "--region",
+            region,
+            "--collection-id",
+            collection_id,
         ]
-        if project:
-            args.extend(["--project", project])
-        if region:
-            args.extend(["--region", region])
-        args.extend(["--collection-id", collection_id])
+        if remote:
+            # Derive pipeline parameters from conventions matching Terraform
+            service_account = (
+                f"{cfg.project_name}-rag@{project_id}.iam.gserviceaccount.com"
+            )
+            pipeline_root = f"gs://{project_id}-{cfg.project_name}-rag"
+            pipeline_name = cfg.project_name
+            click.echo("📊 Submitting Vector Search ingestion pipeline...")
+            args.extend(
+                [
+                    "--service-account",
+                    service_account,
+                    "--pipeline-root",
+                    pipeline_root,
+                    "--pipeline-name",
+                    pipeline_name,
+                ]
+            )
+        else:
+            click.echo("📊 Running Vector Search ingestion pipeline locally...")
+            args.append("--local")
         run(args, cwd=pipeline_dir, check_err_msg="Data ingestion pipeline failed")
 
     elif datastore_type == "vertex_ai_search":
         click.echo("🔄 Syncing Vertex AI Search data...")
         sync_script = "deployment/terraform/scripts/start_connector_run.py"
-        sync_args = ["uv", "run", sync_script]
-        if project:
-            sync_args.extend(["--project", project])
-        if region:
-            sync_args.extend(["--region", region])
-        sync_args.extend(["--collection-id", collection_id])
+        sync_args = [
+            "uv",
+            "run",
+            sync_script,
+            "--project",
+            project_id,
+            "--region",
+            region,
+            "--collection-id",
+            collection_id,
+        ]
         run(sync_args, check_err_msg="Data sync failed")
 
     else:

@@ -8,44 +8,39 @@ You can trigger the pipeline for an initial data load or schedule it to run peri
 
 ## Prerequisites
 
-Before running any commands, ensure you have set your Google Cloud Project ID as an environment variable. This variable will be used by the subsequent commands.
+Ensure you have a default GCP project configured:
 
 ```bash
-export PROJECT_ID="YOUR_PROJECT_ID"
+gcloud config set project YOUR_PROJECT_ID
 ```
-Replace `"YOUR_PROJECT_ID"` with your actual Google Cloud Project ID.
 
-Now, you can set up the development environment:
+`terraform` must be installed for the setup step.
 
-1.  **Set up Datastore:** Use the following command from the root of the repository to provision the Vector Search 2.0 Collection, GCS bucket, and service account.
+## Getting Started
+
+1.  **Set up Datastore:** Provision the Vector Search 2.0 Collection and enable required APIs.
 
     ```bash
     agents-cli setup-datastore
     ```
-    This command requires `terraform` to be installed and configured.
 
-## Running the Data Ingestion Pipeline
+2.  **Run Data Ingestion:** Process data and ingest it into the collection.
 
-After setting up the infrastructure using `agents-cli setup-datastore`, you can run the data ingestion pipeline.
+    ```bash
+    agents-cli data-ingestion
+    ```
 
-**Steps:**
+Both commands auto-resolve the project from `gcloud` and derive all other parameters (collection ID, region) from conventions. Use `--project` or `--region` to override.
 
-**a. Execute the Pipeline Locally:**
-Run the following command from the root of the repository. Ensure the `PROJECT_ID` environment variable is still set in your current shell session (as configured in Prerequisites).
+## Local vs Remote Execution
+
+By default, `data-ingestion` runs the pipeline locally using KFP's `SubprocessRunner`. For CI/CD or production environments, use `--remote` to submit to Vertex AI Pipelines:
 
 ```bash
-agents-cli data-ingestion
+agents-cli data-ingestion --remote
 ```
 
-This runs the pipeline locally using KFP's `SubprocessRunner`, executing each pipeline component as a local subprocess. Parameters include `--project-id`, `--region`, and `--collection-id`.
-
-**b. Remote Pipeline Submission:**
-
-For CI/CD or production environments, the underlying `submit_pipeline.py` script supports remote submission to Vertex AI Pipelines by omitting the `--local` flag and providing additional parameters like `--service-account`, `--pipeline-root`, and `--pipeline-name`. It also supports scheduling options with flags like `--schedule-only` and `--cron-schedule` for periodic execution.
-
-**c. Monitoring Pipeline Progress:**
-
-For remote pipeline runs, the pipeline's configuration and execution status link will be printed to the console upon submission. For detailed monitoring, use the Vertex AI Pipelines dashboard in the Google Cloud Console.
+Remote mode derives the service account, pipeline root, and pipeline name from project conventions. The underlying `submit_pipeline.py` also supports `--cron-schedule` and `--schedule-only` for periodic execution.
 
 ## Testing Your RAG Application
 
