@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # CD service account permissions for GitHub Actions workflows:
-# - cd-e2e-deployment-test.yml
+# - _e2e_shared.yml (called by cd-e2e-deployment-test.yml and cd-e2e-deployment-test-release.yml)
 # - cd-e2e-gemini-enterprise-test.yml
 # - cd-scheduled-cleanup.yml
 

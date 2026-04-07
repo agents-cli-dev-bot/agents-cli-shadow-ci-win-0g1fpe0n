@@ -41,6 +41,11 @@ def main():
         print(f"Error decoding input JSON: {e}")
         sys.exit(1)
 
+    # If RUN_ALL is set (e.g., release commits), return all configurations
+    if os.environ.get('RUN_ALL', '').lower() == 'true':
+        print(json.dumps([{"name": c["name"], "value": c["value"]} for c in configs]))
+        return
+
     # Generate the match matrix
     matched_matrix = []
     for config in configs:
@@ -51,10 +56,9 @@ def main():
                 "value": config["value"]
             })
 
-    # Fallback: if no files matched any patterns (e.g., merge_group or empty change),
-    # we default to running all if it's not a pull_request to be safe.
+    # Fallback: for workflow_dispatch without a specific combo, run all configs.
     event_name = os.environ.get("GITHUB_EVENT_NAME")
-    if event_name != "pull_request" and not matched_matrix:
+    if event_name == "workflow_dispatch" and not matched_matrix:
         matched_matrix = [{"name": c["name"], "value": c["value"]} for c in configs]
 
     # Print the matrix to stdout for the workflow to capture
