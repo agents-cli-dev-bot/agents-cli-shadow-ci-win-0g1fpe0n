@@ -20,26 +20,26 @@ import click
 
 from google.agents.cli._project import read_project_config
 from google.agents.cli._runner import run
-from google.agents.cli.data.cmd_setup_datastore import (
-    _get_datastore_type,
-    _require_rag_project,
-)
+from google.agents.cli.data._helpers import get_datastore_type, require_rag_project
 
 
 @click.command("data-ingestion")
 @click.option("--project", default=None, help="GCP project ID.")
 @click.option("--region", default=None, help="GCP region.")
-def cmd_data_ingestion(project, region):
+@click.option(
+    "--collection-id", default=None, help="Collection ID for the data connector."
+)
+def cmd_data_ingestion(project, region, collection_id):
     """Run data ingestion for RAG agents.
 
     \b
     For vertex_ai_vector_search: submits the ingestion pipeline.
-    For vertex_ai_search: uploads sample data and syncs connector.
+    For vertex_ai_search: syncs the data connector.
     """
     cfg = read_project_config()
-    _require_rag_project(cfg)
+    require_rag_project(cfg)
     region = region or cfg.region
-    datastore_type = _get_datastore_type(cfg)
+    datastore_type = get_datastore_type(cfg)
 
     if not datastore_type:
         raise click.ClickException(
@@ -47,13 +47,16 @@ def cmd_data_ingestion(project, region):
             "Set datastore under [tool.agents-cli.create_params] in pyproject.toml."
         )
 
-    if not Path("data_ingestion").is_dir():
-        raise click.ClickException(
-            "data-ingestion requires a data_ingestion/ folder but it is missing.\n"
-            "  Run 'google-agents enhance' to restore it."
-        )
+    # Resolve collection ID: CLI flag > default convention from Terraform
+    collection_id = collection_id or f"{cfg.project_name}-collection"
 
     if datastore_type == "vertex_ai_vector_search":
+        if not Path("data_ingestion").is_dir():
+            raise click.ClickException(
+                "data-ingestion requires a data_ingestion/ folder but it is missing.\n"
+                "  Run 'agents-cli enhance' to restore it."
+            )
+
         click.echo("📊 Submitting Vector Search ingestion pipeline...")
         pipeline_dir = "data_ingestion/data_ingestion_pipeline"
         run(
@@ -71,42 +74,19 @@ def cmd_data_ingestion(project, region):
             args.extend(["--project", project])
         if region:
             args.extend(["--region", region])
-        collection_id = cfg.extra.get("collection_id", "")
-        if collection_id:
-            args.extend(["--collection-id", collection_id])
+        args.extend(["--collection-id", collection_id])
         run(args, cwd=pipeline_dir, check_err_msg="Data ingestion pipeline failed")
 
     elif datastore_type == "vertex_ai_search":
-        click.echo("📊 Running Vertex AI Search data ingestion...")
-        ingestion_dir = "data_ingestion"
-        run(
-            ["uv", "sync"],
-            cwd=ingestion_dir,
-            check_err_msg="Failed to sync data ingestion dependencies",
-        )
-        # Upload sample data to GCS
-        run(
-            [
-                "uv",
-                "run",
-                "python",
-                "-c",
-                "from data_ingestion_pipeline import upload_sample_data; upload_sample_data()",
-            ],
-            cwd=ingestion_dir,
-            check_err_msg="Sample data upload failed",
-        )
-        # Sync connector
+        click.echo("🔄 Syncing Vertex AI Search data...")
         sync_script = "deployment/terraform/scripts/start_connector_run.py"
         sync_args = ["uv", "run", sync_script]
         if project:
             sync_args.extend(["--project", project])
         if region:
             sync_args.extend(["--region", region])
-        collection_id = cfg.extra.get("collection_id", "")
-        if collection_id:
-            sync_args.extend(["--collection-id", collection_id])
-        run(sync_args, check_err_msg="Connector sync failed")
+        sync_args.extend(["--collection-id", collection_id])
+        run(sync_args, check_err_msg="Data sync failed")
 
     else:
         raise click.ClickException(

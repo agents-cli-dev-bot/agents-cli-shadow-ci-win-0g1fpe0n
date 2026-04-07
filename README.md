@@ -42,7 +42,6 @@ uv run agents-cli setup --dev    # editable install + skills
 | | `agents-cli info` | Show project configuration and CLI version |
 | **Data** | `agents-cli setup-datastore` | Provision datastore infrastructure for RAG agents |
 | | `agents-cli data-ingestion` | Run data ingestion for RAG agents |
-| | `agents-cli sync-data` | Sync data for Vertex AI Search datastores |
 | **Evaluate** | `agents-cli eval` | Run agent evaluations |
 | | `agents-cli compare` | Compare two eval result files |
 | **Deploy** | `agents-cli secret` | Secret Manager commands |
@@ -72,7 +71,7 @@ src/google/agents/cli/
     deployment_targets/# agent_engine, cloud_run, gke
     utils/             # Template processing, GCP, merge, backup, etc.
   dev/                 # dev, run, serve, lint, test, install
-  data/                # setup-datastore, data-ingestion, sync-data
+  data/                # setup-datastore, data-ingestion
   eval/                # eval, compare
   deploy/              # deploy, agent_engine
   extract/             # extract command

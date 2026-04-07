@@ -25,6 +25,7 @@ from google.agents.cli.main import main
 def _rag_config(datastore_type="vertex_ai_vector_search"):
     """Create a ProjectConfig for a RAG project."""
     return ProjectConfig(
+        project_name="testproject",
         requires_data_ingestion=True,
         extra={
             "base_template": "agentic_rag",
@@ -104,10 +105,8 @@ class TestDataIngestionCommand:
                 for cmd in calls
             )
 
-    def test_vertex_ai_search_syncs_and_runs_in_ingestion_dir(self):
+    def test_vertex_ai_search_runs_connector_sync(self):
         mock_result = MagicMock(returncode=0)
-        mock_path = MagicMock()
-        mock_path.return_value.is_dir.return_value = True
         with (
             patch(
                 "google.agents.cli._runner.subprocess.run", return_value=mock_result
@@ -116,40 +115,16 @@ class TestDataIngestionCommand:
                 "google.agents.cli.data.cmd_data_ingestion.read_project_config",
                 return_value=_rag_config("vertex_ai_search"),
             ),
-            patch("google.agents.cli.data.cmd_data_ingestion.Path", mock_path),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["data-ingestion"])
             assert result.exit_code == 0, result.output
 
-            calls_and_cwds = [(c[0][0], c[1].get("cwd")) for c in mock_run.call_args_list]
-            sync_call_entry = (["uv", "sync"], "data_ingestion")
-            upload_call_entry = next(
-                (
-                    c
-                    for c in calls_and_cwds
-                    if "upload_sample_data" in c[0][-1] and c[1] == "data_ingestion"
-                ),
-                None,
-            )
-            connector_call_entry = next(
-                (
-                    c
-                    for c in calls_and_cwds
-                    if any("start_connector_run.py" in arg for arg in c[0])
-                    and c[1] is None
-                ),
-                None,
-            )
-            assert sync_call_entry in calls_and_cwds
-            assert upload_call_entry is not None
-            assert connector_call_entry is not None
-            assert calls_and_cwds.index(sync_call_entry) < calls_and_cwds.index(
-                upload_call_entry
-            )
-            assert calls_and_cwds.index(upload_call_entry) < calls_and_cwds.index(
-                connector_call_entry
-            )
+            # Only one call: connector sync (no uv sync, no upload)
+            assert len(mock_run.call_args_list) == 1
+            sync_call = mock_run.call_args_list[0]
+            assert any("start_connector_run.py" in arg for arg in sync_call[0][0])
+            assert sync_call[1].get("cwd") is None
 
     def test_missing_data_ingestion_dir_raises_error(self):
         with (

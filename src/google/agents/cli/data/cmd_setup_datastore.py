@@ -14,37 +14,37 @@
 
 """agents-cli setup-datastore command — provision datastore infrastructure."""
 
+from pathlib import Path
+
 import click
 
 from google.agents.cli._project import read_project_config, require_tool
 from google.agents.cli._runner import run
+from google.agents.cli.data._helpers import (
+    get_datastore_type,
+    require_rag_project,
+    resolve_project_id,
+)
 
 
-def _require_rag_project(cfg):
-    """Raise if the current project is not an agentic_rag project."""
-    base_template = cfg.extra.get("base_template", "")
-    create_params = cfg.extra.get("create_params", {})
-    is_rag = (
-        base_template == "agentic_rag"
-        or cfg.requires_data_ingestion
-        or create_params.get("include_data_ingestion", False)
-    )
-    if not is_rag:
-        raise click.ClickException(
-            "This command requires a project with RAG / data ingestion support.\n"
-            f"  Current base_template: {base_template or 'not set'}\n\n"
-            "  To add RAG capabilities to your project, run:\n"
-            "    agents-cli enhance"
+def _upload_sample_data(project, cfg):
+    """Upload sample_data/ to the GCS docs bucket if available."""
+    sample_dir = Path("sample_data")
+    if not sample_dir.is_dir() or not any(sample_dir.iterdir()):
+        return
+    project_id = resolve_project_id(project)
+    if not project_id:
+        click.echo(
+            "⚠️  Skipping sample data upload: could not determine GCP project ID.\n"
+            "  Use --project or set a default with: gcloud config set project <PROJECT_ID>"
         )
-
-
-def _get_datastore_type(cfg):
-    """Read datastore type from project config, checking both legacy and current paths."""
-    create_params = cfg.extra.get("create_params", {})
-    datastore = create_params.get("datastore", "") or cfg.extra.get("datastore_type", "")
-    if datastore == "none":
-        datastore = ""
-    return datastore
+        return
+    bucket = f"gs://{project_id}-{cfg.project_name}-docs"
+    click.echo(f"📤 Uploading sample data to {bucket}...")
+    run(
+        ["gcloud", "storage", "cp", "-r", "sample_data/*", f"{bucket}/"],
+        check_err_msg="Sample data upload failed",
+    )
 
 
 @click.command("setup-datastore")
@@ -58,10 +58,10 @@ def cmd_setup_datastore(project, region):
     Terraform targets to set up the data backend.
     """
     cfg = read_project_config()
-    _require_rag_project(cfg)
+    require_rag_project(cfg)
     region = region or cfg.region
 
-    datastore_type = _get_datastore_type(cfg)
+    datastore_type = get_datastore_type(cfg)
 
     if not datastore_type:
         raise click.ClickException(
@@ -80,6 +80,10 @@ def cmd_setup_datastore(project, region):
     # Init terraform
     run([*tf_base, "init"], check_err_msg="Terraform init failed")
 
+    var_args = []
+    if project:
+        var_args.extend(["-var", f"dev_project_id={project}"])
+
     if datastore_type == "vertex_ai_vector_search":
         click.echo("🔧 Provisioning Vertex AI Vector Search datastore...")
         targets = [
@@ -88,7 +92,7 @@ def cmd_setup_datastore(project, region):
             "-target=google_project_iam_member.vertexai_pipeline_sa_roles",
         ]
         run(
-            [*tf_base, "apply", "-auto-approve", *targets],
+            [*tf_base, "apply", "-auto-approve", *var_args, *targets],
             check_err_msg="Vertex AI Vector Search setup failed",
         )
 
@@ -99,10 +103,13 @@ def cmd_setup_datastore(project, region):
                 *tf_base,
                 "apply",
                 "-auto-approve",
+                *var_args,
                 "-target=google_discovery_engine_search_engine.search_engine_dev",
             ],
             check_err_msg="Vertex AI Search setup failed",
         )
+
+        _upload_sample_data(project, cfg)
 
     else:
         raise click.ClickException(

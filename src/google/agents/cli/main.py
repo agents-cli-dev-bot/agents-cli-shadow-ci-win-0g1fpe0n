@@ -26,7 +26,6 @@ from google.agents.cli._click import patch_source_in_help
 from google.agents.cli._project import is_project_moved
 from google.agents.cli.data.cmd_data_ingestion import cmd_data_ingestion
 from google.agents.cli.data.cmd_setup_datastore import cmd_setup_datastore
-from google.agents.cli.data.cmd_sync_data import cmd_sync_data
 from google.agents.cli.deploy.cmd_deploy import cmd_deploy
 from google.agents.cli.dev.cmd_dev import cmd_dev
 from google.agents.cli.dev.cmd_install import cmd_install
@@ -140,7 +139,6 @@ main.add_command(cmd_install, "install")
 # Data commands
 main.add_command(cmd_setup_datastore, "setup-datastore")
 main.add_command(cmd_data_ingestion, "data-ingestion")
-main.add_command(cmd_sync_data, "sync-data")
 
 # Eval commands
 main.add_command(cmd_eval, "eval")

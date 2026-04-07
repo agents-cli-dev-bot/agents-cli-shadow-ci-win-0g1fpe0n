@@ -53,9 +53,9 @@ src/google/agents/cli/
 │   └── cmd_install.py       # agents-cli install — uv sync
 │
 ├── data/                    # Data/RAG commands
+│   ├── _helpers.py             # Shared helpers (resolve_project_id, require_rag_project, …)
 │   ├── cmd_setup_datastore.py  # agents-cli setup-datastore
-│   ├── cmd_data_ingestion.py   # agents-cli data-ingestion
-│   └── cmd_sync_data.py        # agents-cli sync-data
+│   └── cmd_data_ingestion.py   # agents-cli data-ingestion
 │
 ├── eval/                    # Evaluation commands
 │   ├── cmd_eval.py          # agents-cli eval
@@ -174,7 +174,6 @@ agents-cli infra prod         # Set up CI/CD pipeline
 agents-cli secret             # Secret Manager commands
 agents-cli setup-datastore    # Provision datastore infra for RAG
 agents-cli data-ingestion     # Run data ingestion for RAG
-agents-cli sync-data          # Sync Vertex AI Search data
 agents-cli publish gemini-enterprise  # Register with Gemini Enterprise
 agents-cli update             # Force reinstall skills to all IDEs
 agents-cli remove             # Remove skills from IDEs
