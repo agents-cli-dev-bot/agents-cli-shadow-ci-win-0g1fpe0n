@@ -300,7 +300,7 @@ class TestRunAuthStep:
             return_value=(False, None),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["login", "--interactive"], input="4\n")
+            result = runner.invoke(main, ["login", "--interactive"], input="3\n")
             assert "Skipped" in result.output
 
 

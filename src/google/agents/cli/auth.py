@@ -279,6 +279,7 @@ def setup_gemini_api_key():
 # ── Express Mode ────────────────────────────────────────────────────
 
 
+# TODO(b/495501218): Re-enable Express Mode in the login menu once launched.
 def setup_express_mode():
     """Guide the user through Vertex AI Express Mode setup.
 

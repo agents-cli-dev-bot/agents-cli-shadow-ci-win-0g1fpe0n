@@ -19,7 +19,6 @@ import click
 from google.agents.cli.auth import (
     is_authenticated,
     logout,
-    setup_express_mode,
     setup_gemini_api_key,
     setup_google_cloud_adc,
 )
@@ -62,16 +61,12 @@ def _run_auth_step(show_header=True):
     click.echo("     Enter an API key from AI Studio (aistudio.google.com).")
     click.echo("     Best for: getting started, personal projects")
     click.echo()
-    click.secho("  3. Express Mode", bold=True)
-    click.echo("     Use a Vertex AI API key (GOOGLE_API_KEY).")
-    click.echo("     Best for: quick prototyping, no GCP project needed")
-    click.echo()
-    click.secho("  4. Skip", dim=True)
+    click.secho("  3. Skip", dim=True)
     click.echo()
 
-    choice = click.prompt("  Enter your choice", type=click.IntRange(1, 4), default=1)
+    choice = click.prompt("  Enter your choice", type=click.IntRange(1, 3), default=1)
 
-    if choice == 4:
+    if choice == 3:
         click.echo()
         click.secho(
             "  Skipped. Run 'agents-cli login' later to authenticate.",
@@ -87,8 +82,6 @@ def _run_auth_step(show_header=True):
             result = setup_google_cloud_adc()
         elif choice == 2:
             result = setup_gemini_api_key()
-        elif choice == 3:
-            result = setup_express_mode()
     except Exception as e:
         click.echo()
         click.secho(f"  {e}", fg="red")
