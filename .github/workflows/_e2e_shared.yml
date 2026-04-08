@@ -253,13 +253,15 @@ jobs:
             echo "Uploaded wheel to $GCS_URI"
           fi
 
-      - name: 'Print expected test repo URL'
+      - name: 'Generate unique run suffix'
+        id: 'run-suffix'
         shell: 'bash'
         run: |
+          SUFFIX=$(openssl rand -hex 4)
+          echo "suffix=${SUFFIX}" >> $GITHUB_OUTPUT
           AGENT=$(echo "${{ matrix.combination.value }}" | cut -d',' -f1)
           AGENT_HASH=$(echo -n "$AGENT" | sha1sum | cut -c1-8)
-          COMMIT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
-          echo "::notice::Expected repo: https://github.com/agents-cli-dev-bot/test-${AGENT_HASH}-${COMMIT_SHA}"
+          echo "::notice::Expected repo: https://github.com/agents-cli-dev-bot/test-${AGENT_HASH}-${SUFFIX}"
 
       - name: 'Run E2E deployment tests'
         run: 'uv run pytest tests/cicd/test_e2e_deployment.py -v -x'  # -x: stop on first failure
@@ -268,6 +270,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
           GITHUB_APP_INSTALLATION_ID: ${{ vars.GH_APP_INSTALLATION_ID }}
           _TEST_AGENT_COMBINATION: ${{ matrix.combination.value }}
+          E2E_RUN_SUFFIX: ${{ steps.run-suffix.outputs.suffix }}
           E2E_DEV_PROJECT: 'agents-cli-test-dev-qi5zi1'
           E2E_STAGING_PROJECT: 'agents-cli-test-staging-uej0f0'
           E2E_PROD_PROJECT: 'agents-cli-test-prod-lyrgc4'
