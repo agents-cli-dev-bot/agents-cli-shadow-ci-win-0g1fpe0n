@@ -109,7 +109,7 @@ Score = percentage of sentences that are `supported` or `not_applicable`.
       "threshold": 0.8,
       "evaluate_intermediate_nl_responses": true,
       "judge_model_options": {
-        "judge_model": "gemini-2.5-flash"
+        "judge_model": "gemini-3-flash-preview"
       }
     }
   }
@@ -141,13 +141,13 @@ LLM-as-judge criteria accept `judge_model_options`:
 ```json
 {
   "judge_model_options": {
-    "judge_model": "gemini-2.5-flash",
+    "judge_model": "gemini-3-flash-preview",
     "num_samples": 5
   }
 }
 ```
 
-- `judge_model` — model used for judging (default: `gemini-2.5-flash`)
+- `judge_model` — model used for judging (default: `gemini-3-flash-preview`)
 - `num_samples` — how many times the judge is called per invocation (default: 5). Results are aggregated by majority vote to reduce LLM variance.
 
 Applicable to: `final_response_match_v2`, `rubric_based_final_response_quality_v1`, `rubric_based_tool_use_quality_v1`, `hallucinations_v1`, `per_turn_user_simulator_quality_v1`

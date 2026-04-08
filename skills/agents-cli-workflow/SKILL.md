@@ -211,7 +211,17 @@ Before finalizing any code replacement, verify the following:
 
 - **Model Selection — CRITICAL:**
   - **NEVER change the model unless explicitly asked.**
-  - When creating NEW agents (not modifying existing), use Gemini 3 series: `gemini-3-flash-preview`, `gemini-3.1-pro-preview`.
+  - When creating NEW agents (not modifying existing), use the latest Gemini model. List available models to pick the newest one:
+    ```bash
+    # Use 'global' or any supported region (e.g. 'us-central1')
+    uv run --with google-genai python -c "
+    from google import genai
+    client = genai.Client(vertexai=True, location='global')
+    for m in client.models.list():
+        if 'gemini' in m.name:
+            print(m.name)
+    "
+    ```
   - Do NOT use older models unless explicitly requested. See [stable model versions](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions) for the full list (excludes preview models).
 
 - **Location Matters More Than Model:**
