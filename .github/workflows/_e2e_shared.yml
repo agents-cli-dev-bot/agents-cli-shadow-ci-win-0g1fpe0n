@@ -108,6 +108,15 @@ jobs:
                 ]
               },
               {
+                "name": "agentic_rag-agent_engine-vertex_ai_vector_search",
+                "value": "agentic_rag,agent_engine,--datastore,vertex_ai_vector_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/python/**"
+                ]
+              },
+              {
                 "name": "adk-cloud_run-cloud_sql",
                 "value": "adk,cloud_run,--session-type,cloud_sql",
                 "paths": [
@@ -147,6 +156,15 @@ jobs:
               {
                 "name": "agentic_rag-gke-vertex_ai_search",
                 "value": "agentic_rag,gke,--datastore,vertex_ai_search",
+                "paths": [
+                  "src/google/agents/cli/scaffold/agents/agentic_rag/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/python/**"
+                ]
+              },
+              {
+                "name": "agentic_rag-gke-vertex_ai_vector_search",
+                "value": "agentic_rag,gke,--datastore,vertex_ai_vector_search",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/agentic_rag/**",
                   "src/google/agents/cli/scaffold/deployment_targets/gke/_shared/**",
