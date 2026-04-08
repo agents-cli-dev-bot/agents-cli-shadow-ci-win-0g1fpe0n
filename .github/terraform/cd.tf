@@ -35,6 +35,17 @@ resource "google_project_iam_member" "cd_e2e_project_admin" {
   member  = "serviceAccount:${google_service_account.cd.email}"
 }
 
+# CD SA needs serviceUsageConsumer on E2E test projects so that WIF
+# impersonation calls to iamcredentials.googleapis.com succeed when the
+# consumer/quota project is a test project (e.g. staging or prod).
+resource "google_project_iam_member" "cd_e2e_service_usage_consumer" {
+  for_each = toset(var.e2e_test_project_ids)
+
+  project = each.key
+  role    = "roles/serviceusage.serviceUsageConsumer"
+  member  = "serviceAccount:${google_service_account.cd.email}"
+}
+
 # ---------- Self-impersonation ----------
 
 # CD SA needs to create tokens for itself (gcloud auth print-identity-token)
