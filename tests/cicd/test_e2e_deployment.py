@@ -947,6 +947,7 @@ class TestE2EDeployment:
         prod_project = None
         cicd_project = None
         test_succeeded = False
+        actual_cicd_runner = None
 
         try:
             dev_project, staging_project, prod_project, cicd_project = (

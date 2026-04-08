@@ -31,10 +31,11 @@ Example usage:
 
 import json
 import logging
-import os
 import subprocess
 import sys
 import time
+
+from cleanup_utils import RESOURCE_PREFIXES, get_project_ids
 
 # Configure logging
 logging.basicConfig(
@@ -53,36 +54,8 @@ def get_project_prefix_mapping() -> dict[str, list[str]]:
     Returns:
         Dictionary mapping project_id -> list of prefixes
     """
-    project_prefix_map = {}
-
-    # Try to get from comma-separated env var first (for 'test-' and 'myagent' prefixes)
-    env_projects = os.getenv("PROJECT_IDS")
-    if env_projects:
-        for pid in env_projects.split(","):
-            if pid.strip():
-                project_prefix_map[pid.strip()] = ["test-", "myagent"]
-    else:
-        # Get E2E project IDs (use 'test-' and 'myagent' prefixes)
-        e2e_projects = os.getenv("E2E_PROJECT_IDS")
-        if e2e_projects:
-            for pid in e2e_projects.split(","):
-                if pid.strip():
-                    project_prefix_map[pid.strip()] = ["test-", "myagent"]
-
-        # Get CICD project ID (use 'test-' and 'myagent' prefixes)
-        cicd_project = os.getenv("CICD_PROJECT_ID")
-        if cicd_project:
-            project_prefix_map[cicd_project.strip()] = ["test-", "myagent"]
-
-    if not project_prefix_map:
-        raise ValueError(
-            "No project IDs found. Please set:\n"
-            "- PROJECT_IDS: Comma-separated project IDs (for 'test-' and 'myagent' prefixes)\n"
-            "- E2E_PROJECT_IDS: Comma-separated E2E project IDs (for 'test-' and 'myagent' prefixes)\n"
-            "- CICD_PROJECT_ID: CICD project ID (for 'test-' and 'myagent' prefixes)"
-        )
-
-    return project_prefix_map
+    project_ids = get_project_ids()
+    return {pid: list(RESOURCE_PREFIXES) for pid in project_ids}
 
 
 # Rate limiting configuration

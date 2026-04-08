@@ -33,7 +33,6 @@ Based on the cleanup logic from tests/cicd/test_e2e_deployment.py
 
 import json
 import logging
-import os
 import subprocess
 import sys
 import time
@@ -42,6 +41,8 @@ import vertexai
 from google.api_core import exceptions
 from vertexai import agent_engines
 
+from cleanup_utils import get_project_ids
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -49,32 +50,6 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
-
-
-# Project IDs to clean up - loaded from environment variables
-def get_project_ids() -> list[str]:
-    """Get project IDs from environment variables."""
-    project_ids = []
-
-    # Try to get from comma-separated env var first
-    env_projects = os.getenv("PROJECT_IDS")
-    if env_projects:
-        project_ids = [pid.strip() for pid in env_projects.split(",") if pid.strip()]
-    else:
-        # Fallback to individual env vars for backward compatibility
-        for env_var in ["CICD_PROJECT_ID", "E2E_PR_PROJECT_ID", "E2E_ST_PROJECT_ID"]:
-            project_id = os.getenv(env_var)
-            if project_id:
-                project_ids.append(project_id.strip())
-
-    if not project_ids:
-        raise ValueError(
-            "No project IDs found. Please set either:\n"
-            "- PROJECT_IDS environment variable with comma-separated project IDs, or\n"
-            "- Individual env vars: CICD_PROJECT_ID, E2E_PR_PROJECT_ID, E2E_ST_PROJECT_ID"
-        )
-
-    return project_ids
 
 
 # Regions to clean up
