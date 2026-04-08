@@ -14,6 +14,7 @@
 
 locals {
   cicd_services = [
+    "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
 {%- if cookiecutter.datastore_type == "vertex_ai_search" %}
     "discoveryengine.googleapis.com",

@@ -35,6 +35,7 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass
@@ -955,6 +956,15 @@ class TestE2EDeployment:
             logger.info("\n🏗️ Creating project using CLI...")
             project_name = f"test-{unique_id}"
             new_project_dir = project_root / "target" / project_name
+
+            # Remove stale project directory from a previous retry so
+            # agents-cli init can recreate it from scratch.
+            if new_project_dir.exists():
+                logger.info(
+                    f"🗑️ Removing stale project directory from previous attempt: {new_project_dir}"
+                )
+                shutil.rmtree(new_project_dir)
+
             cmd = [
                 "agents-cli",
                 "init",
@@ -1096,6 +1106,18 @@ class TestE2EDeployment:
                 ["git", "config", "user.email", "test@example.com"], cwd=new_project_dir
             )
             run_command(["git", "config", "user.name", "Test User"], cwd=new_project_dir)
+
+            # Reset git state for idempotent retries: ensure we're on main
+            # and the feature branch doesn't exist from a previous attempt.
+            run_command(
+                ["git", "checkout", "-B", "main"], cwd=new_project_dir, check=False
+            )
+            run_command(
+                ["git", "branch", "-D", "feature/example-change"],
+                cwd=new_project_dir,
+                check=False,
+            )
+
             app_dir = new_project_dir / "app"
             app_dir.mkdir(exist_ok=True)
             dummy_file = app_dir / "dummy.py"
@@ -1105,7 +1127,10 @@ class TestE2EDeployment:
                 )
 
             run_command(["git", "add", "."], cwd=new_project_dir)
-            run_command(["git", "commit", "-m", "Initial commit"], cwd=new_project_dir)
+            run_command(
+                ["git", "commit", "-m", "Initial commit", "--allow-empty"],
+                cwd=new_project_dir,
+            )
             run_command(
                 ["git", "push", "-u", "origin", "main", "--force"], cwd=new_project_dir
             )
