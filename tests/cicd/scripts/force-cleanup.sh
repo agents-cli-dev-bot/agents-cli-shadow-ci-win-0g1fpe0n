@@ -79,18 +79,21 @@ echo -e "${GREEN}═════════════════════
 echo ""
 
 # 1. Delete Agent Engines (most likely to hit rate limits)
-run_with_retry "delete_agent_engines.py" "1/4 Deleting Agent Engines"
+run_with_retry "delete_agent_engines.py" "1/5 Deleting Agent Engines"
 
 # 2. Delete Vector Search resources
-run_with_retry "delete_vector_search.py" "2/4 Deleting Vector Search resources"
+run_with_retry "delete_vector_search.py" "2/5 Deleting Vector Search resources"
 
 
 
 # 3. Delete Cloud SQL instances
-run_with_retry "delete_cloud_sql_instances.py" "3/4 Deleting Cloud SQL instances"
+run_with_retry "delete_cloud_sql_instances.py" "3/5 Deleting Cloud SQL instances"
 
-# 4. Delete Service Accounts
-run_with_retry "delete_service_accounts.py" "4/4 Deleting Service Accounts"
+# 4. Delete logging resources (sinks, linked datasets, log buckets)
+run_with_retry "delete_logging_resources.py" "4/5 Deleting logging resources"
+
+# 5. Delete Service Accounts
+run_with_retry "delete_service_accounts.py" "5/5 Deleting Service Accounts"
 
 echo -e "${GREEN}═══════════════════════════════════════════════════${NC}"
 echo -e "${GREEN}  ✅ CLEANUP COMPLETE${NC}"
