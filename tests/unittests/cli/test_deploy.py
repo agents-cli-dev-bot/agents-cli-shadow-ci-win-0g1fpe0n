@@ -41,7 +41,7 @@ from google.agents.cli.main import main
 
 
 @pytest.fixture(autouse=True)
-def mock_project_root(fs):
+def setup_project_root(fs):
     fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
     fs.create_dir("app")
 

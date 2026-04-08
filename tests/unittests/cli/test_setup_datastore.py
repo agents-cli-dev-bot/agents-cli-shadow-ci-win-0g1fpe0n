@@ -17,10 +17,17 @@
 from unittest.mock import MagicMock, patch
 
 import click
+import pytest
 from click.testing import CliRunner
 
 from google.agents.cli._project import ProjectConfig
 from google.agents.cli.main import main
+
+
+@pytest.fixture(autouse=True)
+def setup_project_root(fs):
+    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
+    fs.create_dir("app")
 
 
 def _rag_config(datastore_type="vertex_ai_vector_search"):
@@ -64,10 +71,16 @@ class TestSetupDatastoreCommand:
             result = runner.invoke(main, ["setup-datastore"])
             assert result.exit_code == 0, result.output
 
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            terraform_apply_args = next(
+                call_args
+                for call_args in calls
+                if "terraform" in call_args and "apply" in call_args
+            )
+            assert terraform_apply_args is not None
             # terraform apply call should include -var dev_project_id=auto-proj
-            apply_call = mock_run.call_args_list[1][0][0]
-            assert "-var" in apply_call
-            assert "dev_project_id=auto-proj" in apply_call
+            assert "-var" in terraform_apply_args
+            assert "dev_project_id=auto-proj" in terraform_apply_args
 
     def test_explicit_project_overrides(self):
         mock_result = MagicMock(returncode=0)
@@ -93,8 +106,14 @@ class TestSetupDatastoreCommand:
             )
             assert result.exit_code == 0, result.output
 
-            apply_call = mock_run.call_args_list[1][0][0]
-            assert "dev_project_id=explicit-proj" in apply_call
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            terraform_apply_args = next(
+                call_args
+                for call_args in calls
+                if "terraform" in call_args and "apply" in call_args
+            )
+            assert terraform_apply_args is not None
+            assert "dev_project_id=explicit-proj" in terraform_apply_args
 
     def test_fails_when_project_unresolvable(self):
         with (

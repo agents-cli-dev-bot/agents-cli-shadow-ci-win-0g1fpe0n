@@ -18,7 +18,7 @@ from pathlib import Path
 
 import click
 
-from google.agents.cli._project import require_tool
+from google.agents.cli._project import chdir_project_root, require_tool
 from google.agents.cli._runner import run
 
 
@@ -61,10 +61,7 @@ def cmd_infra_dev(project, auto_approve, interactive):
     \b
     Runs: terraform init + terraform apply in deployment/terraform/dev/
     """
-    if not Path("pyproject.toml").exists():
-        raise click.UsageError(
-            "Run this command from your project root (where pyproject.toml lives)."
-        )
+    chdir_project_root()
 
     require_tool(
         "terraform",

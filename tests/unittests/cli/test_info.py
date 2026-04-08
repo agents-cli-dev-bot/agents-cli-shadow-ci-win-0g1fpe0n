@@ -15,6 +15,7 @@
 """Tests for agents-cli info command."""
 
 import json
+import os
 from unittest.mock import patch
 
 from click.testing import CliRunner
@@ -29,72 +30,68 @@ class TestInfoCommand:
         assert result.exit_code == 0
         assert "project configuration" in result.output.lower() or "JSON" in result.output
 
-    def test_info_no_project(self, tmp_path):
+    def test_info_no_project(self, fs):
         """Shows message when no pyproject.toml exists."""
         runner = CliRunner()
-        with runner.isolated_filesystem(temp_dir=tmp_path):
-            result = runner.invoke(main, ["info"])
-            assert result.exit_code == 0
-            assert "No agent project found" in result.output
+        result = runner.invoke(main, ["info"])
+        assert result.exit_code == 0
+        assert "No agent project found" in result.output
 
-    def test_info_no_project_json(self, tmp_path):
+    def test_info_no_project_json(self, fs):
         """JSON output when no project found."""
         runner = CliRunner()
-        with runner.isolated_filesystem(temp_dir=tmp_path):
-            result = runner.invoke(main, ["info", "--json"])
-            assert result.exit_code == 0
-            data = json.loads(result.output)
-            assert "cli_version" in data
-            assert "cli_install_path" in data
-            assert data["project"] is None
+        result = runner.invoke(main, ["info", "--json"])
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert "cli_version" in data
+        assert "cli_install_path" in data
+        assert data["project"] is None
 
-    def test_info_with_project(self, tmp_path):
+    def test_info_with_project(self, fs):
         """Shows project config when pyproject.toml exists."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test-agent"\n\n'
-            "[tool.agents-cli]\n"
-            'agent_directory = "app"\n'
-            'region = "us-central1"\n'
-            "[tool.agents-cli.create_params]\n"
-            'deployment_target = "cloud_run"\n'
+        fs.create_file(
+            "pyproject.toml",
+            contents=(
+                '[project]\nname = "test-agent"\n\n'
+                "[tool.agents-cli]\n"
+                'agent_directory = "app"\n'
+                'region = "us-central1"\n'
+                "[tool.agents-cli.create_params]\n"
+                'deployment_target = "cloud_run"\n'
+            ),
         )
         runner = CliRunner()
-        with patch(
-            "google.agents.cli.info.cmd_info._find_project_root", return_value=tmp_path
-        ):
-            result = runner.invoke(main, ["info"])
-            assert result.exit_code == 0
-            assert "test-agent" in result.output
-            assert "cloud_run" in result.output
-            assert "CLI version" in result.output
+        result = runner.invoke(main, ["info"])
+        assert result.exit_code == 0
+        assert "test-agent" in result.output
+        assert "cloud_run" in result.output
+        assert "CLI version" in result.output
 
-    def test_info_with_project_json(self, tmp_path):
+    def test_info_with_project_json(self, fs):
         """JSON output with project config."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test-agent"\n\n'
-            "[tool.agents-cli]\n"
-            'agent_directory = "my_agent"\n'
-            "[tool.agents-cli.create_params]\n"
-            'deployment_target = "agent_engine"\n'
-            "is_a2a = true\n"
+        fs.create_file(
+            "pyproject.toml",
+            contents=(
+                '[project]\nname = "test-agent"\n\n'
+                "[tool.agents-cli]\n"
+                'agent_directory = "my_agent"\n'
+                "[tool.agents-cli.create_params]\n"
+                'deployment_target = "agent_engine"\n'
+                "is_a2a = true\n"
+            ),
         )
         runner = CliRunner()
-        with patch(
-            "google.agents.cli.info.cmd_info._find_project_root", return_value=tmp_path
-        ):
-            result = runner.invoke(main, ["info", "--json"])
-            assert result.exit_code == 0
-            data = json.loads(result.output)
-            assert data["project_name"] == "test-agent"
-            assert data["deployment_target"] == "agent_engine"
-            assert data["agent_directory"] == "my_agent"
-            assert data["is_a2a"] is True
-            assert "cli_version" in data
-            assert "project_root" in data
+        result = runner.invoke(main, ["info", "--json"])
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert data["project_name"] == "test-agent"
+        assert data["deployment_target"] == "agent_engine"
+        assert data["agent_directory"] == "my_agent"
+        assert data["is_a2a"] is True
+        assert "cli_version" in data
+        assert "project_root" in data
 
-    def test_info_installed_skills_displayed(self, tmp_path):
+    def test_info_installed_skills_displayed(self, fs):
         """Installed skills appear in output grouped by scope."""
         runner = CliRunner()
         mock_skills = [
@@ -102,12 +99,10 @@ class TestInfoCommand:
             {"name": "agents-cli-deploy", "scope": "global", "path": "/y"},
             {"name": "agents-cli-eval", "scope": "workspace", "path": "/z"},
         ]
-        with (
-            runner.isolated_filesystem(temp_dir=tmp_path),
-            patch(
-                "google.agents.cli.info.cmd_info.get_installed_skills",
-                return_value=mock_skills,
-            ),
+        fs.create_file("pyproject.toml", contents="[tool.agents-cli]\n")
+        with patch(
+            "google.agents.cli.info.cmd_info.get_installed_skills",
+            return_value=mock_skills,
         ):
             result = runner.invoke(main, ["info"])
             assert result.exit_code == 0
@@ -120,58 +115,46 @@ class TestInfoCommand:
             data = json.loads(result.output)
             assert data["installed_skills"] == mock_skills
 
-    def test_info_no_skills_installed(self, tmp_path):
+    def test_info_no_skills_installed(self, fs):
         """Shows 'none' when no skills are installed."""
         runner = CliRunner()
-        with (
-            runner.isolated_filesystem(temp_dir=tmp_path),
-            patch(
-                "google.agents.cli.info.cmd_info.get_installed_skills",
-                return_value=[],
-            ),
+        fs.create_file("pyproject.toml", contents="[tool.agents-cli]\n")
+        with patch(
+            "google.agents.cli.info.cmd_info.get_installed_skills",
+            return_value=[],
         ):
             result = runner.invoke(main, ["info"])
             assert result.exit_code == 0
             assert "none" in result.output
 
-    def test_info_skills_query_failure(self, tmp_path):
+    def test_info_skills_query_failure(self, fs):
         """Shows fallback message when npx fails."""
         runner = CliRunner()
-        with (
-            runner.isolated_filesystem(temp_dir=tmp_path),
-            patch(
-                "google.agents.cli.info.cmd_info.get_installed_skills",
-                return_value=None,
-            ),
+        fs.create_file("pyproject.toml", contents="[tool.agents-cli]\n")
+        with patch(
+            "google.agents.cli.info.cmd_info.get_installed_skills",
+            return_value=None,
         ):
             result = runner.invoke(main, ["info"])
             assert result.exit_code == 0
             assert "could not query" in result.output
 
-    def test_info_nested_directory(self, tmp_path):
-        """Shows note when running from a subdirectory."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test-agent"\n\n'
-            "[tool.agents-cli]\n"
-            "[tool.agents-cli.create_params]\n"
-            'deployment_target = "cloud_run"\n'
-        )
-        nested = tmp_path / "app" / "tools"
-        nested.mkdir(parents=True)
-
-        runner = CliRunner()
-        with (
-            patch(
-                "google.agents.cli.info.cmd_info._find_project_root",
-                return_value=tmp_path,
+    def test_info_nested_directory(self, fs):
+        """Shows project config when running from a subdirectory."""
+        fs.create_file(
+            "/mock_root/pyproject.toml",
+            contents=(
+                '[project]\nname = "test-agent"\n\n'
+                "[tool.agents-cli]\n"
+                "[tool.agents-cli.create_params]\n"
+                'deployment_target = "cloud_run"\n'
             ),
-            patch("google.agents.cli.info.cmd_info.Path") as mock_path_cls,
-        ):
-            # Mock Path.cwd() to return the nested directory
-            mock_path_cls.cwd.return_value = nested
-            # Keep Path() working for other calls
-            mock_path_cls.side_effect = lambda *a, **kw: type(tmp_path)(*a, **kw)
-            result = runner.invoke(main, ["info"])
-            assert result.exit_code == 0
-            assert "not the project root" in result.output
+        )
+        nested = "/mock_root/app/tools"
+        fs.create_dir(nested)
+        os.chdir(nested)
+        runner = CliRunner()
+        result = runner.invoke(main, ["info"])
+        assert result.exit_code == 0
+        assert "Project root:" in result.output
+        assert "/mock_root" in result.output

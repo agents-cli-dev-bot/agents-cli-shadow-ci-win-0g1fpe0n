@@ -16,16 +16,7 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        import tomli as tomllib
 
 import click
 
@@ -34,6 +25,7 @@ from google.agents.cli.__init__ import __version__
 from google.agents.cli._output import emit
 from google.agents.cli._project import (
     check_cli_version,
+    find_project_root,
     read_project_config,
 )
 from google.agents.cli._skills_check import get_installed_skills
@@ -62,34 +54,13 @@ def _print_installed_skills(
             click.echo(f"  - {name}")
 
 
-def _find_project_root() -> Path | None:
-    """Walk up from cwd to find the nearest directory containing pyproject.toml."""
-    current = Path.cwd()
-    for parent in [current, *current.parents]:
-        if (parent / "pyproject.toml").exists():
-            return parent
-    return None
-
-
 @click.command()
 @click.option("--json", "as_json", is_flag=True, default=False, help="Output as JSON.")
 def cmd_info(as_json: bool) -> None:
     """Show project configuration, paths, and CLI version."""
-    project_root = _find_project_root()
-
-    # Check whether this is actually a generated agent project by looking
-    # for [tool.agents-cli] in pyproject.toml.
-    is_agent_project = False
-    if project_root is not None:
-        pyproject = project_root / "pyproject.toml"
-        if pyproject.exists():
-            with open(pyproject, "rb") as f:
-                data = tomllib.load(f)
-            is_agent_project = "agents-cli" in data.get("tool", {})
-
     installed_skills = get_installed_skills()
-
-    if project_root is None or not is_agent_project:
+    project_root = find_project_root()
+    if project_root is None:
         if as_json:
             emit(
                 {
@@ -103,19 +74,14 @@ def cmd_info(as_json: bool) -> None:
             click.echo(f"CLI version:        {__version__}")
             click.echo(f"CLI install path:   {_CLI_INSTALL_PATH}")
             _print_installed_skills(installed_skills)
-            if project_root is None:
-                click.echo()
-                click.echo(
-                    "No agent project found in the current directory or any parent."
-                )
-                click.echo("  Run this command from within a project, or create one:")
-                click.echo("    agents-cli init my-agent")
+            click.echo()
+            click.echo("No agent project found in the current directory or any parent.")
+            click.echo("  Run this command from within a project, or create one:")
+            click.echo("    agents-cli init my-agent")
         return
 
     cfg = read_project_config(str(project_root))
     check_cli_version(cfg)
-    cwd = Path.cwd()
-    at_root = cwd == project_root
 
     info = {
         "cli_version": __version__,
@@ -144,10 +110,3 @@ def cmd_info(as_json: bool) -> None:
     click.echo(f"Region:             {cfg.region}")
     if cfg.is_a2a:
         click.echo("A2A:                yes")
-
-    if not at_root:
-        click.echo()
-        click.echo(
-            f"Note: you are in {cwd}, which is not the project root.\n"
-            f"  Most commands should be run from: {project_root}"
-        )

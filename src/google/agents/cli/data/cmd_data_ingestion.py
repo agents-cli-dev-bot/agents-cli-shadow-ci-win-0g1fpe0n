@@ -18,7 +18,7 @@ from pathlib import Path
 
 import click
 
-from google.agents.cli._project import read_project_config
+from google.agents.cli._project import chdir_project_root, read_project_config
 from google.agents.cli._runner import run
 from google.agents.cli.data._helpers import (
     get_datastore_type,
@@ -46,6 +46,7 @@ def cmd_data_ingestion(project, region, collection_id, remote):
     For vertex_ai_vector_search: submits the ingestion pipeline.
     For vertex_ai_search: syncs the data connector.
     """
+    chdir_project_root()
     cfg = read_project_config()
     require_rag_project(cfg)
     region = region or cfg.region

@@ -609,6 +609,7 @@ def setup_cicd(
         )
 
     # Check if we're in the root folder
+    # TODO: b/500114030 - Replace with chdir_project_root once it can handle multiple languages
     validate_working_directory()
 
     # Prompt for staging and prod projects if not provided

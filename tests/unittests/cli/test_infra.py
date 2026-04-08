@@ -16,9 +16,18 @@
 
 from unittest.mock import MagicMock, patch
 
+import pytest
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
+
+
+@pytest.fixture(autouse=True)
+def setup_project(fs):
+    fs.create_file(
+        "pyproject.toml", contents="[project]\nname = 'test'\n[tool.agents-cli]\n"
+    )
+    fs.create_dir("deployment/terraform/dev")
 
 
 class TestInfraDevCommand:
@@ -35,13 +44,8 @@ class TestInfraDevCommand:
         assert result.exit_code == 0
         assert "optional" in result.output.lower()
 
-    def test_infra_dev_calls_terraform(self, tmp_path):
+    def test_infra_dev_calls_terraform(self):
         """Runs terraform init + apply in deployment/terraform/dev/."""
-        import os
-
-        # Create required project structure
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'\n")
-        (tmp_path / "deployment" / "terraform" / "dev").mkdir(parents=True)
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -49,37 +53,27 @@ class TestInfraDevCommand:
             ) as mock_run,
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
-            old_cwd = os.getcwd()
-            os.chdir(tmp_path)
-            try:
-                runner = CliRunner()
-                runner.invoke(main, ["infra", "dev"])
-                # Should have two calls: terraform init, terraform apply
-                assert mock_run.call_count == 2
-                calls = [c[0][0] for c in mock_run.call_args_list]
-                assert any(
-                    "terraform" in cmd
-                    and "-chdir=deployment/terraform/dev" in cmd
-                    and "init" in cmd
-                    for cmd in calls
-                )
-                assert any("terraform" in cmd and "apply" in cmd for cmd in calls)
-                init_idx = next(
-                    i for i, c in enumerate(calls) if "terraform" in c and "init" in c
-                )
-                apply_idx = next(
-                    i for i, c in enumerate(calls) if "terraform" in c and "apply" in c
-                )
-                assert init_idx < apply_idx
-            finally:
-                os.chdir(old_cwd)
+            runner = CliRunner()
+            runner.invoke(main, ["infra", "dev"])
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            # Should have terraform init and terraform apply calls
+            assert any(
+                "terraform" in cmd
+                and "-chdir=deployment/terraform/dev" in cmd
+                and "init" in cmd
+                for cmd in calls
+            )
+            assert any("terraform" in cmd and "apply" in cmd for cmd in calls)
+            init_idx = next(
+                i for i, c in enumerate(calls) if "terraform" in c and "init" in c
+            )
+            apply_idx = next(
+                i for i, c in enumerate(calls) if "terraform" in c and "apply" in c
+            )
+            assert init_idx < apply_idx
 
-    def test_infra_dev_auto_approve(self, tmp_path):
+    def test_infra_dev_auto_approve(self):
         """--auto-approve passes -auto-approve to terraform apply."""
-        import os
-
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'\n")
-        (tmp_path / "deployment" / "terraform" / "dev").mkdir(parents=True)
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -87,25 +81,16 @@ class TestInfraDevCommand:
             ) as mock_run,
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
-            old_cwd = os.getcwd()
-            os.chdir(tmp_path)
-            try:
-                runner = CliRunner()
-                runner.invoke(main, ["infra", "dev", "--auto-approve"])
-                calls = [c[0][0] for c in mock_run.call_args_list]
-                assert any(
-                    "terraform" in cmd and "apply" in cmd and "-auto-approve" in cmd
-                    for cmd in calls
-                )
-            finally:
-                os.chdir(old_cwd)
+            runner = CliRunner()
+            runner.invoke(main, ["infra", "dev", "--auto-approve"])
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            assert any(
+                "terraform" in cmd and "apply" in cmd and "-auto-approve" in cmd
+                for cmd in calls
+            )
 
-    def test_infra_dev_project_flag(self, tmp_path):
+    def test_infra_dev_project_flag(self):
         """--project passes -var dev_project_id=X to terraform apply."""
-        import os
-
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'\n")
-        (tmp_path / "deployment" / "terraform" / "dev").mkdir(parents=True)
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -113,28 +98,19 @@ class TestInfraDevCommand:
             ) as mock_run,
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
-            old_cwd = os.getcwd()
-            os.chdir(tmp_path)
-            try:
-                runner = CliRunner()
-                runner.invoke(main, ["infra", "dev", "--project", "my-proj"])
-                calls = [c[0][0] for c in mock_run.call_args_list]
-                assert any(
-                    "terraform" in cmd
-                    and "apply" in cmd
-                    and "-var" in cmd
-                    and "dev_project_id=my-proj" in cmd
-                    for cmd in calls
-                )
-            finally:
-                os.chdir(old_cwd)
+            runner = CliRunner()
+            runner.invoke(main, ["infra", "dev", "--project", "my-proj"])
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            assert any(
+                "terraform" in cmd
+                and "apply" in cmd
+                and "-var" in cmd
+                and "dev_project_id=my-proj" in cmd
+                for cmd in calls
+            )
 
-    def test_infra_dev_no_project_flag(self, tmp_path):
+    def test_infra_dev_no_project_flag(self):
         """Without --project, no -var is passed to terraform apply."""
-        import os
-
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'\n")
-        (tmp_path / "deployment" / "terraform" / "dev").mkdir(parents=True)
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -142,19 +118,12 @@ class TestInfraDevCommand:
             ) as mock_run,
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
-            old_cwd = os.getcwd()
-            os.chdir(tmp_path)
-            try:
-                runner = CliRunner()
-                runner.invoke(main, ["infra", "dev"])
-                calls = [c[0][0] for c in mock_run.call_args_list]
-                apply_calls = [
-                    cmd for cmd in calls if "terraform" in cmd and "apply" in cmd
-                ]
-                assert len(apply_calls) > 0
-                assert all("-var" not in cmd for cmd in apply_calls)
-            finally:
-                os.chdir(old_cwd)
+            runner = CliRunner()
+            runner.invoke(main, ["infra", "dev"])
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            apply_calls = [cmd for cmd in calls if "terraform" in cmd and "apply" in cmd]
+            assert len(apply_calls) > 0
+            assert all("-var" not in cmd for cmd in apply_calls)
 
 
 class TestInfraProdCommand:

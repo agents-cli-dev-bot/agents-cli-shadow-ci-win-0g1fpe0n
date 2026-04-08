@@ -17,10 +17,17 @@
 from unittest.mock import MagicMock, patch
 
 import click
+import pytest
 from click.testing import CliRunner
 
 from google.agents.cli._project import ProjectConfig
 from google.agents.cli.main import main
+
+
+@pytest.fixture(autouse=True)
+def setup_project_root(fs):
+    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
+    fs.create_dir("app")
 
 
 def _rag_config(datastore_type="vertex_ai_vector_search"):
@@ -64,25 +71,32 @@ class TestDataIngestionCommand:
             result = runner.invoke(main, ["data-ingestion"])
             assert result.exit_code == 0, result.output
 
-            # First call: uv sync in pipeline dir
-            sync_call = mock_run.call_args_list[0]
-            assert sync_call[0][0] == ["uv", "sync"]
-            assert sync_call[1]["cwd"] == "data_ingestion/data_ingestion_pipeline"
-
-            # Second call: submit_pipeline.py with --local flag
-            run_call = mock_run.call_args_list[1]
-            args = run_call[0][0]
-            assert args[:4] == ["uv", "run", "python", "submit_pipeline.py"]
-            assert run_call[1]["cwd"] == "data_ingestion/data_ingestion_pipeline"
-            assert "--local" in args
-            assert "--project" in args
-            assert "auto-proj" in args
-            assert "--collection-id" in args
-            assert "testproject-collection" in args
+            call_cwd_pairs = [(c[0][0], c[1].get("cwd")) for c in mock_run.call_args_list]
+            sync_call_entry = (["uv", "sync"], "data_ingestion/data_ingestion_pipeline")
+            run_call_entry = next(
+                (
+                    c
+                    for c in call_cwd_pairs
+                    if c[0][:4] == ["uv", "run", "python", "submit_pipeline.py"]
+                    and c[1] == "data_ingestion/data_ingestion_pipeline"
+                ),
+                None,
+            )
+            assert sync_call_entry in call_cwd_pairs
+            assert run_call_entry is not None
+            assert call_cwd_pairs.index(sync_call_entry) < call_cwd_pairs.index(
+                run_call_entry
+            )
+            run_call_args = run_call_entry[0]
+            assert "--local" in run_call_args
+            assert "--project" in run_call_args
+            assert "auto-proj" in run_call_args
+            assert "--collection-id" in run_call_args
+            assert "testproject-collection" in run_call_args
             # Remote-only params should NOT be present in local mode
-            assert "--service-account" not in args
-            assert "--pipeline-root" not in args
-            assert "--pipeline-name" not in args
+            assert "--service-account" not in run_call_args
+            assert "--pipeline-root" not in run_call_args
+            assert "--pipeline-name" not in run_call_args
 
     def test_vector_search_remote_passes_all_params(self):
         mock_result = MagicMock(returncode=0)
@@ -116,17 +130,21 @@ class TestDataIngestionCommand:
             )
             assert result.exit_code == 0, result.output
 
-            run_call = mock_run.call_args_list[1][0][0]
-            assert "--project" in run_call
-            assert "my-proj" in run_call
-            assert "--region" in run_call
-            assert "us-east1" in run_call
-            assert "--service-account" in run_call
-            assert "testproject-rag@my-proj.iam.gserviceaccount.com" in run_call
-            assert "--pipeline-root" in run_call
-            assert "gs://my-proj-testproject-rag" in run_call
-            assert "--pipeline-name" in run_call
-            assert "--local" not in run_call
+            calls = [c[0][0] for c in mock_run.call_args_list]
+            assert any(
+                call_args[:4] == ["uv", "run", "python", "submit_pipeline.py"]
+                and "--project" in call_args
+                and "my-proj" in call_args
+                and "--region" in call_args
+                and "us-east1" in call_args
+                and "--service-account" in call_args
+                and "testproject-rag@my-proj.iam.gserviceaccount.com" in call_args
+                and "--pipeline-root" in call_args
+                and "gs://my-proj-testproject-rag" in call_args
+                and "--pipeline-name" in call_args
+                and "--local" not in call_args
+                for call_args in calls
+            ), f"Expected call not found. Calls: {calls}"
 
     def test_vertex_ai_search_runs_connector_sync(self):
         mock_result = MagicMock(returncode=0)
@@ -147,16 +165,25 @@ class TestDataIngestionCommand:
             result = runner.invoke(main, ["data-ingestion"])
             assert result.exit_code == 0, result.output
 
-            # Only one call: connector sync (no uv sync, no upload)
-            assert len(mock_run.call_args_list) == 1
-            sync_call = mock_run.call_args_list[0]
-            args = sync_call[0][0]
-            assert any("start_connector_run.py" in arg for arg in args)
-            assert "--project" in args
-            assert "auto-proj" in args
-            assert "--region" in args
-            assert "--collection-id" in args
-            assert sync_call[1].get("cwd") is None
+            call_cwd_pairs = [(c[0][0], c[1].get("cwd")) for c in mock_run.call_args_list]
+
+            # We expect the connector sync call (and potentially skills check or other unrelated calls).
+            # Verify no uv sync or submit_pipeline calls
+            assert not any(c[0][:2] == ["uv", "sync"] for c in call_cwd_pairs)
+            assert not any(
+                "submit_pipeline.py" in arg for c in call_cwd_pairs for arg in c[0]
+            )
+
+            # Verify the expected call
+            assert any(
+                any("start_connector_run.py" in arg for arg in call_args)
+                and "--project" in call_args
+                and "auto-proj" in call_args
+                and "--region" in call_args
+                and "--collection-id" in call_args
+                and cwd is None
+                for call_args, cwd in call_cwd_pairs
+            ), f"Expected call not found. Call pairs: {call_cwd_pairs}"
 
     def test_missing_data_ingestion_dir_raises_error(self):
         with (

@@ -18,7 +18,11 @@ from pathlib import Path
 
 import click
 
-from google.agents.cli._project import read_project_config, require_tool
+from google.agents.cli._project import (
+    chdir_project_root,
+    read_project_config,
+    require_tool,
+)
 from google.agents.cli._runner import run
 from google.agents.cli.data._helpers import (
     get_datastore_type,
@@ -58,6 +62,7 @@ def cmd_setup_datastore(project, region):
     Reads datastore_type from project config and runs the appropriate
     Terraform targets to set up the data backend.
     """
+    chdir_project_root()
     cfg = read_project_config()
     require_rag_project(cfg)
     region = region or cfg.region

@@ -42,7 +42,9 @@ def cmd_install(clean: bool):
 def _delete_venv():
     root = find_project_root()
     if not root:
-        logging.warning("Could not find project root (no pyproject.toml found)")
+        logging.warning(
+            "Could not find project root: no pyproject.toml found in the current directory or any parent."
+        )
         return
 
     venv_path = root / ".venv"

@@ -134,7 +134,7 @@ def get_installed_skills() -> list[dict] | None:
             return None
         skills = json.loads(result.stdout)
         return [s for s in skills if s.get("name", "").startswith("agents-cli-")]
-    except (subprocess.TimeoutExpired, FileNotFoundError, json.JSONDecodeError) as e:
+    except Exception as e:
         logging.warning("Could not query installed skills: %s", e)
         return None
 
