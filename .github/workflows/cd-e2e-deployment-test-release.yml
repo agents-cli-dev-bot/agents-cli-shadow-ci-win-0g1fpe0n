@@ -27,5 +27,5 @@ jobs:
       id-token: 'write'
     uses: ./.github/workflows/_e2e_shared.yml
     with:
-      run_all: true
+      is_release: true
     secrets: inherit

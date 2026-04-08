@@ -17,7 +17,7 @@ name: 'Shared E2E Deployment Test'
 on:
   workflow_call:
     inputs:
-      run_all:
+      is_release:
         required: false
         type: boolean
         default: false
@@ -65,13 +65,19 @@ jobs:
         env:
           SINGLE_COMBO: ${{ inputs.combination }}
           CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
-          RUN_ALL: ${{ inputs.run_all }}
+          RUN_ALL: ${{ inputs.is_release }}
           GLOBAL_TRIGGER_PATTERNS: "[]"
+          # Baseline combinations (adk-agent_engine, adk-cloud_run, adk-gke) use
+          # broad trigger paths (src/google/agents/cli/**) so they run on any
+          # CLI change — these are the representative E2E smoke tests.
+          # Other combinations use narrow paths scoped to their specific
+          # agent/deployment directories and only run when those files change.
           CONFIGS: |
             [
               {
                 "name": "adk-agent_engine",
                 "value": "adk,agent_engine,-dir,tag",
+                "keep_telemetry": true,
                 "paths": [
                   "src/google/agents/cli/**",
                   ".github/workflows/_e2e_shared.yml",
@@ -83,10 +89,13 @@ jobs:
               {
                 "name": "adk-cloud_run",
                 "value": "adk,cloud_run,-dir,tag",
+                "keep_telemetry": true,
                 "paths": [
-                  "src/google/agents/cli/scaffold/agents/adk/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/_shared/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/python/**"
+                  "src/google/agents/cli/**",
+                  ".github/workflows/_e2e_shared.yml",
+                  "tests/cicd/test_e2e_deployment.py",
+                  "pyproject.toml",
+                  "uv.lock"
                 ]
               },
               {
@@ -120,6 +129,7 @@ jobs:
                 "name": "adk-cloud_run-cloud_sql",
                 "value": "adk,cloud_run,--session-type,cloud_sql",
                 "paths": [
+                  "src/google/agents/cli/scaffold/agents/adk/**",
                   "src/google/agents/cli/scaffold/deployment_targets/cloud_run/_shared/**",
                   "src/google/agents/cli/scaffold/deployment_targets/cloud_run/python/**"
                 ]
@@ -137,20 +147,21 @@ jobs:
                 "name": "adk_a2a-cloud_run",
                 "value": "adk_a2a,cloud_run",
                 "paths": [
-                  "src/google/agents/cli/**",
-                  ".github/workflows/_e2e_shared.yml",
-                  "tests/cicd/test_e2e_deployment.py",
-                  "pyproject.toml",
-                  "uv.lock"
+                  "src/google/agents/cli/scaffold/agents/adk_a2a/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/_shared/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/python/**"
                 ]
               },
               {
                 "name": "adk-gke",
                 "value": "adk,gke",
+                "keep_telemetry": true,
                 "paths": [
-                  "src/google/agents/cli/scaffold/agents/adk/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/gke/_shared/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/gke/python/**"
+                  "src/google/agents/cli/**",
+                  ".github/workflows/_e2e_shared.yml",
+                  "tests/cicd/test_e2e_deployment.py",
+                  "pyproject.toml",
+                  "uv.lock"
                 ]
               },
               {
@@ -276,4 +287,6 @@ jobs:
           E2E_PROD_PROJECT: 'agents-cli-test-prod-lyrgc4'
           E2E_CICD_PROJECT: 'agents-cli-test-cicd-u75kiv'
           E2E_INCLUDE_DEV_INFRA: ${{ needs.determine-matrix.outputs.dev_terraform_changed }}
+          # Baselines have keep_telemetry: true; release runs enable it for all combos
+          E2E_KEEP_TELEMETRY: ${{ inputs.is_release || matrix.combination.keep_telemetry }}
           RUN_E2E_TESTS: '1'

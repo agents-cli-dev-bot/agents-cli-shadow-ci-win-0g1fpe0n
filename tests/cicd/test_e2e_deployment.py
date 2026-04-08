@@ -867,25 +867,15 @@ class TestE2EDeployment:
             logger.info("✅ Updated datastore name in prod/staging env.tfvars")
 
     def remove_telemetry_for_quota_savings(
-        self, project_dir: Path, agent: str, deployment_target: str, extra_params: str
+        self, project_dir: Path, agent: str, deployment_target: str
     ) -> None:
-        """Remove telemetry.tf files except for adk base variants."""
-        norm_extra_params = extra_params.replace(" ", "")
-        is_github_actions = "--cicd-runner,github_actions" in norm_extra_params
-        is_cloud_sql = "--session-type,cloud_sql" in norm_extra_params
+        """Remove telemetry.tf files to reduce Cloud Logging bucket quota usage.
 
-        should_keep_telemetry = (
-            agent == "adk"
-            and deployment_target in ["agent_engine", "cloud_run"]
-            and not is_github_actions
-            and not is_cloud_sql
-        )
-
-        if should_keep_telemetry:
-            logger.info(
-                f"✓ Keeping telemetry.tf for {agent} + {deployment_target} "
-                "(representative test case)"
-            )
+        Controlled by E2E_KEEP_TELEMETRY env var, which is set in the workflow
+        based on is_release or the combination's keep_telemetry config field.
+        """
+        if os.environ.get("E2E_KEEP_TELEMETRY", "").lower() == "true":
+            logger.info(f"✓ Keeping telemetry.tf for {agent} + {deployment_target}")
             return
 
         logger.info(
@@ -1009,7 +999,6 @@ class TestE2EDeployment:
                 new_project_dir,
                 config.agent,
                 config.deployment_target,
-                config.extra_params,
             )
 
             actual_cicd_runner = self.detect_cicd_runner(

@@ -38,6 +38,6 @@ jobs:
       id-token: 'write'
     uses: ./.github/workflows/_e2e_shared.yml
     with:
-      run_all: false
+      is_release: false
       combination: ${{ inputs.combination }}
     secrets: inherit

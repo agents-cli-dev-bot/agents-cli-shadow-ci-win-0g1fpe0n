@@ -41,9 +41,13 @@ def main():
         print(f"Error decoding input JSON: {e}")
         sys.exit(1)
 
+    # Keys to pass through from config to matrix output.
+    # Update this list when adding new fields to CONFIGS in _e2e_shared.yml.
+    matrix_keys = ["name", "value", "keep_telemetry"]
+
     # If RUN_ALL is set (e.g., release commits), return all configurations
     if os.environ.get('RUN_ALL', '').lower() == 'true':
-        print(json.dumps([{"name": c["name"], "value": c["value"]} for c in configs]))
+        print(json.dumps([{k: c[k] for k in matrix_keys if k in c} for c in configs]))
         return
 
     # Generate the match matrix
@@ -51,15 +55,12 @@ def main():
     for config in configs:
         paths = global_trigger_patterns + config["paths"]
         if any(matches_any(f, paths) for f in changed_files):
-            matched_matrix.append({
-                "name": config["name"],
-                "value": config["value"]
-            })
+            matched_matrix.append({k: config[k] for k in matrix_keys if k in config})
 
     # Fallback: for workflow_dispatch without a specific combo, run all configs.
     event_name = os.environ.get("GITHUB_EVENT_NAME")
     if event_name == "workflow_dispatch" and not matched_matrix:
-        matched_matrix = [{"name": c["name"], "value": c["value"]} for c in configs]
+        matched_matrix = [{k: c[k] for k in matrix_keys if k in c} for c in configs]
 
     # Print the matrix to stdout for the workflow to capture
     print(json.dumps(matched_matrix))
