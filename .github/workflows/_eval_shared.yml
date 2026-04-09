@@ -27,6 +27,10 @@ on:
         required: false
         type: string
         default: "2"
+      require_all_pass:
+        required: false
+        type: boolean
+        default: false
       run_prefix:
         required: true
         type: string
@@ -35,7 +39,7 @@ env:
   PYTHON_VERSION: "3.11"
   GOOGLE_CLOUD_LOCATION: 'global'
   GOOGLE_GENAI_USE_VERTEXAI: 'true'
-  GOOGLE_CLOUD_PROJECT: 'agents-cli-test-cicd-u75kiv'
+  GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID || 'agents-cli-test-cicd-u75kiv' }}
   PRIVATE_PYTHON_INDEX: 'us-central1-python.pkg.dev/adk-coding-agents/python/simple/'
   BUILDAH_ISOLATION: 'chroot'
 
@@ -76,8 +80,8 @@ jobs:
         id: 'auth'
         uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
         with:
-          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
-          service_account: 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER || 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot' }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT || 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com' }}
           token_format: 'access_token'
 
       - name: 'Install agent-benchmarks from Artifact Registry'
@@ -92,13 +96,16 @@ jobs:
         env:
           CASE_SET: ${{ inputs.case_set }}
           GENERATOR_SET: ${{ inputs.generator_set }}
+          REQUIRE_ALL_PASS: ${{ inputs.require_all_pass }}
           CONCURRENCY: ${{ inputs.concurrency }}
           RUN_PREFIX: ${{ inputs.run_prefix }}
           BENCHMARK_VIEWER_URL: ${{ vars.BENCHMARK_VIEWER_URL }}
           BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR }}
           CLAUDE_CODE_USE_VERTEX: "1"
+          ANTHROPIC_VERTEX_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || 'agents-cli-test-cicd-u75kiv' }}
           CLOUD_ML_REGION: us-east5
           PODMAN_NO_USERNS: "1"
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
           RUN_NAME="${RUN_PREFIX}-pip-${GITHUB_RUN_NUMBER}-${CASE_SET}-$(echo ${GITHUB_SHA} | cut -c1-7)"
@@ -116,6 +123,9 @@ jobs:
           fi
           if [ -n "${BENCHMARK_VIEWER_URL}" ]; then
             ARGS+=(--viewer-url "${BENCHMARK_VIEWER_URL}")
+          fi
+          if [ "${REQUIRE_ALL_PASS}" = "true" ]; then
+            ARGS+=(--require-all-pass)
           fi
           sudo -E env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" benchmark-runner "${ARGS[@]}"
       - name: 'Upload partial results to GCS on failure'

@@ -20,21 +20,47 @@ on:
       case_set:
         description: "Case set to run"
         type: choice
-        default: "agents-cli-mini"
+        default: "agents-cli-explicit"
         options:
+          - debug-mini
+          - debug
+          - debug-large
+          - standard
+          - interactive-12
+          - interactive
+          - legacy
+          - legacy-plus-standard
+          - fix-errors
+          - mc
+          - api-understanding
           - agents-cli-mini
+          - agents-cli-explicit-mini
           - agents-cli-explicit
+          - agents-cli-commands
+          - agents-cli-sandbox
+          - agents-cli-full
+          - full
       generator_set:
         description: "Generator set to run"
         type: choice
         default: "agents-cli"
         options:
+          - debug
+          - gemini-only
+          - claude-only
           - agents-cli
           - agents-cli-gemini
+          - agents-cli-claude
+          - agents-cli-powerful
+          - all
       concurrency:
         description: "Max concurrent cases"
         required: false
-        default: "2"
+        default: "5"
+      require_all_pass:
+        description: "Fail if any case does not pass"
+        type: boolean
+        default: false
 
 concurrency:
   group: benchmark-manual-${{ github.run_id }}
@@ -50,4 +76,5 @@ jobs:
       case_set: ${{ inputs.case_set }}
       generator_set: ${{ inputs.generator_set }}
       concurrency: ${{ inputs.concurrency }}
+      require_all_pass: ${{ inputs.require_all_pass }}
       run_prefix: "manual"
