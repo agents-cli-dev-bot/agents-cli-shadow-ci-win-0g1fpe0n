@@ -17,10 +17,8 @@ name: 'Eval Presubmit'
 on:
   pull_request:
     paths:
-      - 'benchmarks/**'
-      - 'tools/**'
-      - 'tests/**'
-      - 'pyproject.toml'
+      - 'src/google/agents/cli/**'
+      - 'skills/**'
       - '.github/workflows/eval-presubmit.yml'
       - '.github/workflows/_eval_shared.yml'
   workflow_dispatch:
