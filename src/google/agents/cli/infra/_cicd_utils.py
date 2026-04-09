@@ -29,7 +29,6 @@ from rich.console import Console
 from rich.prompt import IntPrompt, Prompt
 
 from google.agents.cli.scaffold.utils.command import get_gcloud_cmd
-from google.agents.cli.scaffold.utils.gcp import get_project_number
 
 console = Console()
 
@@ -111,82 +110,6 @@ def create_github_connection(
     require_apis_enabled(
         project_id, ["cloudbuild.googleapis.com", "secretmanager.googleapis.com"]
     )
-
-    # Get the Cloud Build service account and grant permissions with retry logic
-    try:
-        project_number = get_project_number(project_id)
-        cloud_build_sa = (
-            f"service-{project_number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
-        )
-
-        console.print(
-            "🔧 Granting Secret Manager permissions to Cloud Build service account..."
-        )
-
-        # Try to grant permissions with retry logic
-        max_retries = 3
-        for attempt in range(max_retries):
-            try:
-                # Grant Secret Manager Admin role to Cloud Build service account
-                result = run_command(
-                    [
-                        "gcloud",
-                        "projects",
-                        "add-iam-policy-binding",
-                        project_id,
-                        f"--member=serviceAccount:{cloud_build_sa}",
-                        "--role=roles/secretmanager.admin",
-                        "--condition=None",
-                    ],
-                    capture_output=True,
-                    check=True,
-                )
-                console.print(
-                    "✅ Secret Manager permissions granted to Cloud Build service account"
-                )
-                break
-            except subprocess.CalledProcessError as e:
-                if "does not exist" in str(e.stderr) and attempt < max_retries - 1:
-                    console.print(
-                        f"⚠️ Service account not ready yet (attempt {attempt + 1}/{max_retries}). Retrying in 10 seconds...",
-                        style="yellow",
-                    )
-                    time.sleep(10)
-                elif attempt < max_retries - 1:
-                    console.print(
-                        f"⚠️ Failed to grant permissions (attempt {attempt + 1}/{max_retries}). Retrying in 5 seconds...",
-                        style="yellow",
-                    )
-                    time.sleep(5)
-                else:
-                    console.print(
-                        f"⚠️ Could not grant Secret Manager permissions after {max_retries} attempts",
-                        style="yellow",
-                    )
-                    console.print(
-                        "You may need to manually grant the permissions if the connection creation fails."
-                    )
-                    # Don't fail here, let the connection creation attempt proceed
-
-        # Wait for IAM changes to propagate
-        console.print(
-            "⏳ Waiting for IAM permissions to propagate (this typically takes 5-10 seconds)..."
-        )
-        time.sleep(10)  # Give IAM time to propagate before proceeding
-    except (PermissionError, ValueError) as e:
-        console.print(
-            f"⚠️ Could not setup Cloud Build service account: {e}", style="yellow"
-        )
-        console.print(
-            "You may need to manually grant the permissions if the connection creation fails."
-        )
-    except Exception as e:
-        console.print(
-            f"⚠️ Could not setup Cloud Build service account: {e}", style="yellow"
-        )
-        console.print(
-            "You may need to manually grant the permissions if the connection creation fails."
-        )
 
     def try_create_connection() -> subprocess.CompletedProcess[str]:
         gcloud_cmd = get_gcloud_cmd()

@@ -27,6 +27,10 @@ metadata:
 2. **Gemini Enterprise app must exist** — Create one in Google Cloud Console → Gemini Enterprise → Apps before registering
 3. **`deployment_metadata.json`** (Agent Engine only) — Created automatically by `agents-cli deploy`; contains the agent engine ID, deployment target, and A2A flag
 
+## Required Permissions for A2A on Cloud Run
+
+- **`roles/run.servicesInvoker`** granted to the Discovery Engine service account (`service-<PROJECT_NUMBER>@gcp-sa-discoveryengine.iam.gserviceaccount.com`) on the Cloud Run service.
+
 ---
 
 ## Registration Modes

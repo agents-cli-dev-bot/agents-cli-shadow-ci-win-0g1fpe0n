@@ -834,53 +834,6 @@ def prompt_for_gemini_enterprise_components(
     return prompt_for_gemini_enterprise_components(default_project)
 
 
-def ensure_discovery_engine_invoker_role(
-    project_id: str,
-    project_number: str,
-) -> None:
-    """Grant Cloud Run Invoker role to Discovery Engine service account at project level.
-
-    Silently grants the role if not already present. Only shows warnings/errors
-    if there are permission issues or unexpected failures.
-
-    Args:
-        project_id: GCP project ID
-        project_number: GCP project number
-    """
-    try:
-        # Construct Discovery Engine service account
-        service_account = (
-            f"service-{project_number}@gcp-sa-discoveryengine.iam.gserviceaccount.com"
-        )
-
-        result = run_gcloud_command(
-            [
-                "projects",
-                "add-iam-policy-binding",
-                project_id,
-                f"--member=serviceAccount:{service_account}",
-                "--role=roles/run.servicesInvoker",
-                "--condition=None",
-                "--quiet",
-            ],
-            capture_output=True,
-            check=False,
-        )
-
-        if result.returncode != 0:
-            error_msg = result.stderr.lower()
-            # Ignore "already exists" type errors
-            if "already exists" not in error_msg and "already has" not in error_msg:
-                # Permission errors - show warning but don't fail
-                if "permission" in error_msg or "forbidden" in error_msg:
-                    console.print(
-                        f"\n⚠️  [yellow]Warning: Could not grant roles/run.invoker to {service_account}[/]\n"
-                    )
-
-    except Exception:
-        pass
-
-
 def get_gemini_enterprise_console_url(
     gemini_enterprise_app_id: str, project_id: str
 ) -> str | None:
@@ -1584,15 +1537,6 @@ def register_gemini_enterprise(
                 resolved_description = default_description
         else:
             resolved_description = description
-
-        # For Cloud Run deployments, ensure Discovery Engine has invoker permissions
-        if resolved_deployment_target == "cloud_run":
-            parsed_ge = parse_gemini_enterprise_app_id(resolved_gemini_enterprise_app_id)
-            if parsed_ge and project_number:
-                ensure_discovery_engine_invoker_role(
-                    project_id=project_id or parsed_ge["project_number"],
-                    project_number=project_number,
-                )
 
         # Register as A2A agent
         try:

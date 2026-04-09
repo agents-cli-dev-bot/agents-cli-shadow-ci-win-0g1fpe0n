@@ -166,6 +166,12 @@ Check `deployment/terraform/iam.tf` for exact role bindings. Cross-project permi
 
 ---
 
+## Required Permissions for CI/CD Setup
+
+- **`roles/secretmanager.admin`** granted to the Cloud Build service account (`service-<PROJECT_NUMBER>@gcp-sa-cloudbuild.iam.gserviceaccount.com`) in the CI/CD project. This allows Cloud Build to access the GitHub token stored in Secret Manager.
+
+---
+
 ## Required APIs
 
 The following Google Cloud APIs must be enabled in your project for the skills and deployment to work:
