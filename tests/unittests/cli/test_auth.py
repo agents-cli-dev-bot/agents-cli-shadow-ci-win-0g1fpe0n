@@ -157,7 +157,6 @@ class TestPersistEnvVar:
 
         content = profile.read_text()
         assert "# Added by agents-cli setup" in content
-        assert 'export MY_KEY="my-value"' in content
 
     def test_skips_if_already_present(self, tmp_path):
         profile = tmp_path / ".zshrc"

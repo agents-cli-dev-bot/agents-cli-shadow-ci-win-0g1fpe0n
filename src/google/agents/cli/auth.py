@@ -77,13 +77,12 @@ def _persist_env_var(var_name, value):
         value: The value to export.
     """
     profile = _detect_shell_profile()
-    export_line = f'export {var_name}="{value}"'
+    export_line = f"export {var_name}={value}"
 
     click.echo()
-    click.echo("  To persist this across sessions, add to your shell profile:")
-    click.echo()
-    click.secho(f"    {export_line}", bold=True)
-    click.echo()
+    click.echo(
+        "  To persist GEMINI_API_KEY across sessions, add it to your shell profile."
+    )
 
     if profile and click.confirm(f"  Append to {profile} now?", default=True):
         # Check if it's already there
@@ -101,6 +100,7 @@ def _persist_env_var(var_name, value):
         with open(profile, "a", encoding="utf-8") as f:
             f.write(f"\n# Added by agents-cli setup\n{export_line}\n")
 
+        click.echo()
         click.secho(f"  Added to {profile}", fg="green")
         click.echo(f"  Run 'source {profile}' or open a new terminal to apply.")
     else:
@@ -330,7 +330,9 @@ def _prompt_for_key():
     Returns:
         Validated API key string, or None if skipped.
     """
-    api_key = click.prompt("  Paste your API key here", default="", show_default=False)
+    api_key = click.prompt(
+        "  Paste your API key here", default="", show_default=False, hide_input=True
+    )
     api_key = api_key.strip()
 
     if not api_key:
@@ -342,6 +344,7 @@ def _prompt_for_key():
                 "  Paste your API key here",
                 default="",
                 show_default=False,
+                hide_input=True,
             )
             api_key = api_key.strip()
         if not api_key:
