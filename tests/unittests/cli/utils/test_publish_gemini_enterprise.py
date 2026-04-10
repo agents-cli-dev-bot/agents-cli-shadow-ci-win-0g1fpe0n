@@ -19,14 +19,17 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
+from click.testing import CliRunner
 
 from google.agents.cli.publish.cmd_publish import (
+    fetch_agent_card_from_url,
     get_current_project_id,
     get_discovery_engine_endpoint,
     get_gemini_enterprise_console_url,
     get_project_number,
     list_gemini_enterprise_apps,
     parse_agent_engine_id,
+    publish_group,
 )
 
 
@@ -299,3 +302,163 @@ class TestListGeminiEnterpriseApps:
         result = list_gemini_enterprise_apps("123", "global")
 
         assert result is None
+
+
+class TestFetchAgentCardTokenTypeSelection:
+    """Tests that fetch_agent_card_from_url selects correct token type based on URL."""
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://discoveryengine.googleapis.com/v1/projects/123",
+            "https://us-central1-aiplatform.googleapis.com/v1/projects/123/locations/us-central1/reasoningEngines/456:query",
+            "https://europe-west4-aiplatform.googleapis.com/v1/projects/123/locations/europe-west4/reasoningEngines/456:query",
+        ],
+    )
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_googleapis_urls_get_access_token(
+        self, mock_get: MagicMock, mock_get_token: MagicMock, url: str
+    ) -> None:
+        """Test that various googleapis.com URLs receive access tokens."""
+        mock_get_token.return_value = "fake-access-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "test-agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        fetch_agent_card_from_url(url)
+
+        mock_get_token.assert_called_once()
+        headers = mock_get.call_args.kwargs.get("headers", {})
+        assert headers["Authorization"] == "Bearer fake-access-token"
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://evil.com/steal-creds",
+            "https://googleapis.com.evil.com/fake",
+            "https://my-fake-googleapis.com/v1/projects",
+            "https://us-central1-my-project.cloudfunctions.net/my-func",
+            "https://my-project.appspot.com/agent",
+        ],
+    )
+    @patch("google.agents.cli.publish.cmd_publish._get_id_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_non_googleapis_urls_get_id_token(
+        self, mock_get: MagicMock, mock_get_id_token: MagicMock, url: str
+    ) -> None:
+        """Test that non-googleapis URLs never receive access tokens."""
+        mock_get_id_token.return_value = "fake-id-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "test-agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        fetch_agent_card_from_url(url)
+
+        mock_get_id_token.assert_called_once()
+        headers = mock_get.call_args.kwargs.get("headers", {})
+        assert headers["Authorization"] == "Bearer fake-id-token"
+
+    @patch("google.agents.cli.publish.cmd_publish._get_id_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_non_googleapis_url_gets_id_token(
+        self, mock_get: MagicMock, mock_get_id_token: MagicMock
+    ) -> None:
+        """Test that non-googleapis URLs receive audience-scoped ID tokens."""
+        mock_get_id_token.return_value = "fake-id-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "test-agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        fetch_agent_card_from_url("https://my-service.run.app/agent-card")
+
+        mock_get_id_token.assert_called_once_with("https://my-service.run.app")
+        call_args = mock_get.call_args
+        headers = call_args.kwargs.get("headers", {})
+        assert headers["Authorization"] == "Bearer fake-id-token"
+
+    @patch("google.agents.cli.publish.cmd_publish._get_id_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_custom_domain_gets_id_token(
+        self, mock_get: MagicMock, mock_get_id_token: MagicMock
+    ) -> None:
+        """Test that custom domains receive audience-scoped ID tokens."""
+        mock_get_id_token.return_value = "fake-id-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "test-agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        fetch_agent_card_from_url("https://api.mycompany.com/agent-card")
+
+        mock_get_id_token.assert_called_once_with("https://api.mycompany.com")
+        call_args = mock_get.call_args
+        headers = call_args.kwargs.get("headers", {})
+        assert headers["Authorization"] == "Bearer fake-id-token"
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_googleapis_url_gets_access_token(
+        self, mock_get: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test that googleapis.com URLs receive access tokens."""
+        mock_get_token.return_value = "fake-access-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "test-agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        fetch_agent_card_from_url(
+            "https://us-central1-aiplatform.googleapis.com/v1beta1/projects/123/locations/us-central1/reasoningEngines/456/a2a/v1/card",
+        )
+
+        call_args = mock_get.call_args
+        headers = call_args.kwargs.get("headers", {})
+        assert headers["Authorization"] == "Bearer fake-access-token"
+
+    @patch("google.agents.cli.publish.cmd_publish._get_id_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_auth_failure_falls_back_to_unauthenticated(
+        self, mock_get: MagicMock, mock_get_id_token: MagicMock
+    ) -> None:
+        """Test that auth failure proceeds without credentials (public endpoints)."""
+        mock_get_id_token.side_effect = Exception("No credentials")
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "test-agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        result = fetch_agent_card_from_url("https://public-agent.example.com/card")
+
+        assert result == {"name": "test-agent"}
+        # Verify request was made without Authorization header
+        call_args = mock_get.call_args
+        headers = call_args.kwargs.get("headers", {})
+        assert "Authorization" not in headers
+
+
+class TestA2AAgentEngineBlocked:
+    """Tests that A2A agents on Agent Engine are blocked from Gemini Enterprise registration."""
+
+    def test_a2a_agent_engine_blocked(self) -> None:
+        """A2A registration with deployment_target=agent_engine must fail."""
+        runner = CliRunner()
+        result = runner.invoke(
+            publish_group,
+            [
+                "gemini-enterprise",
+                "--agent-card-url",
+                "https://us-central1-aiplatform.googleapis.com/v1beta1/projects/123/locations/us-central1/reasoningEngines/456/a2a/v1/card",
+                "--registration-type",
+                "a2a",
+                "--deployment-target",
+                "agent_engine",
+                "--gemini-enterprise-app-id",
+                "projects/123/locations/global/collections/default_collection/engines/test",
+            ],
+        )
+        assert result.exit_code != 0
+        assert "A2A agents deployed on Agent Engine" in result.output

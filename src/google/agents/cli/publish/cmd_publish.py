@@ -20,6 +20,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 import click
 import requests
@@ -335,57 +336,97 @@ def _build_api_headers(
     return headers
 
 
-def fetch_agent_card_from_url(url: str, deployment_target: str) -> dict | None:
-    """Fetch agent card from a URL with proper authentication.
+def _requires_access_token(url: str) -> bool:
+    """Return True if the URL is a googleapis.com endpoint.
 
-    Args:
-        url: The URL to fetch the agent card from
-        deployment_target: The deployment target ('agent_engine' or 'cloud_run')
+    googleapis.com endpoints require access tokens. All other URLs
+    receive audience-scoped ID tokens instead.
+    """
+    parsed = urlparse(url)
+    hostname = parsed.hostname or ""
+    return hostname.endswith(".googleapis.com")
 
-    Returns:
-        Agent card dictionary if successful, None otherwise
+
+def _get_id_token(audience: str) -> str:
+    """Get a Google Cloud ID token for the given audience.
+
+    Tries the IAM generateIdToken API first (works with WIF, SA keys, and ADC),
+    then falls back to ``gcloud auth print-identity-token`` for local
+    development with user credentials.
+
+    Raises:
+        subprocess.CalledProcessError: If both paths fail
+    """
+    try:
+        credentials, _ = default(
+            scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
+        credentials.refresh(GoogleAuthRequest())
+        sa_email = credentials.service_account_email
+        iam_response = requests.post(
+            f"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{sa_email}:generateIdToken",
+            headers={"Authorization": f"Bearer {credentials.token}"},
+            json={"audience": audience, "includeEmail": True},
+        )
+        iam_response.raise_for_status()
+        return iam_response.json()["token"]
+    except (AttributeError, requests.exceptions.HTTPError):
+        # Fallback for local dev with gcloud auth login (no SA credentials).
+        # --audiences scopes the token to the target service, but user
+        # credentials don't support it — retry without if it fails.
+        try:
+            result = run_gcloud_command(
+                ["auth", "print-identity-token", f"--audiences={audience}"],
+                capture_output=True,
+                check=True,
+            )
+        except subprocess.CalledProcessError:
+            result = run_gcloud_command(
+                ["auth", "print-identity-token"],
+                capture_output=True,
+                check=True,
+            )
+        return result.stdout.strip()
+
+
+def fetch_agent_card_from_url(url: str) -> dict | None:
+    """Fetch and return an agent card from a URL, or None on failure.
+
+    Uses an access token for googleapis.com URLs and an audience-scoped
+    ID token for all other URLs.
     """
     try:
         headers = {}
 
-        # Use appropriate authentication based on deployment target
-        if deployment_target == "agent_engine":
+        if _requires_access_token(url):
+            # googleapis.com requires access tokens for API authentication
             access_token = get_access_token()
             headers["Authorization"] = f"Bearer {access_token}"
-        elif deployment_target == "cloud_run":
-            # Cloud Run requires an ID token with audience matching the service URL.
-            # Use IAM generateIdToken API which works with WIF, SA keys, and ADC.
-            from urllib.parse import urlparse
-
+        else:
+            # All other URLs get an audience-scoped ID token.
+            # ID tokens are bound to the target audience, making them safe
+            # even if the URL points to an untrusted endpoint.
             parsed = urlparse(url)
+            if parsed.scheme != "https":
+                console_err.print(
+                    f"⚠️  URL uses {parsed.scheme}:// — credentials may be exposed in transit. "
+                    "Use https:// for production endpoints.",
+                    style="yellow",
+                )
             audience = f"{parsed.scheme}://{parsed.netloc}"
             try:
-                credentials, _ = default(
-                    scopes=["https://www.googleapis.com/auth/cloud-platform"]
+                identity_token = _get_id_token(audience)
+                headers["Authorization"] = f"Bearer {identity_token}"
+            except Exception as auth_err:
+                console_err.print(
+                    f"⚠️  Could not obtain ID token: {auth_err}",
+                    style="yellow",
                 )
-                credentials.refresh(GoogleAuthRequest())
-                sa_email = credentials.service_account_email
-                iam_response = requests.post(
-                    f"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{sa_email}:generateIdToken",
-                    headers={"Authorization": f"Bearer {credentials.token}"},
-                    json={"audience": audience, "includeEmail": True},
+                console_err.print(
+                    "  Proceeding without authentication. "
+                    "If the endpoint requires auth, the request will fail.",
+                    style="yellow",
                 )
-                iam_response.raise_for_status()
-                identity_token = iam_response.json()["token"]
-            except (AttributeError, requests.exceptions.HTTPError):
-                # Fallback for local dev with gcloud auth login (no SA credentials)
-                result = run_gcloud_command(
-                    ["auth", "print-identity-token"],
-                    capture_output=True,
-                    check=True,
-                )
-                identity_token = result.stdout.strip()
-            headers["Authorization"] = f"Bearer {identity_token}"
-        else:
-            raise ValueError(
-                f"Unsupported deployment target: {deployment_target}. "
-                f"Expected 'agent_engine' or 'cloud_run'"
-            )
 
         response = requests.get(url, headers=headers, timeout=10)
         response.raise_for_status()
@@ -1466,15 +1507,22 @@ def register_gemini_enterprise(
                 if metadata
                 else "cloud_run"
             )
+
+        # A2A agents on Agent Engine are not yet supported by Gemini Enterprise.
+        if deployment_target == "agent_engine":
+            raise click.ClickException(
+                "A2A agents deployed on Agent Engine cannot be published to Gemini Enterprise at this time.\n"
+                "Gemini Enterprise does not yet support invoking A2A agents hosted on Agent Engine.\n\n"
+                "Alternative:\n"
+                "  - Deploy your A2A agent to Cloud Run instead and register with --deployment-target cloud_run"
+            )
     else:
         # ADK mode - no agent_card_url needed
         agent_card_url = None
 
     # A2A registration
     if agent_card_url:
-        # Ensure deployment_target has a value (default to cloud_run if not set)
-        resolved_deployment_target = deployment_target or "cloud_run"
-        agent_card = fetch_agent_card_from_url(agent_card_url, resolved_deployment_target)
+        agent_card = fetch_agent_card_from_url(agent_card_url)
         if not agent_card:
             raise click.ClickException(
                 f"Failed to fetch agent card from {agent_card_url}. "
