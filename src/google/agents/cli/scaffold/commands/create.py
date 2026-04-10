@@ -282,13 +282,6 @@ def normalize_project_name(project_name: str) -> str:
     help="Output directory for the project (default: current directory)",
 )
 @click.option(
-    "--in-folder",
-    "-if",
-    is_flag=True,
-    help="Template files directly into the current directory instead of creating a new project directory",
-    default=False,
-)
-@click.option(
     "--skip-welcome",
     is_flag=True,
     hidden=True,
@@ -326,8 +319,8 @@ def create(
     region: str,
     skip_checks: bool,
     skip_deps: bool,
-    in_folder: bool,
-    agent_directory: str | None,
+    in_folder: bool = False,
+    agent_directory: str | None = None,
     agent_garden: bool = False,
     base_template: str | None = None,
     skip_welcome: bool = False,

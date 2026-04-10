@@ -14,7 +14,6 @@
 | `--agent-directory` | `-dir` | `app/` | Custom agent code directory inside the project |
 | `--agent-guidance-filename` | | `GEMINI.md` | Coding agent guidance file (`GEMINI.md`, `CLAUDE.md`, or `AGENTS.md`) |
 | `--output-dir` | `-o` | `.` | Output directory for the project |
-| `--in-folder` | `-if` | off | Template files directly into the current directory instead of creating a new project directory |
 | `--bq-analytics` | | off | Enable BigQuery Agent Analytics plugin (requires `--deployment-target agent_engine` or `cloud_run`) |
 | `--google-api-key` / `--api-key` | `-k` | — | Use Google AI Studio API key instead of Vertex AI |
 | `--skip-checks` | `-s` | off | Skip verification checks for GCP and Vertex AI |
