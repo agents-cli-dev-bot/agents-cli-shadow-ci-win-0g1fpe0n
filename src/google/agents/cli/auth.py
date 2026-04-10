@@ -20,21 +20,17 @@ Supports 3 authentication methods:
 - Express Mode / Vertex AI API key (GOOGLE_API_KEY)
 
 Authentication is based on environment variables and gcloud ADC.
-For API key methods, the key is persisted by appending an export
-line to the user's shell profile (~/.bashrc, ~/.zshrc, etc.).
+For API key methods, we print instructions for the user to
+export and persist the environment variable themselves.
 """
 
 import enum
 import os
-import re
 import shutil
 import subprocess
 import webbrowser
-from pathlib import Path
 
 import click
-
-API_KEY_PATTERN = re.compile(r"^[a-zA-Z0-9_-]+$")
 
 
 class AuthType(enum.Enum):
@@ -45,74 +41,39 @@ class AuthType(enum.Enum):
     EXPRESS_MODE = "express_mode"
 
 
-def _detect_shell_profile():
-    """Detect the user's shell profile file.
-
-    Returns:
-        Path to the shell profile, or None if unknown.
-    """
-    shell = os.environ.get("SHELL", "")
-    home = Path.home()
-
-    if "zsh" in shell:
-        return home / ".zshrc"
-    elif "bash" in shell:
-        # Prefer .bashrc, fall back to .bash_profile
-        bashrc = home / ".bashrc"
-        if bashrc.exists():
-            return bashrc
-        return home / ".bash_profile"
-    elif "fish" in shell:
-        return home / ".config" / "fish" / "config.fish"
-
-    # Default to .profile
-    return home / ".profile"
-
-
-def _persist_env_var(var_name, value):
-    """Offer to append an export line to the user's shell profile.
+def _api_key_instructions(var_name):
+    """Print instructions for the user to export the API_KEY env var.
 
     Args:
         var_name: Environment variable name (e.g. GEMINI_API_KEY).
-        value: The value to export.
     """
-    profile = _detect_shell_profile()
-    export_line = f"export {var_name}={value}"
-
+    click.echo()
+    click.echo("  To use this API key in your current session, run:")
+    click.echo()
+    click.secho(f'    export {var_name}="YOUR_API_KEY"', bold=True)
     click.echo()
     click.echo(
-        "  To persist GEMINI_API_KEY across sessions, add it to your shell profile."
+        "  To persist this variable across sessions, you can add it to your shell profile."
     )
-
-    if profile and click.confirm(f"  Append to {profile} now?", default=True):
-        # Check if it's already there
-        if profile.exists():
-            content = profile.read_text(encoding="utf-8")
-            if f"export {var_name}=" in content:
-                click.echo()
-                click.secho(
-                    f"  {var_name} is already in {profile}."
-                    " Update it manually if needed.",
-                    fg="yellow",
-                )
-                return
-
-        with open(profile, "a", encoding="utf-8") as f:
-            f.write(f"\n# Added by agents-cli setup\n{export_line}\n")
-
-        click.echo()
-        click.secho(f"  Added to {profile}", fg="green")
-        click.echo(f"  Run 'source {profile}' or open a new terminal to apply.")
-    else:
-        click.echo(
-            "  Run the export command above, or add it to your shell profile manually."
-        )
+    click.echo("  For example, add the export command above to your shell's startup file")
+    click.echo("  (e.g., ~/.bashrc, ~/.zshrc, or ~/.profile).")
+    click.echo()
+    click.echo(
+        "  If you create an ADK project, you can also store the API key under .env in the agent folder."
+    )
+    click.echo()
+    click.secho(
+        "  ⚠️  Warning: Be aware that when you export API keys or service account paths in\n"
+        "  your shell configuration file, any process launched from that shell can read them.",
+        fg="yellow",
+    )
+    click.echo()
 
 
 # ── Google Cloud (ADC) ──────────────────────────────────────────────
 
 
-def setup_google_cloud_adc():
+def _setup_google_cloud_adc():
     """Guide the user through Google Cloud ADC setup.
 
     Checks for existing ADC. If not found, checks for gcloud CLI
@@ -235,7 +196,7 @@ def _get_gcloud_account():
 # ── Gemini API Key ──────────────────────────────────────────────────
 
 
-def setup_gemini_api_key():
+def _setup_gemini_api_key():
     """Guide the user through Gemini API key setup.
 
     Checks for GEMINI_API_KEY env var. If not set, opens AI Studio
@@ -256,7 +217,7 @@ def setup_gemini_api_key():
 
     url = "https://aistudio.google.com/apikey"
     click.echo("  We'll open Google AI Studio in your browser.")
-    click.echo("  Create or copy an API key, then come back here to paste it.")
+    click.echo("  Create or copy an API key, then come back here for more instructions.")
     click.echo()
     click.secho(f"  {url}", fg="cyan")
     click.echo()
@@ -266,21 +227,16 @@ def setup_gemini_api_key():
 
     click.echo()
 
-    api_key = _prompt_for_key()
-    if not api_key:
-        return None
+    _api_key_instructions("GEMINI_API_KEY")
 
-    os.environ["GEMINI_API_KEY"] = api_key
-    _persist_env_var("GEMINI_API_KEY", api_key)
-
-    return {"env_var": "GEMINI_API_KEY", "from_env": False}
+    return None
 
 
 # ── Express Mode ────────────────────────────────────────────────────
 
 
 # TODO(b/495501218): Re-enable Express Mode in the login menu once launched.
-def setup_express_mode():
+def _setup_express_mode():
     """Guide the user through Vertex AI Express Mode setup.
 
     Checks for GOOGLE_API_KEY env var. If not set, opens the
@@ -301,7 +257,7 @@ def setup_express_mode():
 
     url = "https://cloud.google.com/vertex-ai/generative-ai/docs/start/api-keys"
     click.echo("  We'll open the Vertex AI API keys page in your browser.")
-    click.echo("  Create or copy an API key, then come back here to paste it.")
+    click.echo("  Create or copy an API key, then come back here for more instructions.")
     click.echo()
     click.secho(f"  {url}", fg="cyan")
     click.echo()
@@ -311,54 +267,93 @@ def setup_express_mode():
 
     click.echo()
 
-    api_key = _prompt_for_key()
-    if not api_key:
-        return None
+    _api_key_instructions("GOOGLE_API_KEY")
 
-    os.environ["GOOGLE_API_KEY"] = api_key
-    _persist_env_var("GOOGLE_API_KEY", api_key)
+    return None
 
-    return {"env_var": "GOOGLE_API_KEY", "from_env": False}
+
+def run_auth_step(show_header=True):
+    """Run the interactive authentication step.
+
+    Checks if already authenticated; if so, displays status.
+    Otherwise, presents auth method selection menu and guides
+    the user through the chosen method.
+
+    Args:
+        show_header: If True, print the "Authentication" header.
+            Set to False when the caller already provides a section header.
+
+    Returns:
+        True if authenticated (or skipped), False on hard failure.
+    """
+    # Fast check (env vars only, no slow ADC probe)
+    authed, display = is_authenticated(check_adc=False)
+    if authed:
+        if show_header:
+            click.secho("Authentication", bold=True)
+            click.echo()
+        click.secho(f"  Authenticated as {display}", fg="green")
+        click.echo()
+        return True
+
+    if show_header:
+        click.secho("Authentication", bold=True)
+        click.echo()
+    click.echo("  Choose an authentication method:")
+    click.echo()
+    click.secho("  1. Google Cloud (ADC)", bold=True)
+    click.echo("     Use gcloud Application Default Credentials.")
+    click.echo("     Best for: production workloads, full GCP access")
+    click.echo()
+    click.secho("  2. Gemini API Key", bold=True)
+    click.echo("     Enter an API key from AI Studio (aistudio.google.com).")
+    click.echo("     Best for: getting started, personal projects")
+    click.echo()
+    click.secho("  3. Skip", dim=True)
+    click.echo()
+
+    choice = click.prompt("  Enter your choice", type=click.IntRange(1, 3), default=1)
+
+    if choice == 3:
+        click.echo()
+        click.secho(
+            "  Skipped. Run 'agents-cli login' later to authenticate.",
+            fg="yellow",
+        )
+        click.echo()
+        return True
+
+    # Each method handles its own guided flow and UI
+    result = None
+    try:
+        if choice == 1:
+            result = _setup_google_cloud_adc()
+        elif choice == 2:
+            result = _setup_gemini_api_key()
+    except Exception as e:
+        click.echo()
+        click.secho(f"  {e}", fg="red")
+
+    click.echo()
+
+    if result is not None:
+        # Show success — re-read the saved display string
+        _, display = is_authenticated()
+        if display:
+            click.secho(f"  Authenticated as {display}", fg="green")
+        else:
+            click.secho("  Credentials saved", fg="green")
+    else:
+        click.secho(
+            "  Continuing without authentication. Run 'agents-cli login' later.",
+            fg="yellow",
+        )
+
+    click.echo()
+    return True
 
 
 # ── Shared Helpers ──────────────────────────────────────────────────
-
-
-def _prompt_for_key():
-    """Prompt for an API key with retry on empty input.
-
-    Returns:
-        Validated API key string, or None if skipped.
-    """
-    api_key = click.prompt(
-        "  Paste your API key here", default="", show_default=False, hide_input=True
-    )
-    api_key = api_key.strip()
-
-    if not api_key:
-        if not click.confirm(
-            "  No key entered. Skip authentication?",
-            default=False,
-        ):
-            api_key = click.prompt(
-                "  Paste your API key here",
-                default="",
-                show_default=False,
-                hide_input=True,
-            )
-            api_key = api_key.strip()
-        if not api_key:
-            return None
-
-    if not API_KEY_PATTERN.match(api_key):
-        click.secho(
-            "  Invalid key format. Keys should contain only"
-            " letters, numbers, hyphens, and underscores.",
-            fg="red",
-        )
-        return None
-
-    return api_key
 
 
 def is_authenticated(check_adc=True):
@@ -402,97 +397,3 @@ def is_authenticated(check_adc=True):
         pass
 
     return False, None
-
-
-def logout():
-    """Remove credentials from env vars, shell profile, and ADC.
-
-    Checks both live environment and shell profile for API keys.
-    """
-    found = False
-    profile = _detect_shell_profile()
-    profile_content = ""
-    if profile and profile.exists():
-        profile_content = profile.read_text(encoding="utf-8")
-
-    # Check for GEMINI_API_KEY
-    in_env = bool(os.environ.get("GEMINI_API_KEY"))
-    in_profile = "export GEMINI_API_KEY=" in profile_content
-    if in_env or in_profile:
-        found = True
-        if in_profile:
-            _remove_from_profile(profile, "GEMINI_API_KEY")
-        if in_env:
-            click.echo("  To clear from this session, run:")
-            click.echo()
-            click.secho("    unset GEMINI_API_KEY", bold=True)
-            click.echo()
-
-    # Check for GOOGLE_API_KEY
-    in_env = bool(os.environ.get("GOOGLE_API_KEY"))
-    in_profile = "export GOOGLE_API_KEY=" in profile_content
-    if in_env or in_profile:
-        found = True
-        if in_profile:
-            _remove_from_profile(profile, "GOOGLE_API_KEY")
-        if in_env:
-            click.echo("  To clear from this session, run:")
-            click.echo()
-            click.secho("    unset GOOGLE_API_KEY", bold=True)
-            click.echo()
-
-    # Check for ADC
-    adc_path = Path.home() / ".config" / "gcloud" / "application_default_credentials.json"
-    if adc_path.exists():
-        click.echo("  Application Default Credentials found at:")
-        click.echo(f"  {adc_path}")
-        click.echo()
-        if click.confirm(
-            "  Delete this file to remove ADC?",
-            default=False,
-        ):
-            adc_path.unlink()
-            click.secho("  ADC credentials removed.", fg="green")
-        else:
-            click.echo("  To remove manually:")
-            click.echo()
-            click.secho(
-                f"    rm {adc_path}",
-                bold=True,
-            )
-        click.echo()
-        found = True
-
-    return found
-
-
-def _remove_from_profile(profile, var_name):
-    """Remove an export line and its comment from a shell profile.
-
-    Args:
-        profile: Path to the shell profile file.
-        var_name: The env var name to remove.
-    """
-    lines = profile.read_text(encoding="utf-8").splitlines(keepends=True)
-    new_lines = []
-    skip_comment = False
-    for line in lines:
-        stripped = line.strip()
-        # Skip "# Added by agents-cli setup" comment before the export
-        if stripped == "# Added by agents-cli setup":
-            skip_comment = True
-            continue
-        if f"export {var_name}=" in stripped:
-            skip_comment = False
-            continue
-        if skip_comment:
-            # The comment wasn't followed by our export, keep it
-            new_lines.append("# Added by agents-cli setup\n")
-            skip_comment = False
-        new_lines.append(line)
-
-    profile.write_text("".join(new_lines), encoding="utf-8")
-    click.secho(
-        f"  Removed {var_name} from {profile}",
-        fg="green",
-    )

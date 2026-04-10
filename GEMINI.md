@@ -31,7 +31,7 @@ src/google/agents/cli/
 │   ├── cmd_setup.py         # agents-cli setup — install bundled skills via npx
 │   ├── cmd_remove.py        # agents-cli remove — remove skills via npx
 │   ├── cmd_update.py        # agents-cli update — update skills via npx
-│   └── cmd_auth.py          # agents-cli login/logout/status
+│   └── cmd_auth.py          # agents-cli login/status
 │
 ├── scaffold/                # Project scaffolding (vendored from Agent Starter Pack)
 │   ├── commands/
@@ -177,7 +177,7 @@ agents-cli data-ingestion     # Run data ingestion for RAG
 agents-cli publish gemini-enterprise  # Register with Gemini Enterprise
 agents-cli update             # Force reinstall skills to all IDEs
 agents-cli remove             # Remove skills from IDEs
-agents-cli logout             # Remove authentication credentials
+
 ```
 
 ---

@@ -12,97 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""agents-cli login / logout / status commands."""
+"""agents-cli login / status commands."""
 
 import click
 
 from google.agents.cli.auth import (
     is_authenticated,
-    logout,
-    setup_gemini_api_key,
-    setup_google_cloud_adc,
+    run_auth_step,
 )
-
-
-def _run_auth_step(show_header=True):
-    """Run the interactive authentication step.
-
-    Checks if already authenticated; if so, displays status.
-    Otherwise, presents auth method selection menu and guides
-    the user through the chosen method.
-
-    Args:
-        show_header: If True, print the "Authentication" header.
-            Set to False when the caller already provides a section header.
-
-    Returns:
-        True if authenticated (or skipped), False on hard failure.
-    """
-    # Fast check (env vars only, no slow ADC probe)
-    authed, display = is_authenticated(check_adc=False)
-    if authed:
-        if show_header:
-            click.secho("Authentication", bold=True)
-            click.echo()
-        click.secho(f"  Authenticated as {display}", fg="green")
-        click.echo()
-        return True
-
-    if show_header:
-        click.secho("Authentication", bold=True)
-        click.echo()
-    click.echo("  Choose an authentication method:")
-    click.echo()
-    click.secho("  1. Google Cloud (ADC)", bold=True)
-    click.echo("     Use gcloud Application Default Credentials.")
-    click.echo("     Best for: production workloads, full GCP access")
-    click.echo()
-    click.secho("  2. Gemini API Key", bold=True)
-    click.echo("     Enter an API key from AI Studio (aistudio.google.com).")
-    click.echo("     Best for: getting started, personal projects")
-    click.echo()
-    click.secho("  3. Skip", dim=True)
-    click.echo()
-
-    choice = click.prompt("  Enter your choice", type=click.IntRange(1, 3), default=1)
-
-    if choice == 3:
-        click.echo()
-        click.secho(
-            "  Skipped. Run 'agents-cli login' later to authenticate.",
-            fg="yellow",
-        )
-        click.echo()
-        return True
-
-    # Each method handles its own guided flow and UI
-    result = None
-    try:
-        if choice == 1:
-            result = setup_google_cloud_adc()
-        elif choice == 2:
-            result = setup_gemini_api_key()
-    except Exception as e:
-        click.echo()
-        click.secho(f"  {e}", fg="red")
-
-    click.echo()
-
-    if result is not None:
-        # Show success — re-read the saved display string
-        _, display = is_authenticated()
-        if display:
-            click.secho(f"  Authenticated as {display}", fg="green")
-        else:
-            click.secho("  Credentials saved", fg="green")
-    else:
-        click.secho(
-            "  Continuing without authentication. Run 'agents-cli login' later.",
-            fg="yellow",
-        )
-
-    click.echo()
-    return True
 
 
 @click.command("login")
@@ -122,20 +39,7 @@ def cmd_login(interactive: bool):
     click.echo()
     click.secho("Authentication", fg="cyan", bold=True)
     click.echo()
-    _run_auth_step()
-
-
-@click.command("logout")
-def cmd_logout():
-    """Remove authentication credentials."""
-    click.echo()
-    click.secho("Logout", fg="cyan", bold=True)
-    click.echo()
-
-    found = logout()
-    if not found:
-        click.secho("  No credentials detected.", fg="yellow")
-    click.echo()
+    run_auth_step()
 
 
 @click.command("status")

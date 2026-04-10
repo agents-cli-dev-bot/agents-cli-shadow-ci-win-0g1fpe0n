@@ -258,15 +258,14 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
     _print_section(step, "Authentication")
     step += 1
     if not skip_auth:
-        from google.agents.cli.auth import is_authenticated
-        from google.agents.cli.setup.cmd_auth import _run_auth_step
+        from google.agents.cli.auth import is_authenticated, run_auth_step
 
         authed, display = is_authenticated()
         if authed:
             click.echo()
             click.secho(f"  Authenticated as {display}", fg="green")
         elif interactive:
-            _run_auth_step(show_header=False)
+            run_auth_step(show_header=False)
         else:
             click.echo()
             click.secho(

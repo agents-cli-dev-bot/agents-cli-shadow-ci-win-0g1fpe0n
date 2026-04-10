@@ -12,23 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for auth module and login/logout/status commands."""
+"""Tests for auth module and login/status commands."""
 
 import os
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import click as _click
 from click.testing import CliRunner
 
 from google.agents.cli.auth import (
-    API_KEY_PATTERN,
-    _detect_shell_profile,
-    _persist_env_var,
-    _prompt_for_key,
-    _remove_from_profile,
     is_authenticated,
-    logout,
 )
 from google.agents.cli.main import main
 
@@ -107,195 +99,65 @@ class TestIsAuthenticated:
             assert authed is False
 
 
-class TestDetectShellProfile:
-    """Tests for _detect_shell_profile()."""
-
-    def test_zsh(self):
-        with patch.dict(os.environ, {"SHELL": "/bin/zsh"}):
-            result = _detect_shell_profile()
-            assert result == Path.home() / ".zshrc"
-
-    def test_bash_with_bashrc(self):
-        with patch.dict(os.environ, {"SHELL": "/bin/bash"}):
-            with patch.object(Path, "exists", return_value=True):
-                result = _detect_shell_profile()
-                assert result == Path.home() / ".bashrc"
-
-    def test_bash_without_bashrc(self):
-        with patch.dict(os.environ, {"SHELL": "/bin/bash"}):
-            with patch.object(Path, "exists", return_value=False):
-                result = _detect_shell_profile()
-                assert result == Path.home() / ".bash_profile"
-
-    def test_fish(self):
-        with patch.dict(os.environ, {"SHELL": "/usr/bin/fish"}):
-            result = _detect_shell_profile()
-            assert result == Path.home() / ".config" / "fish" / "config.fish"
-
-    def test_unknown_shell(self):
-        with patch.dict(os.environ, {"SHELL": ""}):
-            result = _detect_shell_profile()
-            assert result == Path.home() / ".profile"
-
-
-class TestPersistEnvVar:
-    """Tests for _persist_env_var()."""
-
-    def test_appends_to_profile(self, tmp_path):
-        profile = tmp_path / ".zshrc"
-        profile.write_text("# existing content\n")
-
-        with patch(
-            "google.agents.cli.auth._detect_shell_profile",
-            return_value=profile,
-        ):
-            runner = CliRunner()
-            runner.invoke(
-                _make_persist_command("MY_KEY", "my-value"),
-                input="y\n",
-            )
-
-        content = profile.read_text()
-        assert "# Added by agents-cli setup" in content
-
-    def test_skips_if_already_present(self, tmp_path):
-        profile = tmp_path / ".zshrc"
-        profile.write_text('export MY_KEY="old-value"\n')
-
-        with patch(
-            "google.agents.cli.auth._detect_shell_profile",
-            return_value=profile,
-        ):
-            runner = CliRunner()
-            runner.invoke(
-                _make_persist_command("MY_KEY", "new-value"),
-                input="y\n",
-            )
-
-        content = profile.read_text()
-        assert content.count("export MY_KEY=") == 1
-        assert "old-value" in content
-
-
-class TestPromptForKey:
-    """Tests for _prompt_for_key()."""
-
-    def test_valid_key(self):
-        runner = CliRunner()
-        result = runner.invoke(
-            _make_prompt_command(),
-            input="abc123-key_value\n",
-        )
-        assert result.exit_code == 0
-        assert "KEY=abc123-key_value" in result.output
-
-    def test_empty_then_skip(self):
-        runner = CliRunner()
-        result = runner.invoke(
-            _make_prompt_command(),
-            input="\ny\n",  # empty, then yes to skip
-        )
-        assert result.exit_code == 0
-        assert "KEY=None" in result.output
-
-    def test_invalid_format(self):
-        runner = CliRunner()
-        result = runner.invoke(
-            _make_prompt_command(),
-            input="invalid key with spaces\n",
-        )
-        assert result.exit_code == 0
-        assert "KEY=None" in result.output
-
-    def test_api_key_pattern(self):
-        assert API_KEY_PATTERN.match("abc123")
-        assert API_KEY_PATTERN.match("key-with-hyphens")
-        assert API_KEY_PATTERN.match("key_with_underscores")
-        assert not API_KEY_PATTERN.match("key with spaces")
-        assert not API_KEY_PATTERN.match("key@special")
-        assert not API_KEY_PATTERN.match("")
-
-
-class TestRemoveFromProfile:
-    """Tests for _remove_from_profile()."""
-
-    def test_removes_export_and_comment(self, tmp_path):
-        profile = tmp_path / ".zshrc"
-        profile.write_text(
-            "# existing\n"
-            "# Added by agents-cli setup\n"
-            'export GEMINI_API_KEY="abc123"\n'
-            "# other stuff\n"
-        )
-
-        _remove_from_profile(profile, "GEMINI_API_KEY")
-
-        content = profile.read_text()
-        assert "GEMINI_API_KEY" not in content
-        assert "# Added by agents-cli setup" not in content
-        assert "# existing" in content
-        assert "# other stuff" in content
-
-    def test_removes_only_target_var(self, tmp_path):
-        profile = tmp_path / ".zshrc"
-        profile.write_text(
-            "# Added by agents-cli setup\n"
-            'export GEMINI_API_KEY="abc"\n'
-            "# Added by agents-cli setup\n"
-            'export GOOGLE_API_KEY="def"\n'
-        )
-
-        _remove_from_profile(profile, "GEMINI_API_KEY")
-
-        content = profile.read_text()
-        assert "GEMINI_API_KEY" not in content
-        assert "GOOGLE_API_KEY" in content
-
-
-class TestLogout:
-    """Tests for logout()."""
-
-    def test_no_credentials(self):
-        env = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")
-        }
-        with patch.dict(os.environ, env, clear=True):
-            with patch(
-                "google.agents.cli.auth._detect_shell_profile",
-                return_value=Path("/nonexistent/.zshrc"),
-            ):
-                with patch.object(Path, "exists", return_value=False):
-                    found = logout()
-                    assert found is False
-
-    def test_finds_env_var(self):
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test"}):
-            with patch(
-                "google.agents.cli.auth._detect_shell_profile",
-                return_value=Path("/nonexistent/.zshrc"),
-            ):
-                with patch.object(Path, "exists", return_value=False):
-                    found = logout()
-                    assert found is True
-
-
 class TestRunAuthStep:
-    """Tests for _run_auth_step()."""
+    """Tests for run_auth_step()."""
 
     def test_already_authenticated(self):
         with patch(
-            "google.agents.cli.setup.cmd_auth.is_authenticated",
+            "google.agents.cli.auth.is_authenticated",
             return_value=(True, "Gemini API Key (GEMINI_API_KEY)"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["login", "--interactive"])
             assert "Authenticated as" in result.output
 
+    def test_adc_flow(self):
+        import google.auth.exceptions
+
+        mock_creds = MagicMock()
+        with (
+            patch(
+                "google.auth.default",
+                side_effect=[
+                    google.auth.exceptions.DefaultCredentialsError,
+                    (mock_creds, "my-project"),
+                    (mock_creds, "my-project"),
+                ],
+            ),
+            patch("shutil.which", return_value="/usr/bin/gcloud"),
+            patch("subprocess.run") as mock_run,
+            patch(
+                "google.agents.cli.auth._get_gcloud_account",
+                return_value="user@example.com",
+            ),
+        ):
+            mock_run.return_value.returncode = 0
+            runner = CliRunner()
+            result = runner.invoke(main, ["login", "--interactive"], input="1\ny\n")
+            assert result.exit_code == 0
+            assert "Opening browser for authentication" in result.output
+            assert "Authenticated as user@example.com" in result.output
+            mock_run.assert_called_once()
+
+    def test_gemini_api_key_flow(self):
+        with (
+            patch(
+                "google.agents.cli.auth.is_authenticated",
+                side_effect=[(False, None), (False, None)],
+            ),
+            patch("webbrowser.open") as mock_open,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["login", "--interactive"], input="2\n")
+            assert result.exit_code == 0
+            assert "To use this API key in your current session, run:" in result.output
+            assert "GEMINI_API_KEY" in result.output
+            assert "Continuing without authentication" in result.output
+            mock_open.assert_called_once()
+
     def test_skip_auth(self):
         with patch(
-            "google.agents.cli.setup.cmd_auth.is_authenticated",
+            "google.agents.cli.auth.is_authenticated",
             return_value=(False, None),
         ):
             runner = CliRunner()
@@ -304,19 +166,13 @@ class TestRunAuthStep:
 
 
 class TestCommandRegistration:
-    """Tests that login/logout/status commands are registered."""
+    """Tests that login/status commands are registered."""
 
     def test_login_command_exists(self):
         runner = CliRunner()
         result = runner.invoke(main, ["login", "--help"])
         assert result.exit_code == 0
         assert "Authenticate" in result.output
-
-    def test_logout_command_exists(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["logout", "--help"])
-        assert result.exit_code == 0
-        assert "Remove" in result.output or "credentials" in result.output
 
     def test_status_command_exists(self):
         runner = CliRunner()
@@ -328,32 +184,3 @@ class TestCommandRegistration:
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--help"])
         assert "--skip-auth" in result.output
-
-
-# ── Helper commands for testing internal functions ──────────────────
-
-
-@_click.command()
-def _make_prompt_command_inner():
-    key = _prompt_for_key()
-    _click.echo(f"KEY={key}")
-
-
-def _make_prompt_command():
-    return _make_prompt_command_inner
-
-
-@_click.command()
-@_click.pass_context
-def _make_persist_command_inner(ctx):
-    var_name = ctx.obj["var_name"]
-    value = ctx.obj["value"]
-    _persist_env_var(var_name, value)
-
-
-def _make_persist_command(var_name, value):
-    @_click.command()
-    def cmd():
-        _persist_env_var(var_name, value)
-
-    return cmd

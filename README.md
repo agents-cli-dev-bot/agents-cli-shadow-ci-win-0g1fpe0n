@@ -51,7 +51,6 @@ uv run agents-cli setup --dev    # editable install + skills
 | | `agents-cli publish gemini-enterprise` | Register a deployed agent with Gemini Enterprise |
 | **Maintain** | `agents-cli update` | Force reinstall skills to all IDEs |
 | | `agents-cli remove` | Remove skills from IDEs |
-| | `agents-cli logout` | Remove authentication credentials |
 
 ## Project Layout
 
