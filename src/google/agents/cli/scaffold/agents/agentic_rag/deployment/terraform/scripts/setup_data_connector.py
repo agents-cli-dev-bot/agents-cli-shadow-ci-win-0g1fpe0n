@@ -49,7 +49,6 @@ from googleapiclient.errors import HttpError
 def _build_service(location: str, project_id: str):
     """Build a Discovery Engine v1alpha service client."""
     credentials, _ = google.auth.default()
-    credentials = credentials.with_quota_project(project_id)
     if location == "global":
         endpoint = "https://discoveryengine.googleapis.com"
     else:

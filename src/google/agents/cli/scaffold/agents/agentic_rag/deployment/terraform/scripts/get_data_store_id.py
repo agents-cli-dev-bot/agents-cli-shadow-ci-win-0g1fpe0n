@@ -50,7 +50,6 @@ def main() -> None:
     collection_id = query["collection_id"]
 
     credentials, _ = google.auth.default()
-    credentials = credentials.with_quota_project(project_id)
     if location == "global":
         endpoint = "https://discoveryengine.googleapis.com"
     else:
