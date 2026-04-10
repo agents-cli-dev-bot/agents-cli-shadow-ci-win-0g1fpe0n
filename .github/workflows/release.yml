@@ -59,11 +59,6 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
 
-      - name: Configure git
-        run: |
-          git config user.name "agents-cli-release-bot[bot]"
-          git config user.email "62+agents-cli-release-bot[bot]@users.noreply.depot.code.corp.goog"
-
       - name: Bump version
         id: bump
         run: |
@@ -87,15 +82,45 @@ jobs:
           GH_ENTERPRISE_TOKEN: ${{ steps.app_token.outputs.token }}
           NEW_VERSION: ${{ steps.bump.outputs.new_version }}
         run: |
+          REPO="${{ github.repository }}"
           BRANCH="release/v${NEW_VERSION}"
 
           # Delete existing branch if it exists
-          git push origin --delete "$BRANCH" 2>/dev/null || true
+          gh api "repos/${REPO}/git/refs/heads/${BRANCH}" -X DELETE 2>/dev/null || true
 
-          git checkout -b "$BRANCH"
-          git add -A
-          git commit -m "chore: bump version to ${NEW_VERSION}"
-          git push -u origin "$BRANCH"
+          # Get base commit and tree from main
+          BASE_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
+          BASE_TREE=$(gh api "repos/${REPO}/git/commits/${BASE_SHA}" --jq '.tree.sha')
+
+          # Build tree entries from all changed files
+          TREE_JSON="[]"
+          for file in $(git diff --name-only HEAD); do
+            CONTENT=$(base64 < "$file")
+            BLOB_SHA=$(gh api "repos/${REPO}/git/blobs" \
+              -f content="${CONTENT}" \
+              -f encoding=base64 \
+              --jq '.sha')
+            TREE_JSON=$(echo "$TREE_JSON" | jq \
+              --arg path "$file" \
+              --arg sha "$BLOB_SHA" \
+              '. + [{"path": $path, "mode": "100644", "type": "blob", "sha": $sha}]')
+          done
+
+          # Create tree
+          TREE_SHA=$(echo "$TREE_JSON" | jq --arg base "$BASE_TREE" '{"base_tree": $base, "tree": .}' \
+            | gh api "repos/${REPO}/git/trees" --input - --jq '.sha')
+
+          # Create commit (auto-signed by GitHub)
+          COMMIT_SHA=$(gh api "repos/${REPO}/git/commits" \
+            -f message="chore: bump version to ${NEW_VERSION}" \
+            -f tree="${TREE_SHA}" \
+            -f "parents[]=${BASE_SHA}" \
+            --jq '.sha')
+
+          # Create branch ref
+          gh api "repos/${REPO}/git/refs" \
+            -f ref="refs/heads/${BRANCH}" \
+            -f sha="${COMMIT_SHA}"
 
           PR_URL=$(gh pr create \
             --title "chore: release v${NEW_VERSION}" \
@@ -149,11 +174,6 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
 
-      - name: Configure git
-        run: |
-          git config user.name "agents-cli-release-bot[bot]"
-          git config user.email "62+agents-cli-release-bot[bot]@users.noreply.depot.code.corp.goog"
-
       - name: Set GH_HOST for GitHub CLI
         run: |
           SERVER_URL="${{ github.server_url }}"
@@ -178,9 +198,17 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app_token.outputs.token }}
           GH_ENTERPRISE_TOKEN: ${{ steps.app_token.outputs.token }}
         run: |
-          git tag "${TAG}"
-          git push origin "${TAG}"
+          REPO="${{ github.repository }}"
 
+          # Get the merge commit SHA
+          COMMIT_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
+
+          # Create tag via API
+          gh api "repos/${REPO}/git/refs" \
+            -f ref="refs/tags/${TAG}" \
+            -f sha="${COMMIT_SHA}"
+
+          # Create release with wheel attached
           WHEEL_PATH=$(ls dist/*.whl)
           gh release create "${TAG}" "${WHEEL_PATH}" \
             --title "${TAG}" \
