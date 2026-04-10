@@ -117,7 +117,7 @@ jobs:
           # Create or update branch ref
           if gh api "repos/${REPO}/git/refs/heads/${BRANCH}" --silent 2>/dev/null; then
             gh api "repos/${REPO}/git/refs/heads/${BRANCH}" -X PATCH \
-              -f sha="${COMMIT_SHA}" -f force=true
+              -f sha="${COMMIT_SHA}" -F force=true
           else
             gh api "repos/${REPO}/git/refs" \
               -f ref="refs/heads/${BRANCH}" \
