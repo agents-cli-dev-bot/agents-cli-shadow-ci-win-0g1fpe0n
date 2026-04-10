@@ -1178,6 +1178,15 @@ def process_template(
         f"agent path contents: {list(agent_path.iterdir()) if agent_path.exists() else 'N/A'}"
     )
 
+    # Resolve template config once.
+    if remote_config:
+        template_config = remote_config
+    else:
+        template_config = load_template_config(pathlib.Path(template_dir))
+
+    if not template_config:
+        raise ValueError("Could not load template config")
+
     # Use provided output_dir or current directory
     destination_dir = output_dir if output_dir else pathlib.Path.cwd()
 
@@ -1206,15 +1215,11 @@ def process_template(
             project_template = cookiecutter_template / "{{cookiecutter.project_name}}"
             project_template.mkdir(parents=True)
 
-            # Get agent directory and language from config early for use in file copying
-            if remote_config:
-                early_config = remote_config
-            else:
-                template_path = pathlib.Path(template_dir)
-                early_config = load_template_config(template_path)
-            # Get language first so we can pass it to get_agent_directory
+            # Get agent directory and language from the already-loaded template_config
             language = get_agent_language(agent_name, remote_config)
-            agent_directory = get_agent_directory(early_config, cli_overrides, language)
+            agent_directory = get_agent_directory(
+                template_config, cli_overrides, language
+            )
 
             # Base paths for template structure
             base_templates_path = pathlib.Path(__file__).parent.parent / "base_templates"
@@ -1299,18 +1304,10 @@ def process_template(
                     "4. Skipping remote template files during cookiecutter processing - will copy after templating"
                 )
 
-            # Load and validate template config first
-            if remote_config:
-                config = remote_config
-            else:
-                template_path = pathlib.Path(template_dir)
-                config = load_template_config(template_path)
-
-            if not config:
-                raise ValueError("Could not load template config")
-
             # Validate deployment target
-            available_targets = config.get("settings", {}).get("deployment_targets", [])
+            available_targets = template_config.get("settings", {}).get(
+                "deployment_targets", []
+            )
             if isinstance(available_targets, str):
                 available_targets = [available_targets]
 
@@ -1318,9 +1315,6 @@ def process_template(
                 raise ValueError(
                     f"Invalid deployment target '{deployment_target}'. Available targets: {available_targets}"
                 )
-
-            # Use the already loaded config
-            template_config = config
 
             # Process frontend files (after config is properly loaded with CLI overrides)
             frontend_type = template_config.get("settings", {}).get(

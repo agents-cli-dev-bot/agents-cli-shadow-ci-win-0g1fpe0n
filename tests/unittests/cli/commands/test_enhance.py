@@ -425,13 +425,7 @@ class TestEnhanceAgentEngineAppGeneration:
         "base_template,expected_import",
         [
             ("adk", "app as adk_app"),
-            pytest.param(
-                "adk_a2a",
-                "agent",
-                marks=pytest.mark.xfail(
-                    reason="A2A agent_engine_app generation: enhance doesn't set is_a2a context correctly"
-                ),
-            ),
+            ("adk_a2a", "agent"),
             ("agentic_rag", "app as adk_app"),  # agentic_rag is ADK-based
         ],
     )
@@ -500,14 +494,13 @@ agent = RunnablePassthrough()
             # Read the content and verify the correct import
             content = agent_engine_app.read_text()
 
-            # For A2A agents (like adk_a2a), they don't import from app.agent
+            # For A2A agents (like adk_a2a), they use ADK's A2A executor
             if base_template == "adk_a2a":
-                # Verify A2A-specific imports
-                # Check both module path and class name (handles multi-line formatting)
+                # Verify ADK A2A-specific imports
                 assert (
-                    "from app.app_utils.executor.a2a_agent_executor import" in content
-                    and "LangGraphAgentExecutor" in content
-                ), f"Expected A2A imports in agent_engine_app.py but got:\n{content}"
+                    "from google.adk.a2a.executor.a2a_agent_executor import A2aAgentExecutor"
+                    in content
+                ), f"Expected ADK A2A imports in agent_engine_app.py but got:\n{content}"
             else:
                 # For ADK-based agents, verify the standard import
                 expected_import_line = f"from app.agent import {expected_import}"
