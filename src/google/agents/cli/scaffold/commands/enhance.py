@@ -775,7 +775,15 @@ def _backfill_create_params_from_config(
     result = cli_params.copy()
     for key in result:
         if result[key] is None and key in saved and saved[key] is not None:
+            # "none"/"skip" are sentinel values, except for deployment_target
+            if key != "deployment_target" and _should_skip_config_value(saved[key]):
+                continue
             result[key] = saved[key]
+
+    # agent_engine handles sessions via Vertex AI Session Service
+    if result.get("deployment_target") == "agent_engine":
+        result["session_type"] = None
+
     return result
 
 

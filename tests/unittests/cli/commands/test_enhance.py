@@ -2013,6 +2013,57 @@ class TestSmartMergeFallback:
     @patch(
         "google.agents.cli.scaffold.commands.enhance.check_and_execute_with_saved_config"
     )
+    def test_force_strips_datastore_none_from_saved_config(
+        self, mock_saved_config, tmp_path: pathlib.Path
+    ) -> None:
+        """Test that --force does not replay datastore='none' from saved prototype config."""
+        mock_saved_config.return_value = False
+
+        runner = CliRunner()
+
+        with runner.isolated_filesystem(temp_dir=tmp_path):
+            pyproject = pathlib.Path("pyproject.toml")
+            pyproject.write_text(
+                '[project]\nname = "test"\ndependencies = []\n\n'
+                '[tool.agents-cli]\nname = "test"\n'
+                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
+                "[tool.agents-cli.create_params]\n"
+                'deployment_target = "none"\n'
+                'datastore = "none"\n'
+                'session_type = "in_memory"\n'
+                'cicd_runner = "skip"\n',
+                encoding="utf-8",
+            )
+            pathlib.Path("app").mkdir()
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
+
+            with patch(
+                "google.agents.cli.scaffold.commands.enhance.create"
+            ) as mock_create:
+                runner.invoke(
+                    enhance,
+                    [
+                        ".",
+                        "--force",
+                        "--deployment-target",
+                        "agent_engine",
+                        "--auto-approve",
+                        "--cicd-runner",
+                        "google_cloud_build",
+                        "--skip-checks",
+                    ],
+                )
+
+                mock_create.assert_called_once()
+                call_kwargs = mock_create.call_args
+                # datastore="none" should be stripped, not passed through
+                assert call_kwargs.kwargs.get("datastore") != "none"
+                # session_type should be stripped for agent_engine
+                assert call_kwargs.kwargs.get("session_type") is None
+
+    @patch(
+        "google.agents.cli.scaffold.commands.enhance.check_and_execute_with_saved_config"
+    )
     def test_no_metadata_falls_back_to_standard_mode(
         self, mock_saved_config, tmp_path: pathlib.Path
     ) -> None:
