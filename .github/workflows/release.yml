@@ -85,9 +85,6 @@ jobs:
           REPO="${{ github.repository }}"
           BRANCH="release/v${NEW_VERSION}"
 
-          # Delete existing branch if it exists
-          gh api "repos/${REPO}/git/refs/heads/${BRANCH}" -X DELETE 2>/dev/null || true
-
           # Get base commit and tree from main
           BASE_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
           BASE_TREE=$(gh api "repos/${REPO}/git/commits/${BASE_SHA}" --jq '.tree.sha')
@@ -117,10 +114,15 @@ jobs:
             -f "parents[]=${BASE_SHA}" \
             --jq '.sha')
 
-          # Create branch ref
-          gh api "repos/${REPO}/git/refs" \
-            -f ref="refs/heads/${BRANCH}" \
-            -f sha="${COMMIT_SHA}"
+          # Create or update branch ref
+          if gh api "repos/${REPO}/git/refs/heads/${BRANCH}" --silent 2>/dev/null; then
+            gh api "repos/${REPO}/git/refs/heads/${BRANCH}" -X PATCH \
+              -f sha="${COMMIT_SHA}" -f force=true
+          else
+            gh api "repos/${REPO}/git/refs" \
+              -f ref="refs/heads/${BRANCH}" \
+              -f sha="${COMMIT_SHA}"
+          fi
 
           PR_URL=$(gh pr create \
             --title "chore: release v${NEW_VERSION}" \
