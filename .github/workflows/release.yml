@@ -30,8 +30,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   # Job 1: Create version bump PR (triggered manually)
@@ -39,10 +38,18 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: 'self-hosted'
     steps:
+      - name: Mint app token
+        id: app_token
+        uses: 'actions/create-github-app-token@v2'
+        with:
+          app-id: 62
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          token: ${{ steps.app_token.outputs.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -54,8 +61,8 @@ jobs:
 
       - name: Configure git
         run: |
-          git config user.name "${GITHUB_ACTOR}"
-          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+          git config user.name "agents-cli-release-bot[bot]"
+          git config user.email "62+agents-cli-release-bot[bot]@users.noreply.depot.code.corp.goog"
 
       - name: Bump version
         id: bump
@@ -67,10 +74,17 @@ jobs:
       - name: Update lock file
         run: uv lock
 
+      - name: Set GH_HOST for GitHub CLI
+        run: |
+          SERVER_URL="${{ github.server_url }}"
+          HOST_ONLY="${SERVER_URL#https://}"
+          echo "GH_HOST=${HOST_ONLY#http://}" >> "${GITHUB_ENV}"
+
       - name: Create release branch and PR
         id: create_pr
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_PAT }}
+          GITHUB_TOKEN: ${{ steps.app_token.outputs.token }}
+          GH_ENTERPRISE_TOKEN: ${{ steps.app_token.outputs.token }}
           NEW_VERSION: ${{ steps.bump.outputs.new_version }}
         run: |
           BRANCH="release/v${NEW_VERSION}"
@@ -114,10 +128,18 @@ jobs:
     runs-on: 'self-hosted'
     environment: release  # Requires manual approval
     steps:
+      - name: Mint app token
+        id: app_token
+        uses: 'actions/create-github-app-token@v2'
+        with:
+          app-id: 62
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          token: ${{ steps.app_token.outputs.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -126,6 +148,17 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
+
+      - name: Configure git
+        run: |
+          git config user.name "agents-cli-release-bot[bot]"
+          git config user.email "62+agents-cli-release-bot[bot]@users.noreply.depot.code.corp.goog"
+
+      - name: Set GH_HOST for GitHub CLI
+        run: |
+          SERVER_URL="${{ github.server_url }}"
+          HOST_ONLY="${SERVER_URL#https://}"
+          echo "GH_HOST=${HOST_ONLY#http://}" >> "${GITHUB_ENV}"
 
       - name: Get version from branch name
         id: version
@@ -139,64 +172,16 @@ jobs:
       - name: Build wheel
         run: uv build --wheel
 
-      - name: Configure git
-        run: |
-          git config user.name "${GITHUB_ACTOR}"
-          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
-
-      - name: Publish skills to depot
+      - name: Create tag and release in source repo
         env:
-          VERSION: ${{ steps.version.outputs.version }}
           TAG: ${{ steps.version.outputs.tag }}
+          GITHUB_TOKEN: ${{ steps.app_token.outputs.token }}
+          GH_ENTERPRISE_TOKEN: ${{ steps.app_token.outputs.token }}
         run: |
-          # Clone the depot repo
-          DEPOT_DIR=$(mktemp -d)
-          git clone https://depot.code.corp.goog/agent-platform/acli-test-oss "$DEPOT_DIR"
-
-          # Clear existing content (except .git/)
-          find "$DEPOT_DIR" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
-
-          # Copy ONLY skills and README — never CLI source code
-          cp -r skills/ "$DEPOT_DIR/skills/"
-          cp README.md "$DEPOT_DIR/README.md"
-
-          # Safety check: verify no CLI code was copied
-          if [ -d "$DEPOT_DIR/src" ] || [ -d "$DEPOT_DIR/tests" ] || [ -f "$DEPOT_DIR/pyproject.toml" ]; then
-            echo "::error::CLI source code detected in depot staging directory. Aborting."
-            exit 1
-          fi
-
-          # Commit and push to depot
-          cd "$DEPOT_DIR"
-          git config user.name "${GITHUB_ACTOR}"
-          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
-          git add -A
-          git commit -m "chore: release skills ${TAG}"
-          git push origin main
-
-          # Create tag and release in depot with wheel artifact
           git tag "${TAG}"
           git push origin "${TAG}"
 
-          # Create depot release with wheel attached
-          WHEEL_PATH=$(ls ${GITHUB_WORKSPACE}/dist/*.whl)
+          WHEEL_PATH=$(ls dist/*.whl)
           gh release create "${TAG}" "${WHEEL_PATH}" \
             --title "${TAG}" \
-            --notes "Release ${TAG} — skills and CLI wheel" \
-            --repo https://depot.code.corp.goog/agent-platform/acli-test-oss
-
-      - name: Create and push tag in source repo
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          git tag "${TAG}"
-          git push origin "${TAG}"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: ${{ steps.version.outputs.tag }}
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            --generate-notes
