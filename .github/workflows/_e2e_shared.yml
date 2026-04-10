@@ -78,6 +78,7 @@ jobs:
                 "name": "adk-agent_engine",
                 "value": "adk,agent_engine,-dir,tag",
                 "keep_telemetry": true,
+                "use_enhance": true,
                 "paths": [
                   "src/google/agents/cli/**",
                   ".github/workflows/_e2e_shared.yml",
@@ -281,6 +282,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
           GITHUB_APP_INSTALLATION_ID: ${{ vars.GH_APP_INSTALLATION_ID }}
           _TEST_AGENT_COMBINATION: ${{ matrix.combination.value }}
+          _E2E_USE_ENHANCE: ${{ matrix.combination.use_enhance && '1' || '0' }}
           E2E_RUN_SUFFIX: ${{ steps.run-suffix.outputs.suffix }}
           E2E_DEV_PROJECT: 'agents-cli-test-dev-qi5zi1'
           E2E_STAGING_PROJECT: 'agents-cli-test-staging-uej0f0'

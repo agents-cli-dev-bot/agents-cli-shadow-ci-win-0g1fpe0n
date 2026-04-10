@@ -56,6 +56,7 @@ class CICDTestConfig:
     agent: str
     deployment_target: str
     extra_params: str
+    use_enhance: bool = False
 
 
 def get_test_matrix() -> list[CICDTestConfig]:
@@ -76,6 +77,7 @@ def get_test_matrix() -> list[CICDTestConfig]:
                 agent=env_combo_parts[0],
                 deployment_target=env_combo_parts[1],
                 extra_params=extra_params,
+                use_enhance=os.environ.get("_E2E_USE_ENHANCE", "") == "1",
             )
             logging.info(f"Running test for combination from environment: {env_combo}")
             return [env_combo]
@@ -958,41 +960,90 @@ class TestE2EDeployment:
                 )
                 shutil.rmtree(new_project_dir)
 
-            cmd = [
-                "agents-cli",
-                "init",
-                project_name,
-                "--agent",
-                config.agent,
-                "--deployment-target",
-                config.deployment_target,
-                "--output-dir",
-                "target",
-                "--auto-approve",
-                "--region",
-                region,
-                "--skip-checks",
-            ]
+            if config.use_enhance:
+                # Init as prototype, then enhance with deployment target
+                run_command(
+                    [
+                        "agents-cli",
+                        "init",
+                        project_name,
+                        "--prototype",
+                        "--output-dir",
+                        "target",
+                        "--auto-approve",
+                        "--skip-checks",
+                    ],
+                    cwd=project_root,
+                )
 
-            if hasattr(config, "extra_params") and config.extra_params:
-                extra_params = config.extra_params.split(",")
-                cmd.extend(extra_params)
+                enhance_cmd = [
+                    "agents-cli",
+                    "enhance",
+                    ".",
+                    "--base-template",
+                    config.agent,
+                    "--deployment-target",
+                    config.deployment_target,
+                    "--region",
+                    region,
+                    "--auto-approve",
+                    "--skip-checks",
+                ]
 
-            if "--cicd-runner" not in config.extra_params:
-                cmd.extend(["--cicd-runner", "google_cloud_build"])
-
-            if config.deployment_target in ("cloud_run", "gke"):
-                has_session_type = False
                 if hasattr(config, "extra_params") and config.extra_params:
-                    has_session_type = "--session-type" in config.extra_params
+                    enhance_cmd.extend(config.extra_params.split(","))
 
-                if not has_session_type:
-                    cmd.extend(["--session-type", "in_memory"])
+                if "--cicd-runner" not in config.extra_params:
+                    enhance_cmd.extend(["--cicd-runner", "google_cloud_build"])
 
-            run_command(
-                cmd,
-                cwd=project_root,
-            )
+                if config.deployment_target in ("cloud_run", "gke"):
+                    has_session_type = (
+                        hasattr(config, "extra_params")
+                        and config.extra_params
+                        and "--session-type" in config.extra_params
+                    )
+                    if not has_session_type:
+                        enhance_cmd.extend(["--session-type", "in_memory"])
+
+                run_command(enhance_cmd, cwd=new_project_dir)
+
+                run_command(["agents-cli", "install"], cwd=new_project_dir)
+            else:
+                cmd = [
+                    "agents-cli",
+                    "init",
+                    project_name,
+                    "--agent",
+                    config.agent,
+                    "--deployment-target",
+                    config.deployment_target,
+                    "--output-dir",
+                    "target",
+                    "--auto-approve",
+                    "--region",
+                    region,
+                    "--skip-checks",
+                ]
+
+                if hasattr(config, "extra_params") and config.extra_params:
+                    extra_params = config.extra_params.split(",")
+                    cmd.extend(extra_params)
+
+                if "--cicd-runner" not in config.extra_params:
+                    cmd.extend(["--cicd-runner", "google_cloud_build"])
+
+                if config.deployment_target in ("cloud_run", "gke"):
+                    has_session_type = False
+                    if hasattr(config, "extra_params") and config.extra_params:
+                        has_session_type = "--session-type" in config.extra_params
+
+                    if not has_session_type:
+                        cmd.extend(["--session-type", "in_memory"])
+
+                run_command(
+                    cmd,
+                    cwd=project_root,
+                )
             self.update_datastore_name(new_project_dir, unique_id)
 
             self.remove_telemetry_for_quota_savings(
