@@ -77,7 +77,6 @@ jobs:
               {
                 "name": "adk-agent_engine",
                 "value": "adk,agent_engine,-dir,tag",
-                "keep_telemetry": true,
                 "use_enhance": true,
                 "paths": [
                   "src/google/agents/cli/**",
@@ -90,7 +89,6 @@ jobs:
               {
                 "name": "adk-cloud_run",
                 "value": "adk,cloud_run,-dir,tag",
-                "keep_telemetry": true,
                 "paths": [
                   "src/google/agents/cli/**",
                   ".github/workflows/_e2e_shared.yml",
@@ -158,7 +156,6 @@ jobs:
               {
                 "name": "adk-gke",
                 "value": "adk,gke",
-                "keep_telemetry": true,
                 "paths": [
                   "src/google/agents/cli/**",
                   ".github/workflows/_e2e_shared.yml",
@@ -291,6 +288,5 @@ jobs:
           E2E_PROD_PROJECT: 'agents-cli-test-prod-lyrgc4'
           E2E_CICD_PROJECT: 'agents-cli-test-cicd-u75kiv'
           E2E_INCLUDE_DEV_INFRA: ${{ needs.determine-matrix.outputs.dev_terraform_changed }}
-          # Baselines have keep_telemetry: true; release runs enable it for all combos
-          E2E_KEEP_TELEMETRY: ${{ inputs.is_release || matrix.combination.keep_telemetry }}
+          E2E_KEEP_TELEMETRY: 'false'
           RUN_E2E_TESTS: '1'
