@@ -83,17 +83,14 @@ jobs:
           NEW_VERSION: ${{ steps.bump.outputs.new_version }}
         run: |
           REPO="${{ github.repository }}"
-          BRANCH="release/v${NEW_VERSION}"
+          BRANCH="prep-release/v${NEW_VERSION}"
 
           # Get base commit and tree from main
           BASE_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
           BASE_TREE=$(gh api "repos/${REPO}/git/commits/${BASE_SHA}" --jq '.tree.sha')
 
-          # Check if release branch already exists (re-run scenario)
-          BRANCH_EXISTS=false
-          if EXISTING_SHA=$(gh api "repos/${REPO}/git/ref/heads/${BRANCH}" --jq '.object.sha' 2>/dev/null); then
-            BRANCH_EXISTS=true
-          fi
+          # Delete existing branch if re-running for the same version
+          gh api "repos/${REPO}/git/refs/heads/${BRANCH}" -X DELETE 2>/dev/null || true
 
           # Build tree entries from all changed files
           TREE_JSON="[]"
@@ -113,29 +110,17 @@ jobs:
           TREE_SHA=$(echo "$TREE_JSON" | jq --arg base "$BASE_TREE" '{"base_tree": $base, "tree": .}' \
             | gh api "repos/${REPO}/git/trees" --input - --jq '.sha')
 
-          # Use existing branch tip as parent when re-running (fast-forward update)
-          # so we don't need force-push, which is blocked by org rulesets
-          PARENT_SHA="${BASE_SHA}"
-          if [ "$BRANCH_EXISTS" = "true" ]; then
-            PARENT_SHA="${EXISTING_SHA}"
-          fi
-
           # Create commit (auto-signed by GitHub)
           COMMIT_SHA=$(gh api "repos/${REPO}/git/commits" \
             -f message="chore: bump version to ${NEW_VERSION}" \
             -f tree="${TREE_SHA}" \
-            -f "parents[]=${PARENT_SHA}" \
+            -f "parents[]=${BASE_SHA}" \
             --jq '.sha')
 
-          # Create or update branch ref
-          if [ "$BRANCH_EXISTS" = "true" ]; then
-            gh api "repos/${REPO}/git/refs/heads/${BRANCH}" -X PATCH \
-              -f sha="${COMMIT_SHA}"
-          else
-            gh api "repos/${REPO}/git/refs" \
-              -f ref="refs/heads/${BRANCH}" \
-              -f sha="${COMMIT_SHA}"
-          fi
+          # Create branch ref
+          gh api "repos/${REPO}/git/refs" \
+            -f ref="refs/heads/${BRANCH}" \
+            -f sha="${COMMIT_SHA}"
 
           PR_URL=$(gh pr create \
             --title "chore: release v${NEW_VERSION}" \
@@ -164,7 +149,7 @@ jobs:
 
   # Job 2: Publish skills to depot (triggered when release PR is merged)
   publish-skills:
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/')
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'prep-release/')
     runs-on: 'self-hosted'
     environment: release  # Requires manual approval
     steps:
@@ -200,7 +185,7 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
-          VERSION="${HEAD_REF#release/v}"
+          VERSION="${HEAD_REF#prep-release/v}"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "tag=v$VERSION" >> $GITHUB_OUTPUT
 
