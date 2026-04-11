@@ -79,7 +79,15 @@ jobs:
                 "value": "adk,agent_engine,-dir,tag",
                 "use_enhance": true,
                 "paths": [
-                  "src/google/agents/cli/**",
+                  "src/google/agents/cli/scaffold/**",
+                  "src/google/agents/cli/deploy/**",
+                  "src/google/agents/cli/data/**",
+                  "src/google/agents/cli/infra/**",
+                  "src/google/agents/cli/main.py",
+                  "src/google/agents/cli/_runner.py",
+                  "src/google/agents/cli/_project.py",
+                  "src/google/agents/cli/_output.py",
+                  "src/google/agents/cli/_trust.py",
                   ".github/workflows/_e2e_shared.yml",
                   "tests/cicd/test_e2e_deployment.py",
                   "pyproject.toml",
@@ -90,11 +98,9 @@ jobs:
                 "name": "adk-cloud_run",
                 "value": "adk,cloud_run,-dir,tag",
                 "paths": [
-                  "src/google/agents/cli/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**",
                   ".github/workflows/_e2e_shared.yml",
-                  "tests/cicd/test_e2e_deployment.py",
-                  "pyproject.toml",
-                  "uv.lock"
+                  "tests/cicd/test_e2e_deployment.py"
                 ]
               },
               {
@@ -157,11 +163,9 @@ jobs:
                 "name": "adk-gke",
                 "value": "adk,gke",
                 "paths": [
-                  "src/google/agents/cli/**",
+                  "src/google/agents/cli/scaffold/deployment_targets/gke/**",
                   ".github/workflows/_e2e_shared.yml",
-                  "tests/cicd/test_e2e_deployment.py",
-                  "pyproject.toml",
-                  "uv.lock"
+                  "tests/cicd/test_e2e_deployment.py"
                 ]
               },
               {
