@@ -11,7 +11,7 @@ description: >
 metadata:
   author: Google
   license: Apache-2.0
-  version: 0.0.2
+  version: 0.0.3
   requires:
     bins:
       - agents-cli
@@ -20,8 +20,8 @@ metadata:
 
 # ADK Development Workflow & Guidelines
 
-> Requires: agents-cli ~= 0.0.2
-> If version is behind, run: uv tool install "agents-cli~=0.0.2"
+> Requires: agents-cli ~= 0.0.3
+> If version is behind, run: uv tool install "agents-cli~=0.0.3"
 > Check version: agents-cli info
 > [Install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
