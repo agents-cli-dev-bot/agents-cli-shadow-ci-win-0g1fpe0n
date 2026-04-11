@@ -112,7 +112,7 @@ jobs:
 
           # Create commit (auto-signed by GitHub)
           COMMIT_SHA=$(gh api "repos/${REPO}/git/commits" \
-            -f message="chore: bump version to ${NEW_VERSION}" \
+            -f message="chore: release v${NEW_VERSION}" \
             -f tree="${TREE_SHA}" \
             -f "parents[]=${BASE_SHA}" \
             --jq '.sha')
