@@ -83,7 +83,7 @@ jobs:
           NEW_VERSION: ${{ steps.bump.outputs.new_version }}
         run: |
           REPO="${{ github.repository }}"
-          BRANCH="prep-release/v${NEW_VERSION}"
+          BRANCH="chore/release-v${NEW_VERSION}"
 
           # Get base commit and tree from main
           BASE_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
@@ -149,7 +149,7 @@ jobs:
 
   # Job 2: Publish skills to depot (triggered when release PR is merged)
   publish-skills:
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'prep-release/')
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'chore/release-v')
     runs-on: 'self-hosted'
     environment: release  # Requires manual approval
     steps:
@@ -185,7 +185,7 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
-          VERSION="${HEAD_REF#prep-release/v}"
+          VERSION="${HEAD_REF#chore/release-v}"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "tag=v$VERSION" >> $GITHUB_OUTPUT
 
