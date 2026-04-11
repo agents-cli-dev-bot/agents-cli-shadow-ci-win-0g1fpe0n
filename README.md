@@ -1,97 +1,154 @@
-# agents-cli
+<div align="center">
+  <img src="doc/assets/logo_sm.png" alt="agents-cli logo" width="120" />
+  <h1>agents-cli</h1>
+  <p>Skills and CLI for building agents on Google Cloud.</p>
 
-Unified CLI for the full ADK agent development lifecycle: **scaffold, develop, evaluate, and deploy** agents on Google Cloud.
+  <p>
+    <a href="#get-started">Get Started</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="#agent-skills">Skills</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="#cli-commands">Commands</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="https://pypi.org/project/agent-starter-pack/">PyPI</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="https://github.com/google/agents-cli/issues">Issues</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="https://googlecloudplatform.github.io/agents-cli/">Docs</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="https://github.com/google/agents-cli/stargazers">Star us</a>
+  </p>
+</div>
 
-## Quick Start
+---
 
-### Prerequisites
+Turn your favorite coding assistant into an expert at building and deploying agents.
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) — Python package manager
-- [Node.js](https://nodejs.org/en/download) — required for skills installation (provides `npx`)
+**agents-cli** provides the skills and CLI to build, evaluate, and deploy enterprise-grade agents on Google Cloud — so you don't have to learn every CLI and service yourself.
 
-### Install
+**Works seamlessly with:**
+[Gemini CLI](https://github.com/google-gemini/gemini-cli) &nbsp;•&nbsp; [Claude Code](https://docs.anthropic.com/en/docs/claude-code) &nbsp;•&nbsp; [Codex](https://github.com/openai/codex) &nbsp;•&nbsp; [Antigravity](https://antigravity.google/) &nbsp;•&nbsp; *and any other coding agent.*
+
+## Get Started
+
+**Prerequisites:** Python 3.10+, [uv](https://docs.astral.sh/uv/getting-started/installation/), and [Node.js](https://nodejs.org/en/download).
+
+### 1. Install
 
 ```bash
-uv tool install agents-cli    # install the CLI
-agents-cli setup              # install skills to coding agents
+uvx google-agents-cli setup
 ```
 
-## Development Setup (contributors)
+<details>
+<summary>Or just the skills — your coding agent will handle the rest</summary>
 
 ```bash
-uv sync                          # install dependencies
-uv run agents-cli setup --dev    # editable install + skills
+npx skills add google/agents-cli
 ```
+
+</details>
+
+### 2. Open your coding agent
+
+Launch [Gemini CLI](https://github.com/google-gemini/gemini-cli), [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Codex](https://github.com/openai/codex), or any coding agent you prefer.
+
+### 3. Build your first agent
+
+Ask your coding agent to build something — e.g. *"Use agents-cli to build a caveman-style agent that compresses verbose text into terse, technical grunts"*
+
+---
+
+## Agent Skills
+
+| Skill | What your coding agent learns |
+|-------|-------------------------------|
+| `agents-cli-workflow` | Development lifecycle, code preservation rules, model selection |
+| `agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks, state |
+| `agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
+| `agents-cli-eval` | Evaluation methodology — metrics, evalsets, LLM-as-judge, trajectory scoring |
+| `agents-cli-deploy` | Deployment — [Agent Runtime](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview), [Cloud Run](https://cloud.google.com/run), [GKE](https://cloud.google.com/kubernetes-engine), CI/CD, secrets |
+| `agents-cli-publish` | Gemini Enterprise registration |
+| `agents-cli-observability` | Observability — Cloud Trace, logging, third-party integrations |
+
+---
+
 ## CLI Commands
 
-| Phase | Command | Description |
-|-------|---------|-------------|
-| **Setup** | `agents-cli setup` | Install bundled skills to coding agents |
-| | `agents-cli login` | Authenticate with Google Cloud or AI Studio |
-| | `agents-cli status` | Show authentication status |
-| **Scaffold** | `agents-cli init <name>` | Scaffold a new agent project |
-| | `agents-cli enhance` | Add deployment, CI/CD, or RAG to a project |
-| | `agents-cli upgrade` | Upgrade project to a newer agents-cli version |
-| | `agents-cli extract` | Extract a minimal shareable agent from a project |
-| **Develop** | `agents-cli install` | Install project dependencies |
-| | `agents-cli dev` | Start local ADK playground |
-| | `agents-cli run "prompt"` | Run agent with a single prompt |
-| | `agents-cli serve` | Start local agent backend server |
-| | `agents-cli lint` | Run code quality checks |
-| | `agents-cli test` | Run unit and integration tests |
-| | `agents-cli info` | Show project configuration and CLI version |
-| **Data** | `agents-cli setup-datastore` | Provision datastore infrastructure for RAG agents |
-| | `agents-cli data-ingestion` | Run data ingestion for RAG agents |
-| **Evaluate** | `agents-cli eval` | Run agent evaluations |
-| | `agents-cli compare` | Compare two eval result files |
-| **Deploy** | `agents-cli secret` | Secret Manager commands |
-| | `agents-cli infra dev` | Provision dev infrastructure (optional) |
-| | `agents-cli infra prod` | Set up CI/CD pipeline + staging/prod infrastructure |
-| | `agents-cli deploy` | Deploy the agent to Google Cloud |
-| | `agents-cli publish gemini-enterprise` | Register a deployed agent with Gemini Enterprise |
-| **Maintain** | `agents-cli update` | Force reinstall skills to all IDEs |
-| | `agents-cli remove` | Remove skills from IDEs |
+| Command | What it does |
+|---------|-------------|
+| `agents-cli setup` | Install CLI + skills to coding agents |
+| `agents-cli scaffold <name>` | Create a new agent project |
+| `agents-cli eval run` | Run agent evaluations |
+| `agents-cli deploy` | Deploy to Google Cloud |
+| `agents-cli publish gemini-enterprise` | Register with Gemini Enterprise |
 
-## Project Layout
+<details>
+<summary>See all commands</summary>
 
-```
-src/google/agents/cli/
-  main.py              # Root Click group, registers all commands
-  _output.py           # Structured output (emit(), ExitCode)
-  _project.py          # read_project_config() — reads [tool.agents-cli] from pyproject.toml
-  _runner.py           # run() — unified subprocess helper
-  _trust.py            # require_confirmation() decorator
-  auth.py              # Authentication helpers
-  setup/               # Skills install/remove/update + auth commands
-  scaffold/            # Project scaffolding
-    commands/          # init, enhance, upgrade
-    agents/            # Agent templates (adk, adk_a2a, agentic_rag)
-    base_templates/    # Base project templates
-    deployment_targets/# agent_engine, cloud_run, gke
-    utils/             # Template processing, GCP, merge, backup, etc.
-  dev/                 # dev, run, serve, lint, test, install
-  data/                # setup-datastore, data-ingestion
-  eval/                # eval, compare
-  deploy/              # deploy, agent_engine
-  extract/             # extract command
-  infra/               # infra dev (terraform), infra prod (CI/CD)
-  publish/             # publish command group
-  info/                # info command
-  secret/              # Secret Manager commands (set, list, delete)
-  skills/              # SKILLS_DATA_DIR path resolution
-skills/                # Bundled IDE skills at repo root (cheatsheet, dev-guide, etc.)
-```
+| Command | Description |
+|---------|-------------|
+| `agents-cli login` / `logout` | Authenticate with Google Cloud or AI Studio |
+| `agents-cli login --status` | Show authentication status |
+| **Scaffold** | |
+| `agents-cli scaffold <name>` | Create a new agent project |
+| `agents-cli scaffold enhance` | Add deployment, CI/CD, or RAG to an existing project |
+| `agents-cli scaffold upgrade` | Upgrade project to a newer agents-cli version |
+| **Develop** | |
+| `agents-cli run "prompt"` | Run agent with a single prompt |
+| `agents-cli install` | Install project dependencies |
+| `agents-cli lint` | Run code quality checks (Ruff) |
+| **Evaluate** | |
+| `agents-cli eval run` | Run agent evaluations |
+| `agents-cli eval compare` | Compare two eval result files |
+| **Deploy & Publish** | |
+| `agents-cli deploy` | Deploy to Google Cloud |
+| `agents-cli publish gemini-enterprise` | Register with Gemini Enterprise |
+| `agents-cli infra dev\|prod` | Provision infrastructure or CI/CD pipelines |
+| **Data** | |
+| `agents-cli setup-datastore` | Provision datastore infrastructure for RAG |
+| `agents-cli data-ingestion` | Run data ingestion pipeline |
+| **Other** | |
+| `agents-cli info` | Show project config and CLI version |
+| `agents-cli update` | Force reinstall skills to all IDEs |
 
-## Architecture Notes
+</details>
 
-- **Thin wrappers** — most dev commands just call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`.
-- **Auto dependency sync** — `lint`, `test`, and `eval` run `uv sync` with the right extras before executing.
-- **Namespace packages** — `src/google/__init__.py` and `src/google/agents/__init__.py` must NOT exist.
-- **Config key** — generated projects use `[tool.agents-cli]` in `pyproject.toml`, with creation parameters nested under `[tool.agents-cli.create_params]`.
+## How it works
 
-## Testing
+<div align="center">
+  <img src="doc/assets/agents-cli-demo.gif" alt="agents-cli demo" width="100%" />
+</div>
 
-```bash
-uv run pytest tests/unittests/ -v     # Unit tests
-uv run pytest tests/integration/ -v   # Integration tests
-```
+---
+
+## Architecture
+
+The Google Cloud agent stack that agents-cli builds on:
+
+![Architecture](doc/assets/architecture.png "Architecture")
+
+## FAQ
+
+**Is this an alternative to Gemini CLI, Claude Code, or Codex?**<br>
+No. **agents-cli is a tool *for* coding agents, not a coding agent itself.** It provides the CLI commands and skills that make your coding agent better at building, evaluating, and deploying ADK agents on Google Cloud.
+
+**How is this different from just using `adk` directly?**<br>
+[ADK](https://adk.dev) is an agent framework. agents-cli gives your coding agent the skills and tools to build, evaluate, and deploy ADK agents end-to-end.
+
+**Do I need Google Cloud?**<br>
+For local development (`init`, `run`, `eval`), no — you can use an [AI Studio API key](https://aistudio.google.com/apikey) to run Gemini with [ADK](https://adk.dev) locally. For deployment and cloud features, yes.
+
+**Can I use this with an existing agent project?**<br>
+Yes. `agents-cli scaffold enhance` adds deployment and CI/CD to existing projects.
+
+**Can I use agents-cli without a coding agent?**<br>
+Yes. The CLI works standalone — you can run `agents-cli scaffold`, `eval`, `deploy`, and every other command directly from your terminal. The skills just make it easier for coding agents to do it for you.
+
+## Feedback
+
+We value your input — it helps us improve agents-cli for the community.
+
+- **Issues & suggestions:** [raise an issue](https://github.com/google/agents-cli/issues) on GitHub
+- **Share your experience:** reach out at <a href="mailto:agents-cli@google.com">agents-cli@google.com</a>
+
+## Contributing
+
+Found a bug or have a suggestion? [Open an issue](https://github.com/google/agents-cli/issues). See the [contributing guide](CONTRIBUTING.md) for details.
+
+## Terms of Service
+
+agents-cli leverages Google Cloud APIs. When you deploy agents, you'll be deploying resources in your own Google Cloud project and will be responsible for those resources. Please review the [Google Cloud Service Terms](https://cloud.google.com/terms/service-terms) for details.
