@@ -15,12 +15,12 @@ metadata:
   requires:
     bins:
       - agents-cli
-    install: "uv tool install agents-cli"
+    install: "uv tool install google-agents-cli"
 ---
 
 # ADK Project Scaffolding Guide
 
-> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
+> **Requires:** `agents-cli` (`uv tool install google-agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 Use the `agents-cli` CLI to create new ADK agent projects or enhance existing ones with deployment, CI/CD, and infrastructure scaffolding.
 

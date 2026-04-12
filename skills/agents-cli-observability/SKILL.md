@@ -15,7 +15,7 @@ metadata:
   requires:
     bins:
       - agents-cli
-    install: "uv tool install agents-cli"
+    install: "uv tool install google-agents-cli"
 ---
 
 # ADK Observability Guide

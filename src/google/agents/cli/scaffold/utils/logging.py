@@ -34,7 +34,7 @@ MOTTOS = [
 def _get_version() -> str:
     """Get the package version, with fallback to 'dev'."""
     try:
-        return importlib.metadata.version("agents-cli")
+        return importlib.metadata.version("google-agents-cli")
     except Exception:
         return "dev"
 

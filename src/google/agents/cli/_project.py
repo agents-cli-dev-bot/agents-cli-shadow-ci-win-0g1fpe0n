@@ -125,7 +125,7 @@ def check_cli_version(cfg: ProjectConfig) -> None:
         click.echo(
             f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {acli_version},"
             f" running {__version__}.\n"
-            f"   Upgrade the CLI: uv tool install agents-cli@{acli_version}\n"
+            f"   Upgrade the CLI: uv tool install google-agents-cli@{acli_version}\n"
         )
     elif cli_ver > project_ver:
         click.echo(

@@ -343,7 +343,7 @@ def _execute_with_saved_config(
             style="dim",
         )
         _ensure_uvx_available(project_version)
-        cmd = ["uvx", f"agents-cli@{project_version}", *args]
+        cmd = ["uvx", f"google-agents-cli@{project_version}", *args]
     else:
         console.print("✅ Using saved configuration", style="dim")
         cmd = ["agents-cli", *args]

@@ -15,15 +15,15 @@ metadata:
   requires:
     bins:
       - agents-cli
-    install: "uv tool install agents-cli"
+    install: "uv tool install google-agents-cli"
 ---
 
 # ADK Development Workflow & Guidelines
 
 **agents-cli** is a CLI and skills toolkit for building, evaluating, and deploying agents on Google Cloud using the [Agent Development Kit (ADK)](https://google.github.io/adk-docs/). It works with any coding agent — Gemini CLI, Claude Code, Codex, or others. Install with `uvx google-agents-cli setup`.
 
-> Requires: agents-cli ~= 0.0.3
-> If version is behind, run: uv tool install "agents-cli~=0.0.3"
+> Requires: google-agents-cli ~= 0.0.3
+> If version is behind, run: uv tool install "google-agents-cli~=0.0.3"
 > Check version: agents-cli info
 > [Install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
@@ -47,7 +47,7 @@ Re-read the relevant skill **before** each phase — not after you've already st
 
 If `agents-cli` is not installed:
 ```bash
-uv tool install agents-cli
+uv tool install google-agents-cli
 ```
 
 ### `uv` command not found

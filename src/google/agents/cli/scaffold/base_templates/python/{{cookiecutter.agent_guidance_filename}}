@@ -4,7 +4,7 @@
 
 Install the CLI (one-time):
 ```bash
-uv tool install agents-cli
+uv tool install google-agents-cli
 ```
 
 ---

@@ -14,12 +14,12 @@ metadata:
   requires:
     bins:
       - agents-cli
-    install: "uv tool install agents-cli"
+    install: "uv tool install google-agents-cli"
 ---
 
 # ADK Deployment Guide
 
-> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
+> **Requires:** `agents-cli` (`uv tool install google-agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 > Prefer using the `agents-cli` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline. If your project isn't scaffolded yet, see `/agents-cli-scaffold` to add deployment support first.
 

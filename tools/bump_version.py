@@ -97,20 +97,20 @@ def update_workflow_body(new_version: str) -> bool:
     text = WORKFLOW_SKILL.read_text(encoding="utf-8")
     errors = 0
 
-    # Update "agents-cli ~= X.Y.Z" constraint line
+    # Update "google-agents-cli ~= X.Y.Z" constraint line
     updated, count = re.subn(
-        r"agents-cli ~= .+",
-        f"agents-cli ~= {new_version}",
+        r"google-agents-cli ~= .+",
+        f"google-agents-cli ~= {new_version}",
         text,
     )
     if count == 0:
         errors += 1
     text = updated
 
-    # Update "agents-cli~=X.Y.Z" in the install command
+    # Update "google-agents-cli~=X.Y.Z" in the install command
     updated, count = re.subn(
-        r'agents-cli~=[^"]+',
-        f"agents-cli~={new_version}",
+        r'google-agents-cli~=[^"]+',
+        f"google-agents-cli~={new_version}",
         text,
     )
     if count == 0:
@@ -137,10 +137,10 @@ def verify(new_version: str) -> list[str]:
 
     # Check workflow skill body
     text = WORKFLOW_SKILL.read_text(encoding="utf-8")
-    if f"agents-cli ~= {new_version}" not in text:
+    if f"google-agents-cli ~= {new_version}" not in text:
         errors.append(f"{WORKFLOW_SKILL}: missing ~= {new_version} constraint")
-    if f"agents-cli~={new_version}" not in text:
-        errors.append(f"{WORKFLOW_SKILL}: missing agents-cli~={new_version} install command")
+    if f"google-agents-cli~={new_version}" not in text:
+        errors.append(f"{WORKFLOW_SKILL}: missing google-agents-cli~={new_version} install command")
 
     return errors
 

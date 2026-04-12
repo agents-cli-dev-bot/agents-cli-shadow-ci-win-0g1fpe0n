@@ -21,8 +21,8 @@ dependencies = [
     "mkdocs==1.6.1",
     "mkdocs-material==9.7.6",
     "mkdocs-click==0.9.0",
-    "agents-cli",
+    "google-agents-cli",
 ]
 
 [tool.uv.sources]
-agents-cli = { path = "..", editable = true }
+google-agents-cli = { path = "..", editable = true }

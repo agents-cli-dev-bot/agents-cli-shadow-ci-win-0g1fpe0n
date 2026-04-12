@@ -1,5 +1,5 @@
 [project]
-name = "agents-cli"
+name = "google-agents-cli"
 dynamic = ["version"]
 description = "Agents CLI — Agent Development Lifecycle toolchain for ADK"
 license-files = ["LICENSE"]
@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 agents-cli = "google.agents.cli.main:main"
+google-agents-cli = "google.agents.cli.main:main"
 
 [build-system]
 requires = ["flit_core>=3.8,<4"]

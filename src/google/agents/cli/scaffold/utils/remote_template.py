@@ -627,7 +627,7 @@ def parse_acli_version_from_lock(
         # Look for agents-cli in the packages section
         packages = lock_data.get("package", [])
         for package in packages:
-            if package.get("name") == "agents-cli":
+            if package.get("name") == "google-agents-cli":
                 version = package.get("version")
                 if version:
                     logging.debug(f"Found agents-cli version {version} in uv.lock")

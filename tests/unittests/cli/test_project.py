@@ -297,6 +297,6 @@ class TestVersionSync:
 
         skill_md = self._SKILLS_DIR / "agents-cli-workflow" / "SKILL.md"
         content = skill_md.read_text(encoding="utf-8")
-        assert f"agents-cli ~= {__version__}" in content, (
-            f"Workflow skill body must contain 'agents-cli ~= {__version__}'"
+        assert f"google-agents-cli ~= {__version__}" in content, (
+            f"Workflow skill body must contain 'google-agents-cli ~= {__version__}'"
         )

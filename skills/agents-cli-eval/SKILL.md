@@ -15,12 +15,12 @@ metadata:
   requires:
     bins:
       - agents-cli
-    install: "uv tool install agents-cli"
+    install: "uv tool install google-agents-cli"
 ---
 
 # ADK Evaluation Guide
 
-> **Requires:** `agents-cli` (`uv tool install agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
+> **Requires:** `agents-cli` (`uv tool install google-agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
 > **Scaffolded project?** If you used `/agents-cli-scaffold`, you already have `agents-cli eval`, `tests/eval/evalsets/`, and `tests/eval/eval_config.json`. Start with `agents-cli eval` and iterate from there.
 

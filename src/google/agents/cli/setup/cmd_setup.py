@@ -66,7 +66,7 @@ def _get_source_root():
     if candidate.is_file():
         try:
             text = candidate.read_text()
-            if 'name = "agents-cli"' in text:
+            if 'name = "google-agents-cli"' in text:
                 return Path.cwd()
         except OSError:
             pass
@@ -226,7 +226,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
         else:
             click.echo("  Would install agents-cli:")
             click.secho(
-                "  \u25b8 uv tool install agents-cli",
+                "  \u25b8 uv tool install google-agents-cli",
                 fg="cyan",
                 dim=True,
             )
@@ -297,7 +297,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
             str(project_root),
         ]
     else:
-        tool_args = ["uv", "tool", "install", "agents-cli"]
+        tool_args = ["uv", "tool", "install", "google-agents-cli"]
     result = run(tool_args, capture=True, check=False)
     stdout = result.stdout or ""
     stderr = result.stderr or ""
@@ -311,7 +311,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
                 fg="yellow",
             )
             click.secho(
-                "  Run 'uv tool upgrade agents-cli' to update.",
+                "  Run 'uv tool upgrade google-agents-cli' to update.",
                 dim=True,
             )
         else:
@@ -322,7 +322,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
         if stderr.strip():
             for line in stderr.strip().splitlines():
                 click.echo(f"  {line}")
-        click.secho("  Install manually: uv tool install agents-cli", dim=True)
+        click.secho("  Install manually: uv tool install google-agents-cli", dim=True)
     else:
         for line in stdout.strip().splitlines():
             click.echo(f"  {line}")
@@ -361,7 +361,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
         else:
             click.echo("  CLI:    agents-cli installed")
     else:
-        click.echo("  CLI:    Not installed (run: uv tool install agents-cli)")
+        click.echo("  CLI:    Not installed (run: uv tool install google-agents-cli)")
 
     # Skills status
     if summary_lines:

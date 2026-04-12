@@ -478,7 +478,7 @@ class TestParseAcliVersionFromLock:
             "version": 1,
             "package": [
                 {
-                    "name": "agents-cli",
+                    "name": "google-agents-cli",
                     "version": "0.14.1",
                     "source": {"registry": "https://pypi.org/simple"},
                 },
@@ -560,12 +560,12 @@ class TestParseAcliVersionFromLock:
             mock_warning.assert_called_once()
 
     def test_parse_version_no_version_field(self) -> None:
-        """Test parsing when agents-cli package has no version field."""
+        """Test parsing when google-agents-cli package has no version field."""
         lock_content = {
             "version": 1,
             "package": [
                 {
-                    "name": "agents-cli",
+                    "name": "google-agents-cli",
                     "source": {"registry": "https://pypi.org/simple"},
                 },
             ],

@@ -23,7 +23,7 @@ from rich.console import Console
 
 console = Console()
 
-PACKAGE_NAME = "agents-cli"
+PACKAGE_NAME = "google-agents-cli"
 
 
 def get_current_version() -> str:

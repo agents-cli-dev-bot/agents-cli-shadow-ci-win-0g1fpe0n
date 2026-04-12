@@ -52,10 +52,10 @@ steps:
         # Set WHEEL_GCS_URI so agents-cli init bakes the wheel URI into generated CI/CD pipelines
         export WHEEL_GCS_URI=$$(cat /workspace/wheel_gcs_uri.txt)
 
-        # agents-cli is not on PyPI, so "uvx agents-cli" fails.
-        # Patch uvx to redirect "uvx agents-cli ..." to the installed binary.
+        # google-agents-cli is not on PyPI, so "uvx google-agents-cli" fails.
+        # Patch uvx to redirect "uvx google-agents-cli ..." to the installed binary.
         cp /usr/local/bin/uvx /usr/local/bin/uvx-orig
-        printf '#!/bin/bash\nif [ "$$1" = "agents-cli" ]; then shift; exec agents-cli "$$@"; fi\nexec uvx-orig "$$@"\n' > /usr/local/bin/uvx
+        printf '#!/bin/bash\nif [ "$$1" = "google-agents-cli" ]; then shift; exec agents-cli "$$@"; fi\nexec uvx-orig "$$@"\n' > /usr/local/bin/uvx
         chmod +x /usr/local/bin/uvx
 
         # Gemini CLI uses Vertex AI via ADC

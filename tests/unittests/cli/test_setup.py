@@ -416,7 +416,7 @@ class TestSetupDev:
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
         assert "2.0.0" in result.output
-        assert "uv tool upgrade agents-cli" in result.output
+        assert "uv tool upgrade google-agents-cli" in result.output
 
     def test_dev_dry_run_shows_uv_command(self):
         """--dev --dry-run shows the uv tool install command."""
@@ -509,7 +509,7 @@ class TestUpdateCallsNpxSkills:
         assert result.exit_code == 0
         # Verify uv tool upgrade was called
         upgrade_call = mock_run.call_args[0][0]
-        assert upgrade_call == ["uv", "tool", "upgrade", "agents-cli"]
+        assert upgrade_call == ["uv", "tool", "upgrade", "google-agents-cli"]
 
 
 class TestParseFrontmatter:
