@@ -1,0 +1,223 @@
+# Getting Started
+
+**agents-cli** is a CLI and skills package for building, evaluating, and deploying AI agents on Google Cloud. Agents are built with Google's [Agent Development Kit (ADK)](https://google.github.io/adk-docs/) — agents-cli handles everything around it: scaffolding, evaluation, deployment, and observability.
+
+It works two ways:
+
+1. **With a coding agent** — install skills into Gemini CLI, Claude Code, Codex, or others. Your coding agent uses them to make the right decisions at every step.
+2. **Without a coding agent** — run CLI commands directly from your terminal. Every command works standalone.
+
+agents-cli bundles **7 skills** that give your coding agent deep knowledge across the full ADK lifecycle:
+
+| Skill | What your coding agent learns |
+|-------|-------------------------------|
+| `agents-cli-workflow` | Development lifecycle, code preservation, model selection |
+| `agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks |
+| `agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
+| `agents-cli-eval` | Evaluation — metrics, evalsets, LLM-as-judge |
+| `agents-cli-deploy` | Deployment — Agent Engine, Cloud Run, GKE, CI/CD |
+| `agents-cli-publish` | Gemini Enterprise registration |
+| `agents-cli-observability` | Cloud Trace, logging, third-party integrations |
+
+---
+
+## Prerequisites
+
+### Required
+
+| Tool | Purpose |
+|------|---------|
+| [Python 3.10+](https://www.python.org/downloads/) | Runtime |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | Python package manager |
+| [Node.js](https://nodejs.org/en/download) | Required for skills installation (provides `npx`) |
+
+### Optional (for deployment)
+
+| Tool | Needed For |
+|------|------------|
+| [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) | Deploying to Google Cloud |
+| [Terraform](https://developer.hashicorp.com/terraform/downloads) | Infrastructure provisioning |
+
+!!! tip
+    For local prototyping, you only need Python, uv, and Node.js. Install Cloud SDK and Terraform when you're ready to deploy.
+
+---
+
+## Install
+
+```bash
+uvx google-agents-cli setup
+```
+
+This installs the CLI and context-aware skills for your coding agent.
+
+??? info "Alternative installation methods"
+    **pipx:** `pipx install google-agents-cli && agents-cli setup`
+
+    **venv + pip:** `pip install google-agents-cli && agents-cli setup`
+
+    **Skills only:** `npx skills add google/agents-cli`
+
+**Platform support:** macOS, Linux, and Windows (WSL 2). Native Windows is not officially supported.
+
+---
+
+## Authenticate
+
+If you're already authenticated with `gcloud`, it just works — agents-cli picks up your Application Default Credentials automatically.
+
+Otherwise, the quickest option is a Gemini API key from [AI Studio](https://aistudio.google.com/apikey):
+
+```bash
+export GEMINI_API_KEY="your-key-here"
+```
+
+See [Authentication](authentication.md) for full details.
+
+---
+
+## Start Building with Your Coding Agent
+
+=== "Gemini CLI"
+
+    1. **Open Gemini CLI**
+
+        ```bash
+        gemini
+        ```
+
+    2. **Verify skills are installed**
+
+        ```
+        /skills
+        ```
+
+        You should see `agents-cli-workflow` and other agents-cli skills listed.
+
+    3. **Ask it to build something**
+
+        ```
+        Build a support agent that answers questions from our docs
+        ```
+
+        Gemini will use the installed skills to scaffold, build, and evaluate your agent.
+
+=== "Claude Code"
+
+    1. **Open Claude Code**
+
+        ```bash
+        claude
+        ```
+
+    2. **Verify skills are installed**
+
+        ```
+        /skills
+        ```
+
+        You should see `agents-cli-workflow` and other agents-cli skills listed.
+
+    3. **Ask it to build something**
+
+        ```
+        Build a support agent that answers questions from our docs
+        ```
+
+        Claude will use the installed skills to scaffold, build, and evaluate your agent.
+
+=== "Codex"
+
+    1. **Open Codex**
+
+        ```bash
+        codex
+        ```
+
+    2. **Verify skills are installed**
+
+        Check that agents-cli skills are available in your environment.
+
+    3. **Ask it to build something**
+
+        ```
+        Build a support agent that answers questions from our docs
+        ```
+
+        Codex will use the installed skills to scaffold, build, and evaluate your agent.
+
+=== "Antigravity"
+
+    1. **Open Antigravity**
+
+        Launch Antigravity from your IDE or terminal.
+
+    2. **Verify skills are installed**
+
+        Check that agents-cli skills are available in your environment.
+
+    3. **Ask it to build something**
+
+        ```
+        Build a support agent that answers questions from our docs
+        ```
+
+        Antigravity will use the installed skills to scaffold, build, and evaluate your agent.
+
+=== "Any Other Agent"
+
+    agents-cli works with any coding agent that supports [skills](https://agentskills.io/what-are-skills).
+
+    1. **Install skills**
+
+        ```bash
+        uvx google-agents-cli setup
+        ```
+
+    2. **Verify skills are visible**
+
+        Check that your agent can see `agents-cli-workflow` and other agents-cli skills. Most agents expose this via a `/skills` command or settings panel.
+
+    3. **Ask it to build something**
+
+        ```
+        Build a support agent that answers questions from our docs
+        ```
+
+        As long as the skills are installed and visible, your agent will use them automatically.
+
+---
+
+## Prefer to Type Commands Yourself?
+
+You can drive the entire workflow from your terminal — no coding agent needed.
+
+```bash
+# Create a minimal agent project
+agents-cli init my-agent --prototype --yes
+
+# Install dependencies and start the dev playground
+cd my-agent
+agents-cli install
+agents-cli dev
+```
+
+This starts the ADK web playground at `http://localhost:8080` with hot reload.
+
+For a full walkthrough, see the [Manual Workflow Tutorial](hands-on-tutorial.md).
+
+---
+
+## Next Steps
+
+- [Tutorial: Build Your First Agent](quickstart-tutorial.md) — build, evaluate, and deploy with your coding agent
+- [Tutorial: Manual Workflow](hands-on-tutorial.md) — type every command yourself
+- [Project Structure](project-structure.md) — understand what each generated file does
+- [Agent Templates](templates.md) — choose the right template (`adk`, `adk_a2a`, `agentic_rag`)
+- [Development Guide](development.md) — full development workflow
+- [CLI Reference](../cli/index.md) — all commands and flags
+
+---
+
+!!! tip "Coming from Agent Starter Pack?"
+    See the [migration guide](from-agent-starter-pack.md).

@@ -25,8 +25,15 @@ lint-check:
 lint-templated-agents:
 	uv run tests/integration/test_template_linting.py
 
+.PHONY: docs docs-build
+docs:
+	uv run mkdocs serve -f docs/mkdocs.yml
+
+docs-build:
+	uv run mkdocs build -f docs/mkdocs.yml
+
 clean:
-	rm -rf target/*
+	rm -rf target/* site/
 
 install:
 	uv sync --dev --extra lint --frozen

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="doc/assets/logo_sm.png" alt="agents-cli logo" width="120" />
+  <img src="docs/src/assets/logo_sm.png" alt="agents-cli logo" width="120" />
   <h1>agents-cli</h1>
   <p>Skills and CLI for building agents on Google Cloud.</p>
 
@@ -7,9 +7,9 @@
     <a href="#get-started">Get Started</a> &nbsp;&nbsp;|&nbsp;&nbsp;
     <a href="#agent-skills">Skills</a> &nbsp;&nbsp;|&nbsp;&nbsp;
     <a href="#cli-commands">Commands</a> &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a href="https://pypi.org/project/agent-starter-pack/">PyPI</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="https://pypi.org/project/google-agents-cli/">PyPI</a> &nbsp;&nbsp;|&nbsp;&nbsp;
     <a href="https://github.com/google/agents-cli/issues">Issues</a> &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a href="https://googlecloudplatform.github.io/agents-cli/">Docs</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a href="https://google.github.io/agents-cli/">Docs</a> &nbsp;&nbsp;|&nbsp;&nbsp;
     <a href="https://github.com/google/agents-cli/stargazers">Star us</a>
   </p>
 </div>
@@ -49,6 +49,10 @@ Launch [Gemini CLI](https://github.com/google-gemini/gemini-cli), [Claude Code](
 ### 3. Build your first agent
 
 Ask your coding agent to build something — e.g. *"Use agents-cli to build a caveman-style agent that compresses verbose text into terse, technical grunts"*
+
+See the [full tutorial](https://google.github.io/agents-cli/guide/quickstart-tutorial/) for a step-by-step walkthrough.
+
+**[Browse the full documentation →](https://google.github.io/agents-cli/)**
 
 ---
 
@@ -110,7 +114,7 @@ Ask your coding agent to build something — e.g. *"Use agents-cli to build a ca
 ## How it works
 
 <div align="center">
-  <img src="doc/assets/agents-cli-demo.gif" alt="agents-cli demo" width="100%" />
+  <img src="docs/src/assets/agents-cli-demo.gif" alt="agents-cli demo" width="100%" />
 </div>
 
 ---
@@ -119,7 +123,7 @@ Ask your coding agent to build something — e.g. *"Use agents-cli to build a ca
 
 The Google Cloud agent stack that agents-cli builds on:
 
-![Architecture](doc/assets/architecture.png "Architecture")
+![Architecture](docs/src/assets/architecture.png "Architecture")
 
 ## FAQ
 
