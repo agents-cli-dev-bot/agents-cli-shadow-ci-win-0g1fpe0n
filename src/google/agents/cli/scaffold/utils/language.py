@@ -15,7 +15,7 @@
 """Shared language configuration and utilities for CLI commands.
 
 This module centralizes language-specific configuration (Python, Go, Java, TypeScript)
-used by extract, enhance, and upgrade commands. It provides:
+used by enhance and upgrade commands. It provides:
 
 - LANGUAGE_CONFIGS: Configuration dict for each supported language
 - detect_language(): Detect project language from files

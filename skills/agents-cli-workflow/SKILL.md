@@ -292,7 +292,6 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 |---|---|
 | `agents-cli init <name>` | Create a new project |
 | `agents-cli enhance .` | Add deployment / CI-CD to project |
-| `agents-cli extract <output>` | Extract minimal shareable agent from project |
 | `agents-cli upgrade` | Upgrade project to newer agents-cli version |
 
 ### Development

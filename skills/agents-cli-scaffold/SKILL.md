@@ -3,8 +3,8 @@ name: agents-cli-scaffold
 description: >
   This skill should be used when the user wants to "create an agent project",
   "build me a new agent", "add CI/CD to my project", "add deployment",
-  "enhance my project", "extract an agent", or "upgrade my project".
-  Covers `agents-cli init`, `enhance`, `extract`, and `upgrade` commands,
+  "enhance my project", or "upgrade my project".
+  Covers `agents-cli init`, `enhance`, and `upgrade` commands,
   template options, deployment targets, and the prototype-first workflow.
   Do NOT use for writing agent code (use agents-cli-adk-code) or
   deployment operations (use agents-cli-deploy).
@@ -76,17 +76,6 @@ agents-cli enhance . --cicd-runner <runner>
 ```
 
 Run this from inside the project directory (or pass the path instead of `.`).
-
-### Extract a Shareable Agent
-
-Extract a minimal, shareable version of your agent — strips deployment infrastructure while preserving core agent logic:
-
-```bash
-agents-cli extract <output-path>             # Extract from current directory
-agents-cli extract <output-path> --source .   # Explicit source directory
-agents-cli extract <output-path> --dry-run    # Preview what would be extracted
-agents-cli extract <output-path> --force      # Overwrite output if it exists
-```
 
 ### Upgrade a Project
 

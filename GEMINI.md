@@ -65,9 +65,6 @@ src/google/agents/cli/
 │   ├── cmd_deploy.py        # agents-cli deploy — dispatches by deployment_target
 │   └── agent_engine.py      # Vertex AI Agent Engine deployment logic
 │
-├── extract/                 # Extract command
-│   └── cmd_extract.py       # agents-cli extract — extract minimal shareable agent
-│
 ├── infra/                   # Infrastructure commands
 │   ├── cmd_infra.py         # agents-cli infra dev — optional dev terraform
 │   └── cmd_cicd.py          # agents-cli infra prod — CI/CD pipeline + staging/prod infra
@@ -100,7 +97,7 @@ Skills are installed to coding agents via `agents-cli setup` and provide context
 
 - **agents-cli-workflow** — Always-active development lifecycle guide. Covers the spec-driven workflow (understand, build, evaluate, deploy), code preservation rules, model selection, and troubleshooting.
 - **agents-cli-adk-code** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
-- **agents-cli-scaffold** — Project creation and enhancement guide. Covers `init`, `enhance`, `extract`, `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
+- **agents-cli-scaffold** — Project creation and enhancement guide. Covers `init`, `enhance`, `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
 - **agents-cli-eval** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
 - **agents-cli-deploy** — Deployment to Google Cloud. Agent Engine vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, and rollback.
 - **agents-cli-publish** — Platform registration. Gemini Enterprise registration workflows, ADK vs A2A modes, CI/CD examples, and troubleshooting.
@@ -142,7 +139,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 
 - **Thin wrappers**: Most commands (`dev`, `run`, `serve`, `lint`, `test`, `install`) are thin wrappers that call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`, which prints the command before executing.
 - **Dependency sync**: `lint`, `test`, and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
-- **Scaffolding**: The `init`, `enhance`, `extract`, `upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`.
+- **Scaffolding**: The `init`, `enhance`, `upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`.
 - **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
 - **Skills setup**: Uses `npx skills` CLI to install/remove bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
 - **Post-scaffold injection**: After `agents-cli init`, `inject_agents_cli()` adds `agents-cli` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
@@ -167,7 +164,6 @@ agents-cli eval               # Run evaluations
 agents-cli compare            # Compare two eval result files
 agents-cli deploy             # Deploy agent
 agents-cli enhance            # Add deployment/CI-CD to project
-agents-cli extract            # Extract minimal shareable agent
 agents-cli upgrade            # Upgrade project to newer version
 agents-cli infra dev          # Provision dev infrastructure
 agents-cli infra prod         # Set up CI/CD pipeline

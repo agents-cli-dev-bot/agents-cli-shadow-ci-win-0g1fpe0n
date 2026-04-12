@@ -17,18 +17,10 @@ ifneq (,$(wildcard ./.env))
     include .env
     export
 endif
-{% if extracted|default(false) %}
-# ==============================================================================
-# Minimal Makefile for Extracted Agent
-# ==============================================================================
-# This agent was extracted from a full agents-cli project.
-# Run `agents-cli enhance` to add deployment capabilities.
-# ==============================================================================
-{% else %}
 # ==============================================================================
 # Installation & Setup
 # ==============================================================================
-{% endif %}
+
 # Download Maven dependencies
 install:
 	mvn dependency:resolve
@@ -48,7 +40,6 @@ playground:
 	@echo "| Try asking: What's the weather in San Francisco?                            |"
 	@echo "==============================================================================="
 	mvn compile exec:java -Dlogging.level.root=WARN -Dlogging.level.com.google.adk=INFO
-{%- if not extracted|default(false) %}
 
 # ==============================================================================
 # Local Development Commands
@@ -126,7 +117,6 @@ backend: deploy
 setup-dev-env:
 	PROJECT_ID=$$(gcloud config get-value project) && \
 	(cd deployment/terraform/dev && terraform init && terraform apply --var-file vars/env.tfvars --var dev_project_id=$$PROJECT_ID --auto-approve)
-{%- endif %}
 
 # ==============================================================================
 # Testing & Code Quality
@@ -135,7 +125,6 @@ setup-dev-env:
 # Run unit and e2e tests
 test:
 	mvn test
-{%- if not extracted|default(false) %}
 
 # Run load tests
 # Usage: make load-test [URL=http://127.0.0.1:8080] [DURATION=30] [USERS=10] [RAMP=2]
@@ -147,7 +136,6 @@ load-test:
 		-Dload.duration=$(or $(DURATION),30) \
 		-Dload.users=$(or $(USERS),10) \
 		-Dload.ramp=$(or $(RAMP),2)
-{%- endif %}
 
 # Run code quality checks
 lint:
@@ -160,8 +148,6 @@ build:
 # Clean build artifacts
 clean:
 	mvn clean
-
-{%- if not extracted|default(false) %}
 
 # ==============================================================================
 # A2A Protocol Inspector
@@ -217,5 +203,4 @@ publish-gemini-enterprise:
 		--agent-card-url="https://{{cookiecutter.project_name}}-$$PROJECT_NUMBER.us-central1.run.app/.well-known/agent-card.json" \
 		--deployment-target="cloud_run" \
 		--project-number="$$PROJECT_NUMBER"
-{%- endif %}
 {%- endif %}

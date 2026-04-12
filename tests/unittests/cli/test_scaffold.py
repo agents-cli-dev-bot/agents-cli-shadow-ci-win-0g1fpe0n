@@ -52,12 +52,7 @@ class TestEnhanceCommand:
 
 
 class TestAdditionalAcliCommands:
-    """Tests for extract and upgrade commands."""
-
-    def test_extract_help(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["extract", "--help"])
-        assert result.exit_code == 0
+    """Tests for upgrade and publish commands."""
 
     def test_upgrade_help(self):
         runner = CliRunner()

@@ -1,10 +1,6 @@
 # {{cookiecutter.project_name}}
 
 A Java agent built with Google's Agent Development Kit (ADK).
-{%- if extracted|default(false) %}
-
-Extracted from a project generated with Agents CLI
-{%- endif %}
 
 ## Project Structure
 
@@ -20,7 +16,6 @@ Extracted from a project generated with Agents CLI
 │   │       └── application.properties
 │   └── test/java/{{cookiecutter.java_package_path}}/
 │       └── unit/            # Unit tests
-{%- if not extracted|default(false) %}
 │       └── e2e/             # End-to-end tests
 │           ├── integration/ # Server integration tests
 │           └── load_test/   # Load tests
@@ -31,34 +26,19 @@ Extracted from a project generated with Agents CLI
 {%- endif %}
 ├── Dockerfile               # Container build
 ├── GEMINI.md                # AI-assisted development guide
-{%- endif %}
-└── Makefile                 # {% if extracted|default(false) %}Development commands{% else %}Common commands{% endif %}
+└── Makefile                 # Common commands
 ```
-{%- if not extracted|default(false) %}
 
 > **Tip:** Use [Gemini CLI](https://github.com/google-gemini/gemini-cli) for AI-assisted development - project context is pre-configured in `GEMINI.md`.
-{%- endif %}
 
 ## Requirements
-{%- if extracted|default(false) %}
-
-- **Java**: 17 or later - [Install](https://adoptium.net/)
-- **Maven**: 3.9 or later - [Install](https://maven.apache.org/install.html)
-{%- else %}
 
 - Java 17 or later
 - Maven 3.9 or later
 - Google Cloud SDK (`gcloud`)
 - A Google Cloud project with Vertex AI enabled
-{%- endif %}
 
 ## Quick Start
-{%- if extracted|default(false) %}
-
-```bash
-make install && make playground
-```
-{%- else %}
 
 1. **Install dependencies:**
    ```bash
@@ -76,7 +56,6 @@ make install && make playground
    make playground
    ```
    Open http://localhost:8080/dev-ui/ in your browser.
-{%- endif %}
 
 ## Commands
 
@@ -88,27 +67,12 @@ make install && make playground
 | `make build` | Build JAR file |
 | `make clean` | Clean build artifacts |
 | `make lint` | Run code quality checks |
-{%- if not extracted|default(false) %}
 | `make local-backend` | Start server on port 8080 |
 | `make deploy` | Deploy to Cloud Run |
 | `make load-test` | Run load tests (requires running server) |
 | `make inspector` | Launch A2A Protocol Inspector |
 | `make setup-dev-env` | Set up Terraform infrastructure |
 | `make publish-gemini-enterprise` | Register agent with Gemini Enterprise |
-{%- endif %}
-{%- if extracted|default(false) %}
-
-## Adding Deployment Capabilities
-
-This is a minimal extracted agent. To add deployment infrastructure (CI/CD, Terraform, Cloud Run support) and testing scaffolding, run:
-
-```bash
-agents-cli enhance
-```
-
-This will restore the full project structure with deployment capabilities.
-{%- endif %}
-{%- if not extracted|default(false) %}
 
 ## Deployment
 
@@ -161,4 +125,3 @@ This intelligently merges updates while preserving your customizations. Use `--d
 
 - [ADK for Java Documentation](https://google.github.io/adk-docs/)
 - [Vertex AI Documentation](https://cloud.google.com/vertex-ai/docs)
-{%- endif %}

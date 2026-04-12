@@ -35,7 +35,6 @@ from google.agents.cli.dev.cmd_serve import cmd_serve
 from google.agents.cli.dev.cmd_test import cmd_test
 from google.agents.cli.eval.cmd_compare import cmd_compare
 from google.agents.cli.eval.cmd_eval import cmd_eval
-from google.agents.cli.extract.cmd_extract import extract as cmd_extract
 from google.agents.cli.info.cmd_info import cmd_info
 from google.agents.cli.infra.cmd_cicd import cicd_group, setup_cicd
 from google.agents.cli.infra.cmd_infra import infra_group
@@ -123,9 +122,6 @@ main.add_command(cmd_status, "status")
 main.add_command(cmd_init, "init")
 main.add_command(cmd_enhance, "enhance")
 main.add_command(cmd_upgrade, "upgrade")
-
-# Extract command
-main.add_command(cmd_extract, "extract")
 
 # Dev commands
 main.add_command(cmd_dev, "dev")
