@@ -11,13 +11,13 @@ agents-cli bundles **7 skills** that give your coding agent deep knowledge acros
 
 | Skill | What your coding agent learns |
 |-------|-------------------------------|
-| `agents-cli-workflow` | Development lifecycle, code preservation, model selection |
-| `agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks |
-| `agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
-| `agents-cli-eval` | Evaluation — metrics, evalsets, LLM-as-judge |
-| `agents-cli-deploy` | Deployment — Agent Engine, Cloud Run, GKE, CI/CD |
-| `agents-cli-publish` | Gemini Enterprise registration |
-| `agents-cli-observability` | Cloud Trace, logging, third-party integrations |
+| `google-agents-cli-workflow` | Development lifecycle, code preservation, model selection |
+| `google-agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks |
+| `google-agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
+| `google-agents-cli-eval` | Evaluation — metrics, evalsets, LLM-as-judge |
+| `google-agents-cli-deploy` | Deployment — Agent Engine, Cloud Run, GKE, CI/CD |
+| `google-agents-cli-publish` | Gemini Enterprise registration |
+| `google-agents-cli-observability` | Cloud Trace, logging, third-party integrations |
 
 ---
 
@@ -92,7 +92,7 @@ See [Authentication](authentication.md) for full details.
         /skills
         ```
 
-        You should see `agents-cli-workflow` and other agents-cli skills listed.
+        You should see `google-agents-cli-workflow` and other agents-cli skills listed.
 
     3. **Ask it to build something**
 
@@ -116,7 +116,7 @@ See [Authentication](authentication.md) for full details.
         /skills
         ```
 
-        You should see `agents-cli-workflow` and other agents-cli skills listed.
+        You should see `google-agents-cli-workflow` and other agents-cli skills listed.
 
     3. **Ask it to build something**
 
@@ -176,7 +176,7 @@ See [Authentication](authentication.md) for full details.
 
     2. **Verify skills are visible**
 
-        Check that your agent can see `agents-cli-workflow` and other agents-cli skills. Most agents expose this via a `/skills` command or settings panel.
+        Check that your agent can see `google-agents-cli-workflow` and other agents-cli skills. Most agents expose this via a `/skills` command or settings panel.
 
     3. **Ask it to build something**
 

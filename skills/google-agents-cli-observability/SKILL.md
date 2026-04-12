@@ -1,13 +1,13 @@
 ---
-name: agents-cli-observability
+name: google-agents-cli-observability
 description: >
   This skill should be used when the user wants to "set up tracing",
   "configure logging", "add observability", "debug production traffic",
   or needs guidance on monitoring deployed ADK agents.
   Covers Cloud Trace, prompt-response logging, BigQuery Agent Analytics,
   third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
-  Do NOT use for deployment setup (use agents-cli-deploy) or
-  API code patterns (use agents-cli-adk-code).
+  Do NOT use for deployment setup (use google-agents-cli-deploy) or
+  API code patterns (use google-agents-cli-adk-code).
 metadata:
   author: Google
   license: Apache-2.0
@@ -20,7 +20,7 @@ metadata:
 
 # ADK Observability Guide
 
-> Cloud Trace and prompt-response logging are pre-configured by Terraform. See `references/cloud-trace-and-logging.md` for infrastructure details, env vars, and verification commands. If your project isn't scaffolded yet, see `/agents-cli-scaffold` first.
+> Cloud Trace and prompt-response logging are pre-configured by Terraform. See `references/cloud-trace-and-logging.md` for infrastructure details, env vars, and verification commands. If your project isn't scaffolded yet, see `/google-agents-cli-scaffold` first.
 
 ### Reference Files
 
@@ -147,6 +147,6 @@ For detailed documentation beyond what this skill covers, fetch these pages:
 
 ## Related Skills
 
-- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
-- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
+- `/google-google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code

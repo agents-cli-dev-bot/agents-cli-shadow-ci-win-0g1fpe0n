@@ -33,7 +33,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INIT_PY = REPO_ROOT / "src" / "google" / "agents" / "cli" / "__init__.py"
 SKILLS_DIR = REPO_ROOT / "skills"
-WORKFLOW_SKILL = SKILLS_DIR / "agents-cli-workflow" / "SKILL.md"
+WORKFLOW_SKILL = SKILLS_DIR / "google-agents-cli-workflow" / "SKILL.md"
 
 
 def get_current_version() -> str:

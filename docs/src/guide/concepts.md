@@ -19,13 +19,13 @@ agents-cli bundles 7 skills that give your coding agent deep knowledge across th
 
 | Skill | What your coding agent learns |
 |-------|-------------------------------|
-| `agents-cli-workflow` | Development lifecycle, code preservation rules, model selection |
-| `agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks, state |
-| `agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
-| `agents-cli-eval` | Evaluation methodology — metrics, evalsets, LLM-as-judge |
-| `agents-cli-deploy` | Deployment — Agent Engine, Cloud Run, GKE, CI/CD, secrets |
-| `agents-cli-publish` | Gemini Enterprise registration |
-| `agents-cli-observability` | Observability — Cloud Trace, logging, third-party integrations |
+| `google-agents-cli-workflow` | Development lifecycle, code preservation rules, model selection |
+| `google-agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks, state |
+| `google-agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
+| `google-agents-cli-eval` | Evaluation methodology — metrics, evalsets, LLM-as-judge |
+| `google-agents-cli-deploy` | Deployment — Agent Engine, Cloud Run, GKE, CI/CD, secrets |
+| `google-agents-cli-publish` | Gemini Enterprise registration |
+| `google-agents-cli-observability` | Observability — Cloud Trace, logging, third-party integrations |
 
 ---
 

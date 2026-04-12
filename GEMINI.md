@@ -82,26 +82,26 @@ src/google/agents/cli/
     └── __init__.py          # Resolves to root skills/ (source) or bundled data/ (wheel)
 
 skills/                      # Bundled IDE skills at repo root
-├── agents-cli-workflow/
-├── agents-cli-adk-code/
-├── agents-cli-scaffold/
-├── agents-cli-eval/
-├── agents-cli-deploy/
-├── agents-cli-publish/
-└── agents-cli-observability/
+├── google-agents-cli-workflow/
+├── google-agents-cli-adk-code/
+├── google-agents-cli-scaffold/
+├── google-agents-cli-eval/
+├── google-agents-cli-deploy/
+├── google-agents-cli-publish/
+└── google-agents-cli-observability/
 ```
 
 ### Bundled Skills
 
 Skills are installed to coding agents via `agents-cli setup` and provide context-specific guidance for working with generated agent projects.
 
-- **agents-cli-workflow** — Always-active development lifecycle guide. Covers the spec-driven workflow (understand, build, evaluate, deploy), code preservation rules, model selection, and troubleshooting.
-- **agents-cli-adk-code** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
-- **agents-cli-scaffold** — Project creation and enhancement guide. Covers `init`, `enhance`, `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
-- **agents-cli-eval** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
-- **agents-cli-deploy** — Deployment to Google Cloud. Agent Engine vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, and rollback.
-- **agents-cli-publish** — Platform registration. Gemini Enterprise registration workflows, ADK vs A2A modes, CI/CD examples, and troubleshooting.
-- **agents-cli-observability** — Production observability setup. Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
+- **google-agents-cli-workflow** — Always-active development lifecycle guide. Covers the spec-driven workflow (understand, build, evaluate, deploy), code preservation rules, model selection, and troubleshooting.
+- **google-agents-cli-adk-code** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
+- **google-agents-cli-scaffold** — Project creation and enhancement guide. Covers `init`, `enhance`, `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
+- **google-agents-cli-eval** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
+- **google-agents-cli-deploy** — Deployment to Google Cloud. Agent Engine vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, and rollback.
+- **google-agents-cli-publish** — Platform registration. Gemini Enterprise registration workflows, ADK vs A2A modes, CI/CD examples, and troubleshooting.
+- **google-agents-cli-observability** — Production observability setup. Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
 
 ---
 

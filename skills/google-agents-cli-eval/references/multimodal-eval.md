@@ -1,6 +1,6 @@
 # Multimodal Evaluation
 
-> File paths below reference the scaffolded layout (`tests/eval/`). Adjust for your project structure if not using /agents-cli-scaffold.
+> File paths below reference the scaffolded layout (`tests/eval/`). Adjust for your project structure if not using /google-agents-cli-scaffold.
 
 ## Schema Support
 

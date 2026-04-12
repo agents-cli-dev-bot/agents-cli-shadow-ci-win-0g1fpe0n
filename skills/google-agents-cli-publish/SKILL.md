@@ -1,12 +1,12 @@
 ---
-name: agents-cli-publish
+name: google-agents-cli-publish
 description: >
   This skill should be used when the user wants to "publish an agent",
   "register an agent with Gemini Enterprise", "publish to Gemini Enterprise",
   or needs guidance on the agents-cli publish gemini-enterprise command.
   Covers ADK vs A2A registration modes, programmatic and interactive usage,
   flag reference, auto-detection from deployment metadata, and troubleshooting.
-  Do NOT use for deployment (use agents-cli-deploy).
+  Do NOT use for deployment (use google-agents-cli-deploy).
 metadata:
   author: Google
   license: Apache-2.0
@@ -166,6 +166,6 @@ Agent Engine deployments may encounter "Session not found" errors with `google-c
 
 ## Related Skills
 
-- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
-- `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
+- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`

@@ -1,13 +1,13 @@
 ---
-name: agents-cli-adk-code
+name: google-agents-cli-adk-code
 description: >
   This skill should be used when the user wants to "write agent code",
   "add a tool", "create a callback", "define an agent", "use state management",
   or needs ADK Python API patterns and code examples.
   It provides a quick reference for agent types, tool definitions, orchestration
   patterns, callbacks, and state management.
-  Do NOT use for creating new projects (use agents-cli-scaffold) or deployment
-  (use agents-cli-deploy).
+  Do NOT use for creating new projects (use google-agents-cli-scaffold) or deployment
+  (use google-agents-cli-deploy).
 metadata:
   author: Google
   license: Apache-2.0
@@ -80,13 +80,13 @@ Read `references/adk-python.md` for the full API quick reference.
 
 For the ADK docs index (titles and URLs for fetching documentation pages), use `curl https://google.github.io/adk-docs/llms.txt`.
 
-> **Creating a new agent project?** Use `/agents-cli-scaffold` instead — this skill is for writing code in existing projects.
+> **Creating a new agent project?** Use `/google-google-agents-cli-scaffold` instead — this skill is for writing code in existing projects.
 
 ---
 
 ## Related Skills
 
-- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
-- `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
-- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
-- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
+- `/google-google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows

@@ -1,6 +1,6 @@
 # Development Guide
 
-This guide covers the full development workflow — from defining what you're building to monitoring it in production. It follows the same phases your coding agent uses via the `agents-cli-workflow` skill.
+This guide covers the full development workflow — from defining what you're building to monitoring it in production. It follows the same phases your coding agent uses via the `google-agents-cli-workflow` skill.
 
 ---
 
@@ -46,7 +46,7 @@ See [Agent Templates](templates.md) for all options.
 Open your coding agent and activate the workflow skill:
 
 ```
-/agents-cli-workflow
+/google-agents-cli-workflow
 ```
 
 Describe what you want to build. Your coding agent uses the installed skills to write agent logic, create tools, and test changes — all following ADK best practices.

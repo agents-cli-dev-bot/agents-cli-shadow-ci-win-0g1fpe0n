@@ -25,9 +25,7 @@ from google.agents.cli._skills_check import (
     check_skills_version,
 )
 
-_SKILL_MD_TEMPLATE = (
-    "---\nname: agents-cli-workflow\nmetadata:\n  version: {version}\n---\n# Body\n"
-)
+_SKILL_MD_TEMPLATE = "---\nname: google-agents-cli-workflow\nmetadata:\n  version: {version}\n---\n# Body\n"
 
 
 def _create_skill(fs, path: str, version: str) -> None:
@@ -69,29 +67,29 @@ class TestFindInstalledSkills:
 
     def test_finds_all_acli_skills(self, fs):
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.0.0")
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-deploy", "1.0.0")
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-eval", "1.2.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-deploy", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-eval", "1.2.0")
         assert _find_installed_skills() == {
-            "agents-cli-deploy": "1.0.0",
-            "agents-cli-eval": "1.2.0",
-            "agents-cli-workflow": "1.0.0",
+            "google-agents-cli-deploy": "1.0.0",
+            "google-agents-cli-eval": "1.2.0",
+            "google-agents-cli-workflow": "1.0.0",
         }
 
     def test_ignores_non_acli_skills(self, fs):
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.0.0")
         _create_skill(fs, f"{home}/.agents/skills/adk-cheatsheet", "2.0.0")
-        assert _find_installed_skills() == {"agents-cli-workflow": "1.0.0"}
+        assert _find_installed_skills() == {"google-agents-cli-workflow": "1.0.0"}
 
     def test_skips_unparseable_skills(self, fs):
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.0.0")
         fs.create_file(
-            f"{home}/.agents/skills/agents-cli-broken/SKILL.md",
+            f"{home}/.agents/skills/google-agents-cli-broken/SKILL.md",
             contents="no frontmatter",
         )
-        assert _find_installed_skills() == {"agents-cli-workflow": "1.0.0"}
+        assert _find_installed_skills() == {"google-agents-cli-workflow": "1.0.0"}
 
     def test_returns_empty_when_no_skills_dir(self, fs):
         with patch("subprocess.run", side_effect=FileNotFoundError):
@@ -107,10 +105,13 @@ class TestFindInstalledSkills:
         fs.create_dir(f"{home}/.agents/skills/other-skill")
 
         # Set up npx response pointing to skills in a custom location
-        _create_skill(fs, "/custom/agents-cli-workflow", "2.0.0")
+        _create_skill(fs, "/custom/google-agents-cli-workflow", "2.0.0")
         npx_output = json.dumps(
             [
-                {"name": "agents-cli-workflow", "path": "/custom/agents-cli-workflow"},
+                {
+                    "name": "google-agents-cli-workflow",
+                    "path": "/custom/google-agents-cli-workflow",
+                },
                 {"name": "other-skill", "path": "/ignored"},
             ]
         )
@@ -124,16 +125,16 @@ class TestFindInstalledSkills:
             ),
         ):
             result = _find_installed_skills()
-        assert result == {"agents-cli-workflow": "2.0.0"}
+        assert result == {"google-agents-cli-workflow": "2.0.0"}
 
     def test_npx_fallback_skipped_when_fast_path_has_results(self, fs):
         """Does NOT call npx when the fast path already found skills."""
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.0.0")
         with patch("subprocess.run") as mock_run:
             result = _find_installed_skills()
         mock_run.assert_not_called()
-        assert result == {"agents-cli-workflow": "1.0.0"}
+        assert result == {"google-agents-cli-workflow": "1.0.0"}
 
 
 class TestSkillsCheckRateLimiting:
@@ -184,8 +185,8 @@ class TestCheckSkillsVersion:
 
     def test_all_matching_no_warning(self, fs, capsys):
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.2.3")
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-deploy", "1.2.3")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.2.3")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-deploy", "1.2.3")
         with (
             self._force_check_due(),
             patch("google.agents.cli.__version__", "1.2.3"),
@@ -195,8 +196,8 @@ class TestCheckSkillsVersion:
 
     def test_one_mismatched_warns(self, fs, capsys):
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.2.3")
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-deploy", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.2.3")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-deploy", "1.0.0")
         with (
             self._force_check_due(),
             patch("google.agents.cli.__version__", "1.2.3"),
@@ -204,15 +205,15 @@ class TestCheckSkillsVersion:
             check_skills_version()
         out = capsys.readouterr().out
         assert "mismatch" in out
-        assert "agents-cli-deploy" in out
-        assert "agents-cli-workflow" not in out
+        assert "google-agents-cli-deploy" in out
+        assert "google-agents-cli-workflow" not in out
         assert "agents-cli update" in out
 
     def test_multiple_mismatched_lists_all(self, fs, capsys):
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.0.0")
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-deploy", "1.1.0")
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-eval", "1.2.3")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-deploy", "1.1.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-eval", "1.2.3")
         with (
             self._force_check_due(),
             patch("google.agents.cli.__version__", "1.2.3"),
@@ -220,9 +221,9 @@ class TestCheckSkillsVersion:
             check_skills_version()
         out = capsys.readouterr().out
         assert "2 skill(s)" in out
-        assert "agents-cli-workflow" in out
-        assert "agents-cli-deploy" in out
-        assert "agents-cli-eval" not in out
+        assert "google-agents-cli-workflow" in out
+        assert "google-agents-cli-deploy" in out
+        assert "google-agents-cli-eval" not in out
 
     def test_no_skills_installed_silent(self, fs, capsys):
         with self._force_check_due():
@@ -231,7 +232,7 @@ class TestCheckSkillsVersion:
 
     def test_skipped_when_rate_limited(self, fs, capsys):
         home = self._home()
-        _create_skill(fs, f"{home}/.agents/skills/agents-cli-workflow", "1.0.0")
+        _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.0.0")
         with (
             patch(
                 "google.agents.cli._skills_check._skills_check_is_due",

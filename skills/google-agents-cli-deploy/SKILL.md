@@ -1,12 +1,12 @@
 ---
-name: agents-cli-deploy
+name: google-agents-cli-deploy
 description: >
   This skill should be used when the user wants to "deploy an agent",
   "set up CI/CD", "configure secrets", "troubleshoot a deployment",
   or needs guidance on Agent Engine, Cloud Run, or GKE deployment targets.
   Covers deployment workflows, service accounts, rollback, and production infrastructure.
-  Do NOT use for API code patterns (use agents-cli-adk-code), evaluation
-  (use agents-cli-eval), or project scaffolding (use agents-cli-scaffold).
+  Do NOT use for API code patterns (use google-agents-cli-adk-code), evaluation
+  (use google-agents-cli-eval), or project scaffolding (use google-agents-cli-scaffold).
 metadata:
   author: Google
   license: Apache-2.0
@@ -21,7 +21,7 @@ metadata:
 
 > **Requires:** `agents-cli` (`uv tool install google-agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
-> Prefer using the `agents-cli` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline. If your project isn't scaffolded yet, see `/agents-cli-scaffold` to add deployment support first.
+> Prefer using the `agents-cli` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline. If your project isn't scaffolded yet, see `/google-google-agents-cli-scaffold` to add deployment support first.
 
 ### Reference Files
 
@@ -35,7 +35,7 @@ For deeper details, consult these reference files in `references/`:
 - **`cicd-pipeline.md`** — Full CI/CD pipeline setup, `infra prod` flags, runner comparison, WIF auth, pipeline stages
 - **`testing-deployed-agents.md`** — Testing instructions per deployment target, curl examples, load tests
 
-> **Observability:** See the `/agents-cli-observability` skill for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
+> **Observability:** See the `/google-agents-cli-observability` skill for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
 
 ---
 
@@ -289,15 +289,15 @@ For custom infrastructure patterns (Pub/Sub, BigQuery, Eventarc, Cloud SQL, IAM)
 
 ## Platform Registration
 
-For registering deployed agents with Gemini Enterprise, see `/agents-cli-publish`.
+For registering deployed agents with Gemini Enterprise, see `/google-agents-cli-publish`.
 
 ---
 
 ## Related Skills
 
-- `/agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
-- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
-- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
-- `/agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
-- `/agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
-- `/agents-cli-publish` — Gemini Enterprise registration
+- `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
+- `/google-google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/google-google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/google-google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
+- `/google-agents-cli-publish` — Gemini Enterprise registration

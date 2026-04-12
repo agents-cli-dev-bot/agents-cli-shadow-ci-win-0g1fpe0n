@@ -1,13 +1,13 @@
 ---
-name: agents-cli-scaffold
+name: google-agents-cli-scaffold
 description: >
   This skill should be used when the user wants to "create an agent project",
   "build me a new agent", "add CI/CD to my project", "add deployment",
   "enhance my project", or "upgrade my project".
   Covers `agents-cli init`, `enhance`, and `upgrade` commands,
   template options, deployment targets, and the prototype-first workflow.
-  Do NOT use for writing agent code (use agents-cli-adk-code) or
-  deployment operations (use agents-cli-deploy).
+  Do NOT use for writing agent code (use google-agents-cli-adk-code) or
+  deployment operations (use google-agents-cli-deploy).
 metadata:
   author: Google
   license: Apache-2.0
@@ -28,7 +28,7 @@ Use the `agents-cli` CLI to create new ADK agent projects or enhance existing on
 
 ## Step 1: Choose Architecture
 
-Assumes you have a clear understanding of the agent's purpose and constraints — including deployment preference, datastore needs, A2A, CI/CD, and session storage. If not, see **Phase 0** of `/agents-cli-workflow` first; it has the full list of questions to ask the user.
+Assumes you have a clear understanding of the agent's purpose and constraints — including deployment preference, datastore needs, A2A, CI/CD, and session storage. If not, see **Phase 0** of `/google-agents-cli-workflow` first; it has the full list of questions to ask the user.
 
 **Mapping user choices to CLI flags:**
 
@@ -149,7 +149,7 @@ When using `agent_engine` as the deployment target, Agent Engine manages session
 
 After scaffolding, save `DESIGN_SPEC.md` to the project root if it isn't there already.
 
-**Then immediately load `/agents-cli-workflow`** — it contains the development workflow, coding guidelines, and operational rules you must follow when implementing the agent.
+**Then immediately load `/google-agents-cli-workflow`** — it contains the development workflow, coding guidelines, and operational rules you must follow when implementing the agent.
 
 **Key files to customize:** `app/agent.py` (instruction, tools, model), `app/tools.py` (custom tool functions), `.env` (project ID, location, API keys).
 **Files to preserve:** `pyproject.toml` `[tool.agents-cli]` section (CLI reads this), deployment configs under `deployment/`, `Makefile`, `app/__init__.py` (the `App(name=...)` must match the directory name — default `app`).
@@ -223,13 +223,13 @@ Result: Valid A2A imports and Dockerfile — no manual A2A code written.
 
 ### `agents-cli` command not found
 
-See `/agents-cli-workflow` → **Setup** section.
+See `/google-agents-cli-workflow` → **Setup** section.
 
 ---
 
 ## Related Skills
 
-- `/agents-cli-workflow` — Development workflow, coding guidelines, and the build-evaluate-deploy lifecycle
-- `/agents-cli-adk-code` — ADK Python API quick reference for writing agent code
-- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/google-agents-cli-workflow` — Development workflow, coding guidelines, and the build-evaluate-deploy lifecycle
+- `/google-google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop

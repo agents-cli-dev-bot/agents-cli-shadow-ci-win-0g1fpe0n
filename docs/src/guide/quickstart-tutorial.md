@@ -30,7 +30,7 @@ Tell your coding agent:
 
 > *"Use agents-cli to build a caveman-style agent that compresses verbose text into terse, technical grunts"*
 
-Your coding agent activates the `agents-cli-workflow` and `agents-cli-scaffold` skills. It will:
+Your coding agent activates the `google-agents-cli-workflow` and `google-agents-cli-scaffold` skills. It will:
 
 - Ask clarifying questions (deployment target, safety constraints, etc.)
 - Write a `DESIGN_SPEC.md` capturing the agent's purpose
@@ -47,7 +47,7 @@ You now have a working project with boilerplate agent code, tests, and eval sets
 
 ## 2. Build
 
-Your coding agent edits `app/agent.py` — replacing the default agent with your caveman compressor. It uses the `agents-cli-adk-code` skill for ADK patterns.
+Your coding agent edits `app/agent.py` — replacing the default agent with your caveman compressor. It uses the `google-agents-cli-adk-code` skill for ADK patterns.
 
 The agent definition ends up looking something like:
 
@@ -88,7 +88,7 @@ Tell your coding agent:
 
 > *"Write evals for the caveman agent and run them"*
 
-Your coding agent activates the `agents-cli-eval` skill and:
+Your coding agent activates the `google-agents-cli-eval` skill and:
 
 - Creates `tests/eval/evalsets/caveman.evalset.json` with test cases (compression quality, technical term preservation, caveman tone)
 - Configures LLM-as-judge criteria in `tests/eval/eval_config.json`
@@ -112,7 +112,7 @@ Tell your coding agent:
 
 > *"Deploy this to Cloud Run"*
 
-Your coding agent activates the `agents-cli-deploy` skill and:
+Your coding agent activates the `google-agents-cli-deploy` skill and:
 
 - Adds deployment infrastructure:
 

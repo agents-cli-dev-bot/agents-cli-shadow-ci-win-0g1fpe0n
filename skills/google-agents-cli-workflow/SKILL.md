@@ -1,5 +1,5 @@
 ---
-name: agents-cli-workflow
+name: google-agents-cli-workflow
 description: >
   This skill should be used when the user wants to "develop an agent",
   "run the agent locally", "debug agent code", "test an agent",
@@ -34,12 +34,12 @@ Re-read the relevant skill **before** each phase — not after you've already st
 | Phase | Skill | When to load |
 |-------|-------|--------------|
 | 0 — Understand | — | No skill needed — read `DESIGN_SPEC.md` or clarify goals with the user |
-| 1 — Scaffold | `/agents-cli-scaffold` | Before creating or enhancing a project |
-| 2 — Build | `/agents-cli-adk-code` | Before writing agent code — API patterns, tools, callbacks, state |
-| 3 — Evaluate | `/agents-cli-eval` | Before running any eval — evalset schema, metrics, eval-fix loop |
-| 4 — Deploy | `/agents-cli-deploy` | Before deploying — target selection, troubleshooting 403/timeouts |
-| 5 — Publish | `/agents-cli-publish` | After deploying, if registering with Gemini Enterprise (optional) |
-| 6 — Observe | `/agents-cli-observability` | After deploying — traces, logging, monitoring setup |
+| 1 — Scaffold | `/google-agents-cli-scaffold` | Before creating or enhancing a project |
+| 2 — Build | `/google-agents-cli-adk-code` | Before writing agent code — API patterns, tools, callbacks, state |
+| 3 — Evaluate | `/google-agents-cli-eval` | Before running any eval — evalset schema, metrics, eval-fix loop |
+| 4 — Deploy | `/google-agents-cli-deploy` | Before deploying — target selection, troubleshooting 403/timeouts |
+| 5 — Publish | `/google-agents-cli-publish` | After deploying, if registering with Gemini Enterprise (optional) |
+| 6 — Observe | `/google-agents-cli-observability` | After deploying — traces, logging, monitoring setup |
 
 ---
 
@@ -79,7 +79,7 @@ Do NOT proceed to planning, scaffolding, or coding. Ask the user the questions b
 - If **Cloud Run** or **GKE** chosen → **Session storage?** In-memory (default), Cloud SQL (persistent), or Agent Engine (managed).
 - If **deployment with CI/CD** chosen → **Git repository?** Does one already exist, or should one be created? If creating, public or private?
 
-Once you have the user's answers, write a `DESIGN_SPEC.md` with the user's approval. See `/agents-cli-scaffold` for how these choices map to CLI flags. At minimum include these sections — expand with more detail if the user wants a thorough spec:
+Once you have the user's answers, write a `DESIGN_SPEC.md` with the user's approval. See `/google-agents-cli-scaffold` for how these choices map to CLI flags. At minimum include these sections — expand with more detail if the user wants a thorough spec:
 
 ```markdown
 # DESIGN_SPEC.md
@@ -106,7 +106,7 @@ Once you have a clear understanding, check if the project was already created or
 
 ## Phase 1: Scaffold (if needed)
 
-Use `/agents-cli-scaffold` to create a new project or import an existing one into the agents-cli format (adding deployment, CI/CD, infrastructure). It covers architecture choices (deployment target, agent type, session storage) and project creation or enhancement.
+Use `/google-agents-cli-scaffold` to create a new project or import an existing one into the agents-cli format (adding deployment, CI/CD, infrastructure). It covers architecture choices (deployment target, agent type, session storage) and project creation or enhancement.
 
 Skip this phase if the project was already created or enhanced by agents-cli — run `agents-cli info` from the project root to check.
 
@@ -119,7 +119,7 @@ Implement the agent logic:
 3. **Quick smoke test**: Use `agents-cli run "your prompt"` to verify the agent works after changes — this is the fastest way to check behavior without leaving the terminal
 4. Iterate on the implementation based on user feedback
 
-For ADK API patterns and code examples, use `/agents-cli-adk-code`. It also includes reference implementations from production agents worth studying.
+For ADK API patterns and code examples, use `/google-agents-cli-adk-code`. It also includes reference implementations from production agents worth studying.
 
 > **NEVER write pytest tests that assert on LLM output content** (e.g., checking for keywords in responses, verifying persona, validating tone). LLM outputs are non-deterministic — these tests are flaky by nature and belong in eval, not pytest. Use `agents-cli run` for quick checks and `agents-cli eval` for systematic validation.
 
@@ -131,7 +131,7 @@ For `agentic_rag` projects, provision the datastore before testing: `agents-cli 
 
 **This is the most important phase.** Evaluation validates agent behavior end-to-end.
 
-**MANDATORY:** Activate `/agents-cli-eval` before running evaluation.
+**MANDATORY:** Activate `/google-agents-cli-eval` before running evaluation.
 It contains the evalset schema, config format, and critical gotchas. Do NOT skip this.
 
 **Do NOT skip this phase.** After building the agent, you MUST proceed to evaluation. Do NOT write pytest tests to validate agent behavior — that is what eval is for.
@@ -161,18 +161,18 @@ Once evaluation thresholds are met:
    ```bash
    agents-cli enhance . --deployment-target <target>
    ```
-   See `/agents-cli-deploy` for the deployment target decision matrix (Agent Engine vs Cloud Run vs GKE).
+   See `/google-agents-cli-deploy` for the deployment target decision matrix (Agent Engine vs Cloud Run vs GKE).
 3. Deploy when ready: `agents-cli deploy`
 
 **IMPORTANT**: Never deploy without explicit human approval.
 
 ## Phase 5: Publish (optional)
 
-Not all agents require this — currently supporting Gemini Enterprise. See `/agents-cli-publish` for registration modes, flags, and troubleshooting.
+Not all agents require this — currently supporting Gemini Enterprise. See `/google-agents-cli-publish` for registration modes, flags, and troubleshooting.
 
 ## Phase 6: Observe
 
-After deploying, use observability tools to monitor agent behavior in production. See `/agents-cli-observability` for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
+After deploying, use observability tools to monitor agent behavior in production. See `/google-agents-cli-observability` for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
 
 ---
 
@@ -250,7 +250,7 @@ Before finalizing any code replacement, verify the following:
   - **When stuck**: Run underlying commands directly (e.g., `terraform` CLI)
 
 - **Troubleshooting:**
-  - Check `/agents-cli-adk-code` first — it covers most common patterns
+  - Check `/google-agents-cli-adk-code` first — it covers most common patterns
   - Use WebFetch on URLs from the ADK docs index (`curl https://google.github.io/adk-docs/llms.txt`) for deep dives
   - When encountering persistent errors, a targeted web search often finds solutions faster
   - **CLI command failures:** run `agents-cli <command> --help` — the output ends with a `Source:` line pointing to the exact source file implementing that command. Read it to understand the logic and diagnose failures. Use `agents-cli info` to get the full CLI install path if you need to browse across multiple files.
@@ -258,13 +258,13 @@ Before finalizing any code replacement, verify the following:
 - **Environment Variables:**
   - `.env` files and env var assignments (e.g., `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`) are typically required for the agent to function — never remove or modify them unless the user explicitly asks
   - If a `.env` file exists in the project root, treat it as essential configuration
-  - For secrets and API keys, prefer GCP Secret Manager over plain `.env` entries — see `/agents-cli-deploy` for secret management guidance
+  - For secrets and API keys, prefer GCP Secret Manager over plain `.env` entries — see `/google-agents-cli-deploy` for secret management guidance
 
 ---
 
 ## Using a Temporary Scaffold as Reference
 
-When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but don't want to modify the current project, use `/agents-cli-scaffold` to create a temporary project in `/tmp/` and copy over what you need.
+When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but don't want to modify the current project, use `/google-agents-cli-scaffold` to create a temporary project in `/tmp/` and copy over what you need.
 
 ---
 
@@ -364,10 +364,10 @@ Use `agents-cli info` to discover the **CLI install path** — this is where the
 
 ## Related Skills
 
-- `/agents-cli-scaffold` — Project creation, requirements gathering, and enhancement
-- `/agents-cli-adk-code` — ADK Python API quick reference and production sample agents
-- `/agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
-- `/agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
-- `/agents-cli-publish` — Gemini Enterprise registration
-- `/agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
+- `/google-agents-cli-scaffold` — Project creation, requirements gathering, and enhancement
+- `/google-agents-cli-adk-code` — ADK Python API quick reference and production sample agents
+- `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-publish` — Gemini Enterprise registration
+- `/google-agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
 

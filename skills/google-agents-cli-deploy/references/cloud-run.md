@@ -1,6 +1,6 @@
 # Cloud Run Infrastructure
 
-> **Assumes `/agents-cli-scaffold` scaffolding.** If your project isn't scaffolded yet, see `/agents-cli-scaffold` first.
+> **Assumes `/google-agents-cli-scaffold` scaffolding.** If your project isn't scaffolded yet, see `/google-agents-cli-scaffold` first.
 
 ## Scaling & Resource Defaults
 

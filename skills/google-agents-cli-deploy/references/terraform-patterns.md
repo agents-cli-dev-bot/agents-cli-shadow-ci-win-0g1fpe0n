@@ -1,6 +1,6 @@
 # Custom Infrastructure (Terraform)
 
-> **Assumes `/agents-cli-scaffold` scaffolding.** These patterns apply to projects with `deployment/terraform/` directories.
+> **Assumes `/google-agents-cli-scaffold` scaffolding.** These patterns apply to projects with `deployment/terraform/` directories.
 
 **CRITICAL**: When your agent requires custom infrastructure (Cloud SQL, Pub/Sub, Eventarc, BigQuery, etc.), you MUST define it in Terraform — never create resources manually via `gcloud` commands. Exception: quick experimentation is fine with `gcloud` or console, but production infrastructure must be in Terraform.
 
@@ -116,7 +116,7 @@ agents-cli infra dev  # Runs terraform apply in deployment/terraform/dev/
 - Create the remote function via SQL after deployment
 
 **Cloud SQL sessions:**
-- Already configured when using `--session-type cloud_sql` via the Agents CLI (see `/agents-cli-scaffold`)
+- Already configured when using `--session-type cloud_sql` via the Agents CLI (see `/google-agents-cli-scaffold`)
 - Additional tables/schemas can be added via migration scripts
 
 ## Terraform State Management

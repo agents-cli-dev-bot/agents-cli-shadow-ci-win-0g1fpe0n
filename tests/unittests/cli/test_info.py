@@ -95,9 +95,9 @@ class TestInfoCommand:
         """Installed skills appear in output grouped by scope."""
         runner = CliRunner()
         mock_skills = [
-            {"name": "agents-cli-workflow", "scope": "global", "path": "/x"},
-            {"name": "agents-cli-deploy", "scope": "global", "path": "/y"},
-            {"name": "agents-cli-eval", "scope": "workspace", "path": "/z"},
+            {"name": "google-agents-cli-workflow", "scope": "global", "path": "/x"},
+            {"name": "google-agents-cli-deploy", "scope": "global", "path": "/y"},
+            {"name": "google-agents-cli-eval", "scope": "workspace", "path": "/z"},
         ]
         fs.create_file("pyproject.toml", contents="[tool.agents-cli]\n")
         with patch(
@@ -106,7 +106,7 @@ class TestInfoCommand:
         ):
             result = runner.invoke(main, ["info"])
             assert result.exit_code == 0
-            assert "agents-cli-workflow" in result.output
+            assert "google-agents-cli-workflow" in result.output
             assert "2 (global)" in result.output
             assert "1 (workspace)" in result.output
 

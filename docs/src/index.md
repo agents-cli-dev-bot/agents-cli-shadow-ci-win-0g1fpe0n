@@ -43,11 +43,11 @@ hide:
           <span class="cmd-block">uvx google-agents-cli setup</span>
         </li>
         <li>Activate the workflow skill:
-          <span class="cmd-block">/agents-cli-workflow</span>
+          <span class="cmd-block">/google-agents-cli-workflow</span>
         </li>
         <li>Follow the skill — it covers scaffolding, building, evaluating, deploying, and all the rules</li>
       </ol>
-      <p class="panel-note">If skills are not available, <a href="https://raw.githubusercontent.com/google/agents-cli/main/skills/agents-cli-workflow/SKILL.md">read the raw skill file instead</a>.</p>
+      <p class="panel-note">If skills are not available, <a href="https://raw.githubusercontent.com/google/agents-cli/main/skills/google-agents-cli-workflow/SKILL.md">read the raw skill file instead</a>.</p>
     </div>
   </div>
 

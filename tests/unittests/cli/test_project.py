@@ -271,7 +271,7 @@ class TestVersionSync:
 
         mismatched = []
         for skill_dir in sorted(self._SKILLS_DIR.iterdir()):
-            if not skill_dir.name.startswith("agents-cli-"):
+            if not skill_dir.name.startswith("google-agents-cli-"):
                 continue
             skill_md = skill_dir / "SKILL.md"
             if not skill_md.exists():
@@ -295,7 +295,7 @@ class TestVersionSync:
     def test_workflow_skill_body_constraint_matches_cli(self):
         from google.agents.cli import __version__
 
-        skill_md = self._SKILLS_DIR / "agents-cli-workflow" / "SKILL.md"
+        skill_md = self._SKILLS_DIR / "google-agents-cli-workflow" / "SKILL.md"
         content = skill_md.read_text(encoding="utf-8")
         assert f"google-agents-cli ~= {__version__}" in content, (
             f"Workflow skill body must contain 'google-agents-cli ~= {__version__}'"

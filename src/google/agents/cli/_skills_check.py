@@ -63,7 +63,7 @@ def _parse_skill_version(skill_md: Path) -> str | None:
 def _find_installed_skills() -> dict[str, str]:
     """Return ``{skill_name: version}`` for every installed agents-cli skill.
 
-    Fast path (~8 ms): scan ``~/.agents/skills/agents-cli-*/SKILL.md``
+    Fast path (~8 ms): scan ``~/.agents/skills/google-agents-cli-*/SKILL.md``
     directly.  Falls back to ``npx skills list --json`` (~400 ms+) if
     the well-known directory is empty or missing, which is more robust
     when skills are installed to a non-default location.
@@ -77,7 +77,7 @@ def _find_installed_skills() -> dict[str, str]:
     skills_dir = Path.home() / ".agents" / "skills"
     if skills_dir.is_dir():
         for skill_dir in sorted(skills_dir.iterdir()):
-            if not skill_dir.name.startswith("agents-cli-"):
+            if not skill_dir.name.startswith("google-agents-cli-"):
                 continue
             version = _parse_skill_version(skill_dir / "SKILL.md")
             if version:
@@ -98,7 +98,7 @@ def _find_installed_skills() -> dict[str, str]:
             return {}
         for entry in json.loads(proc.stdout):
             name = entry.get("name", "")
-            if not name.startswith("agents-cli-"):
+            if not name.startswith("google-agents-cli-"):
                 continue
             candidate = Path(entry["path"]) / "SKILL.md"
             version = _parse_skill_version(candidate)
@@ -133,7 +133,7 @@ def get_installed_skills() -> list[dict] | None:
             )
             return None
         skills = json.loads(result.stdout)
-        return [s for s in skills if s.get("name", "").startswith("agents-cli-")]
+        return [s for s in skills if s.get("name", "").startswith("google-agents-cli-")]
     except Exception as e:
         logging.warning("Could not query installed skills: %s", e)
         return None
@@ -163,7 +163,7 @@ def check_skills_version() -> None:
     Rate-limited to once per 24 hours via a timestamp file so it can
     run globally on every command without adding latency.
 
-    Scans all installed ``agents-cli-*`` skills, compares each
+    Scans all installed ``google-agents-cli-*`` skills, compares each
     ``metadata.version`` with the running ``__version__``, and lists
     the mismatched ones.  Never blocks execution.
     """
