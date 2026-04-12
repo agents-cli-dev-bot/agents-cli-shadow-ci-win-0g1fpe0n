@@ -23,23 +23,9 @@ agents-cli bundles **7 skills** that give your coding agent deep knowledge acros
 
 ## Prerequisites
 
-### Required
+**Required:** [Python 3.10+](https://www.python.org/downloads/), [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js](https://nodejs.org/en/download) (for skills installation)
 
-| Tool | Purpose |
-|------|---------|
-| [Python 3.10+](https://www.python.org/downloads/) | Runtime |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | Python package manager |
-| [Node.js](https://nodejs.org/en/download) | Required for skills installation (provides `npx`) |
-
-### Optional (for deployment)
-
-| Tool | Needed For |
-|------|------------|
-| [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) | Deploying to Google Cloud |
-| [Terraform](https://developer.hashicorp.com/terraform/downloads) | Infrastructure provisioning |
-
-!!! tip
-    For local prototyping, you only need Python, uv, and Node.js. Install Cloud SDK and Terraform when you're ready to deploy.
+**Optional (for deployment):** [Google Cloud SDK](https://cloud.google.com/sdk/docs/install), [Terraform](https://developer.hashicorp.com/terraform/downloads)
 
 ---
 
