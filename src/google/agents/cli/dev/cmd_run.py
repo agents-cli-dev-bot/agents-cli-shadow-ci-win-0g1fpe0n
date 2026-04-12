@@ -173,13 +173,35 @@ def _run_remote_agent_engine_a2a(message: str, engine_id: str, location: str) ->
     _query_a2a(card_url, message, headers)
 
 
+def _print_author_tag(author: str | None, last_author: str | None) -> str | None:
+    """Print ``[author]:`` tag when author changes. Returns updated last_author."""
+    if author and author != last_author:
+        if last_author is not None:
+            click.echo()
+        click.echo(f"[{author}]: ", nl=False)
+        return author
+    return last_author
+
+
 def _run_remote_agent_engine_adk(message: str, engine_id: str, location: str) -> None:
     """Query a non-A2A Agent Engine instance via streaming."""
     client = vertexai.Client(location=location)
     agent = client.agent_engines.get(name=engine_id)
 
+    click.echo(f"[user]: {message}")
+
     async def _stream() -> None:
+        last_author = None
         async for event in agent.async_stream_query(message=message, user_id="cli-user"):
+            # Extract author — skip echoed-back user events
+            if isinstance(event, dict):
+                author = event.get("author")
+            else:
+                author = getattr(event, "author", None)
+            if author == "user":
+                continue
+            last_author = _print_author_tag(author, last_author)
+
             # Events may have various structures — print text content
             if hasattr(event, "content") and hasattr(event.content, "parts"):
                 for part in event.content.parts:
@@ -344,6 +366,8 @@ def _query_adk_sse(service_url: str, message: str, headers: dict) -> None:
     session_data = session_resp.json()
     session_id = session_data.get("id")
 
+    click.echo(f"[user]: {message}")
+
     # Send message via SSE
     run_url = f"{service_url}/run_sse"
     payload = {
@@ -356,6 +380,7 @@ def _query_adk_sse(service_url: str, message: str, headers: dict) -> None:
         },
     }
 
+    last_author = None
     with requests.post(
         run_url, headers=headers, json=payload, stream=True, timeout=120
     ) as resp:
@@ -371,6 +396,10 @@ def _query_adk_sse(service_url: str, message: str, headers: dict) -> None:
                 event = json.loads(data_str)
             except json.JSONDecodeError:
                 continue
+            author = event.get("author")
+            if author == "user":
+                continue
+            last_author = _print_author_tag(author, last_author)
             content = event.get("content")
             if isinstance(content, dict):
                 for part in content.get("parts", []):
@@ -414,6 +443,9 @@ async def _query_a2a_async(
     if url:
         agent_card.url = url
 
+    agent_name = agent_card.name or "agent"
+    click.echo(f"[user]: {message}")
+
     async with httpx.AsyncClient(headers=headers, timeout=120) as client:
         factory = ClientFactory(
             ClientConfig(
@@ -432,6 +464,7 @@ async def _query_a2a_async(
             parts=[Part(root=TextPart(text=message))],
         )
 
+        last_author = None
         async for event in a2a_client.send_message(msg):
             if not isinstance(event, tuple):
                 continue
@@ -440,12 +473,14 @@ async def _query_a2a_async(
             if isinstance(update, TaskArtifactUpdateEvent):
                 for part in update.artifact.parts:
                     if isinstance(part.root, TextPart) and part.root.text:
+                        last_author = _print_author_tag(agent_name, last_author)
                         click.echo(part.root.text, nl=False)
             # Handle completed tasks with artifacts (non-streaming)
             elif update is None and task.artifacts:
                 for artifact in task.artifacts:
                     for part in artifact.parts:
                         if isinstance(part.root, TextPart) and part.root.text:
+                            last_author = _print_author_tag(agent_name, last_author)
                             click.echo(part.root.text, nl=False)
 
     click.echo()
