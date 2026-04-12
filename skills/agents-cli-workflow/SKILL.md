@@ -20,6 +20,8 @@ metadata:
 
 # ADK Development Workflow & Guidelines
 
+**agents-cli** is a CLI and skills toolkit for building, evaluating, and deploying agents on Google Cloud using the [Agent Development Kit (ADK)](https://google.github.io/adk-docs/). It works with any coding agent — Gemini CLI, Claude Code, Codex, or others. Install with `uvx google-agents-cli setup`.
+
 > Requires: agents-cli ~= 0.0.3
 > If version is behind, run: uv tool install "agents-cli~=0.0.3"
 > Check version: agents-cli info
@@ -27,7 +29,7 @@ metadata:
 
 ## Session Continuity & Skill Cross-References
 
-Re-read the relevant skill **before** each phase — not after you've already started and hit a problem. Context compaction may have dropped earlier skill content.
+Re-read the relevant skill **before** each phase — not after you've already started and hit a problem. Context compaction may have dropped earlier skill content. If skills are not available, run `uvx google-agents-cli setup` to install them.
 
 | Phase | Skill | When to load |
 |-------|-------|--------------|
