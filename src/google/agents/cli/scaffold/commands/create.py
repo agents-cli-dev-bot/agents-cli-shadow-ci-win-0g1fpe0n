@@ -1121,10 +1121,10 @@ def create(
         console.print(f"   [bold bright_green]cd {cd_path} && agents-cli install[/]")
         console.print("   [bold bright_green]agents-cli setup-datastore[/]")
         console.print("   [bold bright_green]agents-cli data-ingestion[/]")
-        console.print("   [bold bright_green]agents-cli dev[/]")
+        console.print("   [bold bright_green]agents-cli playground[/]")
     else:
         console.print(
-            f"   [bold bright_green]cd {cd_path} && agents-cli install && agents-cli dev[/]"
+            f"   [bold bright_green]cd {cd_path} && agents-cli install && agents-cli playground[/]"
         )
 
 

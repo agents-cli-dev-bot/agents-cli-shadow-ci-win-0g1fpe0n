@@ -115,7 +115,7 @@ Skip this phase if the project was already created or enhanced by agents-cli —
 Implement the agent logic:
 
 1. Write/modify code in the agent directory (check `GEMINI.md` / `CLAUDE.md` for directory name)
-2. Use `agents-cli dev` for interactive testing during development
+2. Use `agents-cli playground` for interactive testing during development
 3. **Quick smoke test**: Use `agents-cli run "your prompt"` to verify the agent works after changes — this is the fastest way to check behavior without leaving the terminal
 4. Iterate on the implementation based on user feedback
 
@@ -297,9 +297,9 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 
 | Command | Purpose |
 |---|---|
-| `agents-cli dev` | Interactive local testing (ADK web playground) |
+| `agents-cli playground` | Interactive local testing (ADK web playground) |
 | `agents-cli run "prompt"` | Run agent with a single prompt (non-interactive) |
-| `agents-cli dev --port PORT` | Start playground on a custom port |
+| `agents-cli playground --port PORT` | Start playground on a custom port |
 | `agents-cli serve` | Start FastAPI backend server (uvicorn) |
 | `agents-cli serve --host HOST --port PORT` | Start backend on a custom host/port |
 | `agents-cli test` | Run unit and integration tests |

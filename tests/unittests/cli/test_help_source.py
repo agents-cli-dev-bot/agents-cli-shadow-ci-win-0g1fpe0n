@@ -29,10 +29,10 @@ class TestHelpSourcePath:
 
     def test_command_help_shows_source(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["dev", "--help"])
+        result = runner.invoke(main, ["playground", "--help"])
         assert result.exit_code == 0
         assert "Source:" in result.output
-        assert "cmd_dev.py" in result.output
+        assert "cmd_playground.py" in result.output
 
     def test_group_help_shows_source(self):
         runner = CliRunner()

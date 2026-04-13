@@ -59,7 +59,7 @@ agents-cli install
 Test the agent with a local web server:
 
 ```bash
-agents-cli dev
+agents-cli playground
 ```
 
 {%- if cookiecutter.is_adk %}
@@ -72,7 +72,7 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 | Command              | Description                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------- |
 | `agents-cli install` | Install dependencies using uv                                                         |
-| `agents-cli dev`     | Launch local development environment                                                  |
+| `agents-cli playground` | Launch local development environment                                                  |
 | `agents-cli lint`    | Run code quality checks                                                               |
 {%- if cookiecutter.settings.get("commands", {}).get("extra", {}) %}
 {%- for cmd_name, cmd_value in cookiecutter.settings.get("commands", {}).get("extra", {}).items() %}
@@ -113,7 +113,7 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 
 ## Development
 
-Edit your agent logic in `{{cookiecutter.agent_directory}}/agent.py` and test with `agents-cli dev` - it auto-reloads on save.
+Edit your agent logic in `{{cookiecutter.agent_directory}}/agent.py` and test with `agents-cli playground` - it auto-reloads on save.
 
 ## Deployment
 

@@ -13,7 +13,7 @@ For ADK-based agents, **prompt-response logging** is also available. It captures
 
 | Environment | Tracing (Cloud Trace) | Prompt-Response Logging |
 |---|---|---|
-| **Local** (`agents-cli dev`) | Enabled | Disabled (no `LOGS_BUCKET_NAME`) |
+| **Local** (`agents-cli playground`) | Enabled | Disabled (no `LOGS_BUCKET_NAME`) |
 | **Deployed** (Terraform) | Enabled | Enabled (`NO_CONTENT` mode — metadata only) |
 
 ---

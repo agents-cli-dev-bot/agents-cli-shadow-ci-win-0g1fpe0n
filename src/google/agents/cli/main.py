@@ -27,9 +27,9 @@ from google.agents.cli._project import is_project_moved
 from google.agents.cli.data.cmd_data_ingestion import cmd_data_ingestion
 from google.agents.cli.data.cmd_setup_datastore import cmd_setup_datastore
 from google.agents.cli.deploy.cmd_deploy import cmd_deploy
-from google.agents.cli.dev.cmd_dev import cmd_dev
 from google.agents.cli.dev.cmd_install import cmd_install
 from google.agents.cli.dev.cmd_lint import cmd_lint
+from google.agents.cli.dev.cmd_playground import cmd_playground
 from google.agents.cli.dev.cmd_run import cmd_run
 from google.agents.cli.dev.cmd_serve import cmd_serve
 from google.agents.cli.dev.cmd_test import cmd_test
@@ -91,8 +91,8 @@ def main():
     Quick start:
       agents-cli setup                 Install skills to your coding agent
       agents-cli create my-agent       Create a new agent project
+      agents-cli playground            Start the local playground
       agents-cli scaffold enhance .    Add deployment/CI-CD to a project
-      agents-cli dev                   Start the local playground
       agents-cli eval                  Run evaluations
       agents-cli deploy                Deploy the agent
     """
@@ -139,7 +139,7 @@ main.add_command(scaffold_group)
 main.add_command(cmd_create, "create")
 
 # Dev commands
-main.add_command(cmd_dev, "dev")
+main.add_command(cmd_playground, "playground")
 main.add_command(cmd_run, "run")
 main.add_command(cmd_serve, "serve")
 main.add_command(cmd_lint, "lint")

@@ -44,7 +44,7 @@ src/google/agents/cli/
 │   └── resources/           # Locks, docs, IDX configs
 │
 ├── dev/                     # Development commands (thin wrappers)
-│   ├── cmd_dev.py           # agents-cli dev — start local playground
+│   ├── cmd_playground.py    # agents-cli playground — start local playground
 │   ├── cmd_run.py           # agents-cli run — run agent with a single prompt
 │   ├── cmd_serve.py         # agents-cli serve — start FastAPI backend
 │   ├── cmd_lint.py          # agents-cli lint — ruff check + format
@@ -133,7 +133,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 
 ## Architecture
 
-- **Thin wrappers**: Most commands (`dev`, `run`, `serve`, `lint`, `test`, `install`) are thin wrappers that call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`, which prints the command before executing.
+- **Thin wrappers**: Most commands (`playground`, `run`, `serve`, `lint`, `test`, `install`) are thin wrappers that call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`, which prints the command before executing.
 - **Dependency sync**: `lint`, `test`, and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
 - **Scaffolding**: The `scaffold create`, `scaffold enhance`, `scaffold upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`.
 - **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
@@ -152,7 +152,7 @@ agents-cli create my-agent    # Create new agent project (alias for scaffold cre
 agents-cli scaffold create    # Create new agent project
 agents-cli scaffold enhance   # Add deployment/CI-CD to project
 agents-cli scaffold upgrade   # Upgrade project to newer version
-agents-cli dev                # Start local playground (adk web)
+agents-cli playground         # Start local playground (adk web)
 agents-cli run "prompt"       # Run agent with a single prompt
 agents-cli serve              # Start local agent backend server
 agents-cli install            # Install project dependencies

@@ -36,26 +36,26 @@ def _mock_project_config(**kwargs):
     return ProjectConfig(**kwargs)
 
 
-class TestDevCommand:
-    def test_dev_help(self):
+class TestPlaygroundCommand:
+    def test_playground_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["dev", "--help"])
+        result = runner.invoke(main, ["playground", "--help"])
         assert result.exit_code == 0
         assert "playground" in result.output.lower()
 
-    def test_dev_calls_uv_run_adk_web(self):
+    def test_playground_calls_uv_run_adk_web(self):
         mock_result = MagicMock(returncode=0)
         with (
             patch(
                 "google.agents.cli._runner.subprocess.run", return_value=mock_result
             ) as mock_run,
             patch(
-                "google.agents.cli.dev.cmd_dev.read_project_config",
+                "google.agents.cli.dev.cmd_playground.read_project_config",
                 return_value=_mock_project_config(),
             ),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["dev"])
+            runner.invoke(main, ["playground"])
             call_args = mock_run.call_args[0][0]
             assert call_args == ["uv", "run", "adk", "web", "."]
 

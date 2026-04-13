@@ -55,7 +55,7 @@ Describe what you want to build. Your coding agent uses the installed skills to 
 
 Edit your agent logic in `app/agent.py` and test with:
 
-- `agents-cli dev` — launches the ADK web playground at `localhost:8080` with hot reload
+- `agents-cli playground` — launches the ADK web playground at `localhost:8080` with hot reload
 - `agents-cli run "your prompt"` — quick smoke test from the terminal
 
 ### Code Quality

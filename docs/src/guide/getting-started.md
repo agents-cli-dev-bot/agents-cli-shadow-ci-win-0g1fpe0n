@@ -185,7 +185,7 @@ agents-cli create my-agent --prototype --yes
 # Install dependencies and start the dev playground
 cd my-agent
 agents-cli install
-agents-cli dev
+agents-cli playground
 ```
 
 This starts the ADK web playground at `http://localhost:8080` with hot reload.

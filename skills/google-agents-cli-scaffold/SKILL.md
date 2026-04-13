@@ -155,7 +155,7 @@ After scaffolding, save `DESIGN_SPEC.md` to the project root if it isn't there a
 **Files to preserve:** `pyproject.toml` `[tool.agents-cli]` section (CLI reads this), deployment configs under `deployment/`, `Makefile`, `app/__init__.py` (the `App(name=...)` must match the directory name — default `app`).
 
 **RAG projects (`agentic_rag`) — provision datastore first:**
-Before running `agents-cli dev` or testing your RAG agent, you must provision the datastore and ingest data:
+Before running `agents-cli playground` or testing your RAG agent, you must provision the datastore and ingest data:
 ```bash
 agents-cli setup-datastore   # Provision datastore infrastructure
 agents-cli data-ingestion    # Ingest data into the datastore

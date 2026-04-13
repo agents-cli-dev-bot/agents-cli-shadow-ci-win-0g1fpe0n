@@ -18,9 +18,9 @@ agents-cli scaffold upgrade --help
 
 | `agents-cli` command | Underlying command |
 |---|---|
-| `agents-cli dev` | `uv run adk web .` |
+| `agents-cli playground` | `uv run adk web .` |
 | `agents-cli run "prompt"` | `echo "prompt" \| uv run adk run .` |
-| `agents-cli dev --port PORT` | `uv run adk web . --port PORT` |
+| `agents-cli playground --port PORT` | `uv run adk web . --port PORT` |
 | `agents-cli serve` | `uv run uvicorn {agent_dir}.fast_api_app:app --host localhost --port 8000 --reload` |
 | `agents-cli serve --host HOST --port PORT` | `uv run uvicorn {agent_dir}.fast_api_app:app --host HOST --port PORT --reload` |
 | `agents-cli test` | `uv run pytest tests/unit tests/integration` |

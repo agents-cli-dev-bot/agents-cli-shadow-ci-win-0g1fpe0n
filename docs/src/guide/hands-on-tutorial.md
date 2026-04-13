@@ -77,7 +77,7 @@ For a full breakdown of every file, see [Project Structure](project-structure.md
 Start the ADK web playground:
 
 ```bash
-agents-cli dev
+agents-cli playground
 ```
 
 Open [http://localhost:8080](http://localhost:8080) in your browser. You'll see a chat interface. Try sending:
@@ -243,7 +243,7 @@ agents-cli deploy --status
 | Step | What happened |
 |------|--------------|
 | `agents-cli create --prototype --yes` | Created a project with agent code, tests, and eval sets |
-| `agents-cli dev` | Started the ADK playground for interactive testing |
+| `agents-cli playground` | Started the ADK playground for interactive testing |
 | `agents-cli run "..."` | Tested the agent from the terminal |
 | Edited `agent.py` | Customized the persona and added a tool |
 | `agents-cli eval` | Validated agent behavior with structured evaluations |

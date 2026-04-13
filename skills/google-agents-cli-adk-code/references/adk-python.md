@@ -787,7 +787,7 @@ google/adk/
 ├── models/           # Model integrations (Gemini, LiteLLM, etc.)
 ├── code_executors/   # Code execution (BuiltInCodeExecutor, etc.)
 ├── evaluation/       # Eval framework (criteria, evaluators, etc.)
-├── cli/              # ADK CLI internals (used by agents-cli dev, eval, etc.)
+├── cli/              # ADK CLI internals (used by agents-cli playground, eval, etc.)
 ├── flows/            # LLM flow implementations
 ├── artifacts/        # Artifact services
 └── auth/             # Authentication helpers

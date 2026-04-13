@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""agents-cli dev command — start local agent playground."""
+"""agents-cli playground command — start local agent playground."""
 
 import click
 
@@ -24,9 +24,9 @@ from google.agents.cli._project import (
 from google.agents.cli._runner import run
 
 
-@click.command("dev")
+@click.command("playground")
 @click.option("--port", default=8080, help="Port for the playground server.")
-def cmd_dev(port):
+def cmd_playground(port):
     """Start the local agent playground.
 
     \b

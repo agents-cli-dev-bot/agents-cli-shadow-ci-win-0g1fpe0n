@@ -51,12 +51,12 @@ If data isn't appearing:
 
 ## Enable Prompt-Response Logging Locally
 
-By default, `agents-cli dev` runs **without** prompt-response logging. To enable it locally (ADK agents only):
+By default, `agents-cli playground` runs **without** prompt-response logging. To enable it locally (ADK agents only):
 
 ```bash
 export LOGS_BUCKET_NAME="gs://your-dev-project-id-your-project-name-logs"
 export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT="NO_CONTENT"
-agents-cli dev
+agents-cli playground
 ```
 
 ---

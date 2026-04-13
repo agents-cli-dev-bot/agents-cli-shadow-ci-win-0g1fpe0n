@@ -8,7 +8,7 @@ Always-on distributed tracing via `otel_to_cloud=True` in the FastAPI app. Track
 
 View traces: **Cloud Console → Trace → Trace explorer**
 
-No configuration required. Works in local dev (`agents-cli dev`) and all deployed environments.
+No configuration required. Works in local dev (`agents-cli playground`) and all deployed environments.
 
 ## Prompt-Response Logging Infrastructure
 
@@ -39,7 +39,7 @@ Set automatically by Terraform on the deployed service:
 
 ### Enable Locally
 
-Set these before running `agents-cli dev`:
+Set these before running `agents-cli playground`:
 
 ```bash
 export LOGS_BUCKET_NAME="your-bucket-name"

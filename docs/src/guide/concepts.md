@@ -36,7 +36,7 @@ agents-cli covers five phases of agent development:
 | Phase | What happens | Key commands |
 |-------|-------------|--------------|
 | **Scaffold** | Create a project with agent code, tests, and eval sets | `agents-cli create` |
-| **Build** | Write agent logic — instructions, tools, business logic | `agents-cli dev`, `agents-cli run` |
+| **Build** | Write agent logic — instructions, tools, business logic | `agents-cli playground`, `agents-cli run` |
 | **Evaluate** | Validate agent behavior with structured test cases | `agents-cli eval` |
 | **Deploy** | Ship to Google Cloud (Agent Engine, Cloud Run, or GKE) | `agents-cli deploy` |
 | **Observe** | Monitor performance, traces, and token usage | Cloud Trace, BigQuery |

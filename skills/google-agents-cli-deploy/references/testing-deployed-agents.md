@@ -45,7 +45,7 @@ async for event in agent.async_stream_query(message="Hello!", user_id="test"):
 
 **Option 3: Playground**
 ```bash
-agents-cli dev
+agents-cli playground
 ```
 
 ## Cloud Run Deployment

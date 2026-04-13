@@ -59,7 +59,7 @@ If deployment times out but the engine was created, manually populate this file 
 
 ```bash
 # Local mode (uses local agent instance)
-agents-cli dev
+agents-cli playground
 
 # Query your deployed Agent Engine remotely
 agents-cli run --remote "Hello, what can you do?"
