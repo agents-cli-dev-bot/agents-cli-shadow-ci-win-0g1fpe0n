@@ -44,7 +44,7 @@ class TestProjectConfig:
         assert cfg.agent_directory == "app"
         assert cfg.is_a2a is False
         assert cfg.requires_data_ingestion is False
-        assert cfg.region == "us-central1"
+        assert cfg.region == "us-east1"
 
 
 class TestReadProjectConfig:

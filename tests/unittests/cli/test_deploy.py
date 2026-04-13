@@ -177,7 +177,7 @@ class TestGenerateRequirementsFile:
             mock_client.agent_engines.list.return_value = []
             mock_remote = MagicMock()
             mock_remote.api_resource.name = (
-                "projects/123/locations/us-central1/reasoningEngines/456"
+                "projects/123/locations/us-east1/reasoningEngines/456"
             )
             mock_remote.api_resource.spec.service_account = None
             mock_client.agent_engines.create.return_value = mock_remote
@@ -491,7 +491,7 @@ class TestIntrospectAgentViaSubprocess:
             mock_client = MagicMock()
             mock_client.agent_engines.list.return_value = []
             mock_operation = MagicMock()
-            mock_operation.name = "projects/123/locations/us-central1/operations/789"
+            mock_operation.name = "projects/123/locations/us-east1/operations/789"
             mock_client.agent_engines._create.return_value = mock_operation
             with patch(
                 "google.agents.cli.deploy.agent_engine.vertexai.Client",
@@ -515,9 +515,9 @@ class TestOperationFile:
 
     def test_write_and_read_operation(self, fs):
         write_operation(
-            operation_name="projects/123/locations/us-central1/reasoningEngines/456/operations/789",
+            operation_name="projects/123/locations/us-east1/reasoningEngines/456/operations/789",
             project="my-project",
-            location="us-central1",
+            location="us-east1",
             deployment_target="agent_engine",
         )
         data = read_operation()

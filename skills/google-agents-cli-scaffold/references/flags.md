@@ -6,7 +6,7 @@
 |------|-------|---------|-------------|
 | `--agent` | `-a` | `adk` | Agent template — local name (e.g. `adk`), local path (`local@/path`), adk-samples shortcut (`adk@data-science`), or remote Git URL |
 | `--deployment-target` | `-d` | `agent_engine` | Deployment target (`agent_engine`, `cloud_run`, `gke`, `none`) |
-| `--region` | | `us-central1` | GCP region |
+| `--region` | | `us-east1` | GCP region |
 | `--prototype` | `-p` | off | Skip CI/CD and Terraform (recommended for first pass) |
 | `--datastore` | `-ds` | — | RAG datastore type (`vertex_ai_search`, `vertex_ai_vector_search`). Use with `--agent agentic_rag`. |
 | `--session-type` | | — | Session storage (`in_memory`, `cloud_sql`, `agent_engine`). Use with `cloud_run` target. |
@@ -32,7 +32,7 @@ For all available flags, run `agents-cli scaffold create --help`.
 | `--agent-directory` | `-dir` | `app/` | Agent code directory. Pass if not using the default. |
 | `--datastore` | `-ds` | — | RAG datastore type (`vertex_ai_search`, `vertex_ai_vector_search`) |
 | `--session-type` | | — | Session storage (`in_memory`, `cloud_sql`, `agent_engine`) |
-| `--region` | | `us-central1` | GCP region |
+| `--region` | | `us-east1` | GCP region |
 | `--dry-run` | | off | Preview changes without applying them (requires saved metadata) |
 | `--force` | | off | Force overwrite all files (skip smart-merge comparison) |
 | `--prefer-new` | | off | Resolve conflicts in favor of the new template version |

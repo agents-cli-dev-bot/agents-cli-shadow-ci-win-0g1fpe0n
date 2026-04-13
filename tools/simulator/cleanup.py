@@ -102,7 +102,7 @@ def cleanup(workdir: Path) -> None:
                 "run",
                 "services",
                 "list",
-                "--region=us-central1",
+                "--region=us-east1",
                 f"--filter=metadata.name~{scenario_name}",
                 "--format=value(name)",
             ],
@@ -120,7 +120,7 @@ def cleanup(workdir: Path) -> None:
                         "services",
                         "delete",
                         svc,
-                        "--region=us-central1",
+                        "--region=us-east1",
                         "--quiet",
                     ]
                 )

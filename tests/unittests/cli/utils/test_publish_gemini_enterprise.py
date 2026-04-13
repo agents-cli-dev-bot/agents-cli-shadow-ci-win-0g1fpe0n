@@ -180,29 +180,29 @@ class TestParseAgentEngineId:
 
     def test_valid_agent_engine_id(self) -> None:
         """Test parsing a valid Agent Engine resource name."""
-        agent_id = "projects/123456789/locations/us-central1/reasoningEngines/9876543210"
+        agent_id = "projects/123456789/locations/us-east1/reasoningEngines/9876543210"
         result = parse_agent_engine_id(agent_id)
 
         assert result is not None
         assert result["project"] == "123456789"
-        assert result["location"] == "us-central1"
+        assert result["location"] == "us-east1"
         assert result["engine_id"] == "9876543210"
 
     def test_invalid_agent_engine_id_wrong_format(self) -> None:
         """Test that invalid format returns None."""
-        invalid_id = "projects/123/locations/us-central1/engines/123"
+        invalid_id = "projects/123/locations/us-east1/engines/123"
         result = parse_agent_engine_id(invalid_id)
         assert result is None
 
     def test_invalid_agent_engine_id_too_short(self) -> None:
         """Test that too short ID returns None."""
-        invalid_id = "projects/123/locations/us-central1"
+        invalid_id = "projects/123/locations/us-east1"
         result = parse_agent_engine_id(invalid_id)
         assert result is None
 
     def test_invalid_agent_engine_id_wrong_keywords(self) -> None:
         """Test that wrong keywords return None."""
-        invalid_id = "projects/123/regions/us-central1/reasoningEngines/456"
+        invalid_id = "projects/123/regions/us-east1/reasoningEngines/456"
         result = parse_agent_engine_id(invalid_id)
         assert result is None
 
@@ -311,7 +311,7 @@ class TestFetchAgentCardTokenTypeSelection:
         "url",
         [
             "https://discoveryengine.googleapis.com/v1/projects/123",
-            "https://us-central1-aiplatform.googleapis.com/v1/projects/123/locations/us-central1/reasoningEngines/456:query",
+            "https://us-east1-aiplatform.googleapis.com/v1/projects/123/locations/us-east1/reasoningEngines/456:query",
             "https://europe-west4-aiplatform.googleapis.com/v1/projects/123/locations/europe-west4/reasoningEngines/456:query",
         ],
     )
@@ -339,7 +339,7 @@ class TestFetchAgentCardTokenTypeSelection:
             "https://evil.com/steal-creds",
             "https://googleapis.com.evil.com/fake",
             "https://my-fake-googleapis.com/v1/projects",
-            "https://us-central1-my-project.cloudfunctions.net/my-func",
+            "https://us-east1-my-project.cloudfunctions.net/my-func",
             "https://my-project.appspot.com/agent",
         ],
     )
@@ -412,7 +412,7 @@ class TestFetchAgentCardTokenTypeSelection:
         mock_get.return_value = mock_response
 
         fetch_agent_card_from_url(
-            "https://us-central1-aiplatform.googleapis.com/v1beta1/projects/123/locations/us-central1/reasoningEngines/456/a2a/v1/card",
+            "https://us-east1-aiplatform.googleapis.com/v1beta1/projects/123/locations/us-east1/reasoningEngines/456/a2a/v1/card",
         )
 
         call_args = mock_get.call_args
@@ -451,7 +451,7 @@ class TestA2AAgentEngineBlocked:
             [
                 "gemini-enterprise",
                 "--agent-card-url",
-                "https://us-central1-aiplatform.googleapis.com/v1beta1/projects/123/locations/us-central1/reasoningEngines/456/a2a/v1/card",
+                "https://us-east1-aiplatform.googleapis.com/v1beta1/projects/123/locations/us-east1/reasoningEngines/456/a2a/v1/card",
                 "--registration-type",
                 "a2a",
                 "--deployment-target",

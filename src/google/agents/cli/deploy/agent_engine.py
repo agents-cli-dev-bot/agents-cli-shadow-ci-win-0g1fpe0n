@@ -284,7 +284,7 @@ def _generate_requirements_file(requirements_path: str) -> None:
 def deploy_agent_engine(
     cfg: ProjectConfig,
     project: str,
-    location: str = "us-central1",
+    location: str = "us-east1",
     display_name: str | None = None,
     description: str = "",
     source_packages: tuple[str, ...] | None = None,
@@ -575,7 +575,7 @@ def _start_deploy_operation(
 def check_agent_engine_operation(
     cfg: ProjectConfig,
     project: str,
-    location: str = "us-central1",
+    location: str = "us-east1",
 ) -> None:
     """Check the status of a pending Agent Engine deploy operation."""
     op_data = read_operation()
@@ -586,9 +586,7 @@ def check_agent_engine_operation(
         )
 
     operation_name = op_data["operation_name"]
-    location = (
-        location if location != "us-central1" else op_data.get("location", location)
-    )
+    location = location if location != "us-east1" else op_data.get("location", location)
     started_at = op_data.get("started_at", "")
 
     client = vertexai.Client(project=project, location=location)

@@ -161,7 +161,7 @@ class TestCreateCommand:
                 "vertex_ai_vector_search",
                 "--auto-approve",
                 "--region",
-                "us-central1",
+                "us-east1",
             ],
             catch_exceptions=False,
         )
@@ -268,7 +268,7 @@ class TestCreateCommand:
                     "--deployment-target",
                     "cloud_run",
                     "--region",
-                    "us-central1",
+                    "us-east1",
                     "--interactive",
                 ],
                 catch_exceptions=False,

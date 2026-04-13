@@ -41,7 +41,7 @@ For standard ADK agents deployed to Agent Engine. The agent is registered direct
 
 ```bash
 agents-cli publish gemini-enterprise \
-  --agent-engine-id projects/123456/locations/us-central1/reasoningEngines/789 \
+  --agent-engine-id projects/123456/locations/us-east1/reasoningEngines/789 \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app \
   --display-name "My Agent" \
   --description "Handles customer queries" \
@@ -56,7 +56,7 @@ For agents using the Agent-to-Agent protocol. Requires an agent card URL — the
 # A2A on Cloud Run
 agents-cli publish gemini-enterprise \
   --registration-type a2a \
-  --agent-card-url https://my-service-abc123.us-central1.run.app/a2a/app/.well-known/agent-card.json \
+  --agent-card-url https://my-service-abc123.us-east1.run.app/a2a/app/.well-known/agent-card.json \
   --gemini-enterprise-app-id projects/123456/locations/global/collections/default_collection/engines/my-app \
   --display-name "My A2A Agent"
 
@@ -87,7 +87,7 @@ agents-cli publish gemini-enterprise \
 Every flag has an env var alternative:
 
 ```bash
-export AGENT_ENGINE_ID="projects/123456/locations/us-central1/reasoningEngines/789"
+export AGENT_ENGINE_ID="projects/123456/locations/us-east1/reasoningEngines/789"
 export GEMINI_ENTERPRISE_APP_ID="projects/123456/locations/global/collections/default_collection/engines/my-app"
 export GEMINI_DISPLAY_NAME="Production Agent"
 export GEMINI_DESCRIPTION="Handles customer queries"

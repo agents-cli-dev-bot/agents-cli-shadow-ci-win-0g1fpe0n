@@ -127,7 +127,7 @@ Environment variables for local development:
 
 ```bash title=".env"
 GOOGLE_CLOUD_PROJECT=your-project-id
-GOOGLE_CLOUD_LOCATION=us-central1
+GOOGLE_CLOUD_LOCATION=us-east1
 ```
 
 These are read by the agent at runtime. Set them to match your Google Cloud project, or leave them empty if using a Gemini API key.

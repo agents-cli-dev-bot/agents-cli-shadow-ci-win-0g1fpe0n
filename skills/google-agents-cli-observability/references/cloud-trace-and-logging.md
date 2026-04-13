@@ -78,7 +78,7 @@ gsutil ls gs://${PROJECT_ID}-${PROJECT_NAME}-logs/completions/
 
 # Check Cloud Logging bucket
 gcloud logging buckets describe ${PROJECT_NAME}-genai-telemetry \
-  --location=us-central1 --project=${PROJECT_ID}
+  --location=us-east1 --project=${PROJECT_ID}
 
 # Query BigQuery
 bq query --use_legacy_sql=false \

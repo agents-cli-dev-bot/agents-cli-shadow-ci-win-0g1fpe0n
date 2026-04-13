@@ -44,7 +44,7 @@ class ProjectConfig:
     agent_directory: str = "app"
     is_a2a: bool = False
     requires_data_ingestion: bool = False
-    region: str = "us-central1"
+    region: str = "us-east1"
     extra: dict = field(default_factory=dict)
 
 
@@ -86,7 +86,7 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
         agent_directory=acli.get("agent_directory", "app"),
         is_a2a=create_params.get("is_a2a", False),
         requires_data_ingestion=create_params.get("include_data_ingestion", False),
-        region=acli.get("region", "us-central1"),
+        region=acli.get("region", "us-east1"),
         extra={
             k: v
             for k, v in acli.items()

@@ -75,7 +75,7 @@ def _get_genai_client() -> genai.Client:
         return genai.Client(
             vertexai=True,
             project=os.environ.get("GOOGLE_CLOUD_PROJECT"),
-            location=os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1"),
+            location=os.environ.get("GOOGLE_CLOUD_LOCATION", "us-east1"),
         )
     return genai.Client()
 

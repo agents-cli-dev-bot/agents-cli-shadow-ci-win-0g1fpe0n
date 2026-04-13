@@ -55,7 +55,7 @@ class TestInfoCommand:
                 '[project]\nname = "test-agent"\n\n'
                 "[tool.agents-cli]\n"
                 'agent_directory = "app"\n'
-                'region = "us-central1"\n'
+                'region = "us-east1"\n'
                 "[tool.agents-cli.create_params]\n"
                 'deployment_target = "cloud_run"\n'
             ),

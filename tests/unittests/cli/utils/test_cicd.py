@@ -53,7 +53,7 @@ def test_project_config() -> None:
     )
 
     assert config.dev_project_id == "test-dev"
-    assert config.region == "us-central1"  # default value
+    assert config.region == "us-east1"  # default value
     assert config.git_provider == "github"  # default value
 
 

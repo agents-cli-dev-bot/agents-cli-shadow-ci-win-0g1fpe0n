@@ -58,7 +58,7 @@ agents-cli deploy --status  # Check deployment status
 Fully managed — no containers or infrastructure to manage:
 
 ```bash
-agents-cli deploy --project my-gcp-project --region us-central1
+agents-cli deploy --project my-gcp-project --region us-east1
 ```
 
 Check on an async deployment:
@@ -73,7 +73,7 @@ agents-cli deploy --status      # Check progress later
 Builds a container from source and deploys as a Cloud Run service:
 
 ```bash
-agents-cli deploy --project my-gcp-project --region us-central1
+agents-cli deploy --project my-gcp-project --region us-east1
 ```
 
 Override resource limits or pass extra `gcloud` flags:

@@ -53,7 +53,7 @@ logger = logging.getLogger(__name__)
 
 
 # Regions to clean up
-REGIONS = ["us-central1", "europe-west4", "europe-west1"]
+REGIONS = ["us-east1", "europe-west4", "europe-west1"]
 
 # Rate limiting configuration
 MAX_RETRIES = 3
