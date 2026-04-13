@@ -283,7 +283,6 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 | `agents-cli setup` | Install skills to coding agents |
 | `agents-cli setup --skip-auth` | Install skills, skip authentication step |
 | `agents-cli setup --dry-run` | Preview what setup would do without executing |
-| `agents-cli remove` | Remove skills from coding agents |
 | `agents-cli update` | Reinstall/update skills to latest version |
 
 ### Scaffolding

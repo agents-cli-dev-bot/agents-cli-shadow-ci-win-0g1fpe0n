@@ -29,7 +29,6 @@ src/google/agents/cli/
 │
 ├── setup/                   # Skills installation + auth commands
 │   ├── cmd_setup.py         # agents-cli setup — install bundled skills via npx
-│   ├── cmd_remove.py        # agents-cli remove — remove skills via npx
 │   ├── cmd_update.py        # agents-cli update — update skills via npx
 │   └── cmd_auth.py          # agents-cli login/status
 │
@@ -141,7 +140,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 - **Dependency sync**: `lint`, `test`, and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
 - **Scaffolding**: The `init`, `enhance`, `upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`.
 - **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
-- **Skills setup**: Uses `npx skills` CLI to install/remove bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
+- **Skills setup**: Uses `npx skills` CLI to install bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
 - **Post-scaffold injection**: After `agents-cli init`, `inject_agents_cli()` adds `agents-cli` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
 
 ---
@@ -172,7 +171,6 @@ agents-cli setup-datastore    # Provision datastore infra for RAG
 agents-cli data-ingestion     # Run data ingestion for RAG
 agents-cli publish gemini-enterprise  # Register with Gemini Enterprise
 agents-cli update             # Force reinstall skills to all IDEs
-agents-cli remove             # Remove skills from IDEs
 
 ```
 

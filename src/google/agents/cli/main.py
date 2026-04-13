@@ -44,7 +44,6 @@ from google.agents.cli.scaffold.commands.enhance import enhance as cmd_enhance
 from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade
 from google.agents.cli.secret.cmd_secret import secret_group
 from google.agents.cli.setup.cmd_auth import cmd_login, cmd_status
-from google.agents.cli.setup.cmd_remove import cmd_remove
 from google.agents.cli.setup.cmd_setup import cmd_setup
 from google.agents.cli.setup.cmd_update import cmd_update
 
@@ -111,7 +110,6 @@ def main():
 
 # Setup commands
 main.add_command(cmd_setup, "setup")
-main.add_command(cmd_remove, "remove")
 main.add_command(cmd_update, "update")
 
 # Auth commands

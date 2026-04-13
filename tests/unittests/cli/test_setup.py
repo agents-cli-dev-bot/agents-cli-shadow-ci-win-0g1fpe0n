@@ -72,12 +72,6 @@ class TestMainGroupRegistration:
         assert result.exit_code == 0
         assert "Install agents-cli and skills" in result.output
 
-    def test_remove_command_exists(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["remove", "--help"])
-        assert result.exit_code == 0
-        assert "Remove agents skills" in result.output
-
     def test_update_command_exists(self):
         runner = CliRunner()
         result = runner.invoke(main, ["update", "--help"])
@@ -87,12 +81,6 @@ class TestMainGroupRegistration:
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--help"])
         assert "--workspace" in result.output
-
-    def test_remove_has_yes_option(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["remove", "--help"])
-        assert "--yes" in result.output
-        assert "-y" in result.output
 
     def test_setup_has_dry_run_option(self):
         runner = CliRunner()
@@ -441,31 +429,6 @@ class TestSetupDev:
         assert result.exit_code == 0
         assert "Could not install agents-cli automatically" in result.output
         assert "could not find package" in result.output
-
-
-class TestRemoveCallsNpxSkills:
-    """Tests that remove delegates to npx skills."""
-
-    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
-    def test_remove_calls_npx_skills_remove(self, mock_popen):
-        mock_popen.return_value = _mock_popen()
-        runner = CliRunner()
-        result = runner.invoke(main, ["remove", "-y"])
-        assert result.exit_code == 0
-        call_args = mock_popen.call_args[0][0]
-        assert "npx" in call_args
-        assert SKILLS_NPX_PACKAGE in call_args
-        assert "remove" in call_args
-        assert "-g" in call_args
-
-    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
-    def test_remove_workspace_omits_global_flag(self, mock_popen):
-        mock_popen.return_value = _mock_popen()
-        runner = CliRunner()
-        result = runner.invoke(main, ["remove", "--workspace", "-y"])
-        assert result.exit_code == 0
-        call_args = mock_popen.call_args[0][0]
-        assert "-g" not in call_args
 
 
 class TestUpdateCallsNpxSkills:
