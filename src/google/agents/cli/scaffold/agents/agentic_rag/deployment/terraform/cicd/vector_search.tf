@@ -16,11 +16,11 @@ resource "null_resource" "vector_search_collection_staging" {
     project_id    = var.staging_project_id
     location      = var.vector_search_location
     collection_id = var.vector_search_collection_id
-    scripts_dir   = "${path.module}/scripts"
+    scripts_dir   = "${path.module}/../scripts"
   }
 
   provisioner "local-exec" {
-    command = "uv run ${path.module}/scripts/setup_vector_search_collection.py ${var.staging_project_id} ${var.vector_search_location} ${var.vector_search_collection_id}"
+    command = "uv run ${path.module}/../scripts/setup_vector_search_collection.py ${var.staging_project_id} ${var.vector_search_location} ${var.vector_search_collection_id}"
   }
 
   provisioner "local-exec" {
@@ -37,11 +37,11 @@ resource "null_resource" "vector_search_collection_prod" {
     project_id    = var.prod_project_id
     location      = var.vector_search_location
     collection_id = var.vector_search_collection_id
-    scripts_dir   = "${path.module}/scripts"
+    scripts_dir   = "${path.module}/../scripts"
   }
 
   provisioner "local-exec" {
-    command = "uv run ${path.module}/scripts/setup_vector_search_collection.py ${var.prod_project_id} ${var.vector_search_location} ${var.vector_search_collection_id}"
+    command = "uv run ${path.module}/../scripts/setup_vector_search_collection.py ${var.prod_project_id} ${var.vector_search_location} ${var.vector_search_collection_id}"
   }
 
   provisioner "local-exec" {
