@@ -147,6 +147,6 @@ For detailed documentation beyond what this skill covers, fetch these pages:
 
 ## Related Skills
 
-- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
 - `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
-- `/google-google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code

@@ -80,13 +80,13 @@ Read `references/adk-python.md` for the full API quick reference.
 
 For the ADK docs index (titles and URLs for fetching documentation pages), use `curl https://google.github.io/adk-docs/llms.txt`.
 
-> **Creating a new agent project?** Use `/google-google-agents-cli-scaffold` instead — this skill is for writing code in existing projects.
+> **Creating a new agent project?** Use `/google-agents-cli-scaffold` instead — this skill is for writing code in existing projects.
 
 ---
 
 ## Related Skills
 
 - `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
-- `/google-google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
 - `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
-- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows

@@ -22,7 +22,7 @@ metadata:
 
 > **Requires:** `agents-cli` (`uv tool install google-agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
-> **Scaffolded project?** If you used `/google-google-agents-cli-scaffold`, you already have `agents-cli eval`, `tests/eval/evalsets/`, and `tests/eval/eval_config.json`. Start with `agents-cli eval` and iterate from there.
+> **Scaffolded project?** If you used `/google-agents-cli-scaffold`, you already have `agents-cli eval`, `tests/eval/evalsets/`, and `tests/eval/eval_config.json`. Start with `agents-cli eval` and iterate from there.
 
 ## Reference Files
 
@@ -319,7 +319,7 @@ User says: "tool_trajectory_avg_score is 0, what's wrong?"
 ## Related Skills
 
 - `/google-agents-cli-workflow` — Development workflow and the spec-driven build-evaluate-deploy lifecycle
-- `/google-google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
-- `/google-google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
-- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
 - `/google-agents-cli-observability` — Cloud Trace, logging, and monitoring for debugging agent behavior

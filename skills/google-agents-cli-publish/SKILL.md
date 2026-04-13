@@ -166,6 +166,6 @@ Agent Engine deployments may encounter "Session not found" errors with `google-c
 
 ## Related Skills
 
-- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
 - `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
 - `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`

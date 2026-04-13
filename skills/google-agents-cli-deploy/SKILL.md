@@ -21,7 +21,7 @@ metadata:
 
 > **Requires:** `agents-cli` (`uv tool install google-agents-cli`) — [install uv](https://docs.astral.sh/uv/getting-started/installation/index.md) first if needed.
 
-> Prefer using the `agents-cli` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline. If your project isn't scaffolded yet, see `/google-google-agents-cli-scaffold` to add deployment support first.
+> Prefer using the `agents-cli` commands throughout this guide — they wrap Terraform, Docker, and deployment into a tested pipeline. If your project isn't scaffolded yet, see `/google-agents-cli-scaffold` to add deployment support first.
 
 ### Reference Files
 
@@ -296,8 +296,8 @@ For registering deployed agents with Gemini Enterprise, see `/google-agents-cli-
 ## Related Skills
 
 - `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
-- `/google-google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
-- `/google-google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
-- `/google-google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
 - `/google-agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
 - `/google-agents-cli-publish` — Gemini Enterprise registration

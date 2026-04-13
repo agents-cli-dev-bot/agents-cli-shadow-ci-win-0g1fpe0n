@@ -230,6 +230,6 @@ See `/google-agents-cli-workflow` → **Setup** section.
 ## Related Skills
 
 - `/google-agents-cli-workflow` — Development workflow, coding guidelines, and the build-evaluate-deploy lifecycle
-- `/google-google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
-- `/google-google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
+- `/google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
+- `/google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
 - `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
