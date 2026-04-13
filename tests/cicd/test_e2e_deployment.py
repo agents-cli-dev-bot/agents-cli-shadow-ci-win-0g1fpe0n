@@ -1086,7 +1086,7 @@ class TestE2EDeployment:
                 setup_cmd = [
                     "agents-cli",
                     "infra",
-                    "prod",
+                    "cicd",
                     "--staging-project",
                     staging_project,
                     "--prod-project",
