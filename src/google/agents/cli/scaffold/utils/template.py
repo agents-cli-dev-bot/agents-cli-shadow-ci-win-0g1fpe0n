@@ -103,6 +103,8 @@ CONDITIONAL_FILES = {
     # Agent-specific conditional files
     "{agent_directory}/app_utils/gcs.py": (lambda c: c.get("agent_name") == "adk_live"),
     "{agent_directory}/app_utils/expose_app.py": lambda c: c.get("is_adk_live"),
+    "{agent_directory}/app_utils/converters": lambda c: c.get("is_a2a"),
+    "{agent_directory}/app_utils/executor": lambda c: c.get("is_a2a"),
     "tests/helpers.py": lambda c: c.get("is_a2a"),
     # Agent Engine deployment target conditionals
     "deployment/terraform/service.tf": _exclude_adk_live_agent_engine,
