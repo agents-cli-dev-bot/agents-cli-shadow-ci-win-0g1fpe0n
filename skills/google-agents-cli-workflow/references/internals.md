@@ -3,18 +3,6 @@
 `agents-cli` wraps lower-level tools. When you need flags or behavior not exposed
 by the CLI — for debugging, customization, or edge cases — use these directly.
 
-## Scaffolding
-
-The `create`, `enhance`, and `upgrade` commands live under `agents-cli scaffold`. They use `cookiecutter` internally to render templates from `src/google/agents/cli/scaffold/`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`. See the source at `src/google/agents/cli/scaffold/commands/`.
-
-Full flag reference:
-```bash
-agents-cli scaffold create --help
-agents-cli scaffold enhance --help
-agents-cli scaffold upgrade --help
-agents-cli infra cicd --help
-```
-
 ## Dev & Testing
 
 | `agents-cli` command | Underlying command |
