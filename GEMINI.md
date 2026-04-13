@@ -47,7 +47,6 @@ src/google/agents/cli/
 │   ├── cmd_playground.py    # agents-cli playground — start local playground
 │   ├── cmd_run.py           # agents-cli run — run agent with a single prompt
 │   ├── cmd_lint.py          # agents-cli lint — ruff check + format
-│   ├── cmd_test.py          # agents-cli test — pytest
 │   └── cmd_install.py       # agents-cli install — uv sync
 │
 ├── data/                    # Data/RAG commands
@@ -132,8 +131,8 @@ Template processing follows this hierarchy (later layers override earlier ones):
 
 ## Architecture
 
-- **Thin wrappers**: Most commands (`playground`, `run`, `lint`, `test`, `install`) are thin wrappers that call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`, which prints the command before executing.
-- **Dependency sync**: `lint`, `test`, and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
+- **Thin wrappers**: Most commands (`playground`, `run`, `lint`, `install`) are thin wrappers that call underlying tools (`adk`, `ruff`, `uv`) via `run()`, which prints the command before executing.
+- **Dependency sync**: `lint` and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
 - **Scaffolding**: The `scaffold create`, `scaffold enhance`, `scaffold upgrade`, and `infra cicd` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`.
 - **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
 - **Skills setup**: Uses `npx skills` CLI to install bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
@@ -154,7 +153,6 @@ agents-cli scaffold upgrade   # Upgrade project to newer version
 agents-cli playground         # Start local playground (adk web)
 agents-cli run "prompt"       # Run agent with a single prompt
 agents-cli install            # Install project dependencies
-agents-cli test               # Run tests (pytest)
 agents-cli lint               # Run linting (ruff)
 agents-cli info               # Show project config and CLI version
 agents-cli eval               # Run evaluations

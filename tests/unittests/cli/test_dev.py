@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for agents dev/run/lint/test/install commands."""
+"""Tests for agents dev/run/lint/install commands."""
 
 from unittest.mock import MagicMock, patch
 
@@ -372,38 +372,6 @@ class TestLintCommand:
             runner.invoke(main, ["lint", "--skip-ty"])
             ty_calls = [c for c in mock_run.call_args_list if "ty" in c[0][0]]
             assert len(ty_calls) == 0
-
-
-class TestTestCommand:
-    def test_test_help(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["test", "--help"])
-        assert result.exit_code == 0
-        assert "--unit-only" in result.output
-
-    def test_test_calls_pytest(self):
-        mock_result = MagicMock(returncode=0)
-        with patch(
-            "google.agents.cli._runner.subprocess.run", return_value=mock_result
-        ) as mock_run:
-            runner = CliRunner()
-            runner.invoke(main, ["test"])
-            calls = [c[0][0] for c in mock_run.call_args_list]
-            sync_cmd = ["uv", "sync", "--dev"]
-            pytest_cmd = ["uv", "run", "pytest", "tests/unit", "tests/integration"]
-            assert sync_cmd in calls
-            assert pytest_cmd in calls
-            assert calls.index(sync_cmd) < calls.index(pytest_cmd)
-
-    def test_test_unit_only(self):
-        mock_result = MagicMock(returncode=0)
-        with patch(
-            "google.agents.cli._runner.subprocess.run", return_value=mock_result
-        ) as mock_run:
-            runner = CliRunner()
-            runner.invoke(main, ["test", "--unit-only"])
-            calls = [c[0][0] for c in mock_run.call_args_list]
-            assert ["uv", "run", "pytest", "tests/unit"] in calls
 
 
 class TestInstallCommand:

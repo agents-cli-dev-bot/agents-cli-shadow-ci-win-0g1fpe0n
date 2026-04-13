@@ -26,7 +26,7 @@ Run `agents-cli infra single-project` then `agents-cli data-ingestion`. See the 
 {%- endif %}
 
 ### Phase 4: Pre-Deployment Tests
-Run `agents-cli test`. Fix issues until all tests pass.
+Run `uv run pytest tests/unit tests/integration`. Fix issues until all tests pass.
 
 ### Phase 5: Deploy to Dev
 **Requires explicit human approval.** Run `agents-cli deploy` only after user confirms. See the **Deployment Guide** for details.
@@ -39,7 +39,7 @@ Ask the user: Option A (simple single-project) or Option B (full CI/CD pipeline 
 | Command | Purpose |
 |---------|---------|
 | `agents-cli playground` | Interactive local testing |
-| `agents-cli test` | Run unit and integration tests |
+| `uv run pytest tests/unit tests/integration` | Run unit and integration tests |
 | `agents-cli eval` | Run evaluation against evalsets |
 | `agents-cli lint` | Check code quality |
 | `agents-cli infra single-project` | Set up project infrastructure (Terraform) |

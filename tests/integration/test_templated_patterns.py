@@ -159,7 +159,7 @@ def _run_agent_test(
         )
 
         run_command(
-            ["python", "-m", "google.agents.cli.main", "test"],
+            ["uv", "run", "pytest", "tests/unit", "tests/integration"],
             project_path,
             "Running tests",
             env=env,

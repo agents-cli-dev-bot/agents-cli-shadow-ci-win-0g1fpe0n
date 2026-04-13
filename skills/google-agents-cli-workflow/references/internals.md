@@ -22,9 +22,6 @@ agents-cli infra cicd --help
 | `agents-cli playground` | `uv run adk web .` |
 | `agents-cli run "prompt"` | `echo "prompt" \| uv run adk run .` |
 | `agents-cli playground --port PORT` | `uv run adk web . --port PORT` |
-| `agents-cli test` | `uv run pytest tests/unit tests/integration` |
-| `agents-cli test --unit-only` | `uv run pytest tests/unit` |
-| `agents-cli test --integration-only` | `uv run pytest tests/integration` |
 | `agents-cli lint` | `uv run ruff check . && uv run ruff format . --check` |
 | `agents-cli lint --fix` | `uv run ruff check . --fix && uv run ruff format .` |
 | `agents-cli lint --mypy` | `uv run ruff check . && uv run ruff format . --check && uv run mypy .` |

@@ -372,12 +372,10 @@ instruction: You are a helpful assistant.
 
         run_command(
             [
-                "python",
-                "-m",
-                "google.agents.cli.main",
-                "test",
-                "--integration-only",
-                "--",
+                "uv",
+                "run",
+                "pytest",
+                "tests/integration",
                 "--ignore=tests/integration/test_agent.py",
                 "-v",
             ],

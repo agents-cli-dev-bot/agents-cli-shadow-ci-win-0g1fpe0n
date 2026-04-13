@@ -30,7 +30,6 @@ from google.agents.cli.dev.cmd_install import cmd_install
 from google.agents.cli.dev.cmd_lint import cmd_lint
 from google.agents.cli.dev.cmd_playground import cmd_playground
 from google.agents.cli.dev.cmd_run import cmd_run
-from google.agents.cli.dev.cmd_test import cmd_test
 from google.agents.cli.eval.cmd_compare import cmd_compare
 from google.agents.cli.eval.cmd_eval import cmd_eval
 from google.agents.cli.info.cmd_info import cmd_info
@@ -141,7 +140,6 @@ main.add_command(cmd_create, "create")
 main.add_command(cmd_playground, "playground")
 main.add_command(cmd_run, "run")
 main.add_command(cmd_lint, "lint")
-main.add_command(cmd_test, "test")
 main.add_command(cmd_install, "install")
 
 # Data commands

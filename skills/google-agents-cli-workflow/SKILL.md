@@ -136,8 +136,8 @@ It contains the evalset schema, config format, and critical gotchas. Do NOT skip
 
 **Do NOT skip this phase.** After building the agent, you MUST proceed to evaluation. Do NOT write pytest tests to validate agent behavior — that is what eval is for.
 
-**`agents-cli test` vs `agents-cli eval` — know the difference:**
-- **`agents-cli test`** (pytest) — Tests *code correctness*: imports work, functions return expected types, API contracts hold. Does NOT test whether the agent behaves well.
+**`uv run pytest` vs `agents-cli eval` — know the difference:**
+- **`uv run pytest`** — Tests *code correctness*: imports work, functions return expected types, API contracts hold. Does NOT test whether the agent behaves well.
 - **`agents-cli eval`** — Tests *agent behavior*: response quality, tool usage, persona consistency, safety compliance. This is what validates your agent actually works.
 - **`agents-cli run "prompt"`** — Quick one-off smoke test during development. Use this for fast iteration, not pytest.
 
@@ -310,9 +310,6 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 | `agents-cli playground` | Interactive local testing (ADK web playground) |
 | `agents-cli run "prompt"` | Run agent with a single prompt (non-interactive) |
 | `agents-cli playground --port PORT` | Start playground on a custom port |
-| `agents-cli test` | Run unit and integration tests |
-| `agents-cli test --unit-only` | Run only unit tests |
-| `agents-cli test --integration-only` | Run only integration tests |
 | `agents-cli lint` | Check code quality |
 | `agents-cli lint --fix` | Auto-fix linting issues |
 | `agents-cli lint --mypy` | Also run mypy type checking |
