@@ -13,7 +13,7 @@ agents-cli bundles **7 skills** that give your coding agent deep knowledge acros
 |-------|-------------------------------|
 | `google-agents-cli-workflow` | Development lifecycle, code preservation, model selection |
 | `google-agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks |
-| `google-agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
+| `google-agents-cli-scaffold` | Project scaffolding — `create`, `enhance`, `upgrade` |
 | `google-agents-cli-eval` | Evaluation — metrics, evalsets, LLM-as-judge |
 | `google-agents-cli-deploy` | Deployment — Agent Engine, Cloud Run, GKE, CI/CD |
 | `google-agents-cli-publish` | Gemini Enterprise registration |
@@ -180,7 +180,7 @@ You can drive the entire workflow from your terminal — no coding agent needed.
 
 ```bash
 # Create a minimal agent project
-agents-cli init my-agent --prototype --yes
+agents-cli create my-agent --prototype --yes
 
 # Install dependencies and start the dev playground
 cd my-agent

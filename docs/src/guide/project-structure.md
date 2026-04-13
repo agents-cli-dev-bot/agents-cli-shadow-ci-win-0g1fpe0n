@@ -2,7 +2,7 @@
 
 *For developers who want to understand the layout of a generated agent project.*
 
-When you run `agents-cli init my-agent --prototype --yes`, you get a ready-to-run project. This page explains what each file does.
+When you run `agents-cli create my-agent --prototype --yes`, you get a ready-to-run project. This page explains what each file does.
 
 ---
 
@@ -111,7 +111,7 @@ session_type = "in_memory"
 ```
 
 - **`[tool.agents-cli]`** — tells `agents-cli` commands where your agent code is.
-- **`[tool.agents-cli.create_params]`** — records how the project was created. Used by `agents-cli upgrade` to preserve your configuration.
+- **`[tool.agents-cli.create_params]`** — records how the project was created. Used by `agents-cli scaffold upgrade` to preserve your configuration.
 
 ### `tests/eval/evalsets/basic.evalset.json`
 
@@ -136,7 +136,7 @@ These are read by the agent at runtime. Set them to match your Google Cloud proj
 
 ## With Deployment Infrastructure
 
-When you create a project with a deployment target (or add one with `agents-cli enhance`), additional directories appear:
+When you create a project with a deployment target (or add one with `agents-cli scaffold enhance`), additional directories appear:
 
 ```
 my-agent/
@@ -165,11 +165,11 @@ Start with a prototype and add infrastructure when you need it:
 
 ```bash
 # Add Cloud Run deployment
-agents-cli enhance --deployment-target cloud_run
+agents-cli scaffold enhance --deployment-target cloud_run
 
 # Add a RAG datastore
-agents-cli enhance --datastore vertex_ai_search
+agents-cli scaffold enhance --datastore vertex_ai_search
 
 # Preview changes without applying
-agents-cli enhance --deployment-target cloud_run --dry-run
+agents-cli scaffold enhance --deployment-target cloud_run --dry-run
 ```

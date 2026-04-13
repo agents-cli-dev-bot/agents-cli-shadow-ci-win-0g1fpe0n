@@ -23,7 +23,7 @@ You'll start with the default agent template — an assistant that can look up w
 ## 1. Create the Project
 
 ```bash
-agents-cli init my-first-agent --prototype --yes
+agents-cli create my-first-agent --prototype --yes
 cd my-first-agent
 agents-cli install
 ```
@@ -211,7 +211,7 @@ For the full evaluation workflow — writing test cases, adding metrics, the eva
 Once your agent passes evals, deploy it. First, add a deployment target (prototype projects don't include one):
 
 ```bash
-agents-cli enhance --deployment-target cloud_run
+agents-cli scaffold enhance --deployment-target cloud_run
 ```
 
 Set your Google Cloud project and provision infrastructure:
@@ -242,7 +242,7 @@ agents-cli deploy --status
 
 | Step | What happened |
 |------|--------------|
-| `agents-cli init --prototype --yes` | Created a project with agent code, tests, and eval sets |
+| `agents-cli create --prototype --yes` | Created a project with agent code, tests, and eval sets |
 | `agents-cli dev` | Started the ADK playground for interactive testing |
 | `agents-cli run "..."` | Tested the agent from the terminal |
 | Edited `agent.py` | Customized the persona and added a tool |

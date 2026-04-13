@@ -94,7 +94,7 @@ root_agent = Agent(
                     "python",
                     "-m",
                     "google.agents.cli.main",
-                    "init",
+                    "create",
                     project_name,
                     "--agent",
                     f"local@{remote_template}",
@@ -193,11 +193,12 @@ packages = ["assistant"]
             try:
                 os.chdir(project_dir)
 
-                # Run enhance command with custom agent directory
+                # Run scaffold enhance command with custom agent directory
                 cmd = [
                     "python",
                     "-m",
                     "google.agents.cli.main",
+                    "scaffold",
                     "enhance",
                     ".",
                     "--agent-directory",
@@ -272,11 +273,12 @@ session_type = "in_memory"
             try:
                 os.chdir(project_dir)
 
-                # Run enhance command without CLI agent directory (should read from pyproject.toml)
+                # Run scaffold enhance without CLI agent directory (should read from pyproject.toml)
                 cmd = [
                     "python",
                     "-m",
                     "google.agents.cli.main",
+                    "scaffold",
                     "enhance",
                     ".",
                     "--auto-approve",
@@ -329,11 +331,12 @@ instruction: You are a helpful assistant.
 """
         (agent_dir / "root_agent.yaml").write_text(yaml_content)
 
-        # Run enhance command with YAML agent directory
+        # Run scaffold enhance with YAML agent directory
         cmd = [
             "python",
             "-m",
             "google.agents.cli.main",
+            "scaffold",
             "enhance",
             ".",
             "--agent-directory",
@@ -439,7 +442,7 @@ deployment_targets = ["{deployment_target}"]
                     "python",
                     "-m",
                     "google.agents.cli.main",
-                    "init",
+                    "create",
                     project_name,
                     "--agent",
                     f"local@{remote_template}",

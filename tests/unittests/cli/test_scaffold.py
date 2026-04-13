@@ -12,52 +12,59 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for agents init/enhance scaffold commands."""
+"""Tests for scaffold command group (create/enhance/upgrade)."""
 
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
 
 
-class TestInitCommand:
-    """Tests for agents init."""
+class TestCreateCommand:
+    """Tests for agents-cli create (top-level alias)."""
 
-    def test_init_help(self):
+    def test_create_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["init", "--help"])
+        result = runner.invoke(main, ["create", "--help"])
         assert result.exit_code == 0
-        # Vendored ACLI create command help text
         assert "create" in result.output.lower() or "project" in result.output.lower()
 
-    def test_init_command_registered(self):
-        """Init command is registered in main CLI."""
+    def test_create_command_registered(self):
+        """Create command is registered as top-level alias."""
         runner = CliRunner()
         result = runner.invoke(main, ["--help"])
-        assert "init" in result.output
+        assert "create" in result.output
 
-
-class TestEnhanceCommand:
-    """Tests for agents enhance."""
-
-    def test_enhance_help(self):
+    def test_scaffold_create_help(self):
+        """scaffold create subcommand works."""
         runner = CliRunner()
-        result = runner.invoke(main, ["enhance", "--help"])
+        result = runner.invoke(main, ["scaffold", "create", "--help"])
         assert result.exit_code == 0
 
-    def test_enhance_command_registered(self):
-        """Enhance command is registered in main CLI."""
+
+class TestScaffoldGroup:
+    """Tests for agents-cli scaffold command group."""
+
+    def test_scaffold_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["--help"])
+        result = runner.invoke(main, ["scaffold", "--help"])
+        assert result.exit_code == 0
+        assert "create" in result.output
         assert "enhance" in result.output
+        assert "upgrade" in result.output
+
+    def test_scaffold_enhance_help(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["scaffold", "enhance", "--help"])
+        assert result.exit_code == 0
+
+    def test_scaffold_upgrade_help(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["scaffold", "upgrade", "--help"])
+        assert result.exit_code == 0
 
 
 class TestAdditionalAcliCommands:
-    """Tests for upgrade and publish commands."""
-
-    def test_upgrade_help(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["upgrade", "--help"])
-        assert result.exit_code == 0
+    """Tests for publish command."""
 
     def test_publish_help(self):
         runner = CliRunner()

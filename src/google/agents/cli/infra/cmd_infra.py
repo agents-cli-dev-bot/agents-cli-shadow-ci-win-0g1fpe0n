@@ -74,7 +74,7 @@ def cmd_infra_dev(project, auto_approve, interactive):
         raise click.ClickException(
             f"Terraform directory '{tf_dir}' not found.\n"
             "  Ensure your project was scaffolded with a deployment target that includes Terraform.\n"
-            "  Run 'agents-cli enhance' to add deployment infrastructure."
+            "  Run 'agents-cli scaffold enhance' to add deployment infrastructure."
         )
 
     run(

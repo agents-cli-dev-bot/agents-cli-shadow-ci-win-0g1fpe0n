@@ -159,7 +159,7 @@ Once evaluation thresholds are met:
 1. Check if the project has a deployment target configured — run `agents-cli info` to see current config
 2. If the project is a prototype (no deployment target), add deployment support first:
    ```bash
-   agents-cli enhance . --deployment-target <target>
+   agents-cli scaffold enhance . --deployment-target <target>
    ```
    See `/google-agents-cli-deploy` for the deployment target decision matrix (Agent Engine vs Cloud Run vs GKE).
 3. Deploy when ready: `agents-cli deploy`
@@ -289,9 +289,9 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 
 | Command | Purpose |
 |---|---|
-| `agents-cli init <name>` | Create a new project |
-| `agents-cli enhance .` | Add deployment / CI-CD to project |
-| `agents-cli upgrade` | Upgrade project to newer agents-cli version |
+| `agents-cli scaffold create <name>` | Create a new project |
+| `agents-cli scaffold enhance .` | Add deployment / CI-CD to project |
+| `agents-cli scaffold upgrade` | Upgrade project to newer agents-cli version |
 
 ### Development
 

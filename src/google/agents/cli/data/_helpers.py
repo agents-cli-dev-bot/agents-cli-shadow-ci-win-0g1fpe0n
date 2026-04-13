@@ -60,7 +60,7 @@ def require_rag_project(cfg):
             "This command requires a project with RAG / data ingestion support.\n"
             f"  Current base_template: {base_template or 'not set'}\n\n"
             "  To add RAG capabilities to your project, run:\n"
-            "    agents-cli enhance"
+            "    agents-cli scaffold enhance"
         )
 
 

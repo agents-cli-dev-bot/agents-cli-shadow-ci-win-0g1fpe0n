@@ -320,6 +320,6 @@ User says: "tool_trajectory_avg_score is 0, what's wrong?"
 
 - `/google-agents-cli-workflow` — Development workflow and the spec-driven build-evaluate-deploy lifecycle
 - `/google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
-- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli scaffold create` / `scaffold enhance`
 - `/google-agents-cli-deploy` — Deployment targets, CI/CD pipelines, and production workflows
 - `/google-agents-cli-observability` — Cloud Trace, logging, and monitoring for debugging agent behavior

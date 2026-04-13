@@ -4,7 +4,7 @@ description: >
   This skill should be used when the user wants to "create an agent project",
   "build me a new agent", "add CI/CD to my project", "add deployment",
   "enhance my project", or "upgrade my project".
-  Covers `agents-cli init`, `enhance`, and `upgrade` commands,
+  Covers `agents-cli scaffold create`, `scaffold enhance`, and `scaffold upgrade` commands,
   template options, deployment targets, and the prototype-first workflow.
   Do NOT use for writing agent code (use google-agents-cli-adk-code) or
   deployment operations (use google-agents-cli-deploy).
@@ -49,7 +49,7 @@ Assumes you have a clear understanding of the agent's purpose and constraints �
 ### Create a New Project
 
 ```bash
-agents-cli init <project-name> \
+agents-cli scaffold create <project-name> \
   --agent <template> \
   --deployment-target <target> \
   --region <region> \
@@ -58,7 +58,7 @@ agents-cli init <project-name> \
 
 **Constraints:**
 - Project name must be **26 characters or less**, lowercase letters, numbers, and hyphens only.
-- Do NOT `mkdir` the project directory before running `init` — the CLI creates it automatically. If you mkdir first, `init` will fail or behave unexpectedly.
+- Do NOT `mkdir` the project directory before running `create` — the CLI creates it automatically. If you mkdir first, `create` will fail or behave unexpectedly.
 - Auto-detect the guidance filename based on the IDE you are running in and pass `--agent-guidance-filename` accordingly (`GEMINI.md` for Gemini CLI, `CLAUDE.md` for Claude Code, `AGENTS.md` for OpenAI Codex/other).
 - When enhancing an existing project, check where the agent code lives. If it's not in `app/`, pass `--agent-directory <dir>` (e.g. `--agent-directory agent`). Getting this wrong causes enhance to miss or misplace files.
 
@@ -66,13 +66,13 @@ agents-cli init <project-name> \
 
 | File | Contents |
 |------|----------|
-| `references/flags.md` | Full flag reference for `init` and `enhance` commands |
+| `references/flags.md` | Full flag reference for `create` and `enhance` commands |
 
 ### Enhance an Existing Project
 
 ```bash
-agents-cli enhance . --deployment-target <target>
-agents-cli enhance . --cicd-runner <runner>
+agents-cli scaffold enhance . --deployment-target <target>
+agents-cli scaffold enhance . --cicd-runner <runner>
 ```
 
 Run this from inside the project directory (or pass the path instead of `.`).
@@ -82,10 +82,10 @@ Run this from inside the project directory (or pass the path instead of `.`).
 Upgrade an existing project to a newer agents-cli version, intelligently applying updates while preserving your customizations:
 
 ```bash
-agents-cli upgrade                # Upgrade current directory
-agents-cli upgrade <project-path> # Upgrade specific project
-agents-cli upgrade --dry-run      # Preview changes without applying
-agents-cli upgrade --auto-approve  # Auto-apply non-conflicting changes
+agents-cli scaffold upgrade                # Upgrade current directory
+agents-cli scaffold upgrade <project-path> # Upgrade specific project
+agents-cli scaffold upgrade --dry-run      # Preview changes without applying
+agents-cli scaffold upgrade --auto-approve  # Auto-apply non-conflicting changes
 ```
 
 ### Execution Modes
@@ -98,10 +98,10 @@ The CLI defaults to **strict programmatic mode** — all required params must be
 
 ```bash
 # Add deployment to an existing prototype (strict programmatic)
-agents-cli enhance . --deployment-target agent_engine
+agents-cli scaffold enhance . --deployment-target agent_engine
 
 # Add CI/CD pipeline (ask: GitHub Actions or Cloud Build?)
-agents-cli enhance . --cicd-runner github_actions
+agents-cli scaffold enhance . --cicd-runner github_actions
 ```
 
 ---
@@ -127,16 +127,16 @@ agents-cli enhance . --cicd-runner github_actions
 
 ### "Prototype First" Pattern (Recommended)
 
-Start with `--prototype` to skip CI/CD and Terraform. Focus on getting the agent working first, then add deployment later with `enhance`:
+Start with `--prototype` to skip CI/CD and Terraform. Focus on getting the agent working first, then add deployment later with `scaffold enhance`:
 
 ```bash
 # Step 1: Create a prototype
-agents-cli init my-agent --agent adk --prototype
+agents-cli scaffold create my-agent --agent adk --prototype
 
 # Step 2: Iterate on the agent code...
 
 # Step 3: Add deployment when ready
-agents-cli enhance . --deployment-target agent_engine
+agents-cli scaffold enhance . --deployment-target agent_engine
 ```
 
 ### Agent Engine and session_type
@@ -171,7 +171,7 @@ Use `setup-datastore` — **not** `infra dev`. Both provision the datastore, but
 When you need specific files (Terraform, CI/CD workflows, Dockerfile) but don't want to scaffold the current project directly, create a temporary reference project in `/tmp/`:
 
 ```bash
-agents-cli init /tmp/ref-project \
+agents-cli scaffold create /tmp/ref-project \
   --agent adk \
   --deployment-target cloud_run
 ```
@@ -188,7 +188,7 @@ This is useful for:
 ## Critical Rules
 
 - **NEVER change the model** in existing code unless explicitly asked
-- **NEVER `mkdir` before `init`** — the CLI creates the directory; pre-creating it causes enhance mode instead of create mode
+- **NEVER `mkdir` before `create`** — the CLI creates the directory; pre-creating it causes enhance mode instead of create mode
 - **NEVER create a Git repo or push to remote without asking** — confirm repo name, public vs private, and whether the user wants it created at all
 - **Always ask before choosing CI/CD runner** — present GitHub Actions and Cloud Build as options, don't default silently
 - **Agent Engine clears session_type** — if deploying to `agent_engine`, remove any `session_type` setting from your code
@@ -203,7 +203,7 @@ This is useful for:
 Using scaffold as reference:
 User says: "I need a Dockerfile for my non-standard project"
 Actions:
-1. Create temp project: `agents-cli init /tmp/ref --agent adk --deployment-target cloud_run`
+1. Create temp project: `agents-cli scaffold create /tmp/ref --agent adk --deployment-target cloud_run`
 2. Copy relevant files (Dockerfile, etc.) from /tmp/ref
 3. Delete temp project
 Result: Infrastructure files adapted to the actual project
@@ -214,7 +214,7 @@ A2A project:
 User says: "Build me a Python agent that exposes A2A and deploys to Cloud Run"
 Actions:
 1. Follow the standard flow (understand requirements, choose architecture, scaffold)
-2. `agents-cli init my-a2a-agent --agent adk_a2a --deployment-target cloud_run --prototype`
+2. `agents-cli scaffold create my-a2a-agent --agent adk_a2a --deployment-target cloud_run --prototype`
 Result: Valid A2A imports and Dockerfile — no manual A2A code written.
 
 ---

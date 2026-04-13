@@ -44,8 +44,8 @@ Ask the user: Option A (simple single-project) or Option B (full CI/CD pipeline 
 | `agents-cli lint` | Check code quality |
 | `agents-cli infra dev` | Set up dev infrastructure (Terraform) |
 | `agents-cli deploy` | Deploy to dev |
-| `agents-cli enhance` | Add deployment target or CI/CD to project |
-| `agents-cli upgrade` | Upgrade project to latest version |
+| `agents-cli scaffold enhance` | Add deployment target or CI/CD to project |
+| `agents-cli scaffold upgrade` | Upgrade project to latest version |
 
 ---
 

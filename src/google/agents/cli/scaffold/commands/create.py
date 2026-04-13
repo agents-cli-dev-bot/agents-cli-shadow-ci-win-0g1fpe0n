@@ -1091,12 +1091,12 @@ def create(
     if final_deployment == "none":
         console.print(
             "\n[bold cyan]💡 Tip[/]\n"
-            "   Add a deployment target later with: [cyan]agents-cli enhance[/]"
+            "   Add a deployment target later with: [cyan]agents-cli scaffold enhance[/]"
         )
     elif final_cicd_runner == "skip":
         console.print(
             "\n[bold cyan]💡 Tip[/]\n"
-            "   Once ready for production, run: [cyan]agents-cli enhance[/]"
+            "   Once ready for production, run: [cyan]agents-cli scaffold enhance[/]"
         )
 
     # Determine the correct path to display based on whether output_dir was specified

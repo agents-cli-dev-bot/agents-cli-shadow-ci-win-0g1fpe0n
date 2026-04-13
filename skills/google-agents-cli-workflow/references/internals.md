@@ -5,13 +5,13 @@ by the CLI — for debugging, customization, or edge cases — use these directl
 
 ## Scaffolding
 
-The `init`, `enhance`, and `upgrade` commands are the top-level CLI wrappers. They use `cookiecutter` internally to render templates from `src/google/agents/cli/scaffold/`. There is no simpler underlying command — see the source at `src/google/agents/cli/scaffold/commands/`.
+The `create`, `enhance`, and `upgrade` commands live under `agents-cli scaffold`. They use `cookiecutter` internally to render templates from `src/google/agents/cli/scaffold/`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`. See the source at `src/google/agents/cli/scaffold/commands/`.
 
 Full flag reference:
 ```bash
-agents-cli init --help
-agents-cli enhance --help
-agents-cli infra prod --help
+agents-cli scaffold create --help
+agents-cli scaffold enhance --help
+agents-cli scaffold upgrade --help
 ```
 
 ## Dev & Testing

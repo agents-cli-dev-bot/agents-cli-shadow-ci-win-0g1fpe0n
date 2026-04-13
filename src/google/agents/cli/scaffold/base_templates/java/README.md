@@ -116,7 +116,7 @@ Use `make inspector` to launch the A2A Protocol Inspector for interactive testin
 To upgrade this project to the latest agents-cli version:
 
 ```bash
-uvx google-agents-cli upgrade
+uvx google-agents-cli scaffold upgrade
 ```
 
 This intelligently merges updates while preserving your customizations. Use `--dry-run` to preview changes first.

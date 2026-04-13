@@ -64,7 +64,7 @@ Choose the right deployment target based on your requirements:
 
 **Task tracking:** Deployment involves multiple sequential steps (infra setup, CI/CD configuration, deploy, verification). Use a task list to track progress through these steps — skipping one often causes failures in later steps that are hard to trace back.
 
-1. If prototype (no deployment target), first enhance: `agents-cli enhance . --deployment-target <target>`
+1. If prototype (no deployment target), first enhance: `agents-cli scaffold enhance . --deployment-target <target>`
 2. **Notify the human**: "Eval scores meet thresholds and tests pass. Ready to deploy to dev?"
 3. **Wait for explicit approval**
 4. Once approved: `agents-cli deploy`
@@ -298,6 +298,6 @@ For registering deployed agents with Gemini Enterprise, see `/google-agents-cli-
 - `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
 - `/google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
 - `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
-- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli init` / `enhance`
+- `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli scaffold create` / `scaffold enhance`
 - `/google-agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
 - `/google-agents-cli-publish` — Gemini Enterprise registration

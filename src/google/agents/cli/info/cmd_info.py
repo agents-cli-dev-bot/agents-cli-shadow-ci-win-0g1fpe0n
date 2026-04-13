@@ -77,7 +77,7 @@ def cmd_info(as_json: bool) -> None:
             click.echo()
             click.echo("No agent project found in the current directory or any parent.")
             click.echo("  Run this command from within a project, or create one:")
-            click.echo("    agents-cli init my-agent")
+            click.echo("    agents-cli create my-agent")
         return
 
     cfg = read_project_config(str(project_root))

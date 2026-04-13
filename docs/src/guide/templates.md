@@ -17,7 +17,7 @@
 The default template. Creates a ReAct agent using the [Agent Development Kit](https://google.github.io/adk-docs/) with a sample tool. Start here if you are new to ADK or building a general-purpose agent.
 
 ```bash
-agents-cli init my-agent --agent adk
+agents-cli create my-agent --agent adk
 ```
 
 ### adk_a2a
@@ -25,7 +25,7 @@ agents-cli init my-agent --agent adk
 Extends the base `adk` template with [Agent-to-Agent (A2A) protocol](https://google.github.io/A2A/) support. Use this when your agent needs to interoperate with agents built on other frameworks (LangGraph, CrewAI, etc.) or when building a distributed multi-agent system.
 
 ```bash
-agents-cli init my-agent --agent adk_a2a
+agents-cli create my-agent --agent adk_a2a
 ```
 
 ### agentic_rag
@@ -33,7 +33,7 @@ agents-cli init my-agent --agent adk_a2a
 A document Q&A agent with a built-in RAG (Retrieval-Augmented Generation) pipeline. Includes data ingestion infrastructure for indexing documents into a vector store and retrieving them at query time.
 
 ```bash
-agents-cli init my-agent --agent agentic_rag --datastore vertex_ai_search
+agents-cli create my-agent --agent agentic_rag --datastore vertex_ai_search
 ```
 
 During project creation, choose a datastore backend:

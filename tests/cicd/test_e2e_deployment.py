@@ -953,7 +953,7 @@ class TestE2EDeployment:
             new_project_dir = project_root / "target" / project_name
 
             # Remove stale project directory from a previous retry so
-            # agents-cli init can recreate it from scratch.
+            # agents-cli create can recreate it from scratch.
             if new_project_dir.exists():
                 logger.info(
                     f"🗑️ Removing stale project directory from previous attempt: {new_project_dir}"
@@ -961,11 +961,11 @@ class TestE2EDeployment:
                 shutil.rmtree(new_project_dir)
 
             if config.use_enhance:
-                # Init as prototype, then enhance with deployment target
+                # Create as prototype, then enhance with deployment target
                 run_command(
                     [
                         "agents-cli",
-                        "init",
+                        "create",
                         project_name,
                         "--prototype",
                         "--output-dir",
@@ -978,6 +978,7 @@ class TestE2EDeployment:
 
                 enhance_cmd = [
                     "agents-cli",
+                    "scaffold",
                     "enhance",
                     ".",
                     "--base-template",
@@ -1011,7 +1012,7 @@ class TestE2EDeployment:
             else:
                 cmd = [
                     "agents-cli",
-                    "init",
+                    "create",
                     project_name,
                     "--agent",
                     config.agent,

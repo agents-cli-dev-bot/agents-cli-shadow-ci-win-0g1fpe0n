@@ -131,7 +131,7 @@ def check_cli_version(cfg: ProjectConfig) -> None:
         click.echo(
             f"\n⚠️  Version mismatch: project was scaffolded with agents-cli {acli_version},"
             f" running {__version__}.\n"
-            "   Upgrade the project: agents-cli upgrade\n"
+            "   Upgrade the project: agents-cli scaffold upgrade\n"
         )
 
 
@@ -194,7 +194,7 @@ def chdir_project_root(dir: Path | None = None) -> None:
         raise click.ClickException(
             "No pyproject.toml found in the current directory or its parents.\n"
             "  Run this command from your project root, or create a project first:\n"
-            "    agents-cli init my-agent"
+            "    agents-cli create my-agent"
         )
     click.echo(f"Using project root directory: {root}")
     os.chdir(root)
@@ -221,7 +221,7 @@ def require_deployment_target(cfg: ProjectConfig) -> None:
             "No deployment target configured.\n"
             "  Set deployment_target in [tool.agents-cli] in pyproject.toml,\n"
             "  or add deployment support to your project:\n"
-            "    agents-cli enhance"
+            "    agents-cli scaffold enhance"
         )
 
 
@@ -231,7 +231,7 @@ def require_a2a_project(cfg: ProjectConfig) -> None:
         raise click.ClickException(
             "This command requires an A2A agent project (is_a2a = true).\n"
             "  To add A2A support to your project, run:\n"
-            "    agents-cli enhance"
+            "    agents-cli scaffold enhance"
         )
 
 

@@ -24,16 +24,16 @@ Write your answers into a `DESIGN_SPEC.md` at minimum covering: overview, exampl
 Create a new project from a template:
 
 ```bash
-agents-cli init my-agent
+agents-cli create my-agent
 ```
 
 Choose your agent template (`adk`, `adk_a2a`, `agentic_rag`) and deployment target during creation. For fast prototyping without infrastructure decisions:
 
 ```bash
-agents-cli init my-agent --prototype --yes
+agents-cli create my-agent --prototype --yes
 ```
 
-You can add deployment support later with `agents-cli enhance`.
+You can add deployment support later with `agents-cli scaffold enhance`.
 
 See [Agent Templates](templates.md) for all options.
 
@@ -95,7 +95,7 @@ Once evaluation thresholds are met, deploy to Google Cloud.
 1. **Add a deployment target** (if you started with `--prototype`):
 
     ```bash
-    agents-cli enhance --deployment-target cloud_run
+    agents-cli scaffold enhance --deployment-target cloud_run
     ```
 
 2. **Provision infrastructure**:

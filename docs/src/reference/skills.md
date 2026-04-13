@@ -42,7 +42,7 @@ Covers ADK vs A2A registration modes, programmatic and interactive usage, flag r
 
 ## `google-agents-cli-scaffold`
 
-Covers `agents-cli init`, `enhance`, `extract`, and `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
+Covers `agents-cli scaffold create`, `scaffold enhance`, and `scaffold upgrade` commands, template options, deployment targets, and the prototype-first workflow.
 
 ---
 

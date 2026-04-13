@@ -39,7 +39,7 @@ from google.agents.cli.info.cmd_info import cmd_info
 from google.agents.cli.infra.cmd_cicd import cicd_group, setup_cicd
 from google.agents.cli.infra.cmd_infra import infra_group
 from google.agents.cli.publish.cmd_publish import publish_group
-from google.agents.cli.scaffold.commands.create import create as cmd_init
+from google.agents.cli.scaffold.commands.create import create as cmd_create
 from google.agents.cli.scaffold.commands.enhance import enhance as cmd_enhance
 from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade
 from google.agents.cli.setup.cmd_auth import cmd_login, cmd_status
@@ -89,11 +89,12 @@ def main():
 
     \b
     Quick start:
-      agents-cli setup          Install skills to your coding agent
-      agents-cli init my-agent  Create a new agent project
-      agents-cli dev            Start the local playground
-      agents-cli eval           Run evaluations
-      agents-cli deploy         Deploy the agent
+      agents-cli setup                 Install skills to your coding agent
+      agents-cli create my-agent       Create a new agent project
+      agents-cli scaffold enhance .    Add deployment/CI-CD to a project
+      agents-cli dev                   Start the local playground
+      agents-cli eval                  Run evaluations
+      agents-cli deploy                Deploy the agent
     """
     # Disable gcloud interactive prompts for all CLI subprocesses
     # unless the user explicitly passes --interactive / -i.
@@ -115,10 +116,27 @@ main.add_command(cmd_update, "update")
 main.add_command(cmd_login, "login")
 main.add_command(cmd_status, "status")
 
-# Scaffold commands
-main.add_command(cmd_init, "init")
-main.add_command(cmd_enhance, "enhance")
-main.add_command(cmd_upgrade, "upgrade")
+
+# Scaffold command group
+@click.group("scaffold")
+def scaffold_group():
+    """Scaffold, enhance, and upgrade agent projects.
+
+    \b
+    Subcommands:
+      create   Create a new agent project
+      enhance  Add deployment target or CI/CD to an existing project
+      upgrade  Upgrade project to a newer agents-cli version
+    """
+
+
+scaffold_group.add_command(cmd_create, "create")
+scaffold_group.add_command(cmd_enhance, "enhance")
+scaffold_group.add_command(cmd_upgrade, "upgrade")
+main.add_command(scaffold_group)
+
+# Top-level alias: agents-cli create → agents-cli scaffold create
+main.add_command(cmd_create, "create")
 
 # Dev commands
 main.add_command(cmd_dev, "dev")

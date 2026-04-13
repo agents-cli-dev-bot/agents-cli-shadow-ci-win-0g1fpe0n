@@ -34,9 +34,9 @@ src/google/agents/cli/
 │
 ├── scaffold/                # Project scaffolding (vendored from Agent Starter Pack)
 │   ├── commands/
-│   │   ├── create.py        # agents-cli init
-│   │   ├── enhance.py       # agents-cli enhance
-│   │   └── upgrade.py       # agents-cli upgrade
+│   │   ├── create.py        # agents-cli scaffold create (alias: agents-cli create)
+│   │   ├── enhance.py       # agents-cli scaffold enhance
+│   │   └── upgrade.py       # agents-cli scaffold upgrade
 │   ├── utils/               # Template processing, helpers, lock generation
 │   ├── agents/              # Agent templates (adk, adk_a2a, agentic_rag)
 │   ├── base_templates/      # Base project templates (python/)
@@ -93,7 +93,7 @@ Skills are installed to coding agents via `agents-cli setup` and provide context
 
 - **google-agents-cli-workflow** — Always-active development lifecycle guide. Covers the spec-driven workflow (understand, build, evaluate, deploy), code preservation rules, model selection, and troubleshooting.
 - **google-agents-cli-adk-code** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
-- **google-agents-cli-scaffold** — Project creation and enhancement guide. Covers `init`, `enhance`, `upgrade` commands, template options, deployment targets, and the prototype-first workflow.
+- **google-agents-cli-scaffold** — Project creation and enhancement guide. Covers `scaffold create`, `scaffold enhance`, `scaffold upgrade` commands, template options, deployment targets, and the prototype-first workflow.
 - **google-agents-cli-eval** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
 - **google-agents-cli-deploy** — Deployment to Google Cloud. Agent Engine vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, and rollback.
 - **google-agents-cli-publish** — Platform registration. Gemini Enterprise registration workflows, ADK vs A2A modes, CI/CD examples, and troubleshooting.
@@ -135,10 +135,10 @@ Template processing follows this hierarchy (later layers override earlier ones):
 
 - **Thin wrappers**: Most commands (`dev`, `run`, `serve`, `lint`, `test`, `install`) are thin wrappers that call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`, which prints the command before executing.
 - **Dependency sync**: `lint`, `test`, and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
-- **Scaffolding**: The `init`, `enhance`, `upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`.
+- **Scaffolding**: The `scaffold create`, `scaffold enhance`, `scaffold upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`.
 - **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
 - **Skills setup**: Uses `npx skills` CLI to install bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
-- **Post-scaffold injection**: After `agents-cli init`, `inject_agents_cli()` adds `agents-cli` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
+- **Post-scaffold injection**: After `agents-cli scaffold create`, `inject_agents_cli()` adds `agents-cli` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
 
 ---
 
@@ -148,7 +148,10 @@ Template processing follows this hierarchy (later layers override earlier ones):
 agents-cli setup              # Install skills to coding agents
 agents-cli login              # Authenticate with Google Cloud or AI Studio
 agents-cli status             # Show authentication status
-agents-cli init my-agent      # Create new agent project
+agents-cli create my-agent    # Create new agent project (alias for scaffold create)
+agents-cli scaffold create    # Create new agent project
+agents-cli scaffold enhance   # Add deployment/CI-CD to project
+agents-cli scaffold upgrade   # Upgrade project to newer version
 agents-cli dev                # Start local playground (adk web)
 agents-cli run "prompt"       # Run agent with a single prompt
 agents-cli serve              # Start local agent backend server
@@ -159,8 +162,6 @@ agents-cli info               # Show project config and CLI version
 agents-cli eval               # Run evaluations
 agents-cli compare            # Compare two eval result files
 agents-cli deploy             # Deploy agent
-agents-cli enhance            # Add deployment/CI-CD to project
-agents-cli upgrade            # Upgrade project to newer version
 agents-cli infra dev          # Provision dev infrastructure
 agents-cli infra prod         # Set up CI/CD pipeline
 agents-cli setup-datastore    # Provision datastore infra for RAG
@@ -189,7 +190,7 @@ Template changes require a specific workflow because you're modifying Jinja temp
 #### 1. Generate a Test Instance
 
 ```bash
-uv run agents-cli init mytest -p -s -y -d cloud_run --output-dir target
+uv run agents-cli scaffold create mytest -p -s -y -d cloud_run --output-dir target
 ```
 
 Flags: `-p` (prototype), `-s` (skip checks), `-y` (auto-approve), `-d` (deployment target), `--output-dir target` (gitignored output).
@@ -402,7 +403,7 @@ from google.agents.cli._output import emit, ExitCode
 - **Single source of truth for constants.** Extract magic strings and repeated values into module-level constants. Import the constant rather than duplicating the string. Example: `METADATA_FILE` is defined once in `deploy/_operation.py` and imported wherever needed.
 - **Don't silently swallow exceptions.** Avoid bare `except Exception: pass`. At minimum, log the error with `logging.warning()`. If a silent fallback is intentional (e.g., graceful degradation for optional features), add a comment explaining the rationale.
 - **Use `logging.warning()` for all warnings.** Don't use `click.echo(..., err=True)` for warnings — we are converging on `logging` everywhere (see b/499673325). Use `click.echo()` only for normal user-facing CLI output (stdout).
-- **Provide actionable error messages.** Tell the user what went wrong AND how to fix it. Example: *"data_ingestion folder is missing — rerun `agents-cli enhance` to restore it"* is better than *"folder not found"*.
+- **Provide actionable error messages.** Tell the user what went wrong AND how to fix it. Example: *"data_ingestion folder is missing — rerun `agents-cli scaffold enhance` to restore it"* is better than *"folder not found"*.
 - **Comment non-obvious behavior.** If code does something surprising (e.g., overriding a URL because of kubectl port-forward semantics), add a brief comment explaining why. Don't comment obvious code.
 - **Python 3.10 compatibility.** The project requires `>=3.10`. Avoid 3.11+ APIs — e.g., use `datetime.timezone.utc` instead of `datetime.UTC`.
 - **CLI flag naming.** Follow gcloud conventions. Use `--yes` / `--auto-approve` (via the `@require_confirmation()` decorator in `_trust.py`) for non-interactive mode. Use `--force` only for overwrite/destructive semantics, not as a synonym for auto-approve.

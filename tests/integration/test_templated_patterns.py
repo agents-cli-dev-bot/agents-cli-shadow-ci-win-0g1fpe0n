@@ -118,7 +118,7 @@ def _run_agent_test(
             "python",
             "-m",
             "google.agents.cli.main",
-            "init",
+            "create",
             project_name,
             "--agent",
             agent,

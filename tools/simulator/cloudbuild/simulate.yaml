@@ -49,7 +49,7 @@ steps:
         export PATH="/workspace/.cli-tools/node_modules/.bin:$$HOME/.local/bin:$$PATH"
         echo "agents-cli version: $$(agents-cli --version)"
 
-        # Set WHEEL_GCS_URI so agents-cli init bakes the wheel URI into generated CI/CD pipelines
+        # Set WHEEL_GCS_URI so agents-cli create bakes the wheel URI into generated CI/CD pipelines
         export WHEEL_GCS_URI=$$(cat /workspace/wheel_gcs_uri.txt)
 
         # google-agents-cli is not on PyPI, so "uvx google-agents-cli" fails.

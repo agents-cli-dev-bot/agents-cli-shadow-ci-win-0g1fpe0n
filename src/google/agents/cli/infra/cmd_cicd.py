@@ -665,7 +665,7 @@ def setup_cicd(
         )
         console.print(
             "\nTo add deployment and CI/CD configuration, run:\n"
-            "  [cyan]agents-cli enhance[/]\n"
+            "  [cyan]agents-cli scaffold enhance[/]\n"
         )
         raise SystemExit(1)
 

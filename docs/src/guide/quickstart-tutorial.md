@@ -37,7 +37,7 @@ Your coding agent activates the `google-agents-cli-workflow` and `google-agents-
 - Scaffold the project:
 
 ```
-agents-cli init caveman-agent --prototype --yes
+agents-cli create caveman-agent --prototype --yes
 cd caveman-agent && agents-cli install
 ```
 
@@ -117,7 +117,7 @@ Your coding agent activates the `google-agents-cli-deploy` skill and:
 - Adds deployment infrastructure:
 
 ```
-agents-cli enhance --deployment-target cloud_run
+agents-cli scaffold enhance --deployment-target cloud_run
 ```
 
 - Provisions dev resources and deploys:

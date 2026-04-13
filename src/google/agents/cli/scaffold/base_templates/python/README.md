@@ -104,10 +104,10 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 | Command | What It Does |
 |---------|--------------|
 {%- if cookiecutter.cicd_runner == 'skip' %}
-| `agents-cli enhance` | Add CI/CD pipelines and Terraform infrastructure |
+| `agents-cli scaffold enhance` | Add CI/CD pipelines and Terraform infrastructure |
 {%- endif %}
 | `agents-cli infra prod` | One-command setup of entire CI/CD pipeline + infrastructure |
-| `agents-cli upgrade` | Auto-upgrade to latest version while preserving customizations |
+| `agents-cli scaffold upgrade` | Auto-upgrade to latest version while preserving customizations |
 
 ---
 
@@ -123,7 +123,7 @@ agents-cli deploy
 ```
 {%- if cookiecutter.cicd_runner == 'skip' %}
 
-To add CI/CD and Terraform, run `agents-cli enhance`.
+To add CI/CD and Terraform, run `agents-cli scaffold enhance`.
 {%- endif %}
 To set up your production infrastructure, run `agents-cli infra prod`.
 

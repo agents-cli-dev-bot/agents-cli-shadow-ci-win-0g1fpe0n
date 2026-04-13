@@ -72,7 +72,7 @@ def _run_template_linting(
             "python",
             "-m",
             "google.agents.cli.main",
-            "init",
+            "create",
             project_name,
             "--agent",
             agent,

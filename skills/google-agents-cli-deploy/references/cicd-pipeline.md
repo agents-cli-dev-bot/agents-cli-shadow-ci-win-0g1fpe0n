@@ -10,7 +10,7 @@
 **Steps:**
 1. If prototype, first add Terraform/CI-CD files using the Agents CLI (see `/google-agents-cli-scaffold` for full options):
    ```bash
-   agents-cli enhance . --cicd-runner github_actions
+   agents-cli scaffold enhance . --cicd-runner github_actions
    ```
 
 2. Ensure you're logged in to GitHub CLI:

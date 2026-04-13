@@ -36,7 +36,7 @@ Compared to the always-on [Cloud Trace telemetry](cloud-trace.md), this plugin p
 Use the `--bq-analytics` flag during project creation:
 
 ```bash
-agents-cli init my-agent \
+agents-cli create my-agent \
   -a adk \
   -d cloud_run \
   --bq-analytics

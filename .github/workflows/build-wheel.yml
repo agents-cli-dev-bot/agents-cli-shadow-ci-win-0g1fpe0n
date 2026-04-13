@@ -53,5 +53,5 @@ jobs:
       - name: 'Pip install'
         run: 'pip install dist/*.whl'
 
-      - name: 'Verify init'
-        run: 'agents-cli init my-agent-$(date +%s) -a agentic_rag -ds vertex_ai_search -d agent_engine --auto-approve'
+      - name: 'Verify create'
+        run: 'agents-cli create my-agent-$(date +%s) -a agentic_rag -ds vertex_ai_search -d agent_engine --auto-approve'

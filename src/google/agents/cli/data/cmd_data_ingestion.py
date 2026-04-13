@@ -66,7 +66,7 @@ def cmd_data_ingestion(project, region, collection_id, remote):
         if not Path("data_ingestion").is_dir():
             raise click.ClickException(
                 "data-ingestion requires a data_ingestion/ folder but it is missing.\n"
-                "  Run 'agents-cli enhance' to restore it."
+                "  Run 'agents-cli scaffold enhance' to restore it."
             )
 
         pipeline_dir = "data_ingestion/data_ingestion_pipeline"

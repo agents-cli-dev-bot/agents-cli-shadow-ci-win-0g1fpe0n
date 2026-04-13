@@ -67,7 +67,7 @@ A Go agent built with Google's Agent Development Kit (ADK).
 | Command | What It Does |
 |---------|--------------|
 | `uvx google-agents-cli setup-cicd` | One-command setup of entire CI/CD pipeline + infrastructure |
-| `uvx google-agents-cli upgrade` | Auto-upgrade to latest version while preserving customizations |
+| `uvx google-agents-cli scaffold upgrade` | Auto-upgrade to latest version while preserving customizations |
 
 ---
 

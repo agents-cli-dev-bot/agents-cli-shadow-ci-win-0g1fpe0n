@@ -1,6 +1,6 @@
 # Command Flag Reference
 
-## `agents-cli init` Flags
+## `agents-cli scaffold create` Flags
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
@@ -21,9 +21,9 @@
 | `--auto-approve` / `--yes` | `-y` | off | Non-interactive: skip prompts, use defaults for missing params |
 | `--interactive` | `-i` | off | Interactive mode: show menus and prompts (for use in terminals) |
 
-For all available flags, run `agents-cli init --help`.
+For all available flags, run `agents-cli scaffold create --help`.
 
-## `agents-cli enhance` Flags
+## `agents-cli scaffold enhance` Flags
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
@@ -44,4 +44,4 @@ For all available flags, run `agents-cli init --help`.
 | `--auto-approve` / `--yes` | `-y` | off | Non-interactive: skip prompts, use defaults for missing params |
 | `--interactive` | `-i` | off | Interactive mode: show menus and prompts (for use in terminals) |
 
-For all available flags, run `agents-cli enhance --help`.
+For all available flags, run `agents-cli scaffold enhance --help`.

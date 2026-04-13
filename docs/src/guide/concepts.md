@@ -9,7 +9,7 @@ Agents are built using Google's [Agent Development Kit (ADK)](https://google.git
 ## How to Use agents-cli
 
 1. **With a coding agent** — install the skills, then tell your coding agent what to build. It uses the skills to make the right decisions at each step.
-2. **Without a coding agent** — run all CLI commands directly from your terminal. `agents-cli init`, `eval`, `deploy`, and every other command work standalone.
+2. **Without a coding agent** — run all CLI commands directly from your terminal. `agents-cli create`, `eval`, `deploy`, and every other command work standalone.
 
 ### Skills
 
@@ -21,7 +21,7 @@ agents-cli bundles 7 skills that give your coding agent deep knowledge across th
 |-------|-------------------------------|
 | `google-agents-cli-workflow` | Development lifecycle, code preservation rules, model selection |
 | `google-agents-cli-adk-code` | ADK Python API — agents, tools, orchestration, callbacks, state |
-| `google-agents-cli-scaffold` | Project scaffolding — `init`, `enhance`, `upgrade` |
+| `google-agents-cli-scaffold` | Project scaffolding — `create`, `enhance`, `upgrade` |
 | `google-agents-cli-eval` | Evaluation methodology — metrics, evalsets, LLM-as-judge |
 | `google-agents-cli-deploy` | Deployment — Agent Engine, Cloud Run, GKE, CI/CD, secrets |
 | `google-agents-cli-publish` | Gemini Enterprise registration |
@@ -35,7 +35,7 @@ agents-cli covers five phases of agent development:
 
 | Phase | What happens | Key commands |
 |-------|-------------|--------------|
-| **Scaffold** | Create a project with agent code, tests, and eval sets | `agents-cli init` |
+| **Scaffold** | Create a project with agent code, tests, and eval sets | `agents-cli create` |
 | **Build** | Write agent logic — instructions, tools, business logic | `agents-cli dev`, `agents-cli run` |
 | **Evaluate** | Validate agent behavior with structured test cases | `agents-cli eval` |
 | **Deploy** | Ship to Google Cloud (Agent Engine, Cloud Run, or GKE) | `agents-cli deploy` |
