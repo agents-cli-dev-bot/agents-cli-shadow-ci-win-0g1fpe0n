@@ -26,9 +26,13 @@ Use the `agents-cli` CLI to create new ADK agent projects or enhance existing on
 
 ---
 
-## Step 1: Choose Architecture
+## Prerequisite: Clarify Requirements (MANDATORY for new projects)
 
-Assumes you have a clear understanding of the agent's purpose and constraints — including deployment preference, datastore needs, A2A, CI/CD, and session storage. If not, see **Phase 0** of `/google-agents-cli-workflow` first; it has the full list of questions to ask the user.
+**Before scaffolding a new project, load `/google-agents-cli-workflow` and complete Phase 0** — clarify the user's requirements before running any `scaffold create` command. Ask what the agent should do, what tools/APIs it needs, and whether they want a prototype or full deployment.
+
+---
+
+## Step 1: Choose Architecture
 
 **Mapping user choices to CLI flags:**
 
@@ -187,6 +191,7 @@ This is useful for:
 
 ## Critical Rules
 
+- **NEVER skip requirements clarification** — load `/google-agents-cli-workflow` Phase 0 and clarify the user's intent before running `scaffold create`
 - **NEVER change the model** in existing code unless explicitly asked
 - **NEVER `mkdir` before `create`** — the CLI creates the directory; pre-creating it causes enhance mode instead of create mode
 - **NEVER create a Git repo or push to remote without asking** — confirm repo name, public vs private, and whether the user wants it created at all
