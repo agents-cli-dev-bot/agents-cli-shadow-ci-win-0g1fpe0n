@@ -724,6 +724,14 @@ def create(
     requires_data_ingestion = config and config.get("settings", {}).get(
         "requires_data_ingestion"
     )
+
+    # Only agents that support data ingestion (e.g. agentic_rag) have the
+    # required terraform resources for --datastore
+    if datastore and not requires_data_ingestion:
+        raise click.UsageError(
+            f"'{final_agent}' agent does not support data ingestion. "
+            "Use 'agentic_rag' agent for data ingestion support."
+        )
     include_data_ingestion = bool(datastore) or bool(requires_data_ingestion)
 
     if include_data_ingestion and not datastore and early_agent_language == "python":

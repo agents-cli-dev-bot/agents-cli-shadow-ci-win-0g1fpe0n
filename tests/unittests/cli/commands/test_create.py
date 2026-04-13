@@ -73,6 +73,13 @@ def mock_get_available_agents() -> Generator[MagicMock, None, None]:
                 "framework": "adk",
                 "priority": 100,
             },
+            3: {
+                "name": "agentic_rag",
+                "description": "RAG Agent",
+                "language": "python",
+                "framework": "adk",
+                "priority": 50,
+            },
         }
         yield mock
 
@@ -111,11 +118,22 @@ class TestCreateCommand:
             "frontend": "None",
         }
 
+        rag_config = {
+            **template_config,
+            "name": "agentic_rag",
+            "description": "RAG Agent",
+            "settings": {
+                **template_config["settings"],
+                "requires_data_ingestion": True,
+            },
+        }
+
         for agent in ["custom_a2a", "another-agent", "adk", "adk_a2a", "agentic_rag"]:
             template_dir = base_path / agent / ".template"
             fs.create_dir(template_dir)
+            config = rag_config if agent == "agentic_rag" else template_config
             fs.create_file(
-                template_dir / "templateconfig.yaml", contents=yaml.dump(template_config)
+                template_dir / "templateconfig.yaml", contents=yaml.dump(config)
             )
 
     @pytest.mark.usefixtures(
@@ -136,7 +154,7 @@ class TestCreateCommand:
             [
                 "test-project",
                 "--agent",
-                "1",
+                "agentic_rag",
                 "--deployment-target",
                 "cloud_run",
                 "--datastore",
@@ -368,8 +386,8 @@ class TestCreateCommand:
                 "google.agents.cli.scaffold.commands.create.display_more_options_submenu"
             ) as mock_submenu,
         ):
-            # Option 3 = More Options (2 agents + 1)
-            mock_prompt.return_value = 3
+            # Option 4 = More Options (3 agents + 1)
+            mock_prompt.return_value = 4
             mock_submenu.return_value = AgentSelectionResult(agent="adk")
             result = display_agent_selection()
 
