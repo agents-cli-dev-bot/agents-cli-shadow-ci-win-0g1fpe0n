@@ -26,7 +26,12 @@ from google.agents.cli._runner import run
 
 @click.command("playground")
 @click.option("--port", default=8080, help="Port for the playground server.")
-def cmd_playground(port):
+@click.option(
+    "--reload_agents/--no-reload_agents",
+    default=True,
+    help="Enable / disable live reload when agent code changes.",
+)
+def cmd_playground(port, reload_agents):
     """Start the local agent playground.
 
     \b
@@ -39,4 +44,6 @@ def cmd_playground(port):
     args = ["uv", "run", "adk", "web", "."]
     if port != 8080:
         args.extend(["--port", str(port)])
+    if reload_agents:
+        args.append("--reload_agents")
     run(args, check_err_msg="Failed to start playground")

@@ -43,21 +43,31 @@ class TestPlaygroundCommand:
         assert result.exit_code == 0
         assert "playground" in result.output.lower()
 
-    def test_playground_calls_uv_run_adk_web(self):
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch(
-                "google.agents.cli.dev.cmd_playground.read_project_config",
-                return_value=_mock_project_config(),
-            ),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["playground"])
-            call_args = mock_run.call_args[0][0]
-            assert call_args == ["uv", "run", "adk", "web", "."]
+    @patch(
+        "google.agents.cli.dev.cmd_playground.read_project_config",
+        return_value=_mock_project_config(),
+    )
+    @patch(
+        "google.agents.cli._runner.subprocess.run", return_value=MagicMock(returncode=0)
+    )
+    def test_playground_calls_uv_run_adk_web(self, mock_run, mock_read_config):
+        runner = CliRunner()
+        runner.invoke(main, ["playground"])
+        call_args = mock_run.call_args[0][0]
+        assert call_args == ["uv", "run", "adk", "web", ".", "--reload_agents"]
+
+    @patch(
+        "google.agents.cli.dev.cmd_playground.read_project_config",
+        return_value=_mock_project_config(),
+    )
+    @patch(
+        "google.agents.cli._runner.subprocess.run", return_value=MagicMock(returncode=0)
+    )
+    def test_playground_no_reload_agents(self, mock_run, mock_read_config):
+        runner = CliRunner()
+        runner.invoke(main, ["playground", "--no-reload_agents"])
+        call_args = mock_run.call_args[0][0]
+        assert call_args == ["uv", "run", "adk", "web", "."]
 
 
 class TestRunCommand:
