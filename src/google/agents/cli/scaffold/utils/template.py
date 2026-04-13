@@ -96,10 +96,12 @@ CONDITIONAL_FILES = {
     # CI/CD runner conditional files (base_template)
     ".cloudbuild": lambda c: c.get("cicd_runner") == "google_cloud_build",
     ".github": lambda c: c.get("cicd_runner") == "github_actions",
-    "deployment/terraform/build_triggers.tf": (
+    "deployment/terraform/cicd/build_triggers.tf": (
         lambda c: c.get("cicd_runner") == "google_cloud_build"
     ),
-    "deployment/terraform/wif.tf": (lambda c: c.get("cicd_runner") == "github_actions"),
+    "deployment/terraform/cicd/wif.tf": (
+        lambda c: c.get("cicd_runner") == "github_actions"
+    ),
     # Agent-specific conditional files
     "{agent_directory}/app_utils/gcs.py": (lambda c: c.get("agent_name") == "adk_live"),
     "{agent_directory}/app_utils/expose_app.py": lambda c: c.get("is_adk_live"),
@@ -107,48 +109,48 @@ CONDITIONAL_FILES = {
     "{agent_directory}/app_utils/executor": lambda c: c.get("is_a2a"),
     "tests/helpers.py": lambda c: c.get("is_a2a"),
     # Agent Engine deployment target conditionals
-    "deployment/terraform/service.tf": _exclude_adk_live_agent_engine,
-    "deployment/terraform/dev/service.tf": _exclude_adk_live_agent_engine,
+    "deployment/terraform/cicd/service.tf": _exclude_adk_live_agent_engine,
+    "deployment/terraform/single-project/service.tf": _exclude_adk_live_agent_engine,
     # Data ingestion conditional (only for vertex_ai_vector_search)
     "data_ingestion": lambda c: c.get("datastore_type") == "vertex_ai_vector_search",
     # Datastore-specific terraform files (vertex_ai_search vs vertex_ai_vector_search)
-    "deployment/terraform/vertex_ai_search.tf": (
+    "deployment/terraform/cicd/vertex_ai_search.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_search"
     ),
-    "deployment/terraform/vertex_ai_search_variables.tf": (
+    "deployment/terraform/cicd/vertex_ai_search_variables.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_search"
     ),
-    "deployment/terraform/vertex_ai_search_github.tf": (
+    "deployment/terraform/cicd/vertex_ai_search_github.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_search"
     ),
-    "deployment/terraform/dev/vertex_ai_search.tf": (
+    "deployment/terraform/single-project/vertex_ai_search.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_search"
     ),
-    "deployment/terraform/dev/vertex_ai_search_variables.tf": (
+    "deployment/terraform/single-project/vertex_ai_search_variables.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_search"
     ),
-    "deployment/terraform/vector_search.tf": (
+    "deployment/terraform/cicd/vector_search.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
-    "deployment/terraform/vector_search_variables.tf": (
+    "deployment/terraform/cicd/vector_search_variables.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
-    "deployment/terraform/vector_search_github.tf": (
+    "deployment/terraform/cicd/vector_search_github.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
-    "deployment/terraform/vector_search_iam.tf": (
+    "deployment/terraform/cicd/vector_search_iam.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
-    "deployment/terraform/vector_search_service_accounts.tf": (
+    "deployment/terraform/cicd/vector_search_service_accounts.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
-    "deployment/terraform/dev/vector_search.tf": (
+    "deployment/terraform/single-project/vector_search.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
-    "deployment/terraform/dev/vector_search_variables.tf": (
+    "deployment/terraform/single-project/vector_search_variables.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
-    "deployment/terraform/dev/vector_search_iam.tf": (
+    "deployment/terraform/single-project/vector_search_iam.tf": (
         lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
     ),
     # Datastore-specific terraform scripts (vertex_ai_search vs vertex_ai_vector_search)
@@ -1657,7 +1659,7 @@ def process_template(
                         # Keep dev terraform for datastore/GKE setup, remove staging/prod
                         # Also keep sql/ since dev/telemetry.tf references ../sql/
                         terraform_dir = deployment_dir / "terraform"
-                        dirs_to_keep = {"dev", "sql", "scripts"}
+                        dirs_to_keep = {"single-project", "sql", "scripts"}
                         if terraform_dir.exists():
                             for item in terraform_dir.iterdir():
                                 if item.name not in dirs_to_keep:
@@ -1674,7 +1676,7 @@ def process_template(
                                 else:
                                     item.unlink()
                         logging.debug(
-                            f"Prototype mode: preserved deployment/terraform/dev/, cleaned rest of {deployment_dir}"
+                            f"Prototype mode: preserved deployment/terraform/single-project/, cleaned rest of {deployment_dir}"
                         )
                     else:
                         shutil.rmtree(deployment_dir)

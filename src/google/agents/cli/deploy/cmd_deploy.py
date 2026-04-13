@@ -478,7 +478,7 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
 
     if dry_run:
         if not image:
-            tf_dir = "deployment/terraform/dev"
+            tf_dir = "deployment/terraform/single-project"
             click.echo(f"  Would run: terraform -chdir={tf_dir} init")
             click.echo(
                 f"  Would run: terraform -chdir={tf_dir} apply -auto-approve"
@@ -496,7 +496,7 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
 
     # Step 1: Targeted Terraform (local dev only)
     if not image:
-        tf_dir = "deployment/terraform/dev"
+        tf_dir = "deployment/terraform/single-project"
         click.echo("\n🏗️  Provisioning infrastructure with Terraform...")
         run(
             ["terraform", f"-chdir={tf_dir}", "init"],

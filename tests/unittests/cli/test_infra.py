@@ -27,7 +27,7 @@ def setup_project(fs):
     fs.create_file(
         "pyproject.toml", contents="[project]\nname = 'test'\n[tool.agents-cli]\n"
     )
-    fs.create_dir("deployment/terraform/dev")
+    fs.create_dir("deployment/terraform/single-project")
 
 
 class TestInfraProjectCommand:
@@ -45,7 +45,7 @@ class TestInfraProjectCommand:
         assert "single-project" in result.output.lower()
 
     def test_infra_project_calls_terraform(self):
-        """Runs terraform init + apply in deployment/terraform/dev/."""
+        """Runs terraform init + apply in deployment/terraform/single-project/."""
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -59,7 +59,7 @@ class TestInfraProjectCommand:
             # Should have terraform init and terraform apply calls
             assert any(
                 "terraform" in cmd
-                and "-chdir=deployment/terraform/dev" in cmd
+                and "-chdir=deployment/terraform/single-project" in cmd
                 and "init" in cmd
                 for cmd in calls
             )

@@ -442,8 +442,8 @@ class TestSetupCICD:
         """Test setup with GitHub PAT authentication"""
         # Create base project structure in fake fs
         fs.create_file("pyproject.toml", contents="[project]\nname = 'test'\n")
-        fs.create_file("deployment/terraform/variables.tf")
-        fs.create_dir("deployment/terraform/vars")
+        fs.create_file("deployment/terraform/cicd/variables.tf")
+        fs.create_dir("deployment/terraform/cicd/vars")
         fs.create_dir(".github/workflows")
 
         # Create source templates that get copied

@@ -780,8 +780,8 @@ class TestE2EDeployment:
             except Exception as e:
                 logger.error(f"Error deleting GitHub repository: {e}")
 
-            logger.info("Destroying dev terraform resources...")
-            dev_tf_dir = new_project_dir / "deployment" / "terraform" / "dev"
+            logger.info("Destroying single-project terraform resources...")
+            dev_tf_dir = new_project_dir / "deployment" / "terraform" / "single-project"
             if dev_tf_dir.exists():
                 try:
                     run_command(
@@ -795,10 +795,12 @@ class TestE2EDeployment:
                         check=False,
                     )
                 except Exception as e:
-                    logger.error(f"Error destroying dev terraform resources: {e}")
+                    logger.error(
+                        f"Error destroying single-project terraform resources: {e}"
+                    )
 
-            logger.info("Destroying prod/staging terraform resources...")
-            prod_tf_dir = new_project_dir / "deployment" / "terraform"
+            logger.info("Destroying CI/CD terraform resources...")
+            prod_tf_dir = new_project_dir / "deployment" / "terraform" / "cicd"
             if prod_tf_dir.exists():
                 try:
                     run_command(
@@ -812,9 +814,7 @@ class TestE2EDeployment:
                         check=False,
                     )
                 except Exception as e:
-                    logger.error(
-                        f"Error destroying prod/staging terraform resources: {e}"
-                    )
+                    logger.error(f"Error destroying CI/CD terraform resources: {e}")
 
         except Exception as e:
             logger.error(f"Error during cleanup: {e}")
@@ -828,7 +828,7 @@ class TestE2EDeployment:
         if "--cicd-runner" in extra_params and "github_actions" in extra_params:
             return "github_actions"
 
-        tf_dir = project_dir / "deployment" / "terraform"
+        tf_dir = project_dir / "deployment" / "terraform" / "cicd"
         if (tf_dir / "wif.tf").exists():
             return "github_actions"
 
@@ -837,7 +837,12 @@ class TestE2EDeployment:
     def update_datastore_name(self, project_root: Path, project_name: str) -> None:
         """Update datastore name in dev and prod/staging env.tfvars"""
         dev_vars_path = (
-            project_root / "deployment" / "terraform" / "dev" / "vars" / "env.tfvars"
+            project_root
+            / "deployment"
+            / "terraform"
+            / "single-project"
+            / "vars"
+            / "env.tfvars"
         )
         if dev_vars_path.exists():
             with open(dev_vars_path, encoding="utf-8") as f:
@@ -853,7 +858,9 @@ class TestE2EDeployment:
 
             logger.info("✅ Updated datastore name in dev env.tfvars")
 
-        prod_vars_path = project_root / "deployment" / "terraform" / "vars" / "env.tfvars"
+        prod_vars_path = (
+            project_root / "deployment" / "terraform" / "cicd" / "vars" / "env.tfvars"
+        )
         if prod_vars_path.exists():
             with open(prod_vars_path, encoding="utf-8") as f:
                 content = f.read()
@@ -886,10 +893,14 @@ class TestE2EDeployment:
         )
 
         telemetry_files = [
-            project_dir / "deployment" / "terraform" / "telemetry.tf",
-            project_dir / "deployment" / "terraform" / "telemetry_outputs.tf",
-            project_dir / "deployment" / "terraform" / "dev" / "telemetry.tf",
-            project_dir / "deployment" / "terraform" / "dev" / "telemetry_outputs.tf",
+            project_dir / "deployment" / "terraform" / "cicd" / "telemetry.tf",
+            project_dir / "deployment" / "terraform" / "cicd" / "telemetry_outputs.tf",
+            project_dir / "deployment" / "terraform" / "single-project" / "telemetry.tf",
+            project_dir
+            / "deployment"
+            / "terraform"
+            / "single-project"
+            / "telemetry_outputs.tf",
         ]
 
         for tf_file in telemetry_files:

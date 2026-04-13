@@ -12,7 +12,7 @@ Scaffolded projects include a `Dockerfile` using single-stage build with `uv` fo
 
 ## Kubernetes Resources (Terraform-Managed)
 
-All Kubernetes resources are managed by Terraform in `deployment/terraform/service.tf` (staging/prod) and `deployment/terraform/dev/service.tf` (dev). CI/CD pipelines only update the container image via `kubectl set image`.
+All Kubernetes resources are managed by Terraform in `deployment/terraform/cicd/service.tf` (staging/prod) and `deployment/terraform/single-project/service.tf` (single-project). CI/CD pipelines only update the container image via `kubectl set image`.
 
 | Resource | Purpose |
 |----------|---------|

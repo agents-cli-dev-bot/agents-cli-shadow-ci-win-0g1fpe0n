@@ -8,13 +8,13 @@
 
 | Scenario | Location |
 |----------|----------|
-| Dev-only infrastructure | `deployment/terraform/dev/` |
-| CI/CD environments (staging/prod) | `deployment/terraform/` |
+| Single-project infrastructure | `deployment/terraform/single-project/` |
+| CI/CD environments (staging/prod) | `deployment/terraform/cicd/` |
 
 ## Example: Custom Resources
 
 ```hcl
-# deployment/terraform/dev/custom_resources.tf
+# deployment/terraform/single-project/custom_resources.tf
 
 resource "google_pubsub_topic" "events" {
   name    = "${var.project_name}-events"
@@ -56,10 +56,10 @@ resource "google_eventarc_trigger" "storage_trigger" {
 
 **For CI/CD environments (staging/prod):**
 
-Add resources to `deployment/terraform/` (applies to staging and prod):
+Add resources to `deployment/terraform/cicd/` (applies to staging and prod):
 
 ```hcl
-# deployment/terraform/custom_resources.tf
+# deployment/terraform/cicd/custom_resources.tf
 # Resources here are created in BOTH staging and prod projects
 # Use for_each with local.deploy_project_ids for multi-environment
 
@@ -93,7 +93,7 @@ resource "google_bigquery_dataset_iam_member" "app_editor" {
 
 ```bash
 # For single-project infrastructure
-agents-cli infra single-project  # Runs terraform apply in deployment/terraform/dev/
+agents-cli infra single-project  # Runs terraform apply in deployment/terraform/single-project/
 
 # For CI/CD, infrastructure is applied automatically on push
 ```
@@ -126,7 +126,7 @@ agents-cli infra single-project  # Runs terraform apply in deployment/terraform/
 By default, `setup-cicd` creates a GCS bucket for remote Terraform state:
 
 ```hcl
-# Auto-configured backend in deployment/terraform/backend.tf
+# Auto-configured backend in deployment/terraform/cicd/backend.tf
 terraform {
   backend "gcs" {
     bucket = "{cicd_project}-terraform-state"
@@ -148,7 +148,7 @@ agents-cli infra cicd \
   --local-state
 ```
 
-Local state is stored in `deployment/terraform/terraform.tfstate`. This is suitable for single-developer projects but not recommended for teams (state conflicts).
+Local state is stored in `deployment/terraform/cicd/terraform.tfstate`. This is suitable for single-developer projects but not recommended for teams (state conflicts).
 
 ### Importing Existing Resources
 
@@ -156,7 +156,7 @@ If resources already exist (e.g., created manually or by a previous deployment),
 
 ```bash
 # Import a Cloud Run service
-cd deployment/terraform/dev
+cd deployment/terraform/single-project
 terraform import google_cloud_run_v2_service.app \
   projects/PROJECT_ID/locations/REGION/services/SERVICE_NAME
 

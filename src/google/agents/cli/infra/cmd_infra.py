@@ -28,7 +28,7 @@ def infra_group():
 
     \b
     Subcommands:
-      single-project  Single-project GCP infrastructure setup
+      single-project  Optional — custom infrastructure for a single GCP project
       cicd            Set up CI/CD pipelines and multi-environment infrastructure
       datastore       Provision datastore infrastructure for RAG agents
     """
@@ -53,14 +53,16 @@ def infra_group():
     help="Enable interactive confirmation prompt.",
 )
 def cmd_infra_single_project(project, auto_approve, interactive):
-    """Provision single-project infrastructure.
+    """Provision single-project infrastructure (optional).
 
-    Runs Terraform in deployment/terraform/dev/ to set up service accounts,
-    IAM bindings, and telemetry resources. Use this when you want to provision
-    infrastructure in a single GCP project.
+    Not required for basic deployments — `agents-cli deploy` works out of the
+    box using smart defaults (default Compute Engine service account,
+    on-the-fly resource provisioning). Run this when you need custom setup
+    such as a dedicated service account, pre-provisioned secrets, or specific
+    IAM bindings.
 
     \b
-    Runs: terraform init + terraform apply in deployment/terraform/dev/
+    Runs: terraform init + terraform apply in deployment/terraform/single-project/
     """
     chdir_project_root()
 
@@ -69,7 +71,7 @@ def cmd_infra_single_project(project, auto_approve, interactive):
         "Install Terraform: https://developer.hashicorp.com/terraform/install",
     )
 
-    tf_dir = "deployment/terraform/dev"
+    tf_dir = "deployment/terraform/single-project"
 
     if not Path(tf_dir).is_dir():
         raise click.ClickException(
@@ -80,7 +82,7 @@ def cmd_infra_single_project(project, auto_approve, interactive):
 
     run(
         ["terraform", f"-chdir={tf_dir}", "init"],
-        check_err_msg="Terraform init failed for dev",
+        check_err_msg="Terraform init failed for single-project",
     )
 
     if interactive:
@@ -94,4 +96,4 @@ def cmd_infra_single_project(project, auto_approve, interactive):
     if project:
         apply_args.extend(["-var", f"dev_project_id={project}"])
 
-    run(apply_args, check_err_msg="Terraform apply failed for dev")
+    run(apply_args, check_err_msg="Terraform apply failed for single-project")

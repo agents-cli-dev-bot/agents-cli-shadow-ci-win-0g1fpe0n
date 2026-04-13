@@ -22,7 +22,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     # This job targets the 'production' environment, which is automatically
-    # created by the Terraform setup in `deployment/terraform/github.tf`.
+    # created by the Terraform setup in `deployment/terraform/cicd/github.tf`.
     # To enable manual approval for deployments, you must add a protection
     # rule to this environment in your GitHub repository settings.
     #

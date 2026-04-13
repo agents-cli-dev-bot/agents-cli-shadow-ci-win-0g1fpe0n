@@ -201,15 +201,15 @@ jobs:
           # allow token.actions.githubusercontent.com on the CICD project.
           # Example: "adk,agent_engine,--cicd-runner,github_actions"
 
-      - name: 'Check if dev terraform changed'
+      - name: 'Check if single-project terraform changed'
         id: 'check-dev-tf'
         shell: 'bash'
         run: |
-          if echo '${{ steps.changed-files.outputs.all_changed_files }}' | grep -q 'terraform/dev'; then
+          if echo '${{ steps.changed-files.outputs.all_changed_files }}' | grep -q 'terraform/single-project'; then
             echo "changed=true" >> $GITHUB_OUTPUT
-            echo "Dev terraform files changed — will include dev infra deployment"
+            echo "Single-project terraform files changed — will include single-project infra deployment"
           else
-            echo "No dev terraform changes — skipping dev infra deployment"
+            echo "No single-project terraform changes — skipping single-project infra deployment"
           fi
 
   e2e-test:

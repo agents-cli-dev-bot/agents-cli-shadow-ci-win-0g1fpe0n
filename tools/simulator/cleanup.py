@@ -48,26 +48,29 @@ def cleanup(workdir: Path) -> None:
     if project_dir:
         tf_root = project_dir / "deployment" / "terraform"
 
-        # Destroy dev terraform first (skip if no state)
-        dev_tf = tf_root / "dev"
-        if (dev_tf / ".terraform").exists() or (dev_tf / "terraform.tfstate").exists():
-            log.info("Destroying dev terraform resources...")
+        # Destroy single-project terraform first (skip if no state)
+        single_project_tf = tf_root / "single-project"
+        if (single_project_tf / ".terraform").exists() or (
+            single_project_tf / "terraform.tfstate"
+        ).exists():
+            log.info("Destroying single-project terraform resources...")
             _run(
                 ["terraform", "destroy", "-auto-approve", "-var-file=vars/env.tfvars"],
-                cwd=dev_tf,
+                cwd=single_project_tf,
             )
         else:
-            log.info("No dev terraform state, skipping")
+            log.info("No single-project terraform state, skipping")
 
-        # Then prod/staging (skip if no state)
-        if (tf_root / ".terraform").exists() or (tf_root / "terraform.tfstate").exists():
-            log.info("Destroying prod/staging terraform resources...")
+        # Then CI/CD (skip if no state)
+        cicd_tf = tf_root / "cicd"
+        if (cicd_tf / ".terraform").exists() or (cicd_tf / "terraform.tfstate").exists():
+            log.info("Destroying CI/CD terraform resources...")
             _run(
                 ["terraform", "destroy", "-auto-approve", "-var-file=vars/env.tfvars"],
-                cwd=tf_root,
+                cwd=cicd_tf,
             )
         else:
-            log.info("No prod/staging terraform state, skipping")
+            log.info("No CI/CD terraform state, skipping")
     else:
         log.info("No deployment/terraform directory found, skipping terraform cleanup")
 
@@ -82,9 +85,7 @@ def cleanup(workdir: Path) -> None:
                     text=True,
                     check=True,
                 )
-                repo_slug = "/".join(
-                    result.stdout.strip().rstrip(".git").split("/")[-2:]
-                )
+                repo_slug = "/".join(result.stdout.strip().rstrip(".git").split("/")[-2:])
                 if repo_slug:
                     log.info("Deleting GitHub repo: %s", repo_slug)
                     _run(["gh", "repo", "delete", repo_slug, "--yes"])

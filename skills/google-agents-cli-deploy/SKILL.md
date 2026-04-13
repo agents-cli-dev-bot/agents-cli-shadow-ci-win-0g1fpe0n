@@ -77,7 +77,7 @@ Choose the right deployment target based on your requirements:
 
 ### Single-Project Infrastructure Setup (Optional — Advanced)
 
-`agents-cli infra single-project` runs `terraform apply` in `deployment/terraform/dev/`. Use this to **provision single-project GCP infrastructure without CI/CD** (service accounts, IAM bindings, telemetry resources, Artifact Registry). Also useful to test things in a single project before going to production. It is NOT required for deploying.
+`agents-cli infra single-project` runs `terraform apply` in `deployment/terraform/single-project/`. Use this to **provision single-project GCP infrastructure without CI/CD** (service accounts, IAM bindings, telemetry resources, Artifact Registry). Also useful to test things in a single project before going to production. It is NOT required for deploying.
 
 ```bash
 # Optional — provision infrastructure in a single GCP project

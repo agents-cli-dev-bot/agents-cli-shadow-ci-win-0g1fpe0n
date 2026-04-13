@@ -267,7 +267,7 @@ def detect_region_from_terraform_vars() -> str | None:
         str | None: The detected region, or None if not found or is default
     """
     try:
-        tf_vars_path = Path("deployment/terraform/vars/env.tfvars")
+        tf_vars_path = Path("deployment/terraform/cicd/vars/env.tfvars")
         if not tf_vars_path.exists():
             return None
 
@@ -416,17 +416,17 @@ def setup_terraform_backend(
         console.print(f"\n❌ Failed to setup state bucket: {e}")
         raise
 
-    # Create backend.tf in both root and dev directories
+    # Create backend.tf in both cicd and single-project directories
     tf_dirs = [
-        tf_dir,  # Root terraform directory
-        tf_dir / "dev",  # Dev terraform directory
+        tf_dir,  # CI/CD terraform directory
+        tf_dir.parent / "single-project",  # Single-project terraform directory
     ]
 
     for dir_path in tf_dirs:
         if dir_path.exists():
-            # Use different state prefixes for dev and prod
-            is_dev_dir = str(dir_path).endswith("/dev")
-            state_prefix = f"{repository_name}/{(is_dev_dir and 'dev') or 'prod'}"
+            # Use different state prefixes for single-project and prod
+            is_single_project = dir_path.name == "single-project"
+            state_prefix = f"{repository_name}/{(is_single_project and 'dev') or 'prod'}"
 
             backend_file = dir_path / "backend.tf"
             backend_content = f'''terraform {{
@@ -642,12 +642,12 @@ def setup_cicd(
         console.print(f"Using provided region: {region}")
 
     # Define tf_dir unconditionally (used later)
-    tf_dir = Path("deployment/terraform")
+    tf_dir = Path("deployment/terraform/cicd")
 
     # Check if Terraform structure exists (prototype projects may lack it)
     if not (tf_dir / "variables.tf").exists():
         console.print(
-            "\n❌ Terraform configuration not found in deployment/terraform/",
+            "\n❌ Terraform configuration not found in deployment/terraform/cicd/",
             style="bold red",
         )
         console.print(
@@ -854,23 +854,23 @@ def setup_cicd(
 
     console.print("✅ Updated env.tfvars with variables")
 
-    # Update dev environment vars if dev project provided
+    # Update single-project environment vars if dev project provided
     if dev_project:
-        dev_tf_vars_path = tf_dir / "dev" / "vars" / "env.tfvars"
-        if dev_tf_vars_path.exists():
-            with open(dev_tf_vars_path, "w", encoding="utf-8") as f:
+        sp_tf_vars_path = tf_dir.parent / "single-project" / "vars" / "env.tfvars"
+        if sp_tf_vars_path.exists():
+            with open(sp_tf_vars_path, "w", encoding="utf-8") as f:
                 f.write(f'dev_project_id = "{dev_project}"\n')
-            console.print("✅ Updated dev env.tfvars")
+            console.print("✅ Updated single-project env.tfvars")
 
-    # Apply dev Terraform if dev project is provided
+    # Apply single-project Terraform if dev project is provided
     if dev_project:
-        dev_tf_dir = tf_dir / "dev"
-        if dev_tf_dir.exists():
-            console.print("\n🏗️ Applying dev Terraform configuration...")
+        sp_tf_dir = tf_dir.parent / "single-project"
+        if sp_tf_dir.exists():
+            console.print("\n🏗️ Applying single-project Terraform configuration...")
             if local_state:
-                run_command(["terraform", "init", "-backend=false"], cwd=dev_tf_dir)
+                run_command(["terraform", "init", "-backend=false"], cwd=sp_tf_dir)
             else:
-                run_command(["terraform", "init"], cwd=dev_tf_dir)
+                run_command(["terraform", "init"], cwd=sp_tf_dir)
             run_command(
                 [
                     "terraform",
@@ -879,14 +879,14 @@ def setup_cicd(
                     "--var-file",
                     "vars/env.tfvars",
                 ],
-                cwd=dev_tf_dir,
+                cwd=sp_tf_dir,
             )
-            console.print("✅ Dev environment deployed")
+            console.print("✅ Single-project environment deployed")
         else:
-            console.print("ℹ️ No dev Terraform directory found")
+            console.print("ℹ️ No single-project Terraform directory found")
 
-    # Apply prod Terraform
-    console.print("\n🚀 Applying prod Terraform configuration...")
+    # Apply CI/CD Terraform
+    console.print("\n🚀 Applying CI/CD Terraform configuration...")
     if local_state:
         run_command(["terraform", "init", "-backend=false"], cwd=tf_dir)
     else:

@@ -697,7 +697,7 @@ app = App(root_agent=root_agent, name="app")
             cloud_run_files = [
                 agent_dir / "fast_api_app.py",  # Cloud Run FastAPI app
                 pathlib.Path("Dockerfile"),  # Cloud Run Dockerfile
-                pathlib.Path("deployment") / "terraform" / "service.tf",
+                pathlib.Path("deployment") / "terraform" / "cicd" / "service.tf",
             ]
 
             for cloud_run_file in cloud_run_files:

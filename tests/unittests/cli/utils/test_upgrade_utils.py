@@ -90,7 +90,7 @@ class TestCategorizeFile:
 
     def test_scaffolding_files(self) -> None:
         """Test that scaffolding files are correctly categorized."""
-        assert categorize_file("deployment/terraform/main.tf") == "scaffolding"
+        assert categorize_file("deployment/terraform/cicd/main.tf") == "scaffolding"
         assert categorize_file(".github/workflows/deploy.yaml") == "scaffolding"
         assert categorize_file("tests/conftest.py") == "scaffolding"
 

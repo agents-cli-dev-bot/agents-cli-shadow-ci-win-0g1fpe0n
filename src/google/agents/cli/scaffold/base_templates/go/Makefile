@@ -80,7 +80,7 @@ deploy:
 deploy:
 	@PROJECT_ID=$$(gcloud config get-value project) && \
 	echo "Provisioning infrastructure via Terraform..." && \
-	(cd deployment/terraform/dev && terraform init && \
+	(cd deployment/terraform/single-project && terraform init && \
 	terraform apply --var-file vars/env.tfvars --var dev_project_id=$$PROJECT_ID --auto-approve) && \
 	echo "Configuring kubectl credentials..." && \
 	gcloud container clusters get-credentials {{cookiecutter.project_name}}-dev --region us-east1 --project $$PROJECT_ID && \
@@ -117,7 +117,7 @@ backend: deploy
 # Set up development environment resources using Terraform
 setup-dev-env:
 	PROJECT_ID=$$(gcloud config get-value project) && \
-	(cd deployment/terraform/dev && terraform init && terraform apply --var-file vars/env.tfvars --var dev_project_id=$$PROJECT_ID --auto-approve)
+	(cd deployment/terraform/single-project && terraform init && terraform apply --var-file vars/env.tfvars --var dev_project_id=$$PROJECT_ID --auto-approve)
 
 # ==============================================================================
 # Testing & Code Quality

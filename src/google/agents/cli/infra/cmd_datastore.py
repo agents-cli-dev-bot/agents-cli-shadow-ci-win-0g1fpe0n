@@ -83,7 +83,7 @@ def cmd_infra_datastore(project, region):
         "Install Terraform: https://developer.hashicorp.com/terraform/install",
     )
 
-    tf_dir = "deployment/terraform/dev"
+    tf_dir = "deployment/terraform/single-project"
     tf_base = ["terraform", f"-chdir={tf_dir}"]
 
     # Init terraform
