@@ -187,7 +187,7 @@ Agents routinely skip steps with plausible-sounding excuses. Recognize these and
 | "This change is too small for a design spec" | Small changes with unclear scope cause the most rework. Write a 3-line spec if the scope is truly small. |
 | "I'll write the eval after the code works" | You can't know it works without eval. `agents-cli run` with one prompt proves nothing. |
 | "The agent responded correctly in `agents-cli run`, so eval isn't needed" | One prompt is not a test suite. Eval catches regressions, edge cases, and tool trajectory issues that a single run never will. |
-| "I'll just change the model to fix this error" | Model changes mask location/config issues. A 404 is almost always `GOOGLE_CLOUD_LOCATION`, not the model name. |
+| "I'll use a newer/better model" | The scaffolded model was chosen deliberately. Changing it without being asked violates code preservation (Principle 1) and often breaks things — wrong location, deprecated version, or 404. Your training data is likely out of date — rely on the skills and the model listing command, not your knowledge of model names. |
 | "I can skip the scaffold and set up manually" | Manual setup misses eval boilerplate, CI/CD config, and `pyproject.toml` conventions. Use `agents-cli init` even for quick experiments. |
 | "The eval is close enough, no need for more iterations" | "Close enough" degrades on edge cases. If scores aren't above threshold, keep iterating — that's what the eval-fix loop is for. |
 
@@ -232,25 +232,10 @@ Before finalizing any code replacement, verify the following:
     uv run --with google-genai python -c "
     from google import genai
     client = genai.Client(vertexai=True, location='global')
-    for m in client.models.list():
-        if 'gemini' in m.name:
-            print(m.name)
+    for m in client.models.list(): print(m.name)
     "
     ```
-  - Do NOT use older models unless explicitly requested. See [stable model versions](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions) for the full list (excludes preview models).
-
-- **Location Matters More Than Model:**
-  - If a model returns a 404, it's almost always a `GOOGLE_CLOUD_LOCATION` issue (e.g., needing `global` instead of `us-east1`).
-  - Changing the model name to "fix" a 404 is a violation — fix the location instead.
-
-- **ADK Built-in Tool Imports (Precision Required):**
-  ```python
-  # CORRECT - imports the tool instance
-  from google.adk.tools.load_web_page import load_web_page
-
-  # WRONG - imports the module, not the tool
-  from google.adk.tools import load_web_page
-  ```
+  - Do NOT use older models unless explicitly requested. For model docs, fetch `https://google.github.io/adk-docs/agents/models/google-gemini/index.md`. See also [stable model versions](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions).
 
 - **Running Python Commands:**
   - Always use `uv` to execute Python commands (e.g., `uv run python script.py`)

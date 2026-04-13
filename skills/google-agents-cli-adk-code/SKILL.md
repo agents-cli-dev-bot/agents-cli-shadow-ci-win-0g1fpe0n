@@ -38,6 +38,15 @@ root_agent = Agent(
 )
 ```
 
+> **NEVER change an existing agent's `model=` value unless the user explicitly asks.** If a Gemini model returns a 404, it's almost always a `GOOGLE_CLOUD_LOCATION` issue — run the listing command to verify availability before changing anything. For model docs, fetch `https://google.github.io/adk-docs/agents/models/google-gemini/index.md`.
+> ```bash
+> uv run --with google-genai python -c "
+> from google import genai
+> client = genai.Client(vertexai=True, location='global')
+> for m in client.models.list(): print(m.name)
+> "
+> ```
+
 ### Basic Tool
 
 ```python
@@ -49,6 +58,12 @@ def get_weather(city: str) -> dict:
 
 weather_tool = FunctionTool(func=get_weather)
 ```
+
+> **ADK built-in tool imports:** Import the tool instance, not the module.
+> ```python
+> from google.adk.tools.load_web_page import load_web_page  # CORRECT
+> from google.adk.tools import load_web_page                 # WRONG
+> ```
 
 ### Simple Callback
 
