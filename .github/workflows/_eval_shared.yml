@@ -34,6 +34,10 @@ on:
       run_prefix:
         required: true
         type: string
+      runner:
+        required: false
+        type: string
+        default: "ubuntu-24-04-n2d-standard-32"
 
 env:
   PYTHON_VERSION: "3.11"
@@ -41,12 +45,11 @@ env:
   GOOGLE_GENAI_USE_VERTEXAI: 'true'
   GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID || 'agents-cli-test-cicd-u75kiv' }}
   PRIVATE_PYTHON_INDEX: 'us-central1-python.pkg.dev/adk-coding-agents/python/simple/'
-  BUILDAH_ISOLATION: 'chroot'
 
 jobs:
   benchmark:
     name: "benchmark (${{ inputs.case_set }} / ${{ inputs.generator_set }})"
-    runs-on: 'self-hosted'
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 180
     permissions:
       contents: 'read'
@@ -63,34 +66,58 @@ jobs:
           df -h / || true
           echo "=== Kernel ==="
           uname -a || true
+
       - uses: 'actions/checkout@v4'
-
-      - name: 'Set up Python'
-        uses: 'actions/setup-python@v5'
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: 'Install uv'
-        uses: 'astral-sh/setup-uv@v5'
-
-      - name: 'Install podman'
-        run: sudo apt-get update && sudo apt-get install -y podman
 
       - name: 'Authenticate to GCP'
         id: 'auth'
-        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
+        uses: 'google-github-actions/auth@v2'
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER || 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot' }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT || 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com' }}
           token_format: 'access_token'
+
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v2'
+
+      - name: 'Install uv'
+        uses: 'astral-sh/setup-uv@v6'
+        with:
+          enable-cache: true
+
+      - name: 'Set up Python'
+        run: uv python install ${{ env.PYTHON_VERSION }}
+
+      - name: 'Install bubblewrap (case isolation)'
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap
+
+      - name: 'Set up Node.js'
+        uses: 'actions/setup-node@v4'
+        with:
+          node-version: "20"
+
+      # Version source of truth: agent-generator core/config.py
+      - name: 'Install CLI tools (Gemini CLI, Claude Code, Codex)'
+        run: |
+          npm install -g \
+            @google/gemini-cli@0.33.0 \
+            @anthropic-ai/claude-code@2.1.74 \
+            @openai/codex@0.114.0
 
       - name: 'Install agent-benchmarks from Artifact Registry'
         run: |
           set -euo pipefail
           ACCESS_TOKEN="${{ steps.auth.outputs.access_token }}"
           INDEX_URL="https://oauth2accesstoken:${ACCESS_TOKEN}@${{ env.PRIVATE_PYTHON_INDEX }}"
-          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" agent-benchmarks==0.1.dev1574+g5c18b233e
+          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" "agent-benchmarks==0.1.dev1655+g570e6bb7f"
           benchmark-runner --help
+
+      - name: 'Install agents-cli from source'
+        run: |
+          set -euo pipefail
+          uv tool install --upgrade --prerelease allow .
+          agents-cli --version || echo "agents-cli installed (no --version flag)"
+
       - name: 'Run benchmarks'
         id: 'run-benchmark'
         env:
@@ -99,13 +126,13 @@ jobs:
           REQUIRE_ALL_PASS: ${{ inputs.require_all_pass }}
           CONCURRENCY: ${{ inputs.concurrency }}
           RUN_PREFIX: ${{ inputs.run_prefix }}
+          GOOGLE_CLOUD_LOCATION: global
           BENCHMARK_VIEWER_URL: ${{ vars.BENCHMARK_VIEWER_URL }}
           BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR }}
           CLAUDE_CODE_USE_VERTEX: "1"
-          ANTHROPIC_VERTEX_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || 'agents-cli-test-cicd-u75kiv' }}
+          ANTHROPIC_VERTEX_PROJECT_ID: ${{ env.GOOGLE_CLOUD_PROJECT }}
           CLOUD_ML_REGION: us-east5
-          PODMAN_NO_USERNS: "1"
-          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          REQUIRE_BWRAP: "1"
         run: |
           set -euo pipefail
           RUN_NAME="${RUN_PREFIX}-pip-${GITHUB_RUN_NUMBER}-${CASE_SET}-$(echo ${GITHUB_SHA} | cut -c1-7)"
@@ -114,9 +141,10 @@ jobs:
             --generator-set "${GENERATOR_SET}"
             --name "${RUN_NAME}"
             --concurrency "${CONCURRENCY}"
-            --source agents-cli=.
             --user ci
             --github-summary
+            --require-all-pass
+            --config .github/benchmark-config.yaml
           )
           if [ -n "${BENCHMARK_DATA_DIR}" ]; then
             ARGS+=(--data-dir "${BENCHMARK_DATA_DIR}")
@@ -124,10 +152,8 @@ jobs:
           if [ -n "${BENCHMARK_VIEWER_URL}" ]; then
             ARGS+=(--viewer-url "${BENCHMARK_VIEWER_URL}")
           fi
-          if [ "${REQUIRE_ALL_PASS}" = "true" ]; then
-            ARGS+=(--require-all-pass)
-          fi
-          sudo -E env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" benchmark-runner "${ARGS[@]}"
+          benchmark-runner "${ARGS[@]}"
+
       - name: 'Upload partial results to GCS on failure'
         if: cancelled() || failure()
         env:

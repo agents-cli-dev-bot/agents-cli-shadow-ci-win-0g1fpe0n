@@ -78,3 +78,4 @@ jobs:
       concurrency: ${{ inputs.concurrency }}
       require_all_pass: ${{ inputs.require_all_pass }}
       run_prefix: "manual"
+      runner: "ubuntu-24-04-n2d-standard-32"

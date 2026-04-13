@@ -31,7 +31,8 @@ jobs:
       id-token: 'write'
     uses: ./.github/workflows/_eval_shared.yml
     with:
-      case_set: "agents-cli-explicit"
+      case_set: "agents-cli-sandbox"
       generator_set: "agents-cli"
-      concurrency: "5"
+      concurrency: "32"
       run_prefix: "daily"
+      runner: "ubuntu-24-04-n2d-standard-32"
