@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for agents dev/run/serve/lint/test/install commands."""
+"""Tests for agents dev/run/lint/test/install commands."""
 
 from unittest.mock import MagicMock, patch
 
@@ -267,31 +267,6 @@ class TestRunCommand:
             result = runner.invoke(main, ["run", "--remote", "Hello"])
             assert result.exit_code != 0
             assert "not found" in result.output.lower()
-
-
-class TestServeCommand:
-    def test_serve_help(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["serve", "--help"])
-        assert result.exit_code == 0
-
-    def test_serve_calls_uvicorn(self):
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch(
-                "google.agents.cli.dev.cmd_serve.read_project_config",
-                return_value=_mock_project_config(),
-            ),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["serve"])
-            call_args = mock_run.call_args[0][0]
-            assert "uvicorn" in call_args
-            assert "app.fast_api_app:app" in call_args
-            assert "--reload" in call_args
 
 
 class TestLintCommand:

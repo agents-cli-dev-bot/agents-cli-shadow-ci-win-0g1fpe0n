@@ -325,8 +325,6 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 | `agents-cli playground` | Interactive local testing (ADK web playground) |
 | `agents-cli run "prompt"` | Run agent with a single prompt (non-interactive) |
 | `agents-cli playground --port PORT` | Start playground on a custom port |
-| `agents-cli serve` | Start FastAPI backend server (uvicorn) |
-| `agents-cli serve --host HOST --port PORT` | Start backend on a custom host/port |
 | `agents-cli test` | Run unit and integration tests |
 | `agents-cli test --unit-only` | Run only unit tests |
 | `agents-cli test --integration-only` | Run only integration tests |

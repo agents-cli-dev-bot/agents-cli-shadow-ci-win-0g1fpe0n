@@ -22,8 +22,6 @@ agents-cli infra cicd --help
 | `agents-cli playground` | `uv run adk web .` |
 | `agents-cli run "prompt"` | `echo "prompt" \| uv run adk run .` |
 | `agents-cli playground --port PORT` | `uv run adk web . --port PORT` |
-| `agents-cli serve` | `uv run uvicorn {agent_dir}.fast_api_app:app --host localhost --port 8000 --reload` |
-| `agents-cli serve --host HOST --port PORT` | `uv run uvicorn {agent_dir}.fast_api_app:app --host HOST --port PORT --reload` |
 | `agents-cli test` | `uv run pytest tests/unit tests/integration` |
 | `agents-cli test --unit-only` | `uv run pytest tests/unit` |
 | `agents-cli test --integration-only` | `uv run pytest tests/integration` |
