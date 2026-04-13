@@ -254,6 +254,28 @@ class TestSetupCallsNpxSkills:
         assert "Auth:" in result.output
         assert "Skipped" in result.output
 
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_setup_normalizes_skills_source_path(self, mock_run, mock_popen):
+        """skills_source path is normalized to absolute before npx skills invocation."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+
+        # Use a relative path
+        result = runner.invoke(
+            main, ["setup", "--skip-auth", "--skills-source", "./my-skills"]
+        )
+        assert result.exit_code == 0
+
+        # Verify the path was normalized to absolute
+        call_args = mock_popen.call_args[0][0]
+        source_arg = call_args[4]  # args = ["npx", "-y", "skills", "add", source, ...]
+        assert Path(source_arg).is_absolute()
+        assert source_arg.endswith("my-skills")
+
 
 class TestSetupDryRun:
     """Tests for --dry-run flag."""

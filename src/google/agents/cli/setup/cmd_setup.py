@@ -23,6 +23,7 @@ import click
 
 from google.agents.cli._runner import run
 from google.agents.cli._skills_check import SKILLS_NPX_PACKAGE
+from google.agents.cli.skills import SKILLS_DATA_DIR
 
 _MOTTOS = [
     "Give your coding agent the power to build ADK projects.",
@@ -197,12 +198,19 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
     _print_logo()
 
     scope = "workspace" if workspace else "global"
-    default_skills_source = "google/agents-cli/skills"
     if dev and not skills_source:
         # In dev mode, use skills from the local repo checkout
         source = str(Path.cwd() / "skills")
+    elif skills_source:
+        source_path = Path(skills_source)
+        # Only resolve to an absolute path if the source is a local file/directory
+        # to prevent resolving remote URIs (e.g., GitHub URLs or package identifiers).
+        if skills_source.startswith((".", "/")) or source_path.exists():
+            source = str(source_path.resolve())
+        else:
+            source = skills_source
     else:
-        source = skills_source or default_skills_source
+        source = str(SKILLS_DATA_DIR)
     args = ["npx", "-y", SKILLS_NPX_PACKAGE, "add", source, "-y", "--all"]
     if not workspace:
         args.append("-g")
