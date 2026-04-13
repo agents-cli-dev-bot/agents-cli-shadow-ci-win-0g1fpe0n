@@ -10,7 +10,7 @@
 
 **CLI replaces Makefile.** ASP used `make` targets (`make dev`, `make eval`, `make deploy`). agents-cli replaces them with a unified CLI covering the full lifecycle, with flags, help text, and structured output.
 
-**New capabilities.** agents-cli adds commands that didn't exist in ASP: `dev`, `run`, `deploy`, `eval`, `compare`, `lint`, `test`, `login`, `status`, `secret`, and skill management (`setup`, `update`, `remove`).
+**New capabilities.** agents-cli adds commands that didn't exist in ASP: `dev`, `run`, `deploy`, `eval`, `compare`, `lint`, `test`, `login`, `status`, and skill management (`setup`, `update`, `remove`).
 
 ### Command Mapping
 

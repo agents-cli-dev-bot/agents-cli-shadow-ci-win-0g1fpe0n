@@ -74,9 +74,6 @@ src/google/agents/cli/
 ├── info/                    # Info command
 │   └── cmd_info.py          # agents-cli info — show project config and CLI version
 │
-├── secret/
-│   └── cmd_secret.py        # agents-cli secret set/list
-│
 └── skills/                  # SKILLS_DATA_DIR path resolution
     └── __init__.py          # Resolves to root skills/ (source) or bundled data/ (wheel)
 
@@ -166,7 +163,6 @@ agents-cli enhance            # Add deployment/CI-CD to project
 agents-cli upgrade            # Upgrade project to newer version
 agents-cli infra dev          # Provision dev infrastructure
 agents-cli infra prod         # Set up CI/CD pipeline
-agents-cli secret             # Secret Manager commands
 agents-cli setup-datastore    # Provision datastore infra for RAG
 agents-cli data-ingestion     # Run data ingestion for RAG
 agents-cli publish gemini-enterprise  # Register with Gemini Enterprise

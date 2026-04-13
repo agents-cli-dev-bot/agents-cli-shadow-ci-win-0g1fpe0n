@@ -71,7 +71,6 @@ If you set up Level 2, Option B (Vertex AI), you're already authenticated for de
 - `agents-cli deploy` — deploy to Agent Engine, Cloud Run, or GKE
 - `agents-cli infra dev` / `agents-cli infra prod` — provision infrastructure and CI/CD with Terraform
 - `agents-cli setup-datastore` — provision RAG datastores
-- `agents-cli secret` — manage secrets in Secret Manager
 
 Deployment requires a Google Cloud project with billing enabled and appropriate IAM permissions (varies by target).
 

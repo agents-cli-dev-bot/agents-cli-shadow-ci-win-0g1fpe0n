@@ -42,7 +42,6 @@ from google.agents.cli.publish.cmd_publish import publish_group
 from google.agents.cli.scaffold.commands.create import create as cmd_init
 from google.agents.cli.scaffold.commands.enhance import enhance as cmd_enhance
 from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade
-from google.agents.cli.secret.cmd_secret import secret_group
 from google.agents.cli.setup.cmd_auth import cmd_login, cmd_status
 from google.agents.cli.setup.cmd_setup import cmd_setup
 from google.agents.cli.setup.cmd_update import cmd_update
@@ -149,9 +148,6 @@ main.add_command(cicd_group)
 
 # Info command
 main.add_command(cmd_info, "info")
-
-# Secret commands
-main.add_command(secret_group)
 
 # Patch all commands to show source file in --help
 patch_source_in_help(main)

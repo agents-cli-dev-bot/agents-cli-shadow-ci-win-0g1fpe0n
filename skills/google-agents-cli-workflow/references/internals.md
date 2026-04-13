@@ -58,13 +58,6 @@ adk eval_set add_eval_case <agent_path> <eval_set_id> \
   --session_input_file session_input.json
 ```
 
-## Secrets (gcloud)
-
-| `agents-cli` command | Underlying command |
-|---|---|
-| `agents-cli secret set KEY` | `echo -n VALUE \| gcloud secrets create KEY --data-file=-` |
-| `agents-cli secret list` | `gcloud secrets list` |
-
 ## Rollback (gcloud)
 
 There is no `agents-cli rollback` command. Use `gcloud run services update-traffic` directly:
