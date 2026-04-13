@@ -499,15 +499,6 @@ def create_or_update_secret(secret_id: str, secret_value: str, project_id: str) 
                 raise
 
 
-@click.group("cicd", hidden=True, invoke_without_command=True)
-@click.pass_context
-def cicd_group(ctx):
-    """CI/CD pipeline management commands (moved to 'infra prod')."""
-    if ctx.invoked_subcommand is None:
-        click.echo("This command has moved. Use: agents-cli infra prod")
-        ctx.exit(1)
-
-
 @click.command()
 @click.option("--dev-project", help="Development project ID")
 @click.option("--staging-project", help="Staging project ID")
@@ -956,6 +947,3 @@ def setup_cicd(
     console.print("\n💡 Next steps:")
     console.print("1. Commit and push your code to the repository")
     console.print("2. Your CI/CD pipeline will automatically trigger on pushes")
-
-
-cicd_group.add_command(setup_cicd, "setup")

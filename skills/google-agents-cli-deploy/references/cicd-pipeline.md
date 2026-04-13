@@ -18,9 +18,9 @@
    gh auth login  # (skip if already authenticated)
    ```
 
-3. Run infra prod:
+3. Run infra cicd:
    ```bash
-   agents-cli infra prod \
+   agents-cli infra cicd \
      --staging-project YOUR_STAGING_PROJECT \
      --prod-project YOUR_PROD_PROJECT \
      --repository-name YOUR_REPO_NAME \
@@ -31,7 +31,7 @@
 
 4. Push code to trigger deployments
 
-## Key `infra prod` Flags
+## Key `infra cicd` Flags
 
 | Flag | Description |
 |------|-------------|
@@ -43,7 +43,7 @@
 | `--cicd-project` | Separate GCP project for CI/CD infrastructure. Defaults to prod project |
 | `--local-state` | Store Terraform state locally instead of in GCS (see `references/terraform-patterns.md`) |
 
-Run `agents-cli infra prod --help` for the full flag reference (Cloud Build options, dev project, region, etc.).
+Run `agents-cli infra cicd --help` for the full flag reference (Cloud Build options, dev project, region, etc.).
 
 ## Choosing a CI/CD Runner
 

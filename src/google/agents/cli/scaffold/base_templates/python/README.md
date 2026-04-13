@@ -93,7 +93,7 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 | [A2A Inspector](https://github.com/a2aproject/a2a-inspector) | Launch A2A Protocol Inspector                                                        |
 {%- endif %}
 {%- if cookiecutter.cicd_runner != 'skip' %}
-| `agents-cli infra dev` | Set up development environment resources using Terraform                                |
+| `agents-cli infra single-project` | Set up single-project infrastructure using Terraform                              |
 {%- endif %}
 {%- if cookiecutter.data_ingestion %}
 | `agents-cli data-ingestion` | Run data ingestion pipeline                                                          |
@@ -106,7 +106,7 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 {%- if cookiecutter.cicd_runner == 'skip' %}
 | `agents-cli scaffold enhance` | Add CI/CD pipelines and Terraform infrastructure |
 {%- endif %}
-| `agents-cli infra prod` | One-command setup of entire CI/CD pipeline + infrastructure |
+| `agents-cli infra cicd` | One-command setup of entire CI/CD pipeline + infrastructure |
 | `agents-cli scaffold upgrade` | Auto-upgrade to latest version while preserving customizations |
 
 ---
@@ -125,7 +125,7 @@ agents-cli deploy
 
 To add CI/CD and Terraform, run `agents-cli scaffold enhance`.
 {%- endif %}
-To set up your production infrastructure, run `agents-cli infra prod`.
+To set up your production infrastructure, run `agents-cli infra cicd`.
 
 ## Observability
 

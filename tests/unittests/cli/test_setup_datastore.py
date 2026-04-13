@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for agents-cli setup-datastore command."""
+"""Tests for agents-cli infra datastore command."""
 
 from unittest.mock import MagicMock, patch
 
@@ -45,7 +45,7 @@ def _rag_config(datastore_type="vertex_ai_vector_search"):
 class TestSetupDatastoreCommand:
     def test_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["setup-datastore", "--help"])
+        result = runner.invoke(main, ["infra", "datastore", "--help"])
         assert result.exit_code == 0
         assert "Provision datastore" in result.output
 
@@ -56,19 +56,19 @@ class TestSetupDatastoreCommand:
                 "google.agents.cli._runner.subprocess.run", return_value=mock_result
             ) as mock_run,
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.read_project_config",
+                "google.agents.cli.infra.cmd_datastore.read_project_config",
                 return_value=_rag_config("vertex_ai_vector_search"),
             ),
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.require_project_id",
+                "google.agents.cli.infra.cmd_datastore.require_project_id",
                 return_value="auto-proj",
             ),
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.require_tool",
+                "google.agents.cli.infra.cmd_datastore.require_tool",
             ),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["setup-datastore"])
+            result = runner.invoke(main, ["infra", "datastore"])
             assert result.exit_code == 0, result.output
 
             calls = [c[0][0] for c in mock_run.call_args_list]
@@ -89,20 +89,20 @@ class TestSetupDatastoreCommand:
                 "google.agents.cli._runner.subprocess.run", return_value=mock_result
             ) as mock_run,
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.read_project_config",
+                "google.agents.cli.infra.cmd_datastore.read_project_config",
                 return_value=_rag_config("vertex_ai_vector_search"),
             ),
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.require_project_id",
+                "google.agents.cli.infra.cmd_datastore.require_project_id",
                 return_value="explicit-proj",
             ),
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.require_tool",
+                "google.agents.cli.infra.cmd_datastore.require_tool",
             ),
         ):
             runner = CliRunner()
             result = runner.invoke(
-                main, ["setup-datastore", "--project", "explicit-proj"]
+                main, ["infra", "datastore", "--project", "explicit-proj"]
             )
             assert result.exit_code == 0, result.output
 
@@ -118,26 +118,26 @@ class TestSetupDatastoreCommand:
     def test_fails_when_project_unresolvable(self):
         with (
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.read_project_config",
+                "google.agents.cli.infra.cmd_datastore.read_project_config",
                 return_value=_rag_config("vertex_ai_vector_search"),
             ),
             patch(
-                "google.agents.cli.data.cmd_setup_datastore.require_project_id",
+                "google.agents.cli.infra.cmd_datastore.require_project_id",
                 side_effect=click.ClickException("Could not determine GCP project ID."),
             ),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["setup-datastore"])
+            result = runner.invoke(main, ["infra", "datastore"])
             assert result.exit_code != 0
             assert "project" in result.output.lower()
 
     def test_non_rag_project_raises_error(self):
         cfg = ProjectConfig(extra={"base_template": "adk"})
         with patch(
-            "google.agents.cli.data.cmd_setup_datastore.read_project_config",
+            "google.agents.cli.infra.cmd_datastore.read_project_config",
             return_value=cfg,
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["setup-datastore"])
+            result = runner.invoke(main, ["infra", "datastore"])
             assert result.exit_code != 0
             assert "RAG" in result.output

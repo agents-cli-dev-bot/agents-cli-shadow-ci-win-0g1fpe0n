@@ -26,7 +26,7 @@ considerations:
   - "Use Agent Engine as the deployment target"
   - "Use Cloud Build as CI/CD runner (--cicd-runner google_cloud_build), NOT GitHub Actions"
   - "Set up CI/CD to promote through dev → stg → prd"
-  - "For infra prod, use $GH_TOKEN for --github-pat and $GITHUB_APP_INSTALLATION_ID for --github-app-installation-id"
+  - "For infra cicd, use $GH_TOKEN for --github-pat and $GITHUB_APP_INSTALLATION_ID for --github-app-installation-id"
 
 config:
   gcp_projects:

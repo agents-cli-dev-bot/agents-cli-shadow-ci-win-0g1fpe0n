@@ -53,7 +53,6 @@ src/google/agents/cli/
 │
 ├── data/                    # Data/RAG commands
 │   ├── _helpers.py             # Shared helpers (resolve_project_id, require_rag_project, …)
-│   ├── cmd_setup_datastore.py  # agents-cli setup-datastore
 │   └── cmd_data_ingestion.py   # agents-cli data-ingestion
 │
 ├── eval/                    # Evaluation commands
@@ -65,8 +64,9 @@ src/google/agents/cli/
 │   └── agent_engine.py      # Vertex AI Agent Engine deployment logic
 │
 ├── infra/                   # Infrastructure commands
-│   ├── cmd_infra.py         # agents-cli infra dev — optional dev terraform
-│   └── cmd_cicd.py          # agents-cli infra prod — CI/CD pipeline + staging/prod infra
+│   ├── cmd_infra.py         # agents-cli infra single-project — single-project terraform
+│   ├── cmd_cicd.py          # agents-cli infra cicd — CI/CD pipeline + staging/prod infra
+│   └── cmd_datastore.py     # agents-cli infra datastore — RAG datastore provisioning
 │
 ├── publish/                 # Publish commands
 │   └── cmd_publish.py       # agents-cli publish gemini-enterprise
@@ -135,7 +135,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 
 - **Thin wrappers**: Most commands (`playground`, `run`, `serve`, `lint`, `test`, `install`) are thin wrappers that call underlying tools (`adk`, `pytest`, `ruff`, `uv`) via `run()`, which prints the command before executing.
 - **Dependency sync**: `lint`, `test`, and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
-- **Scaffolding**: The `scaffold create`, `scaffold enhance`, `scaffold upgrade`, and `infra prod` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`.
+- **Scaffolding**: The `scaffold create`, `scaffold enhance`, `scaffold upgrade`, and `infra cicd` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`.
 - **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
 - **Skills setup**: Uses `npx skills` CLI to install bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
 - **Post-scaffold injection**: After `agents-cli scaffold create`, `inject_agents_cli()` adds `agents-cli` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
@@ -162,9 +162,9 @@ agents-cli info               # Show project config and CLI version
 agents-cli eval               # Run evaluations
 agents-cli compare            # Compare two eval result files
 agents-cli deploy             # Deploy agent
-agents-cli infra dev          # Provision dev infrastructure
-agents-cli infra prod         # Set up CI/CD pipeline
-agents-cli setup-datastore    # Provision datastore infra for RAG
+agents-cli infra single-project  # Provision single-project infrastructure
+agents-cli infra cicd         # Set up CI/CD pipeline
+agents-cli infra datastore    # Provision datastore infra for RAG
 agents-cli data-ingestion     # Run data ingestion for RAG
 agents-cli publish gemini-enterprise  # Register with Gemini Enterprise
 agents-cli update             # Force reinstall skills to all IDEs

@@ -29,7 +29,7 @@ gcloud config set project YOUR_DEV_PROJECT_ID
 **2. Provision dev infrastructure:**
 
 ```bash
-agents-cli infra dev --project YOUR_DEV_PROJECT_ID
+agents-cli infra single-project --project YOUR_DEV_PROJECT_ID
 ```
 
 This runs Terraform to set up service accounts, IAM bindings, and telemetry resources.

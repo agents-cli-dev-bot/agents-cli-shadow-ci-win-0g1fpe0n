@@ -21,7 +21,7 @@ gcloud config set project YOUR_PROJECT_ID
 1.  **Set up Datastore:** Provision the Vector Search 2.0 Collection and enable required APIs.
 
     ```bash
-    agents-cli setup-datastore
+    agents-cli infra datastore
     ```
 
 2.  **Run Data Ingestion:** Process data and ingest it into the collection.

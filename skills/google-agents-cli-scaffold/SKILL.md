@@ -157,10 +157,10 @@ After scaffolding, save `DESIGN_SPEC.md` to the project root if it isn't there a
 **RAG projects (`agentic_rag`) — provision datastore first:**
 Before running `agents-cli playground` or testing your RAG agent, you must provision the datastore and ingest data:
 ```bash
-agents-cli setup-datastore   # Provision datastore infrastructure
+agents-cli infra datastore   # Provision datastore infrastructure
 agents-cli data-ingestion    # Ingest data into the datastore
 ```
-Use `setup-datastore` — **not** `infra dev`. Both provision the datastore, but `setup-datastore` is faster because it skips unrelated Terraform. Without this step, the agent won't have data to search over.
+Use `infra datastore` — **not** `infra single-project`. Both provision the datastore, but `infra datastore` is faster because it skips unrelated Terraform. Without this step, the agent won't have data to search over.
 
 **Verifying your agent works:** Use `agents-cli run "test prompt"` for quick smoke tests, then `agents-cli eval` for systematic validation. Do NOT write pytest tests that assert on LLM response content — that belongs in eval.
 

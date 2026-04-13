@@ -32,7 +32,7 @@ For deeper details, consult these reference files in `references/`:
 - **`gke.md`** — GKE Autopilot cluster, Kubernetes manifests, Workload Identity, session types, networking
 - **`terraform-patterns.md`** — Custom infrastructure, IAM, state management, importing resources
 - **`event-driven.md`** — Pub/Sub, Eventarc, BigQuery Remote Function triggers via custom `fast_api_app.py` endpoints
-- **`cicd-pipeline.md`** — Full CI/CD pipeline setup, `infra prod` flags, runner comparison, WIF auth, pipeline stages
+- **`cicd-pipeline.md`** — Full CI/CD pipeline setup, `infra cicd` flags, runner comparison, WIF auth, pipeline stages
 - **`testing-deployed-agents.md`** — Testing instructions per deployment target, curl examples, load tests
 
 > **Observability:** See the `/google-agents-cli-observability` skill for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
@@ -73,15 +73,15 @@ Choose the right deployment target based on your requirements:
 
 **IMPORTANT**: Never run `agents-cli deploy` without explicit human approval.
 
-> **Do NOT run `agents-cli infra dev` before deploying.** It is not a prerequisite. `agents-cli deploy` works on its own for all deployment targets.
+> **Do NOT run `agents-cli infra single-project` before deploying.** It is not a prerequisite. `agents-cli deploy` works on its own for all deployment targets.
 
-### Dev Infrastructure Setup (Optional — Advanced)
+### Single-Project Infrastructure Setup (Optional — Advanced)
 
-`agents-cli infra dev` runs `terraform apply` in `deployment/terraform/dev/`. This is **only needed when you want to replicate production infrastructure locally** (service accounts, IAM bindings, telemetry resources, Artifact Registry). It is NOT required for deploying.
+`agents-cli infra single-project` runs `terraform apply` in `deployment/terraform/dev/`. Use this to **provision single-project GCP infrastructure without CI/CD** (service accounts, IAM bindings, telemetry resources, Artifact Registry). Also useful to test things in a single project before going to production. It is NOT required for deploying.
 
 ```bash
-# Optional — only if you need prod-like infra in dev
-agents-cli infra dev
+# Optional — provision infrastructure in a single GCP project
+agents-cli infra single-project
 ```
 
 > **Note:** `agents-cli deploy` doesn't automatically use the Terraform-created `app_sa`. Pass the service account via `agents-cli deploy --service-account SA_EMAIL` or `uv run -m app.app_utils.deploy --service-account SA_EMAIL` for Agent Engine targets.
@@ -111,7 +111,7 @@ Run `agents-cli deploy --help` for the full flag reference. Cloud Run also accep
 
 ## Production Deployment — CI/CD Pipeline
 
-For the full CI/CD pipeline setup guide — prerequisites, `infra prod` flags, runner comparison, WIF authentication, pipeline stages, and production approval — see `references/cicd-pipeline.md`.
+For the full CI/CD pipeline setup guide — prerequisites, `infra cicd` flags, runner comparison, WIF authentication, pipeline stages, and production approval — see `references/cicd-pipeline.md`.
 
 ---
 

@@ -43,7 +43,7 @@ class TestHelpSourcePath:
 
     def test_subcommand_help_shows_source(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["infra", "prod", "--help"])
+        result = runner.invoke(main, ["infra", "cicd", "--help"])
         assert result.exit_code == 0
         assert "Source:" in result.output
         assert "cmd_cicd.py" in result.output

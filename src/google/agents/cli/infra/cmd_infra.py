@@ -24,17 +24,18 @@ from google.agents.cli._runner import run
 
 @click.group("infra")
 def infra_group():
-    """Provision infrastructure for dev or production environments.
+    """Provision infrastructure for your agent project.
 
     \b
     Subcommands:
-      dev   Optional — replicate prod-like infra in your dev environment
-      prod  Set up CI/CD pipelines and staging/prod infrastructure
+      single-project  Single-project GCP infrastructure setup
+      cicd            Set up CI/CD pipelines and multi-environment infrastructure
+      datastore       Provision datastore infrastructure for RAG agents
     """
     pass
 
 
-@infra_group.command("dev")
+@infra_group.command("single-project")
 @click.option("--project", default=None, help="GCP project ID.")
 @click.option(
     "--auto-approve",
@@ -51,12 +52,12 @@ def infra_group():
     default=False,
     help="Enable interactive confirmation prompt.",
 )
-def cmd_infra_dev(project, auto_approve, interactive):
-    """Provision dev infrastructure (optional).
+def cmd_infra_single_project(project, auto_approve, interactive):
+    """Provision single-project infrastructure.
 
     Runs Terraform in deployment/terraform/dev/ to set up service accounts,
-    IAM bindings, and telemetry resources. This is NOT required for deploying —
-    use it only when you want prod-like infrastructure in your dev environment.
+    IAM bindings, and telemetry resources. Use this when you want to provision
+    infrastructure in a single GCP project.
 
     \b
     Runs: terraform init + terraform apply in deployment/terraform/dev/

@@ -12,6 +12,7 @@ Full flag reference:
 agents-cli scaffold create --help
 agents-cli scaffold enhance --help
 agents-cli scaffold upgrade --help
+agents-cli infra cicd --help
 ```
 
 ## Dev & Testing
@@ -29,7 +30,7 @@ agents-cli scaffold upgrade --help
 | `agents-cli lint` | `uv run ruff check . && uv run ruff format . --check` |
 | `agents-cli lint --fix` | `uv run ruff check . --fix && uv run ruff format .` |
 | `agents-cli lint --mypy` | `uv run ruff check . && uv run ruff format . --check && uv run mypy .` |
-| `agents-cli infra dev` | `terraform init + apply in deployment/terraform/dev/` |
+| `agents-cli infra single-project` | `terraform init + apply in deployment/terraform/dev/` |
 | `agents-cli deploy` | `agents-cli deploy` |
 
 ## Evaluation (ADK CLI)

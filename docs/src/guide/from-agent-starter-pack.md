@@ -20,7 +20,7 @@
 | `enhance` | `enhance` |
 | `extract` | `extract` |
 | `upgrade` | `upgrade` |
-| `setup-cicd` | `infra prod` |
+| `setup-cicd` | `infra cicd` |
 | `register-gemini-enterprise` | `publish gemini-enterprise` |
 
 ### Config Key

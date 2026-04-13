@@ -25,7 +25,6 @@ from google.agents.cli.__init__ import __version__
 from google.agents.cli._click import patch_source_in_help
 from google.agents.cli._project import is_project_moved
 from google.agents.cli.data.cmd_data_ingestion import cmd_data_ingestion
-from google.agents.cli.data.cmd_setup_datastore import cmd_setup_datastore
 from google.agents.cli.deploy.cmd_deploy import cmd_deploy
 from google.agents.cli.dev.cmd_install import cmd_install
 from google.agents.cli.dev.cmd_lint import cmd_lint
@@ -36,7 +35,8 @@ from google.agents.cli.dev.cmd_test import cmd_test
 from google.agents.cli.eval.cmd_compare import cmd_compare
 from google.agents.cli.eval.cmd_eval import cmd_eval
 from google.agents.cli.info.cmd_info import cmd_info
-from google.agents.cli.infra.cmd_cicd import cicd_group, setup_cicd
+from google.agents.cli.infra.cmd_cicd import setup_cicd
+from google.agents.cli.infra.cmd_datastore import cmd_infra_datastore
 from google.agents.cli.infra.cmd_infra import infra_group
 from google.agents.cli.publish.cmd_publish import publish_group
 from google.agents.cli.scaffold.commands.create import create as cmd_create
@@ -147,7 +147,6 @@ main.add_command(cmd_test, "test")
 main.add_command(cmd_install, "install")
 
 # Data commands
-main.add_command(cmd_setup_datastore, "setup-datastore")
 main.add_command(cmd_data_ingestion, "data-ingestion")
 
 # Eval commands
@@ -158,11 +157,10 @@ main.add_command(cmd_compare, "compare")
 main.add_command(cmd_deploy, "deploy")
 main.add_command(publish_group)
 
-# Infra commands (infra dev + infra prod)
+# Infra commands (infra single-project + infra cicd + infra datastore)
 main.add_command(infra_group)
-infra_group.add_command(setup_cicd, "prod")
-# Keep hidden legacy alias for backwards compatibility
-main.add_command(cicd_group)
+infra_group.add_command(setup_cicd, "cicd")
+infra_group.add_command(cmd_infra_datastore, "datastore")
 
 # Info command
 main.add_command(cmd_info, "info")

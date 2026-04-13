@@ -101,7 +101,7 @@ Once evaluation thresholds are met, deploy to Google Cloud.
 2. **Provision infrastructure**:
 
     ```bash
-    agents-cli infra dev --project YOUR_PROJECT_ID
+    agents-cli infra single-project --project YOUR_PROJECT_ID
     ```
 
 3. **Deploy**:

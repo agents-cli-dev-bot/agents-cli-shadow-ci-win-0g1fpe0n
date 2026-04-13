@@ -27,7 +27,7 @@ Set up a CI/CD pipeline that tests on pull request, deploys to staging on merge,
 Run a single command to provision infrastructure and configure CI/CD:
 
 ```bash
-agents-cli infra prod \
+agents-cli infra cicd \
   --staging-project my-staging-project \
   --prod-project my-prod-project
 ```

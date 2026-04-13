@@ -98,7 +98,7 @@ app = App(
 
 ## Infrastructure
 
-When deployed with Terraform (`agents-cli infra dev`):
+When deployed with Terraform (`agents-cli infra single-project`):
 
 *   **Dataset:** A BigQuery dataset named `{project_name}_telemetry` is created.
 *   **GCS Bucket** (optional): `{project_id}-{project_name}-logs` for content offloading.

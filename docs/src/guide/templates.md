@@ -46,6 +46,6 @@ During project creation, choose a datastore backend:
 After creation, provision the datastore and ingest data:
 
 ```bash
-agents-cli setup-datastore
+agents-cli infra datastore
 agents-cli data-ingestion
 ```

@@ -101,9 +101,10 @@ See the [full tutorial](https://google.github.io/agents-cli/guide/quickstart-tut
 | **Deploy & Publish** | |
 | `agents-cli deploy` | Deploy to Google Cloud |
 | `agents-cli publish gemini-enterprise` | Register with Gemini Enterprise |
-| `agents-cli infra dev\|prod` | Provision infrastructure or CI/CD pipelines |
+| `agents-cli infra single-project` | Provision single-project infrastructure |
+| `agents-cli infra cicd` | Set up CI/CD pipeline + staging/prod infrastructure |
 | **Data** | |
-| `agents-cli setup-datastore` | Provision datastore infrastructure for RAG |
+| `agents-cli infra datastore` | Provision datastore infrastructure for RAG |
 | `agents-cli data-ingestion` | Run data ingestion pipeline |
 | **Other** | |
 | `agents-cli info` | Show project config and CLI version |

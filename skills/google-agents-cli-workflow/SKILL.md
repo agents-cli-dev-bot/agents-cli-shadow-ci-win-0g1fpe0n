@@ -125,7 +125,7 @@ For ADK API patterns and code examples, use `/google-agents-cli-adk-code`. It al
 
 ## Phase 2.5: Provision Datastore (RAG projects only)
 
-For `agentic_rag` projects, provision the datastore before testing: `agents-cli setup-datastore`, then `agents-cli data-ingestion`. Use `setup-datastore` — **not** `infra dev` (same datastore provisioning but faster, skips unrelated Terraform).
+For `agentic_rag` projects, provision the datastore before testing: `agents-cli infra datastore`, then `agents-cli data-ingestion`. Use `infra datastore` — **not** `infra single-project` (same datastore provisioning but faster, skips unrelated Terraform).
 
 ## Phase 3: Evaluate
 
@@ -349,8 +349,8 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 | Command | Purpose |
 |---|---|
 | `agents-cli deploy` | Deploy to dev (requires human approval) |
-| `agents-cli infra dev` | Provision dev infrastructure (Terraform, optional) |
-| `agents-cli infra prod` | Set up CI/CD pipeline + staging/prod infrastructure |
+| `agents-cli infra single-project` | Provision single-project GCP infrastructure without CI/CD (Terraform, optional) |
+| `agents-cli infra cicd` | Set up CI/CD pipeline + staging/prod infrastructure |
 | `agents-cli publish gemini-enterprise` | Register agent with Gemini Enterprise |
 
 ### Project Info

@@ -1119,7 +1119,7 @@ def create(
     console.print("\n[bold cyan]🚀 Get Started[/]")
     if include_data_ingestion:
         console.print(f"   [bold bright_green]cd {cd_path} && agents-cli install[/]")
-        console.print("   [bold bright_green]agents-cli setup-datastore[/]")
+        console.print("   [bold bright_green]agents-cli infra datastore[/]")
         console.print("   [bold bright_green]agents-cli data-ingestion[/]")
         console.print("   [bold bright_green]agents-cli playground[/]")
     else:

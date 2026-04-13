@@ -123,7 +123,7 @@ agents-cli scaffold enhance --deployment-target cloud_run
 - Provisions dev resources and deploys:
 
 ```
-agents-cli infra dev --project YOUR_PROJECT_ID
+agents-cli infra single-project --project YOUR_PROJECT_ID
 agents-cli deploy
 ```
 

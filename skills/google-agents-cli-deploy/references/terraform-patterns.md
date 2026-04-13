@@ -92,8 +92,8 @@ resource "google_bigquery_dataset_iam_member" "app_editor" {
 ## Applying Custom Infrastructure
 
 ```bash
-# For dev-only infrastructure
-agents-cli infra dev  # Runs terraform apply in deployment/terraform/dev/
+# For single-project infrastructure
+agents-cli infra single-project  # Runs terraform apply in deployment/terraform/dev/
 
 # For CI/CD, infrastructure is applied automatically on push
 ```
@@ -139,10 +139,10 @@ The state bucket is named `{cicd_project}-terraform-state` and uses the reposito
 
 ### Local State
 
-Use the `--local-state` flag with `infra prod` to skip remote backend setup and store state locally:
+Use the `--local-state` flag with `infra cicd` to skip remote backend setup and store state locally:
 
 ```bash
-agents-cli infra prod \
+agents-cli infra cicd \
   --staging-project STAGING_PROJECT \
   --prod-project PROD_PROJECT \
   --local-state

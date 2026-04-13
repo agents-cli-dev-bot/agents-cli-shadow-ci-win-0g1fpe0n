@@ -22,7 +22,7 @@ Start with 1-2 eval cases, run `agents-cli eval`, iterate. Expect 5-10+ iteratio
 {%- if cookiecutter.requires_data_ingestion %}
 
 ### Phase 3.5: Data Ingestion (RAG)
-Run `agents-cli infra dev` then `agents-cli data-ingestion`. See the **Evaluation Guide** for RAG-specific evaluation criteria.
+Run `agents-cli infra single-project` then `agents-cli data-ingestion`. See the **Evaluation Guide** for RAG-specific evaluation criteria.
 {%- endif %}
 
 ### Phase 4: Pre-Deployment Tests
@@ -32,7 +32,7 @@ Run `agents-cli test`. Fix issues until all tests pass.
 **Requires explicit human approval.** Run `agents-cli deploy` only after user confirms. See the **Deployment Guide** for details.
 
 ### Phase 6: Production Deployment
-Ask the user: Option A (simple single-project) or Option B (full CI/CD pipeline with `agents-cli infra prod`).
+Ask the user: Option A (simple single-project) or Option B (full CI/CD pipeline with `agents-cli infra cicd`).
 
 ## Development Commands
 
@@ -42,7 +42,7 @@ Ask the user: Option A (simple single-project) or Option B (full CI/CD pipeline 
 | `agents-cli test` | Run unit and integration tests |
 | `agents-cli eval` | Run evaluation against evalsets |
 | `agents-cli lint` | Check code quality |
-| `agents-cli infra dev` | Set up dev infrastructure (Terraform) |
+| `agents-cli infra single-project` | Set up project infrastructure (Terraform) |
 | `agents-cli deploy` | Deploy to dev |
 | `agents-cli scaffold enhance` | Add deployment target or CI/CD to project |
 | `agents-cli scaffold upgrade` | Upgrade project to latest version |

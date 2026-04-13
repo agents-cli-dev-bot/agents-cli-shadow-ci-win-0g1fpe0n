@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""agents-cli setup-datastore command — provision datastore infrastructure."""
+"""agents-cli infra datastore command — provision datastore infrastructure."""
 
 from pathlib import Path
 
@@ -52,10 +52,10 @@ def _upload_sample_data(project, cfg):
     )
 
 
-@click.command("setup-datastore")
+@click.command("datastore")
 @click.option("--project", default=None, help="GCP project ID.")
 @click.option("--region", default=None, help="GCP region.")
-def cmd_setup_datastore(project, region):
+def cmd_infra_datastore(project, region):
     """Provision datastore infrastructure for RAG agents.
 
     \b

@@ -65,7 +65,7 @@ steps:
         mkdir -p ~/.gemini
         echo '{"selectedType": "vertex-ai"}' > ~/.gemini/settings.json
 
-        # GitHub credentials for infra prod / CI-CD setup (Cloud Build runner)
+        # GitHub credentials for infra cicd / CI-CD setup (Cloud Build runner)
         export GH_TOKEN=$$GITHUB_PAT
         export GITHUB_APP_INSTALLATION_ID=$$GITHUB_APP_INSTALLATION_ID
 

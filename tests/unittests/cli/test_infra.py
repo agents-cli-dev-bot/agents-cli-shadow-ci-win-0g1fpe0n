@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for agents infra dev/prod commands."""
+"""Tests for agents infra single-project/cicd commands."""
 
 from unittest.mock import MagicMock, patch
 
@@ -30,21 +30,21 @@ def setup_project(fs):
     fs.create_dir("deployment/terraform/dev")
 
 
-class TestInfraDevCommand:
+class TestInfraProjectCommand:
     def test_infra_help(self):
         runner = CliRunner()
         result = runner.invoke(main, ["infra", "--help"])
         assert result.exit_code == 0
-        assert "dev" in result.output
-        assert "prod" in result.output
+        assert "single-project" in result.output
+        assert "cicd" in result.output
 
-    def test_infra_dev_help(self):
+    def test_infra_single_project_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["infra", "dev", "--help"])
+        result = runner.invoke(main, ["infra", "single-project", "--help"])
         assert result.exit_code == 0
-        assert "optional" in result.output.lower()
+        assert "single-project" in result.output.lower()
 
-    def test_infra_dev_calls_terraform(self):
+    def test_infra_project_calls_terraform(self):
         """Runs terraform init + apply in deployment/terraform/dev/."""
         mock_result = MagicMock(returncode=0)
         with (
@@ -54,7 +54,7 @@ class TestInfraDevCommand:
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["infra", "dev"])
+            runner.invoke(main, ["infra", "single-project"])
             calls = [c[0][0] for c in mock_run.call_args_list]
             # Should have terraform init and terraform apply calls
             assert any(
@@ -72,7 +72,7 @@ class TestInfraDevCommand:
             )
             assert init_idx < apply_idx
 
-    def test_infra_dev_auto_approve(self):
+    def test_infra_project_auto_approve(self):
         """--auto-approve passes -auto-approve to terraform apply."""
         mock_result = MagicMock(returncode=0)
         with (
@@ -82,14 +82,14 @@ class TestInfraDevCommand:
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["infra", "dev", "--auto-approve"])
+            runner.invoke(main, ["infra", "single-project", "--auto-approve"])
             calls = [c[0][0] for c in mock_run.call_args_list]
             assert any(
                 "terraform" in cmd and "apply" in cmd and "-auto-approve" in cmd
                 for cmd in calls
             )
 
-    def test_infra_dev_project_flag(self):
+    def test_infra_project_project_flag(self):
         """--project passes -var dev_project_id=X to terraform apply."""
         mock_result = MagicMock(returncode=0)
         with (
@@ -99,7 +99,7 @@ class TestInfraDevCommand:
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["infra", "dev", "--project", "my-proj"])
+            runner.invoke(main, ["infra", "single-project", "--project", "my-proj"])
             calls = [c[0][0] for c in mock_run.call_args_list]
             assert any(
                 "terraform" in cmd
@@ -109,7 +109,7 @@ class TestInfraDevCommand:
                 for cmd in calls
             )
 
-    def test_infra_dev_no_project_flag(self):
+    def test_infra_project_no_project_flag(self):
         """Without --project, no -var is passed to terraform apply."""
         mock_result = MagicMock(returncode=0)
         with (
@@ -119,30 +119,16 @@ class TestInfraDevCommand:
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["infra", "dev"])
+            runner.invoke(main, ["infra", "single-project"])
             calls = [c[0][0] for c in mock_run.call_args_list]
             apply_calls = [cmd for cmd in calls if "terraform" in cmd and "apply" in cmd]
             assert len(apply_calls) > 0
             assert all("-var" not in cmd for cmd in apply_calls)
 
 
-class TestInfraProdCommand:
-    def test_infra_prod_help(self):
+class TestInfraCicdCommand:
+    def test_infra_cicd_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["infra", "prod", "--help"])
+        result = runner.invoke(main, ["infra", "cicd", "--help"])
         assert result.exit_code == 0
         assert "CI/CD" in result.output
-
-
-class TestLegacyCicdCommand:
-    def test_cicd_shows_migration_message(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["cicd"])
-        assert result.exit_code == 1
-        assert "agents-cli infra prod" in result.output
-
-    def test_cicd_setup_still_works(self):
-        """Legacy cicd setup still works for backwards compatibility."""
-        runner = CliRunner()
-        result = runner.invoke(main, ["cicd", "setup", "--help"])
-        assert result.exit_code == 0

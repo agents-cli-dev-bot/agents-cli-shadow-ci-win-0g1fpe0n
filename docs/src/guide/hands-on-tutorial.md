@@ -218,7 +218,7 @@ Set your Google Cloud project and provision infrastructure:
 
 ```bash
 gcloud config set project YOUR_DEV_PROJECT_ID
-agents-cli infra dev --project YOUR_DEV_PROJECT_ID
+agents-cli infra single-project --project YOUR_DEV_PROJECT_ID
 ```
 
 Deploy:
