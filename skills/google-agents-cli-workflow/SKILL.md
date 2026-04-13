@@ -184,12 +184,10 @@ Agents routinely skip steps with plausible-sounding excuses. Recognize these and
 
 | Shortcut | Why it fails |
 |----------|-------------|
-| "This change is too small for a design spec" | Small changes with unclear scope cause the most rework. Write a 3-line spec if the scope is truly small. |
-| "I'll write the eval after the code works" | You can't know it works without eval. `agents-cli run` with one prompt proves nothing. |
+| "The user's request is clear enough, no need to clarify" | You're guessing at requirements. Phase 0 exists to confirm intent before scaffolding — even one question can prevent a full rework. |
 | "The agent responded correctly in `agents-cli run`, so eval isn't needed" | One prompt is not a test suite. Eval catches regressions, edge cases, and tool trajectory issues that a single run never will. |
 | "I'll use a newer/better model" | The scaffolded model was chosen deliberately. Changing it without being asked violates code preservation (Principle 1) and often breaks things — wrong location, deprecated version, or 404. Your training data is likely out of date — rely on the skills and the model listing command, not your knowledge of model names. |
 | "I can skip the scaffold and set up manually" | Manual setup misses eval boilerplate, CI/CD config, and `pyproject.toml` conventions. Use `agents-cli init` even for quick experiments. |
-| "The eval is close enough, no need for more iterations" | "Close enough" degrades on edge cases. If scores aren't above threshold, keep iterating — that's what the eval-fix loop is for. |
 
 ## Principle 1: Code Preservation & Isolation
 

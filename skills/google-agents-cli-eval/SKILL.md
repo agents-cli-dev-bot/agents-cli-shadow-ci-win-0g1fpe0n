@@ -59,11 +59,9 @@ Recognize these rationalizations and push back — they always cost more time th
 
 | Shortcut | Why it fails |
 |----------|-------------|
-| "The agent works in `agents-cli run`, eval is overkill" | `run` tests one prompt. Eval tests patterns across many prompts, catches regressions, and validates tool trajectories. They are not interchangeable. |
 | "I'll tune the eval thresholds down to make it pass" | Lowering thresholds hides real failures. If the agent can't meet the bar, fix the agent — don't move the bar. |
 | "This eval case is flaky, I'll skip it" | Flaky evals reveal non-determinism in your agent. Fix with `temperature=0`, rubric-based metrics, or more specific instructions — don't delete the signal. |
 | "I just need to fix the evalset, not the agent" | If you're always adjusting expected outputs, your agent has a behavior problem. Fix the instructions or tool logic first. |
-| "One more iteration won't help" | The fix is usually in the agent instructions, not the code. Try rewriting the instruction from scratch instead of tweaking the same wording. |
 
 ### What to fix when scores fail
 
