@@ -178,6 +178,19 @@ After deploying, use observability tools to monitor agent behavior in production
 
 # Operational Guidelines for Coding Agents
 
+## Common Shortcuts to Resist
+
+Agents routinely skip steps with plausible-sounding excuses. Recognize these and push back:
+
+| Shortcut | Why it fails |
+|----------|-------------|
+| "This change is too small for a design spec" | Small changes with unclear scope cause the most rework. Write a 3-line spec if the scope is truly small. |
+| "I'll write the eval after the code works" | You can't know it works without eval. `agents-cli run` with one prompt proves nothing. |
+| "The agent responded correctly in `agents-cli run`, so eval isn't needed" | One prompt is not a test suite. Eval catches regressions, edge cases, and tool trajectory issues that a single run never will. |
+| "I'll just change the model to fix this error" | Model changes mask location/config issues. A 404 is almost always `GOOGLE_CLOUD_LOCATION`, not the model name. |
+| "I can skip the scaffold and set up manually" | Manual setup misses eval boilerplate, CI/CD config, and `pyproject.toml` conventions. Use `agents-cli init` even for quick experiments. |
+| "The eval is close enough, no need for more iterations" | "Close enough" degrades on edge cases. If scores aren't above threshold, keep iterating — that's what the eval-fix loop is for. |
+
 ## Principle 1: Code Preservation & Isolation
 
 Code modifications require surgical precision — alter only the code segments directly targeted by the user's request and strictly preserve all surrounding and unrelated code.
@@ -254,6 +267,18 @@ Before finalizing any code replacement, verify the following:
   - Use WebFetch on URLs from the ADK docs index (`curl https://google.github.io/adk-docs/llms.txt`) for deep dives
   - When encountering persistent errors, a targeted web search often finds solutions faster
   - **CLI command failures:** run `agents-cli <command> --help` — the output ends with a `Source:` line pointing to the exact source file implementing that command. Read it to understand the logic and diagnose failures. Use `agents-cli info` to get the full CLI install path if you need to browse across multiple files.
+
+### Systematic Debugging
+
+When something breaks, follow this sequence — don't skip steps or shotgun fixes:
+
+1. **Reproduce** — Run the exact command that failed. Save the full error output. If you can't reproduce it, you can't fix it.
+2. **Localize** — Narrow the cause: is it the agent code, a tool, the config, or the environment? Use `agents-cli run "prompt"` to isolate agent behavior from deployment issues.
+3. **Fix one thing** — Change one variable at a time. If you change the instruction AND the tool AND the config simultaneously, you won't know what fixed it (or what broke something else).
+4. **Verify** — Rerun the exact reproduction command. Don't assume the fix worked.
+5. **Guard** — If it was a non-obvious bug, add an eval case to catch regressions.
+
+**Stop-the-line rule:** If a change breaks something that was working, stop feature work and fix the regression first. Don't push forward hoping to circle back — regressions compound.
 
 - **Environment Variables:**
   - `.env` files and env var assignments (e.g., `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`) are typically required for the agent to function — never remove or modify them unless the user explicitly asks
