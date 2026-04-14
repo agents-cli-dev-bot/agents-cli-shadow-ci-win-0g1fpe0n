@@ -85,46 +85,19 @@ jobs:
           REPO="${{ github.repository }}"
           BRANCH="chore/release-v${NEW_VERSION}"
 
-          # Get base commit and tree from main
-          BASE_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
-          BASE_TREE=$(gh api "repos/${REPO}/git/commits/${BASE_SHA}" --jq '.tree.sha')
+          git config user.name "GitHub Actions"
+          git config user.email "github-actions@users.noreply.depot.code.corp.goog"
 
-          # Delete existing branch if re-running for the same version
-          gh api "repos/${REPO}/git/refs/heads/${BRANCH}" -X DELETE 2>/dev/null || true
+          git checkout -b "$BRANCH"
+          git add .
+          git commit -m "chore: release v${NEW_VERSION}"
+          git push origin "$BRANCH" --force
 
-          # Build tree entries from all changed files
-          TREE_JSON="[]"
-          for file in $(git diff --name-only HEAD); do
-            CONTENT=$(base64 < "$file")
-            BLOB_SHA=$(gh api "repos/${REPO}/git/blobs" \
-              -f content="${CONTENT}" \
-              -f encoding=base64 \
-              --jq '.sha')
-            TREE_JSON=$(echo "$TREE_JSON" | jq \
-              --arg path "$file" \
-              --arg sha "$BLOB_SHA" \
-              '. + [{"path": $path, "mode": "100644", "type": "blob", "sha": $sha}]')
-          done
-
-          # Create tree
-          TREE_SHA=$(echo "$TREE_JSON" | jq --arg base "$BASE_TREE" '{"base_tree": $base, "tree": .}' \
-            | gh api "repos/${REPO}/git/trees" --input - --jq '.sha')
-
-          # Create commit (auto-signed by GitHub)
-          COMMIT_SHA=$(gh api "repos/${REPO}/git/commits" \
-            -f message="chore: release v${NEW_VERSION}" \
-            -f tree="${TREE_SHA}" \
-            -f "parents[]=${BASE_SHA}" \
-            --jq '.sha')
-
-          # Create branch ref
-          gh api "repos/${REPO}/git/refs" \
-            -f ref="refs/heads/${BRANCH}" \
-            -f sha="${COMMIT_SHA}"
-
-          PR_URL=$(gh pr create \
-            --title "chore: release v${NEW_VERSION}" \
-            --body "## Release v${NEW_VERSION}
+          PR_URL=$(gh pr list --head "$BRANCH" --json url --jq '.[0].url')
+          if [ -z "$PR_URL" ] || [ "$PR_URL" = "null" ]; then
+            PR_URL=$(gh pr create \
+              --title "chore: release v${NEW_VERSION}" \
+              --body "## Release v${NEW_VERSION}
 
           This PR was automatically created by the release workflow.
 
@@ -135,8 +108,9 @@ jobs:
           - Regenerated \`uv.lock\`
 
           Once merged, skills and wheel will be published to the depot after manual approval." \
-            --label "release" \
-            --head "$BRANCH")
+              --label "release" \
+              --head "$BRANCH")
+          fi
 
           echo "pr_url=$PR_URL" >> $GITHUB_OUTPUT
 
@@ -147,8 +121,8 @@ jobs:
           echo "::notice::Release PR created: ${PR_URL}"
           echo "Review, approve, and merge manually to trigger the publish job."
 
-  # Job 2: Publish skills to depot (triggered when release PR is merged)
-  publish-skills:
+  # Job 2: Tag the release commit and build & store the wheel file. (triggered when the release PR is merged)
+  tag-release:
     if: github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'chore/release-v')
     runs-on: 'self-hosted'
     environment: release  # Requires manual approval

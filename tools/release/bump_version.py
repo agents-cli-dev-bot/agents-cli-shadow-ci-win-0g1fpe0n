@@ -26,6 +26,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -35,7 +36,7 @@ try:
 except ImportError:
     import tomli as tomllib
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd()))
 INIT_PY = REPO_ROOT / "src" / "google" / "agents" / "cli" / "__init__.py"
 PYPROJECT_TOML = REPO_ROOT / "pyproject.toml"
 SKILLS_DIR = REPO_ROOT / "skills"
