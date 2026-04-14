@@ -1,0 +1,995 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Tests for publish command."""
+
+import json
+import subprocess
+from unittest.mock import MagicMock, patch
+
+import pytest
+import requests
+from click.testing import CliRunner
+
+from google.agents.cli.publish.cmd_publish import (
+    get_current_project_id,
+    get_discovery_engine_endpoint,
+    get_gemini_enterprise_console_url,
+    get_project_number,
+    list_gemini_enterprise_apps,
+    parse_agent_engine_id,
+    register_gemini_enterprise,
+)
+
+
+class TestPublishGeminiEnterpriseCommand:
+    """Tests for register_gemini_enterprise command."""
+
+    @patch("google.agents.cli.publish.cmd_publish.list_gemini_enterprise_apps")
+    @patch("google.agents.cli.publish.cmd_publish.get_project_number")
+    @patch("google.agents.cli.publish.cmd_publish.get_current_project_id")
+    def test_publish_list_apps_success(
+        self,
+        mock_get_project_id: MagicMock,
+        mock_get_project_number: MagicMock,
+        mock_list_apps: MagicMock,
+    ) -> None:
+        """Test that --list flag lists apps and prints a table."""
+        mock_get_project_id.return_value = "test-project"
+        mock_get_project_number.return_value = "12345"
+        mock_list_apps.return_value = [
+            {
+                "name": "projects/123/locations/global/collections/default_collection/engines/engine1",
+                "displayName": "App 1",
+            }
+        ]
+        runner = CliRunner()
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            ["--list"],
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 0
+        assert "App 1" in result.output
+        assert "projects/123" in result.output
+        assert mock_list_apps.call_count == 3
+
+    @patch("google.agents.cli.publish.cmd_publish.list_gemini_enterprise_apps")
+    @patch("google.agents.cli.publish.cmd_publish.get_project_number")
+    @patch("google.agents.cli.publish.cmd_publish.get_current_project_id")
+    def test_publish_list_apps_no_apps(
+        self,
+        mock_get_project_id: MagicMock,
+        mock_get_project_number: MagicMock,
+        mock_list_apps: MagicMock,
+    ) -> None:
+        """Test that --list flag handles case with no apps."""
+        mock_get_project_id.return_value = "test-project"
+        mock_get_project_number.return_value = "12345"
+        mock_list_apps.return_value = []
+        runner = CliRunner()
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            ["--list"],
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 0
+        assert "No Gemini Enterprise apps found in project test-project." in result.output
+        assert mock_list_apps.call_count == 3
+
+    @patch("google.agents.cli.publish.cmd_publish.get_project_number")
+    @patch("google.agents.cli.publish.cmd_publish.get_current_project_id")
+    def test_publish_list_apps_no_project_number(
+        self, mock_get_project_id: MagicMock, mock_get_project_number: MagicMock
+    ) -> None:
+        """Test that --list flag fails when project number lookup fails."""
+        mock_get_project_id.return_value = "test-project"
+        mock_get_project_number.return_value = None
+        runner = CliRunner()
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            ["--list"],
+        )
+
+        assert result.exit_code != 0
+        assert "Could not resolve project number for 'test-project'" in result.output
+
+    @patch("google.agents.cli.publish.cmd_publish.fetch_agent_card_from_url")
+    @patch("google.agents.cli.publish.cmd_publish.register_a2a_agent")
+    @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
+    def test_publish_a2a_non_interactive_success(
+        self,
+        mock_welcome: MagicMock,
+        mock_register: MagicMock,
+        mock_fetch_card: MagicMock,
+    ) -> None:
+        """Test successful A2A registration in non-interactive mode."""
+        runner = CliRunner()
+
+        mock_fetch_card.return_value = {
+            "name": "Test Agent",
+            "description": "A test agent",
+        }
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            [
+                "--registration-type",
+                "a2a",
+                "--agent-card-url",
+                "http://example.com/card.json",
+                "--gemini-enterprise-app-id",
+                "projects/123/locations/global/collections/default_collection/engines/my-app",
+                "--project-id",
+                "test-project",
+            ],
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 0
+        assert "✓ Fetched agent card: Test Agent" in result.output
+        mock_fetch_card.assert_called_once_with("http://example.com/card.json")
+        mock_register.assert_called_once()
+        # Verify arguments passed to register_a2a_agent
+        _, kwargs = mock_register.call_args
+        assert kwargs["display_name"] == "Test Agent"
+        assert kwargs["description"] == "A test agent"
+        assert kwargs["project_id"] == "test-project"
+
+    @patch("google.agents.cli.publish.cmd_publish.get_agent_engine_metadata")
+    @patch("google.agents.cli.publish.cmd_publish.register_agent")
+    @patch("google.agents.cli.publish.cmd_publish.check_and_upgrade_sdk_for_agent_engine")
+    @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
+    def test_publish_adk_non_interactive_success(
+        self,
+        mock_welcome: MagicMock,
+        mock_check_sdk: MagicMock,
+        mock_register: MagicMock,
+        mock_get_metadata: MagicMock,
+    ) -> None:
+        """Test successful ADK registration in non-interactive mode."""
+        runner = CliRunner()
+
+        mock_check_sdk.return_value = True
+        mock_get_metadata.return_value = ("My Agent", "AI Agent")
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            [
+                "--registration-type",
+                "adk",
+                "--agent-engine-id",
+                "projects/123/locations/us-central1/reasoningEngines/456",
+                "--gemini-enterprise-app-id",
+                "projects/123/locations/global/collections/default_collection/engines/my-app",
+                "--project-id",
+                "test-project",
+            ],
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 0
+        mock_register.assert_called_once()
+        # Verify arguments passed to register_agent
+        _, kwargs = mock_register.call_args
+        assert (
+            kwargs["agent_engine_id"]
+            == "projects/123/locations/us-central1/reasoningEngines/456"
+        )
+        assert kwargs["display_name"] == "My Agent"
+        assert kwargs["description"] == "AI Agent"
+        assert kwargs["project_id"] == "test-project"
+
+    @patch(
+        "google.agents.cli.publish.cmd_publish.prompt_for_agent_card_url_with_auto_construct"
+    )
+    @patch(
+        "google.agents.cli.publish.cmd_publish.prompt_for_gemini_enterprise_components"
+    )
+    @patch("google.agents.cli.publish.cmd_publish.fetch_agent_card_from_url")
+    @patch("google.agents.cli.publish.cmd_publish.register_a2a_agent")
+    @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
+    def test_publish_a2a_interactive_success(
+        self,
+        mock_welcome: MagicMock,
+        mock_register: MagicMock,
+        mock_fetch_card: MagicMock,
+        mock_prompt_components: MagicMock,
+        mock_prompt_url: MagicMock,
+    ) -> None:
+        """Test successful A2A registration in interactive mode."""
+        runner = CliRunner()
+
+        mock_prompt_url.return_value = "http://example.com/card.json"
+        mock_prompt_components.return_value = (
+            "projects/123/locations/global/collections/default_collection/engines/my-app"
+        )
+        mock_fetch_card.return_value = {
+            "name": "Test Agent",
+            "description": "A test agent",
+        }
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            ["--interactive"],
+            input="1\nMy Agent\nMy Description\n",  # Select A2A, then Display Name, then Description
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 0
+        assert "→ A2A registration mode" in result.output
+        mock_prompt_url.assert_called_once()
+        mock_prompt_components.assert_called_once()
+        mock_fetch_card.assert_called_once_with("http://example.com/card.json")
+        mock_register.assert_called_once()
+
+    @patch("google.agents.cli.publish.cmd_publish.prompt_for_agent_engine_id")
+    @patch(
+        "google.agents.cli.publish.cmd_publish.prompt_for_gemini_enterprise_components"
+    )
+    @patch("google.agents.cli.publish.cmd_publish.get_agent_engine_metadata")
+    @patch("google.agents.cli.publish.cmd_publish.register_agent")
+    @patch("google.agents.cli.publish.cmd_publish.check_and_upgrade_sdk_for_agent_engine")
+    @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
+    def test_publish_adk_interactive_success(
+        self,
+        mock_welcome: MagicMock,
+        mock_check_sdk: MagicMock,
+        mock_register: MagicMock,
+        mock_get_metadata: MagicMock,
+        mock_prompt_components: MagicMock,
+        mock_prompt_ae_id: MagicMock,
+    ) -> None:
+        """Test successful ADK registration in interactive mode."""
+        runner = CliRunner()
+
+        mock_check_sdk.return_value = True
+        mock_prompt_ae_id.return_value = (
+            "projects/123/locations/us-central1/reasoningEngines/456"
+        )
+        mock_prompt_components.return_value = (
+            "projects/123/locations/global/collections/default_collection/engines/my-app"
+        )
+        mock_get_metadata.return_value = ("My Agent", "AI Agent")
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            ["--interactive"],
+            input="2\n",  # Select ADK registration type
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 0
+        assert "→ ADK registration mode" in result.output
+        mock_prompt_ae_id.assert_called_once()
+        mock_prompt_components.assert_called_once()
+        mock_register.assert_called_once()
+
+    def test_publish_missing_registration_type_non_interactive(self) -> None:
+        """Test that missing registration type in non-interactive mode fails."""
+        runner = CliRunner()
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            [],
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 2
+        assert "Usage: gemini-enterprise" in result.output
+        assert "--registration-type is required in programmatic mode" in result.output
+
+    @patch("google.agents.cli.publish.cmd_publish.fetch_agent_card_from_url")
+    @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
+    def test_publish_a2a_fetch_card_failure(
+        self,
+        mock_welcome: MagicMock,
+        mock_fetch_card: MagicMock,
+    ) -> None:
+        """Test that failure to fetch agent card raises ClickException."""
+        runner = CliRunner()
+
+        mock_fetch_card.return_value = None
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            [
+                "--registration-type",
+                "a2a",
+                "--agent-card-url",
+                "http://example.com/card.json",
+                "--gemini-enterprise-app-id",
+                "projects/123/locations/global/collections/default_collection/engines/my-app",
+            ],
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 1
+        assert "Failed to fetch agent card" in result.output
+
+    @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
+    def test_publish_adk_invalid_engine_id(
+        self,
+        mock_welcome: MagicMock,
+    ) -> None:
+        """Test that invalid Agent Engine ID raises ClickException."""
+        runner = CliRunner()
+
+        result = runner.invoke(
+            register_gemini_enterprise,
+            [
+                "--registration-type",
+                "adk",
+                "--agent-engine-id",
+                "invalid-id",
+                "--gemini-enterprise-app-id",
+                "projects/123/locations/global/collections/default_collection/engines/my-app",
+            ],
+            catch_exceptions=False,
+        )
+
+        assert result.exit_code == 1
+        assert "Invalid Agent Engine ID format" in result.output
+
+
+class TestGetCurrentProjectId:
+    """Tests for get_current_project_id function."""
+
+    @patch("google.agents.cli.publish.cmd_publish.default")
+    def test_get_current_project_id_success(self, mock_default: MagicMock) -> None:
+        """Test getting current project ID from auth defaults."""
+        mock_credentials = MagicMock()
+        mock_default.return_value = (mock_credentials, "my-project-id")
+
+        result = get_current_project_id()
+
+        assert result == "my-project-id"
+
+    @patch("google.agents.cli.publish.cmd_publish.default")
+    def test_get_current_project_id_none(self, mock_default: MagicMock) -> None:
+        """Test when auth defaults return None for project."""
+        mock_credentials = MagicMock()
+        mock_default.return_value = (mock_credentials, None)
+
+        result = get_current_project_id()
+
+        assert result is None
+
+    @patch("google.agents.cli.publish.cmd_publish.default")
+    def test_get_current_project_id_error(self, mock_default: MagicMock) -> None:
+        """Test when auth defaults fail."""
+        mock_default.side_effect = Exception("Auth error")
+
+        result = get_current_project_id()
+
+        assert result is None
+
+
+class TestGetProjectNumber:
+    """Tests for get_project_number function."""
+
+    @patch("google.agents.cli.scaffold.utils.command.subprocess.run")
+    @patch(
+        "shutil.which", return_value="gcloud"
+    )  # Mock shutil.which for consistent test behavior
+    def test_get_project_number_from_id(
+        self, mock_which: MagicMock, mock_run: MagicMock
+    ) -> None:
+        """Test getting project number from project ID."""
+        mock_result = MagicMock()
+        mock_result.stdout = "123456789\n"
+        mock_run.return_value = mock_result
+
+        result = get_project_number("my-project-id")
+
+        assert result == "123456789"
+        mock_run.assert_called_once_with(
+            [
+                "gcloud",
+                "projects",
+                "describe",
+                "my-project-id",
+                "--format=value(projectNumber)",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=None,
+            shell=False,
+        )
+
+    @patch("google.agents.cli.scaffold.utils.command.subprocess.run")
+    def test_get_project_number_already_number(self, mock_run: MagicMock) -> None:
+        """Test that numeric input is returned as-is when lookup fails."""
+        mock_run.side_effect = subprocess.CalledProcessError(1, "gcloud")
+
+        result = get_project_number("123456789")
+
+        assert result == "123456789"
+
+    @patch("google.agents.cli.scaffold.utils.command.subprocess.run")
+    def test_get_project_number_lookup_fails(self, mock_run: MagicMock) -> None:
+        """Test that None is returned when lookup fails for non-numeric input."""
+        mock_run.side_effect = subprocess.CalledProcessError(1, "gcloud")
+
+        result = get_project_number("invalid-project")
+
+        assert result is None
+
+
+class TestGetGeminiEnterpriseConsoleUrl:
+    """Tests for get_gemini_enterprise_console_url function."""
+
+    def test_console_url_global(self) -> None:
+        """Test console URL construction for global location."""
+        ge_app_id = "projects/123456/locations/global/collections/default_collection/engines/my-engine"
+        project_id = "my-project"
+
+        result = get_gemini_enterprise_console_url(ge_app_id, project_id)
+
+        expected = (
+            "https://console.cloud.google.com/gemini-enterprise/locations/global/"
+            "engines/my-engine/overview/dashboard?project=my-project"
+        )
+        assert result == expected
+
+    def test_console_url_regional(self) -> None:
+        """Test console URL construction for regional location."""
+        ge_app_id = "projects/123456/locations/eu/collections/default_collection/engines/my-eu-engine"
+        project_id = "my-eu-project"
+
+        result = get_gemini_enterprise_console_url(ge_app_id, project_id)
+
+        expected = (
+            "https://console.cloud.google.com/gemini-enterprise/locations/eu/"
+            "engines/my-eu-engine/overview/dashboard?project=my-eu-project"
+        )
+        assert result == expected
+
+    def test_console_url_invalid_format(self) -> None:
+        """Test that invalid GE app ID returns None."""
+        ge_app_id = "invalid-format"
+        project_id = "my-project"
+
+        result = get_gemini_enterprise_console_url(ge_app_id, project_id)
+
+        assert result is None
+
+
+class TestDiscoveryEngineEndpoint:
+    """Tests for get_discovery_engine_endpoint function."""
+
+    @pytest.mark.parametrize(
+        "location,expected",
+        [
+            ("global", "https://discoveryengine.googleapis.com"),
+            ("eu", "https://eu-discoveryengine.googleapis.com"),
+            ("us", "https://us-discoveryengine.googleapis.com"),
+        ],
+    )
+    def test_discovery_engine_endpoints(self, location: str, expected: str) -> None:
+        """Test that supported locations return correct endpoints."""
+        endpoint = get_discovery_engine_endpoint(location)
+        assert endpoint == expected
+
+
+class TestParseAgentEngineId:
+    """Tests for parse_agent_engine_id function."""
+
+    def test_valid_agent_engine_id(self) -> None:
+        """Test parsing a valid Agent Engine resource name."""
+        agent_id = "projects/123456789/locations/us-central1/reasoningEngines/9876543210"
+        result = parse_agent_engine_id(agent_id)
+
+        assert result is not None
+        assert result["project"] == "123456789"
+        assert result["location"] == "us-central1"
+        assert result["engine_id"] == "9876543210"
+
+    def test_invalid_agent_engine_id_wrong_format(self) -> None:
+        """Test that invalid format returns None."""
+        invalid_id = "projects/123/locations/us-central1/engines/123"
+        result = parse_agent_engine_id(invalid_id)
+        assert result is None
+
+    def test_invalid_agent_engine_id_too_short(self) -> None:
+        """Test that too short ID returns None."""
+        invalid_id = "projects/123/locations/us-central1"
+        result = parse_agent_engine_id(invalid_id)
+        assert result is None
+
+    def test_invalid_agent_engine_id_wrong_keywords(self) -> None:
+        """Test that wrong keywords return None."""
+        invalid_id = "projects/123/regions/us-central1/reasoningEngines/456"
+        result = parse_agent_engine_id(invalid_id)
+        assert result is None
+
+
+class TestListGeminiEnterpriseApps:
+    """Tests for list_gemini_enterprise_apps function."""
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_list_apps_success(
+        self, mock_get: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test successfully listing Gemini Enterprise apps."""
+        mock_get_token.return_value = "fake-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "engines": [
+                {
+                    "name": "projects/123/locations/global/collections/default_collection/engines/engine1",
+                    "displayName": "Test App 1",
+                    "appType": "APP_TYPE_INTRANET",
+                },
+                {
+                    "name": "projects/123/locations/global/collections/default_collection/engines/engine2",
+                    "displayName": "Test App 2",
+                    "appType": "APP_TYPE_INTRANET",
+                },
+                {
+                    "name": "projects/123/locations/global/collections/default_collection/engines/engine3",
+                    "displayName": "Test App 3",
+                },
+            ]
+        }
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        result = list_gemini_enterprise_apps("123", "global")
+
+        assert result is not None
+        assert len(result) == 2
+        assert result[0]["displayName"] == "Test App 1"
+        assert result[1]["displayName"] == "Test App 2"
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_list_apps_empty(
+        self, mock_get: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test listing when no apps exist."""
+        mock_get_token.return_value = "fake-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"engines": []}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        result = list_gemini_enterprise_apps("123", "global")
+
+        assert result is not None
+        assert len(result) == 0
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_list_apps_404_returns_empty(
+        self, mock_get: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test that 404 error returns empty list."""
+        mock_get_token.return_value = "fake-token"
+        mock_response = MagicMock()
+        mock_response.status_code = 404
+        mock_get.return_value = mock_response
+
+        http_error = requests.exceptions.HTTPError()
+        http_error.response = mock_response
+        mock_get.return_value.raise_for_status.side_effect = http_error
+
+        result = list_gemini_enterprise_apps("123", "global")
+
+        assert result == []
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_list_apps_other_error_returns_none(
+        self, mock_get: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test that other HTTP errors return None."""
+        mock_get_token.return_value = "fake-token"
+        mock_response = MagicMock()
+        mock_response.status_code = 500
+        mock_get.return_value = mock_response
+
+        http_error = requests.exceptions.HTTPError()
+        http_error.response = mock_response
+        mock_get.return_value.raise_for_status.side_effect = http_error
+
+        result = list_gemini_enterprise_apps("123", "global")
+
+        assert result is None
+
+
+class TestGetSdkVersionFromLockFile:
+    """Tests for get_sdk_version_from_lock_file function."""
+
+    def test_get_sdk_version_success(self, fs) -> None:
+        """Test reading SDK version from uv.lock."""
+        fs.create_file(
+            "uv.lock",
+            contents="""
+[[package]]
+name = "google-cloud-aiplatform"
+version = "1.127.0"
+""",
+        )
+        from google.agents.cli.publish.cmd_publish import get_sdk_version_from_lock_file
+
+        version, is_git = get_sdk_version_from_lock_file()
+        assert version == "1.127.0"
+        assert is_git is False
+
+    def test_get_sdk_version_git(self, fs) -> None:
+        """Test reading SDK version from git source in uv.lock."""
+        fs.create_file(
+            "uv.lock",
+            contents="""
+[[package]]
+name = "google-cloud-aiplatform"
+version = "1.128.0"
+source = { git = "https://github.com/..." }
+""",
+        )
+        from google.agents.cli.publish.cmd_publish import get_sdk_version_from_lock_file
+
+        version, is_git = get_sdk_version_from_lock_file()
+        assert version == "1.128.0"
+        assert is_git is True
+
+    def test_get_sdk_version_missing_file(self, fs) -> None:
+        """Test when uv.lock is missing."""
+        from google.agents.cli.publish.cmd_publish import get_sdk_version_from_lock_file
+
+        version, is_git = get_sdk_version_from_lock_file()
+        assert version is None
+        assert is_git is False
+
+
+class TestFetchAgentCardFromUrl:
+    """Tests for fetch_agent_card_from_url function."""
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_fetch_card_agent_engine_success(
+        self, mock_get: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test fetching card for agent_engine target."""
+        mock_get_token.return_value = "fake-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "Test Agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        from google.agents.cli.publish.cmd_publish import (
+            fetch_agent_card_from_url,
+        )
+
+        result = fetch_agent_card_from_url(
+            "https://some-service.googleapis.com/card.json"
+        )
+
+        assert result == {"name": "Test Agent"}
+        mock_get.assert_called_once_with(
+            "https://some-service.googleapis.com/card.json",
+            headers={"Authorization": "Bearer fake-token"},
+            timeout=10,
+        )
+
+    @patch("google.agents.cli.publish.cmd_publish.run_gcloud_command")
+    @patch("google.agents.cli.publish.cmd_publish.default")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_fetch_card_cloud_run_fallback_success(
+        self,
+        mock_get: MagicMock,
+        mock_default: MagicMock,
+        mock_run_gcloud: MagicMock,
+    ) -> None:
+        """Test fetching card for cloud_run target falling back to gcloud."""
+        mock_credentials = MagicMock()
+        mock_default.return_value = (mock_credentials, "project")
+        mock_credentials.refresh.side_effect = AttributeError("No SA email")
+
+        mock_gcloud_result = MagicMock()
+        mock_gcloud_result.stdout = "fake-identity-token\n"
+        mock_run_gcloud.return_value = mock_gcloud_result
+
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "Test Agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        from google.agents.cli.publish.cmd_publish import (
+            fetch_agent_card_from_url,
+        )
+
+        result = fetch_agent_card_from_url("http://example.com/card.json")
+
+        assert result == {"name": "Test Agent"}
+        mock_get.assert_called_once_with(
+            "http://example.com/card.json",
+            headers={"Authorization": "Bearer fake-identity-token"},
+            timeout=10,
+        )
+
+    @patch("google.agents.cli.publish.cmd_publish.default")
+    @patch("google.agents.cli.publish.cmd_publish.requests.post")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_fetch_card_cloud_run_iam_success(
+        self,
+        mock_get: MagicMock,
+        mock_post: MagicMock,
+        mock_default: MagicMock,
+    ) -> None:
+        """Test fetching card for cloud_run target via IAM API."""
+        mock_credentials = MagicMock()
+        mock_credentials.service_account_email = "test@example.com"
+        mock_credentials.token = "fake-token"
+        mock_default.return_value = (mock_credentials, "project")
+
+        mock_iam_response = MagicMock()
+        mock_iam_response.json.return_value = {"token": "fake-identity-token"}
+        mock_iam_response.raise_for_status = MagicMock()
+        mock_post.return_value = mock_iam_response
+
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "Test Agent"}
+        mock_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_response
+
+        from google.agents.cli.publish.cmd_publish import (
+            fetch_agent_card_from_url,
+        )
+
+        result = fetch_agent_card_from_url("http://example.com/card.json")
+
+        assert result == {"name": "Test Agent"}
+        mock_get.assert_called_once_with(
+            "http://example.com/card.json",
+            headers={"Authorization": "Bearer fake-identity-token"},
+            timeout=10,
+        )
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    def test_fetch_card_http_error_401(
+        self, mock_get: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test handling of 401 HTTP error."""
+        mock_get_token.return_value = "fake-token"
+        mock_response = MagicMock()
+        mock_response.status_code = 401
+
+        http_error = requests.exceptions.HTTPError()
+        http_error.response = mock_response
+        mock_response.raise_for_status.side_effect = http_error
+        mock_get.return_value = mock_response
+
+        from google.agents.cli.publish.cmd_publish import (
+            fetch_agent_card_from_url,
+        )
+
+        result = fetch_agent_card_from_url("http://example.com/card.json")
+
+        assert result is None
+
+
+class TestRegisterA2AAgent:
+    """Tests for register_a2a_agent function."""
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.post")
+    def test_register_a2a_agent_success(
+        self, mock_post: MagicMock, mock_get_token: MagicMock
+    ) -> None:
+        """Test successful A2A agent registration."""
+        mock_get_token.return_value = "fake-token"
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"name": "registered-agent-name"}
+        mock_response.raise_for_status = MagicMock()
+        mock_post.return_value = mock_response
+
+        from google.agents.cli.publish.cmd_publish import register_a2a_agent
+
+        ge_app_id = (
+            "projects/123/locations/global/collections/default_collection/engines/my-app"
+        )
+        agent_card = {"name": "Test Agent"}
+
+        result = register_a2a_agent(
+            agent_card=agent_card,
+            agent_card_url="http://example.com/card.json",
+            gemini_enterprise_app_id=ge_app_id,
+            display_name="My Agent",
+            description="AI Agent",
+            project_id="test-project",
+        )
+
+        assert result == {"name": "registered-agent-name"}
+        mock_post.assert_called_once()
+
+    def test_register_a2a_agent_invalid_id(self) -> None:
+        """Test that invalid Gemini Enterprise App ID raises ValueError."""
+        from google.agents.cli.publish.cmd_publish import register_a2a_agent
+
+        with pytest.raises(ValueError, match="Invalid GEMINI_ENTERPRISE_APP_ID format"):
+            register_a2a_agent(
+                agent_card={"name": "Test"},
+                agent_card_url="http://example.com",
+                gemini_enterprise_app_id="invalid-id",
+                display_name="Name",
+                description="Desc",
+            )
+
+    @patch("google.agents.cli.publish.cmd_publish.get_access_token")
+    @patch("google.agents.cli.publish.cmd_publish.requests.post")
+    @patch("google.agents.cli.publish.cmd_publish.requests.get")
+    @patch("google.agents.cli.publish.cmd_publish.requests.patch")
+    def test_register_a2a_agent_update_flow(
+        self,
+        mock_patch: MagicMock,
+        mock_get: MagicMock,
+        mock_post: MagicMock,
+        mock_get_token: MagicMock,
+    ) -> None:
+        """Test update flow when agent already exists."""
+        mock_get_token.return_value = "fake-token"
+
+        # Mock post to fail with 409 Conflict
+        mock_post_response = MagicMock()
+        mock_post_response.status_code = 409
+        mock_post_response.json.return_value = {
+            "error": {"message": "Agent already exists"}
+        }
+        http_error = requests.exceptions.HTTPError()
+        http_error.response = mock_post_response
+        mock_post_response.raise_for_status.side_effect = http_error
+        mock_post.return_value = mock_post_response
+
+        # Mock get to return list of agents
+        mock_get_response = MagicMock()
+        mock_get_response.json.return_value = {
+            "agents": [
+                {
+                    "name": "projects/123/locations/global/collections/default_collection/engines/my-app/assistants/default_assistant/agents/existing-agent",
+                    "a2aAgentDefinition": {
+                        "jsonAgentCard": json.dumps(
+                            {"url": "http://example.com/card.json"}
+                        )
+                    },
+                }
+            ]
+        }
+        mock_get_response.raise_for_status = MagicMock()
+        mock_get.return_value = mock_get_response
+
+        # Mock patch to succeed
+        mock_patch_response = MagicMock()
+        mock_patch_response.json.return_value = {"name": "updated-agent-name"}
+        mock_patch_response.raise_for_status = MagicMock()
+        mock_patch.return_value = mock_patch_response
+
+        from google.agents.cli.publish.cmd_publish import register_a2a_agent
+
+        ge_app_id = (
+            "projects/123/locations/global/collections/default_collection/engines/my-app"
+        )
+        agent_card = {"name": "Test Agent"}
+
+        result = register_a2a_agent(
+            agent_card=agent_card,
+            agent_card_url="http://example.com/card.json",
+            gemini_enterprise_app_id=ge_app_id,
+            display_name="My Agent",
+            description="AI Agent",
+            project_id="test-project",
+        )
+
+        assert result == {"name": "updated-agent-name"}
+        mock_post.assert_called_once()
+        mock_get.assert_called_once()
+        mock_patch.assert_called_once()
+
+
+class TestPromptForGeminiEnterpriseComponents:
+    """Tests for prompt_for_gemini_enterprise_components function."""
+
+    @patch("google.agents.cli.publish.cmd_publish.get_current_project_id")
+    @patch("google.agents.cli.publish.cmd_publish.get_project_number")
+    @patch("google.agents.cli.publish.cmd_publish.list_gemini_enterprise_apps")
+    @patch("google.agents.cli.publish.cmd_publish.click.confirm")
+    @patch("google.agents.cli.publish.cmd_publish.click.prompt")
+    def test_prompt_components_select_existing(
+        self,
+        mock_prompt: MagicMock,
+        mock_confirm: MagicMock,
+        mock_list_apps: MagicMock,
+        mock_get_project_number: MagicMock,
+        mock_get_current_project_id: MagicMock,
+    ) -> None:
+        """Test selecting an existing app."""
+        mock_get_current_project_id.return_value = "current-project"
+        mock_confirm.side_effect = [
+            True,
+            True,
+        ]  # Use current project, confirm selection
+        mock_get_project_number.return_value = "12345"
+
+        mock_list_apps.side_effect = [
+            [
+                {
+                    "name": "projects/123/locations/global/collections/default_collection/engines/engine1",
+                    "displayName": "App 1",
+                }
+            ],
+            [],
+            [],  # us and eu empty
+        ]
+
+        mock_prompt.return_value = 1  # Select first app
+
+        from google.agents.cli.publish.cmd_publish import (
+            prompt_for_gemini_enterprise_components,
+        )
+
+        result = prompt_for_gemini_enterprise_components()
+
+        assert (
+            result
+            == "projects/123/locations/global/collections/default_collection/engines/engine1"
+        )
+
+
+class TestPromptForAgentCardUrlWithAutoConstruct:
+    """Tests for prompt_for_agent_card_url_with_auto_construct function."""
+
+    @patch("google.agents.cli.publish.cmd_publish.click.confirm")
+    def test_prompt_url_use_default(self, mock_confirm: MagicMock) -> None:
+        """Test using default URL."""
+        mock_confirm.return_value = True
+
+        from google.agents.cli.publish.cmd_publish import (
+            prompt_for_agent_card_url_with_auto_construct,
+        )
+
+        result = prompt_for_agent_card_url_with_auto_construct(
+            metadata=None, default_url="http://example.com/card.json"
+        )
+
+        assert result == "http://example.com/card.json"
+        mock_confirm.assert_called_once()
+
+    @patch("google.agents.cli.publish.cmd_publish.construct_agent_card_url_from_metadata")
+    @patch("google.agents.cli.publish.cmd_publish.click.confirm")
+    def test_prompt_url_use_auto(
+        self, mock_confirm: MagicMock, mock_construct: MagicMock
+    ) -> None:
+        """Test using auto-constructed URL."""
+        mock_construct.return_value = "http://auto.example.com/card.json"
+        mock_confirm.return_value = True
+
+        from google.agents.cli.publish.cmd_publish import (
+            prompt_for_agent_card_url_with_auto_construct,
+        )
+
+        result = prompt_for_agent_card_url_with_auto_construct(
+            metadata={"some": "data"}, default_url=None
+        )
+
+        assert result == "http://auto.example.com/card.json"
+        mock_confirm.assert_called_once()
