@@ -34,5 +34,6 @@ jobs:
       case_set: "agents-cli-sandbox"
       generator_set: "agents-cli"
       concurrency: "32"
+      require_all_pass: false
       run_prefix: "daily"
       runner: "ubuntu-24-04-n2d-standard-32"

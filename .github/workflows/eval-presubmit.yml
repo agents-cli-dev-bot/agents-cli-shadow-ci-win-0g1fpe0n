@@ -37,5 +37,6 @@ jobs:
       case_set: "agents-cli-mini"
       generator_set: "agents-cli"
       concurrency: "2"
+      require_all_pass: true
       run_prefix: "pr-check"
       runner: "self-hosted"

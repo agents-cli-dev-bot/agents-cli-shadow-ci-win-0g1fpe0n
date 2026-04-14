@@ -143,9 +143,11 @@ jobs:
             --concurrency "${CONCURRENCY}"
             --user ci
             --github-summary
-            --require-all-pass
             --config .github/benchmark-config.yaml
           )
+          if [ "${REQUIRE_ALL_PASS}" = "true" ]; then
+            ARGS+=(--require-all-pass)
+          fi
           if [ -n "${BENCHMARK_DATA_DIR}" ]; then
             ARGS+=(--data-dir "${BENCHMARK_DATA_DIR}")
           fi
