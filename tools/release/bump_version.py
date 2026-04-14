@@ -19,8 +19,8 @@ Updates __init__.py, all SKILL.md frontmatter, and the workflow skill
 body constraint. Exits non-zero if any location was not updated.
 
 Usage:
-  python tools/bump_version.py <patch|minor|major>
-  python tools/bump_version.py --set 1.2.3
+  python bump_version.py <patch|minor|major>
+  python bump_version.py --set 1.2.3
 """
 
 from __future__ import annotations
