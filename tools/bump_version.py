@@ -30,20 +30,23 @@ import re
 import sys
 from pathlib import Path
 
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INIT_PY = REPO_ROOT / "src" / "google" / "agents" / "cli" / "__init__.py"
+PYPROJECT_TOML = REPO_ROOT / "pyproject.toml"
 SKILLS_DIR = REPO_ROOT / "skills"
 WORKFLOW_SKILL = SKILLS_DIR / "google-agents-cli-workflow" / "SKILL.md"
 
 
 def get_current_version() -> str:
-    """Read __version__ from __init__.py."""
-    text = INIT_PY.read_text(encoding="utf-8")
-    m = re.search(r'__version__\s*=\s*"([^"]+)"', text)
-    if not m:
-        print(f"ERROR: could not find __version__ in {INIT_PY}")
-        sys.exit(1)
-    return m.group(1)
+    """Read version from pyproject.toml."""
+    with open(PYPROJECT_TOML, "rb") as f:
+        data = tomllib.load(f)
+    return data["project"]["version"]
 
 
 def compute_new_version(current: str, bump_type: str) -> str:
@@ -63,17 +66,21 @@ def compute_new_version(current: str, bump_type: str) -> str:
     return f"{major}.{minor}.{patch}"
 
 
-def update_init_py(new_version: str) -> bool:
-    """Update __version__ in __init__.py."""
-    text = INIT_PY.read_text(encoding="utf-8")
+def update_pyproject_toml(new_version: str) -> bool:
+    """
+    Update version in pyproject.toml. 
+    Note that tomllib is read-only, so we use more primitive replacement 
+    rather than a typed field update.
+    """
+    text = PYPROJECT_TOML.read_text(encoding="utf-8")
     updated, count = re.subn(
-        r'__version__\s*=\s*"[^"]+"',
-        f'__version__ = "{new_version}"',
+        r'(?m)^version\s*=\s*"[^"]+"',
+        f'version = "{new_version}"',
         text,
     )
     if count == 0:
         return False
-    INIT_PY.write_text(updated, encoding="utf-8")
+    PYPROJECT_TOML.write_text(updated, encoding="utf-8")
     return True
 
 
@@ -124,10 +131,11 @@ def verify(new_version: str) -> list[str]:
     """Verify all locations contain the new version. Returns list of errors."""
     errors = []
 
-    # Check __init__.py
-    text = INIT_PY.read_text(encoding="utf-8")
-    if f'__version__ = "{new_version}"' not in text:
-        errors.append(f"{INIT_PY}: missing __version__ = \"{new_version}\"")
+    # Check pyproject.toml
+    with open(PYPROJECT_TOML, "rb") as f:
+        data = tomllib.load(f)
+    if data["project"]["version"] != new_version:
+        errors.append(f"{PYPROJECT_TOML}: version is {data['project']['version']}, expected {new_version}")
 
     # Check every SKILL.md frontmatter
     for skill_md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
@@ -162,8 +170,8 @@ def main() -> int:
     print(f"New version:     {new_version}")
 
     # Update all locations
-    if not update_init_py(new_version):
-        print(f"ERROR: failed to update __init__.py")
+    if not update_pyproject_toml(new_version):
+        print(f"ERROR: failed to update pyproject.toml")
         return 1
 
     for skill_md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
