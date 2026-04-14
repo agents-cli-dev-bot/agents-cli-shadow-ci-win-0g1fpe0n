@@ -23,6 +23,7 @@ from click.testing import CliRunner
 
 from google.agents.cli._skills_check import SKILLS_NPX_PACKAGE
 from google.agents.cli.main import main
+from google.agents.cli.setup.cmd_setup import _DEFAULT_SKILLS_SOURCE
 
 
 def _parse_frontmatter(content):
@@ -110,7 +111,7 @@ class TestSetupCallsNpxSkills:
         assert "npx" in call_args
         assert SKILLS_NPX_PACKAGE in call_args
         assert "add" in call_args
-        assert any("skills" in str(a) for a in call_args)
+        assert _DEFAULT_SKILLS_SOURCE in call_args
         assert "-g" in call_args
         assert "-y" in call_args
         assert "--all" in call_args
