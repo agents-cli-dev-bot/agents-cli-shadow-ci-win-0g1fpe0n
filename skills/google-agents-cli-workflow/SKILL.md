@@ -344,7 +344,7 @@ Use `agents-cli info` to discover the **CLI install path** — this is where the
 | Command | Purpose |
 |---|---|
 | `agents-cli login --interactive` | Authenticate with Google for ADK services (`-i` / `--interactive` is required for interactive browser-based authentication) |
-| `agents-cli status` | Show authentication status |
+| `agents-cli login --status` | Show authentication status |
 
 > [!NOTE]
 > When using an API key to authenticate, the `login` command does not persist them automatically, it just aids in retrieving them and providing instructions on how they can be persisted. 

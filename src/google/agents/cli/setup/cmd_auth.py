@@ -30,8 +30,30 @@ from google.agents.cli.auth import (
     default=False,
     help="Enable interactive authentication (required for login).",
 )
-def cmd_login(interactive: bool):
+@click.option(
+    "--status",
+    is_flag=True,
+    default=False,
+    help="Show authentication status.",
+)
+def cmd_login(interactive: bool, status: bool):
     """Authenticate with Google Cloud or AI Studio. Requires --interactive (-i)."""
+    if status:
+        click.echo()
+        click.secho("Status", fg="cyan", bold=True)
+        click.echo()
+
+        click.secho("Authentication", bold=True)
+        click.echo()
+        authed, display = is_authenticated()
+        if authed:
+            click.secho(f"  Authenticated as {display}", fg="green")
+        else:
+            click.secho("  Not authenticated", fg="yellow")
+            click.echo("    Run 'agents-cli login -i' to authenticate.")
+        click.echo()
+        return
+
     if not interactive:
         raise click.UsageError(
             "'login' requires interactive mode. Pass -i / --interactive to authenticate."
@@ -40,21 +62,3 @@ def cmd_login(interactive: bool):
     click.secho("Authentication", fg="cyan", bold=True)
     click.echo()
     run_auth_step()
-
-
-@click.command("status")
-def cmd_status():
-    """Show authentication status."""
-    click.echo()
-    click.secho("Status", fg="cyan", bold=True)
-    click.echo()
-
-    click.secho("Authentication", bold=True)
-    click.echo()
-    authed, display = is_authenticated()
-    if authed:
-        click.secho(f"  Authenticated as {display}", fg="green")
-    else:
-        click.secho("  Not authenticated", fg="yellow")
-        click.echo("    Run 'agents-cli login' to authenticate.")
-    click.echo()

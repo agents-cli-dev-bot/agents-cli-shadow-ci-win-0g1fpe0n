@@ -40,7 +40,7 @@ from google.agents.cli.publish.cmd_publish import publish_group
 from google.agents.cli.scaffold.commands.create import create as cmd_create
 from google.agents.cli.scaffold.commands.enhance import enhance as cmd_enhance
 from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade
-from google.agents.cli.setup.cmd_auth import cmd_login, cmd_status
+from google.agents.cli.setup.cmd_auth import cmd_login
 from google.agents.cli.setup.cmd_setup import cmd_setup
 from google.agents.cli.setup.cmd_update import cmd_update
 
@@ -112,7 +112,6 @@ main.add_command(cmd_update, "update")
 
 # Auth commands
 main.add_command(cmd_login, "login")
-main.add_command(cmd_status, "status")
 
 
 # Scaffold command group

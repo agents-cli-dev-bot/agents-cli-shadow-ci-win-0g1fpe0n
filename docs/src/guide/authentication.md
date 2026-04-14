@@ -79,7 +79,7 @@ Deployment requires a Google Cloud project with billing enabled and appropriate 
 ## Check Status
 
 ```bash
-agents-cli status
+agents-cli login --status
 ```
 
 Shows which authentication method is active and your current project.

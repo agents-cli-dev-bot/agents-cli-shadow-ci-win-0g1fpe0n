@@ -67,7 +67,7 @@ Verify everything is working:
 
 ```bash
 agents-cli --version
-agents-cli status
+agents-cli login --status
 ```
 
 !!! tip

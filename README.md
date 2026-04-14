@@ -85,7 +85,7 @@ See the [full tutorial](https://google.github.io/agents-cli/guide/quickstart-tut
 
 | Command | Description |
 |---------|-------------|
-| `agents-cli login` / `logout` | Authenticate with Google Cloud or AI Studio |
+| `agents-cli login` | Authenticate with Google Cloud or AI Studio |
 | `agents-cli login --status` | Show authentication status |
 | **Scaffold** | |
 | `agents-cli scaffold <name>` | Create a new agent project |

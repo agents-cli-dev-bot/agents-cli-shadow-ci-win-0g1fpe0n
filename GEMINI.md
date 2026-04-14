@@ -145,7 +145,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 ```bash
 agents-cli setup              # Install skills to coding agents
 agents-cli login              # Authenticate with Google Cloud or AI Studio
-agents-cli status             # Show authentication status
+agents-cli login --status     # Show authentication status
 agents-cli create my-agent    # Create new agent project (alias for scaffold create)
 agents-cli scaffold create    # Create new agent project
 agents-cli scaffold enhance   # Add deployment/CI-CD to project

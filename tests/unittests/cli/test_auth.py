@@ -166,19 +166,14 @@ class TestRunAuthStep:
 
 
 class TestCommandRegistration:
-    """Tests that login/status commands are registered."""
+    """Tests that login command and its options are registered."""
 
     def test_login_command_exists(self):
         runner = CliRunner()
         result = runner.invoke(main, ["login", "--help"])
         assert result.exit_code == 0
         assert "Authenticate" in result.output
-
-    def test_status_command_exists(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["status", "--help"])
-        assert result.exit_code == 0
-        assert "status" in result.output.lower()
+        assert "--status" in result.output.lower()
 
     def test_setup_has_skip_auth_option(self):
         runner = CliRunner()
