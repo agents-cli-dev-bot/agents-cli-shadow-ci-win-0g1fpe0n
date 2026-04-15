@@ -98,13 +98,25 @@ root_agent = Agent(
 
 ## Reference Files
 
-| File | Contents |
-|------|----------|
-| `references/adk-python.md` | Python ADK API quick reference — agents, tools, auth, orchestration, callbacks, plugins, state, artifacts, context caching/compaction, session rewind |
-| `references/reference-implementations.md` | Production patterns from ADK samples — code executors, planners, grounding metadata, advanced callbacks |
-Read `references/adk-python.md` for the full API quick reference.
+| File | When to read |
+|------|-------------|
+| `references/adk-python.md` | ADK Python API — agents, tools, callbacks, plugins, state, artifacts, context caching, session rewind |
+| `references/reference-implementations.md` | Full working samples from `adk-samples` — see index below |
+
+## ADK Documentation
 
 For the ADK docs index (titles and URLs for fetching documentation pages), use `curl https://google.github.io/adk-docs/llms.txt`.
+
+## Notable Samples
+
+These are reference patterns to study and apply — clone and read the source, do NOT scaffold from them. See `references/reference-implementations.md` for key files.
+
+| Sample | When to read |
+|--------|-------------|
+| `deep-search` | LoopAgent, iterative refinement, grounding metadata for citations, SequentialAgent composition |
+| `data-science` | `VertexAiCodeExecutor`, `after_tool_callback` for capturing results into session state, NL2SQL |
+| `fomc-research` | Rate limiting via `before_model_callback`, wrapping deterministic computation in tools |
+| `safety-plugins` | `BasePlugin` safety hooks, session poisoning prevention, Model Armor API, LLM-as-judge pattern, configurable hook selection |
 
 > **Creating a new agent project?** Use `/google-agents-cli-scaffold` instead — this skill is for writing code in existing projects.
 

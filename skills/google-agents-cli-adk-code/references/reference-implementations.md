@@ -3,16 +3,14 @@
 Production patterns from [adk-samples](https://github.com/google/adk-samples)
 worth studying when building your own agents.
 
-**How to use:**
-- Clone a specific sample and read the source:
-  ```bash
-  # Replace <sample-name> with: deep-search, data-science, or fomc-research
-  git clone --filter=tree:0 --sparse https://github.com/google/adk-samples /tmp/adk-samples \
-    && cd /tmp/adk-samples \
-    && git sparse-checkout set python/agents/<sample-name>
-  ```
-- To scaffold a new project from a sample (only if the user asks):
-  `agents-cli scaffold create my-project --agent adk@<sample-name>`
+**How to use:** These samples are references for learning patterns — clone and read the source, then apply the patterns to your own agent. Do NOT scaffold from them directly.
+
+```bash
+# Clone a specific sample to study
+git clone --filter=tree:0 --sparse https://github.com/google/adk-samples /tmp/adk-samples \
+  && cd /tmp/adk-samples \
+  && git sparse-checkout set python/agents/<sample-name>
+```
 
 ## Curated Samples
 
@@ -48,3 +46,15 @@ Financial event analysis with rate-limited multi-agent pipeline.
 - `fomc_research/shared_libraries/callbacks.py` — `rate_limit_callback` using session state to track request counts and timestamps
 - `fomc_research/tools/compare_statements.py` — wrapping real computation (PDF text extraction + HTML redline diffing) in a FunctionTool
 - `fomc_research/shared_libraries/price_utils.py` — deterministic financial math exposed as tool logic
+
+### safety-plugins
+
+Agent-agnostic safety guardrails using ADK's plugin system.
+
+**Worth studying for:** `BasePlugin` hooks for global safety filtering across all agents in a runner, session poisoning prevention (`on_user_message_callback` → session state → `before_run_callback` to block unsafe content before it reaches the model or session history), two safety approaches via the same plugin interface (API-based with Model Armor, LLM-based with agent-as-judge), configurable hook selection via `JudgeOn` enum, spinning up an `InMemoryRunner` inside a plugin to invoke a judge agent.
+
+**Key files to read:**
+- `safety_plugins/plugins/model_armor.py` — `ModelArmorSafetyFilterPlugin(BasePlugin)` with `google.cloud.modelarmor_v1` SDK, sanitizes user prompts and model responses via Model Armor templates
+- `safety_plugins/plugins/agent_as_a_judge.py` — `LlmAsAJudge` plugin using a Gemini agent as safety classifier, `JudgeOn` enum for selective hook activation, pluggable `analysis_parser`
+- `safety_plugins/main.py` — wiring plugins to `InMemoryRunner` via the `plugins=` parameter
+- `safety_plugins/util.py` — `parse_model_armor_response()` parsing filter results (CSAM, malicious URIs, RAI, PI/jailbreak, SDP)
