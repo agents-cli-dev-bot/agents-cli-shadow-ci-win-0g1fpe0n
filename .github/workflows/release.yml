@@ -107,7 +107,8 @@ jobs:
           - Updated version constraint in workflow skill body
           - Regenerated \`uv.lock\`
 
-          Once merged, skills and wheel will be published to the depot after manual approval." \
+          Once the PR is approved and merged, a release tag and release wheel will be created by an automatically triggered workflow.
+          Once that completes, the release will be ready for publishing by running tools/release/publish.py from a dev cloudtop." \
               --label "release" \
               --head "$BRANCH")
           fi
