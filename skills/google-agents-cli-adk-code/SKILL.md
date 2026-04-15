@@ -2,8 +2,9 @@
 name: google-agents-cli-adk-code
 description: >
   This skill should be used when the user wants to "write agent code",
-  "add a tool", "create a callback", "define an agent", "use state management",
-  or needs ADK Python API patterns and code examples.
+  "build an agent with ADK", "add a tool", "create a callback", "define an agent",
+  "use state management", or needs ADK (Agent Development Kit) Python API patterns
+  and code examples. Part of the Google ADK skills suite.
   It provides a quick reference for agent types, tool definitions, orchestration
   patterns, callbacks, and state management.
   Do NOT use for creating new projects (use google-agents-cli-scaffold) or deployment
@@ -19,6 +20,16 @@ metadata:
 ---
 
 # ADK Cheatsheet
+
+> **Before using this skill**, activate `/google-agents-cli-workflow` first — it contains the required development phases and scaffolding steps.
+
+## Prerequisites
+
+1. Run `agents-cli info` — if it shows project config, skip to the cheatsheet below
+2. If no project exists: run `agents-cli scaffold create <name>`
+3. If user has existing code: run `agents-cli scaffold enhance .`
+
+Do NOT write agent code until a project is scaffolded.
 
 > **Python only for now.** This cheatsheet currently covers the Python ADK SDK.
 > Support for other languages is coming soon.

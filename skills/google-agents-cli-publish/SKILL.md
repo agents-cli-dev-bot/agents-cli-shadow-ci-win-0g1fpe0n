@@ -2,10 +2,12 @@
 name: google-agents-cli-publish
 description: >
   This skill should be used when the user wants to "publish an agent",
-  "register an agent with Gemini Enterprise", "publish to Gemini Enterprise",
-  or needs guidance on the agents-cli publish gemini-enterprise command.
+  "publish my ADK agent", "register an agent with Gemini Enterprise",
+  "publish to Gemini Enterprise", or needs guidance on the agents-cli
+  publish gemini-enterprise command.
   Covers ADK vs A2A registration modes, programmatic and interactive usage,
   flag reference, auto-detection from deployment metadata, and troubleshooting.
+  Part of the Google ADK (Agent Development Kit) skills suite.
   Do NOT use for deployment (use google-agents-cli-deploy).
 metadata:
   author: Google

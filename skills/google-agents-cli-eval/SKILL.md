@@ -2,10 +2,12 @@
 name: google-agents-cli-eval
 description: >
   This skill should be used when the user wants to "run an evaluation",
-  "write an evalset", "debug eval scores", "compare eval results",
-  or needs guidance on ADK evaluation methodology and the eval-fix loop.
+  "evaluate my ADK agent", "write an evalset", "debug eval scores",
+  "compare eval results", or needs guidance on ADK (Agent Development Kit)
+  evaluation methodology and the eval-fix loop.
   Covers eval metrics, evalset schema, LLM-as-judge, tool trajectory scoring,
   and common failure causes.
+  Part of the Google ADK (Agent Development Kit) skills suite.
   Do NOT use for API code patterns (use google-agents-cli-adk-code), deployment
   (use google-agents-cli-deploy), or project scaffolding (use google-agents-cli-scaffold).
 metadata:

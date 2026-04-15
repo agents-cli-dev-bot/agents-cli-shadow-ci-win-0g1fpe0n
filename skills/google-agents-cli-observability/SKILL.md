@@ -2,10 +2,12 @@
 name: google-agents-cli-observability
 description: >
   This skill should be used when the user wants to "set up tracing",
-  "configure logging", "add observability", "debug production traffic",
-  or needs guidance on monitoring deployed ADK agents.
+  "monitor my ADK agent", "configure logging", "add observability",
+  "debug production traffic", or needs guidance on monitoring deployed
+  ADK (Agent Development Kit) agents.
   Covers Cloud Trace, prompt-response logging, BigQuery Agent Analytics,
   third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
+  Part of the Google ADK (Agent Development Kit) skills suite.
   Do NOT use for deployment setup (use google-agents-cli-deploy) or
   API code patterns (use google-agents-cli-adk-code).
 metadata:

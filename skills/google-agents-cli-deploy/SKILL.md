@@ -2,9 +2,11 @@
 name: google-agents-cli-deploy
 description: >
   This skill should be used when the user wants to "deploy an agent",
-  "set up CI/CD", "configure secrets", "troubleshoot a deployment",
-  or needs guidance on Agent Engine, Cloud Run, or GKE deployment targets.
+  "deploy my ADK agent", "set up CI/CD", "configure secrets",
+  "troubleshoot a deployment", or needs guidance on Agent Engine,
+  Cloud Run, or GKE deployment targets.
   Covers deployment workflows, service accounts, rollback, and production infrastructure.
+  Part of the Google ADK (Agent Development Kit) skills suite.
   Do NOT use for API code patterns (use google-agents-cli-adk-code), evaluation
   (use google-agents-cli-eval), or project scaffolding (use google-agents-cli-scaffold).
 metadata:

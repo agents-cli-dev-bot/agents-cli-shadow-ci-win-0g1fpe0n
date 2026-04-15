@@ -2,8 +2,9 @@
 name: google-agents-cli-scaffold
 description: >
   This skill should be used when the user wants to "create an agent project",
-  "build me a new agent", "add CI/CD to my project", "add deployment",
-  "enhance my project", or "upgrade my project".
+  "start a new ADK project", "build me a new agent", "add CI/CD to my project",
+  "add deployment", "enhance my project", or "upgrade my project".
+  Part of the Google ADK (Agent Development Kit) skills suite.
   Covers `agents-cli scaffold create`, `scaffold enhance`, and `scaffold upgrade` commands,
   template options, deployment targets, and the prototype-first workflow.
   Do NOT use for writing agent code (use google-agents-cli-adk-code) or

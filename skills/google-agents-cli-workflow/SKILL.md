@@ -2,9 +2,10 @@
 name: google-agents-cli-workflow
 description: >
   This skill should be used when the user wants to "develop an agent",
-  "run the agent locally", "debug agent code", "test an agent",
-  "deploy an agent", "publish an agent", "monitor an agent", or needs
-  the ADK development lifecycle and coding guidelines.
+  "build an agent using ADK", "run the agent locally", "debug agent code",
+  "test an agent", "deploy an agent", "publish an agent", "monitor an agent",
+  or needs the ADK (Agent Development Kit) development lifecycle and coding
+  guidelines. Entrypoint for building ADK agents.
   Always active — provides the full workflow (scaffold, build, evaluate,
   deploy, publish, observe), code preservation rules, model selection
   guidance, and troubleshooting steps for ADK or any agent development.
@@ -19,6 +20,8 @@ metadata:
 ---
 
 # ADK Development Workflow & Guidelines
+
+> **STOP — Do NOT write code yet.** If no project exists, scaffold first with `agents-cli scaffold create <name>`. If the user already has code, use `agents-cli scaffold enhance .` to add the agents-cli structure. Run `agents-cli info` to check if a project already exists. Skipping this leads to missing eval boilerplate, CI/CD config, and project conventions.
 
 **agents-cli** is a CLI and skills toolkit for building, evaluating, and deploying agents on Google Cloud using the [Agent Development Kit (ADK)](https://google.github.io/adk-docs/). It works with any coding agent — Gemini CLI, Claude Code, Codex, or others. Install with `uvx google-agents-cli setup`.
 
