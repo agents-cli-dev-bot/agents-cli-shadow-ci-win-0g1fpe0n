@@ -28,6 +28,6 @@ config:
   gcp_projects:
     dev: agents-cli-test-dev-qi5zi1
     cicd: agents-cli-test-cicd-u75kiv
-  target_model: gemini-3-flash-preview
+  target_model: gemini-flash-latest
   max_turns: 30
   timeout_seconds: 900

@@ -45,7 +45,7 @@ public class Agent {
   public static final LlmAgent ROOT_AGENT =
       LlmAgent.builder()
           .name("{{cookiecutter.project_name}}")
-          .model("gemini-3-flash-preview")
+          .model("gemini-flash-latest")
           .description("A helpful AI assistant that can provide weather information.")
           .instruction(
               "You are a helpful assistant that can provide weather information. "

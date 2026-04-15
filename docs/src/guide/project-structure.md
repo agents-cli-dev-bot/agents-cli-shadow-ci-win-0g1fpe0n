@@ -67,7 +67,7 @@ def get_current_time(query: str) -> str:
 root_agent = Agent(
     name="root_agent",
     model=Gemini(
-        model="gemini-3-flash-preview",
+        model="gemini-flash-latest",
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
     instruction="You are a helpful AI assistant.",
@@ -85,7 +85,7 @@ The four key parts:
 1. **Tool functions** — plain Python functions with docstrings. The docstring tells the LLM when to use the tool.
 2. **`Agent`** — combines a model, instruction (system prompt), and tools.
 3. **`App`** — wraps the agent for serving. The `name` must match the directory name (`app`).
-4. **Model** — defaults to `gemini-3-flash-preview`. Change it in the `Gemini()` constructor.
+4. **Model** — defaults to `gemini-flash-latest`. Change it in the `Gemini()` constructor.
 
 ### `pyproject.toml`
 

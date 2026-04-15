@@ -44,7 +44,7 @@ def get_weather(city: str) -> dict:
 
 my_agent = Agent(
     name="weather_agent",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="You help users check the weather. Use the get_weather tool.",
     description="Provides weather information.",  # Important for multi-agent delegation
     tools=[get_weather]
@@ -59,7 +59,7 @@ from google.adk.agents import Agent
 
 agent = Agent(
     name="my_agent",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="Your instructions here. Use {state_key} for dynamic injection.",
     description="Description for delegation.",
 
@@ -109,7 +109,7 @@ class Evaluation(BaseModel):
 
 evaluator = Agent(
     name="evaluator",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="Evaluate the input and provide structured feedback.",
     output_schema=Evaluation,
     output_key="evaluation_result",
@@ -145,14 +145,14 @@ from google.adk.agents import SequentialAgent, Agent
 
 summarizer = Agent(
     name="summarizer",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="Summarize the input.",
     output_key="summary"
 )
 
 question_gen = Agent(
     name="question_generator",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="Generate questions based on: {summary}"
 )
 
@@ -283,7 +283,7 @@ class EscalationChecker(BaseAgent):
 # Vertex AI (prod)
 # Set: GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION, GOOGLE_GENAI_USE_VERTEXAI=True
 
-agent = Agent(model="gemini-3-flash-preview", ...)
+agent = Agent(model="gemini-flash-latest", ...)
 ```
 
 ### Other Models via LiteLLM
@@ -302,7 +302,7 @@ agent = Agent(model=LiteLlm(model="ollama_chat/llama3:instruct"), ...)
 from google.adk.models import Gemini
 
 # Vertex AI hosted Gemini (set GOOGLE_GENAI_USE_VERTEXAI=True)
-agent = Agent(model=Gemini(model="gemini-3-flash-preview"), ...)
+agent = Agent(model=Gemini(model="gemini-flash-latest"), ...)
 ```
 
 Provider guides: [Anthropic](https://google.github.io/adk-docs/agents/models/anthropic/index.md), [Ollama](https://google.github.io/adk-docs/agents/models/ollama/index.md), [vLLM](https://google.github.io/adk-docs/agents/models/vllm/index.md), [LiteLLM](https://google.github.io/adk-docs/agents/models/litellm/index.md)
@@ -589,7 +589,7 @@ app = App(
         compaction_interval=20,  # summarize every 20 events
         overlap_size=3,          # include last 3 events in next window for continuity
         # Optional: custom summarizer model
-        summarizer=LlmEventSummarizer(llm=Gemini(model="gemini-3-flash-preview")),
+        summarizer=LlmEventSummarizer(llm=Gemini(model="gemini-flash-latest")),
     ),
 )
 ```

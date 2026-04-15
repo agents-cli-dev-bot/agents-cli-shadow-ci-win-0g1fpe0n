@@ -218,7 +218,7 @@ Before finalizing any code replacement, verify the following:
   ```python
   root_agent = Agent(
       name="recipe_suggester",  # OK, related to new purpose
-      model="gemini-3-flash-preview",  # PRESERVED
+      model="gemini-flash-latest",  # PRESERVED
       instruction="You are a recipe suggester."  # OK, the direct target
   )
   ```

@@ -71,7 +71,7 @@ def greet(name: str = "World") -> str:
 
 root_agent = Agent(
     name="test_agent",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="You are a helpful assistant.",
     tools=[greet],
 )

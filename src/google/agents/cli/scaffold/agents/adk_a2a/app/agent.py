@@ -89,7 +89,7 @@ def request_user_input(message: str) -> dict:
 root_agent = Agent(
     name="root_agent",
     model=Gemini(
-        model="gemini-3-flash-preview",
+        model="gemini-flash-latest",
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
     description="An agent that can provide information about the weather and time.",

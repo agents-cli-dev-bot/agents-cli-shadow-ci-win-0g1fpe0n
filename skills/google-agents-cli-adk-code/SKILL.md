@@ -43,7 +43,7 @@ from google.adk.agents import Agent
 
 root_agent = Agent(
     name="my_agent",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="You are a helpful assistant that ...",
     tools=[my_tool],
 )
@@ -88,7 +88,7 @@ async def initialize_state(callback_context: CallbackContext) -> None:
 
 root_agent = Agent(
     name="my_agent",
-    model="gemini-3-flash-preview",
+    model="gemini-flash-latest",
     instruction="...",
     before_agent_callback=initialize_state,
 )

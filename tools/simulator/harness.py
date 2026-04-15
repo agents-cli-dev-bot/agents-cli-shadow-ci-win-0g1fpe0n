@@ -190,7 +190,7 @@ class Harness:
     def __init__(
         self,
         workdir: Path,
-        model: str = "gemini-3-flash-preview",
+        model: str = "gemini-flash-latest",
         skills_dir: Path | None = None,
     ) -> None:
         self.workdir = workdir

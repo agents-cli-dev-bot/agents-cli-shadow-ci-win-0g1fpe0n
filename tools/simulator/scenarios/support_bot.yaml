@@ -34,6 +34,6 @@ config:
     cicd: agents-cli-test-cicd-u75kiv
     stg: agents-cli-test-staging-uej0f0
     prd: agents-cli-test-prod-lyrgc4
-  target_model: gemini-3-flash-preview
+  target_model: gemini-flash-latest
   max_turns: 100
   timeout_seconds: 3600

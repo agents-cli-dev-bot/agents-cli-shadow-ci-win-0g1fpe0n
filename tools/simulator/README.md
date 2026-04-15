@@ -81,7 +81,7 @@ config:
     cicd: acli-test-cicd
     stg: acli-test-stg
     prd: acli-test-prd
-  target_model: gemini-3-flash-preview
+  target_model: gemini-flash-latest
   max_turns: 100
   timeout_seconds: 3600
 ```

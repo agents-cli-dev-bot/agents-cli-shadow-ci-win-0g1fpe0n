@@ -40,7 +40,7 @@ from {{cookiecutter.agent_directory}}.retrievers import search_collection
 
 LLM_LOCATION = "global"
 LOCATION = "us-east1"
-LLM = "gemini-3-flash-preview"
+LLM = "gemini-flash-latest"
 
 credentials, project_id = google.auth.default()
 os.environ["GOOGLE_CLOUD_PROJECT"] = project_id
@@ -99,7 +99,7 @@ If you already know the answer to a question, you can respond directly without u
 root_agent = Agent(
     name="root_agent",
     model=Gemini(
-        model="gemini-3-flash-preview",
+        model="gemini-flash-latest",
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
     instruction=instruction,

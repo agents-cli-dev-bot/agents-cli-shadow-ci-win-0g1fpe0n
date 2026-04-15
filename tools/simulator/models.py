@@ -32,7 +32,7 @@ class GcpProjects(BaseModel):
 
 class Config(BaseModel):
     gcp_projects: GcpProjects = Field(default_factory=GcpProjects)
-    target_model: str = "gemini-3-flash-preview"
+    target_model: str = "gemini-flash-latest"
     simulant_model: str = "claude-sonnet-4-6"
     vertex_project: str | None = None
     vertex_region: str = "europe-west1"

@@ -103,7 +103,7 @@ async def multimodal_response_quality(
             ),
         ]
         response = await client.aio.models.generate_content(
-            model="gemini-3-flash-preview",
+            model="gemini-flash-latest",
             contents=genai.types.Content(role="user", parts=judge_parts),
         )
         try:
