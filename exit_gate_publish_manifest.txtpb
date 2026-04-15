@@ -1,0 +1,5 @@
+# -*- protobuffer -*-
+# proto-file: security/opensource/exit_gate_v1/onboarded/proto/publishing_manifest.proto
+# proto-message: PublishingManifest
+
+publish_all: true
