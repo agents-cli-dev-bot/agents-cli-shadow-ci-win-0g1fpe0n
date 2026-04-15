@@ -14,14 +14,14 @@
 
 # Get project information to access the project number
 data "google_project" "project" {
-  project_id = var.dev_project_id
+  project_id = var.project_id
 }
 
 
 resource "google_cloud_run_v2_service" "app" {
   name                = var.project_name
   location            = var.region
-  project             = var.dev_project_id
+  project             = var.project_id
   deletion_protection = false
   ingress             = "INGRESS_TRAFFIC_ALL"
   labels = {
@@ -45,7 +45,7 @@ resource "google_cloud_run_v2_service" "app" {
 
       env {
         name  = "GOOGLE_CLOUD_PROJECT"
-        value = var.dev_project_id
+        value = var.project_id
       }
 
       env {

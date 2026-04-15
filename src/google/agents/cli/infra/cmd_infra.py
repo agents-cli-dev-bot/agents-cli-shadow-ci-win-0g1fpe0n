@@ -94,6 +94,6 @@ def cmd_infra_single_project(project, auto_approve, interactive):
     if auto_approve:
         apply_args.append("-auto-approve")
     if project:
-        apply_args.extend(["-var", f"dev_project_id={project}"])
+        apply_args.extend(["-var", f"project_id={project}"])
 
     run(apply_args, check_err_msg="Terraform apply failed for single-project")

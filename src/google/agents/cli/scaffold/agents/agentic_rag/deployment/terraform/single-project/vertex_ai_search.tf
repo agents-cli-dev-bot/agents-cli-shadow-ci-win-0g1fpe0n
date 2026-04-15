@@ -15,26 +15,26 @@
 
 # GCS bucket for documents to be ingested
 resource "google_storage_bucket" "docs_bucket" {
-  name                        = "${var.dev_project_id}-${var.project_name}-docs"
+  name                        = "${var.project_id}-${var.project_name}-docs"
   location                    = var.region
-  project                     = var.dev_project_id
+  project                     = var.project_id
   uniform_bucket_level_access = true
   force_destroy               = true
 
   depends_on = [resource.google_project_service.services]
 }
 
-# Set up GCS Data Connector for dev
-resource "null_resource" "data_connector_dev" {
+# Set up GCS Data Connector
+resource "null_resource" "data_connector" {
   triggers = {
-    project_id      = var.dev_project_id
+    project_id      = var.project_id
     location        = var.data_store_region
     collection_id   = "${var.project_name}-collection"
     scripts_dir     = "${path.module}/../scripts"
   }
 
   provisioner "local-exec" {
-    command = "uv run ${path.module}/../scripts/setup_data_connector.py ${var.dev_project_id} ${var.data_store_region} ${var.project_name}-collection ${var.project_name} gs://${google_storage_bucket.docs_bucket.name} --refresh-interval ${var.data_connector_refresh_interval} --data-schema ${var.data_connector_data_schema}"
+    command = "uv run ${path.module}/../scripts/setup_data_connector.py ${var.project_id} ${var.data_store_region} ${var.project_name}-collection ${var.project_name} gs://${google_storage_bucket.docs_bucket.name} --refresh-interval ${var.data_connector_refresh_interval} --data-schema ${var.data_connector_data_schema}"
   }
 
   provisioner "local-exec" {
@@ -45,31 +45,31 @@ resource "null_resource" "data_connector_dev" {
   depends_on = [google_storage_bucket.docs_bucket]
 }
 
-# Retrieve the auto-created data store ID for dev
-data "external" "data_store_id_dev" {
+# Retrieve the auto-created data store ID
+data "external" "data_store_id" {
   program = ["uv", "run", "${path.module}/../scripts/get_data_store_id.py"]
 
   query = {
-    project_id    = var.dev_project_id
+    project_id    = var.project_id
     location      = var.data_store_region
     collection_id = "${var.project_name}-collection"
   }
 
-  depends_on = [null_resource.data_connector_dev]
+  depends_on = [null_resource.data_connector]
 }
 
-# Search engine app for dev — uses default_collection as Discovery Engine places data stores there regardless of connector collectionId
-resource "google_discovery_engine_search_engine" "search_engine_dev" {
-  project        = var.dev_project_id
+# Search engine app — uses default_collection as Discovery Engine places data stores there regardless of connector collectionId
+resource "google_discovery_engine_search_engine" "search_engine" {
+  project        = var.project_id
   engine_id      = "${var.project_name}-search"
   collection_id  = "default_collection"
   location       = var.data_store_region
-  display_name   = "Search Engine App Dev"
-  data_store_ids = [data.external.data_store_id_dev.result.data_store_id]
+  display_name   = "Search Engine App"
+  data_store_ids = [data.external.data_store_id.result.data_store_id]
   search_engine_config {
     search_tier = "SEARCH_TIER_ENTERPRISE"
   }
-  provider   = google.dev_billing_override
-  depends_on = [null_resource.data_connector_dev]
+  provider   = google.billing_override
+  depends_on = [null_resource.data_connector]
 }
 {% endif %}

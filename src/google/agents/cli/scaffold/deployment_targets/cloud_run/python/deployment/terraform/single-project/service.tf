@@ -14,7 +14,7 @@
 
 # Get project information to access the project number
 data "google_project" "project" {
-  project_id = var.dev_project_id
+  project_id = var.project_id
 }
 
 
@@ -29,8 +29,8 @@ resource "random_password" "db_password" {
 
 # Cloud SQL Instance
 resource "google_sql_database_instance" "session_db" {
-  project          = var.dev_project_id
-  name             = "${var.project_name}-db-dev"
+  project          = var.project_id
+  name             = "${var.project_name}-db"
   database_version = "POSTGRES_15"
   region           = var.region
   deletion_protection = false
@@ -39,7 +39,7 @@ resource "google_sql_database_instance" "session_db" {
     tier = "db-custom-1-3840"
 
     backup_configuration {
-      enabled = false # No backups for dev
+      enabled = false
     }
     
     # Enable IAM authentication
@@ -54,14 +54,14 @@ resource "google_sql_database_instance" "session_db" {
 
 # Cloud SQL Database
 resource "google_sql_database" "database" {
-  project  = var.dev_project_id
+  project  = var.project_id
   name     = "${var.project_name}" # Use project name for DB to avoid conflict with default 'postgres'
   instance = google_sql_database_instance.session_db.name
 }
 
 # Cloud SQL User
 resource "google_sql_user" "db_user" {
-  project  = var.dev_project_id
+  project  = var.project_id
   name     = "${var.project_name}" # Use project name for user to avoid conflict with default 'postgres'
   instance = google_sql_database_instance.session_db.name
   password = google_secret_manager_secret_version.db_password.secret_data
@@ -69,7 +69,7 @@ resource "google_sql_user" "db_user" {
 
 # Store the password in Secret Manager
 resource "google_secret_manager_secret" "db_password" {
-  project   = var.dev_project_id
+  project   = var.project_id
   secret_id = "${var.project_name}-db-password"
 
   replication {
@@ -90,7 +90,7 @@ resource "google_secret_manager_secret_version" "db_password" {
 resource "google_cloud_run_v2_service" "app" {
   name                = var.project_name
   location            = var.region
-  project             = var.dev_project_id
+  project             = var.project_id
   deletion_protection = false
   ingress             = "INGRESS_TRAFFIC_ALL"
   labels = {
@@ -128,7 +128,7 @@ resource "google_cloud_run_v2_service" "app" {
 
       env {
         name  = "DATA_STORE_ID"
-        value = data.external.data_store_id_dev.result.data_store_id
+        value = data.external.data_store_id.result.data_store_id
       }
 
       env {
@@ -138,7 +138,7 @@ resource "google_cloud_run_v2_service" "app" {
 {%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
       env {
         name  = "VECTOR_SEARCH_COLLECTION"
-        value = "projects/${var.dev_project_id}/locations/${var.vector_search_location}/collections/${var.vector_search_collection_id}"
+        value = "projects/${var.project_id}/locations/${var.vector_search_location}/collections/${var.vector_search_collection_id}"
       }
 {%- endif %}
 {%- endif %}

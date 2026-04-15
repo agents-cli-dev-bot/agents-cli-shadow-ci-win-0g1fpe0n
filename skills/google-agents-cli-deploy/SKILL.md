@@ -260,7 +260,7 @@ kubectl rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE
 ## Custom Infrastructure (Terraform)
 
 For custom infrastructure patterns (Pub/Sub, BigQuery, Eventarc, Cloud SQL, IAM), consult `references/terraform-patterns.md` for:
-- Where to put custom Terraform files (dev vs CI/CD)
+- Where to put custom Terraform files (single-project vs CI/CD)
 - Resource examples (Pub/Sub, BigQuery, Eventarc triggers)
 - IAM bindings for custom resources
 - Terraform state management (remote vs local, importing resources)

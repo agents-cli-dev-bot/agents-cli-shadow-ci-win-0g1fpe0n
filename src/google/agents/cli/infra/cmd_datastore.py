@@ -76,7 +76,7 @@ def cmd_infra_datastore(project, region):
         )
 
     project_id = require_project_id(project)
-    var_args = ["-var", f"dev_project_id={project_id}"]
+    var_args = ["-var", f"project_id={project_id}"]
 
     require_tool(
         "terraform",
@@ -92,7 +92,7 @@ def cmd_infra_datastore(project, region):
     if datastore_type == "vertex_ai_vector_search":
         click.echo("🔧 Provisioning Vertex AI Vector Search datastore...")
         targets = [
-            "-target=null_resource.vector_search_collection_dev",
+            "-target=null_resource.vector_search_collection",
         ]
         run(
             [*tf_base, "apply", "-auto-approve", *var_args, *targets],
@@ -107,7 +107,7 @@ def cmd_infra_datastore(project, region):
                 "apply",
                 "-auto-approve",
                 *var_args,
-                "-target=google_discovery_engine_search_engine.search_engine_dev",
+                "-target=google_discovery_engine_search_engine.search_engine",
             ],
             check_err_msg="Vertex AI Search setup failed",
         )

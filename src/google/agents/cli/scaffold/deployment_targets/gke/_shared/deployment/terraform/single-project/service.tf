@@ -14,7 +14,7 @@
 
 # Get project information to access the project number
 data "google_project" "project" {
-  project_id = var.dev_project_id
+  project_id = var.project_id
 }
 
 {%- if cookiecutter.language == "python" %}
@@ -29,8 +29,8 @@ resource "random_password" "db_password" {
 
 # Cloud SQL Instance
 resource "google_sql_database_instance" "session_db" {
-  project          = var.dev_project_id
-  name             = "${var.project_name}-db-dev"
+  project          = var.project_id
+  name             = "${var.project_name}-db"
   database_version = "POSTGRES_15"
   region           = var.region
   deletion_protection = false
@@ -39,7 +39,7 @@ resource "google_sql_database_instance" "session_db" {
     tier = "db-custom-1-3840"
 
     backup_configuration {
-      enabled = false # No backups for dev
+      enabled = false
     }
 
     # Enable IAM authentication
@@ -54,14 +54,14 @@ resource "google_sql_database_instance" "session_db" {
 
 # Cloud SQL Database
 resource "google_sql_database" "database" {
-  project  = var.dev_project_id
+  project  = var.project_id
   name     = "${var.project_name}" # Use project name for DB to avoid conflict with default 'postgres'
   instance = google_sql_database_instance.session_db.name
 }
 
 # Cloud SQL User
 resource "google_sql_user" "db_user" {
-  project  = var.dev_project_id
+  project  = var.project_id
   name     = "${var.project_name}" # Use project name for user to avoid conflict with default 'postgres'
   instance = google_sql_database_instance.session_db.name
   password = google_secret_manager_secret_version.db_password.secret_data
@@ -69,7 +69,7 @@ resource "google_sql_user" "db_user" {
 
 # Store the password in Secret Manager
 resource "google_secret_manager_secret" "db_password" {
-  project   = var.dev_project_id
+  project   = var.project_id
   secret_id = "${var.project_name}-db-password"
 
   replication {
@@ -101,7 +101,7 @@ resource "kubernetes_secret_v1" "db_password" {
 # VPC Network
 resource "google_compute_network" "gke_network" {
   name                    = "${var.project_name}-network"
-  project                 = var.dev_project_id
+  project                 = var.project_id
   auto_create_subnetworks = false
 
   depends_on = [resource.google_project_service.services]
@@ -110,7 +110,7 @@ resource "google_compute_network" "gke_network" {
 # Subnet for GKE cluster
 resource "google_compute_subnetwork" "gke_subnet" {
   name          = "${var.project_name}-subnet"
-  project       = var.dev_project_id
+  project       = var.project_id
   region        = var.region
   network       = google_compute_network.gke_network.id
   ip_cidr_range = "10.0.0.0/20"
@@ -120,7 +120,7 @@ resource "google_compute_subnetwork" "gke_subnet" {
 resource "google_compute_firewall" "allow_internal" {
   name    = "${var.project_name}-allow-internal"
   network = google_compute_network.gke_network.name
-  project = var.dev_project_id
+  project = var.project_id
 
   allow {
     protocol = "tcp"
@@ -137,9 +137,9 @@ resource "google_compute_firewall" "allow_internal" {
 
 # GKE Autopilot Cluster
 resource "google_container_cluster" "app" {
-  name     = "${var.project_name}-dev"
+  name     = var.project_name
   location = var.region
-  project  = var.dev_project_id
+  project  = var.project_id
 
   network    = google_compute_network.gke_network.name
   subnetwork = google_compute_subnetwork.gke_subnet.name
@@ -168,7 +168,7 @@ resource "google_container_cluster" "app" {
 # Cloud Router for NAT gateway
 resource "google_compute_router" "router" {
   name    = "${var.project_name}-router"
-  project = var.dev_project_id
+  project = var.project_id
   region  = var.region
   network = google_compute_network.gke_network.id
 }
@@ -176,7 +176,7 @@ resource "google_compute_router" "router" {
 # Cloud NAT for private GKE nodes to access the internet
 resource "google_compute_router_nat" "nat" {
   name                               = "${var.project_name}-nat"
-  project                            = var.dev_project_id
+  project                            = var.project_id
   router                             = google_compute_router.router.name
   region                             = var.region
   nat_ip_allocate_option             = "AUTO_ONLY"
@@ -188,7 +188,7 @@ resource "google_artifact_registry_repository" "docker_repo" {
   location      = var.region
   repository_id = var.project_name
   format        = "DOCKER"
-  project       = var.dev_project_id
+  project       = var.project_id
 
   depends_on = [resource.google_project_service.services]
 }
@@ -197,12 +197,12 @@ resource "google_artifact_registry_repository" "docker_repo" {
 resource "google_service_account_iam_member" "workload_identity_binding" {
   service_account_id = google_service_account.app_sa.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.dev_project_id}.svc.id.goog[${var.project_name}/${var.project_name}]"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.project_name}/${var.project_name}]"
 
   depends_on = [google_container_cluster.app]
 }
 
-# --- Kubernetes Resources (managed by Terraform for dev) ---
+# --- Kubernetes Resources (managed by Terraform) ---
 
 resource "kubernetes_namespace_v1" "app" {
   metadata {
@@ -216,7 +216,7 @@ resource "kubernetes_service_account_v1" "app" {
     name      = var.project_name
     namespace = kubernetes_namespace_v1.app.metadata[0].name
     annotations = {
-      "iam.gke.io/gcp-service-account" = "${var.project_name}-app@${var.dev_project_id}.iam.gserviceaccount.com"
+      "iam.gke.io/gcp-service-account" = "${var.project_name}-app@${var.project_id}.iam.gserviceaccount.com"
     }
   }
 }
@@ -365,7 +365,7 @@ resource "kubernetes_deployment_v1" "app" {
 {%- if cookiecutter.datastore_type == "vertex_ai_search" %}
           env {
             name  = "DATA_STORE_ID"
-            value = data.external.data_store_id_dev.result.data_store_id
+            value = data.external.data_store_id.result.data_store_id
           }
           env {
             name  = "DATA_STORE_REGION"
@@ -374,7 +374,7 @@ resource "kubernetes_deployment_v1" "app" {
 {%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
           env {
             name  = "VECTOR_SEARCH_COLLECTION"
-            value = "projects/${var.dev_project_id}/locations/${var.vector_search_location}/collections/${var.vector_search_collection_id}"
+            value = "projects/${var.project_id}/locations/${var.vector_search_location}/collections/${var.vector_search_collection_id}"
           }
 {%- endif %}
 {%- endif %}

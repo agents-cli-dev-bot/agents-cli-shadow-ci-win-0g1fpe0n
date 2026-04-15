@@ -14,7 +14,7 @@
 
 # BigQuery dataset for telemetry external tables
 resource "google_bigquery_dataset" "telemetry_dataset" {
-  project       = var.dev_project_id
+  project       = var.project_id
   dataset_id    = replace("${var.project_name}_telemetry", "-", "_")
   friendly_name = "${var.project_name} Telemetry"
   location      = var.region
@@ -24,7 +24,7 @@ resource "google_bigquery_dataset" "telemetry_dataset" {
 
 # BigQuery connection for accessing GCS telemetry data
 resource "google_bigquery_connection" "genai_telemetry_connection" {
-  project       = var.dev_project_id
+  project       = var.project_id
   location      = var.region
   connection_id = "${var.project_name}-genai-telemetry"
   friendly_name = "${var.project_name} GenAI Telemetry Connection"
@@ -63,7 +63,7 @@ resource "time_sleep" "wait_for_logging_api" {
 
 # Create a custom Cloud Logging bucket for GenAI telemetry logs with long-term retention
 resource "google_logging_project_bucket_config" "genai_telemetry_bucket" {
-  project          = var.dev_project_id
+  project          = var.project_id
   location         = var.region
   bucket_id        = "${var.project_name}-genai-telemetry"
   retention_days   = 3650  # 10 years retention (maximum allowed)
@@ -77,9 +77,9 @@ resource "google_logging_project_bucket_config" "genai_telemetry_bucket" {
 # Filter by bucket name in the GCS path (which includes project_name) to isolate this agent's logs
 resource "google_logging_project_sink" "genai_logs_to_bucket" {
   name        = "${var.project_name}-genai-logs"
-  project     = var.dev_project_id
-  destination = "logging.googleapis.com/projects/${var.dev_project_id}/locations/${var.region}/buckets/${google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id}"
-  filter      = "log_name=\"projects/${var.dev_project_id}/logs/gen_ai.client.inference.operation.details\" AND (labels.\"gen_ai.input.messages_ref\" =~ \".*${var.project_name}.*\" OR labels.\"gen_ai.output.messages_ref\" =~ \".*${var.project_name}.*\")"
+  project     = var.project_id
+  destination = "logging.googleapis.com/projects/${var.project_id}/locations/${var.region}/buckets/${google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id}"
+  filter      = "log_name=\"projects/${var.project_id}/logs/gen_ai.client.inference.operation.details\" AND (labels.\"gen_ai.input.messages_ref\" =~ \".*${var.project_name}.*\" OR labels.\"gen_ai.output.messages_ref\" =~ \".*${var.project_name}.*\")"
 
   unique_writer_identity = true
   depends_on             = [google_logging_project_bucket_config.genai_telemetry_bucket]
@@ -91,7 +91,7 @@ resource "google_logging_linked_dataset" "genai_logs_linked_dataset" {
   bucket      = google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id
   description = "Linked dataset for ${var.project_name} GenAI telemetry Cloud Logging bucket"
   location    = var.region
-  parent      = "projects/${var.dev_project_id}"
+  parent      = "projects/${var.project_id}"
 
   depends_on = [
     google_logging_project_bucket_config.genai_telemetry_bucket,
@@ -113,8 +113,8 @@ resource "time_sleep" "wait_for_linked_dataset" {
 # Log sink for user feedback logs - routes to the same Cloud Logging bucket
 resource "google_logging_project_sink" "feedback_logs_to_bucket" {
   name        = "${var.project_name}-feedback"
-  project     = var.dev_project_id
-  destination = "logging.googleapis.com/projects/${var.dev_project_id}/locations/${var.region}/buckets/${google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id}"
+  project     = var.project_id
+  destination = "logging.googleapis.com/projects/${var.project_id}/locations/${var.region}/buckets/${google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id}"
   filter      = var.feedback_logs_filter
 
   unique_writer_identity = true
@@ -127,7 +127,7 @@ resource "google_logging_project_sink" "feedback_logs_to_bucket" {
 
 # External table for completions data (messages/parts) stored in GCS
 resource "google_bigquery_table" "completions_external_table" {
-  project             = var.dev_project_id
+  project             = var.project_id
   dataset_id          = google_bigquery_dataset.telemetry_dataset.dataset_id
   table_id            = "completions"
   deletion_protection = false
@@ -176,7 +176,7 @@ resource "google_bigquery_table" "completions_external_table" {
 
 # View that joins Cloud Logging data with GCS-stored completions data
 resource "google_bigquery_table" "completions_view" {
-  project             = var.dev_project_id
+  project             = var.project_id
   dataset_id          = google_bigquery_dataset.telemetry_dataset.dataset_id
   table_id            = "completions_view"
   description         = "View of GenAI completion logs joined with the GCS prompt/response external table"
@@ -184,7 +184,7 @@ resource "google_bigquery_table" "completions_view" {
 
   view {
     query = templatefile("${path.module}/../sql/completions.sql", {
-      project_id                 = var.dev_project_id
+      project_id                 = var.project_id
       dataset_id                 = google_bigquery_dataset.telemetry_dataset.dataset_id
       completions_external_table = google_bigquery_table.completions_external_table.table_id
       logs_link_id               = google_logging_linked_dataset.genai_logs_linked_dataset.link_id

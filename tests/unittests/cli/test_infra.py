@@ -90,7 +90,7 @@ class TestInfraProjectCommand:
             )
 
     def test_infra_project_project_flag(self):
-        """--project passes -var dev_project_id=X to terraform apply."""
+        """--project passes -var project_id=X to terraform apply."""
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -105,7 +105,7 @@ class TestInfraProjectCommand:
                 "terraform" in cmd
                 and "apply" in cmd
                 and "-var" in cmd
-                and "dev_project_id=my-proj" in cmd
+                and "project_id=my-proj" in cmd
                 for cmd in calls
             )
 

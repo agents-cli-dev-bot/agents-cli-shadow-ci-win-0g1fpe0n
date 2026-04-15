@@ -24,7 +24,7 @@ resource "google_vertex_ai_reasoning_engine" "app" {
   display_name = var.project_name
   description  = "Agent deployed via Terraform"
   region       = var.region
-  project      = var.dev_project_id
+  project      = var.project_id
 
   spec {
 {%- if cookiecutter.is_adk %}
@@ -78,7 +78,7 @@ resource "google_vertex_ai_reasoning_engine" "app" {
 
       env {
         name  = "DATA_STORE_ID"
-        value = data.external.data_store_id_dev.result.data_store_id
+        value = data.external.data_store_id.result.data_store_id
       }
 
       env {
@@ -89,7 +89,7 @@ resource "google_vertex_ai_reasoning_engine" "app" {
 
       env {
         name  = "VECTOR_SEARCH_COLLECTION"
-        value = "projects/${var.dev_project_id}/locations/${var.vector_search_location}/collections/${var.vector_search_collection_id}"
+        value = "projects/${var.project_id}/locations/${var.vector_search_location}/collections/${var.vector_search_collection_id}"
       }
 {%- endif %}
 {%- endif %}

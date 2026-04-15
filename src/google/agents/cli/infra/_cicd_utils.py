@@ -560,18 +560,23 @@ class E2EDeployment:
     def update_terraform_vars(self, project_dir: Path, is_dev: bool = False) -> None:
         """Update terraform variables with project configuration"""
         if is_dev:
-            # Dev environment only needs one project ID
+            # Single-project environment only needs one project ID
             tf_vars_path = (
-                project_dir / "deployment" / "terraform" / "dev" / "vars" / "env.tfvars"
+                project_dir
+                / "deployment"
+                / "terraform"
+                / "single-project"
+                / "vars"
+                / "env.tfvars"
             )
 
             with open(tf_vars_path, encoding="utf-8") as f:
                 content = f.read()
 
-            # Replace dev project ID
+            # Replace project ID
             content = re.sub(
-                r'dev_project_id\s*=\s*"[^"]*"',
-                f'dev_project_id = "{self.config.dev_project_id}"',
+                r'project_id\s*=\s*"[^"]*"',
+                f'project_id = "{self.config.dev_project_id}"',
                 content,
             )
         else:
@@ -621,12 +626,12 @@ class E2EDeployment:
         # Determine terraform directories - we need both for full setup
         tf_dirs = []
         if env == Environment.DEV:
-            tf_dirs = [project_dir / "deployment" / "terraform" / "dev"]
+            tf_dirs = [project_dir / "deployment" / "terraform" / "single-project"]
         else:
-            # For prod/staging, set up both root and dev terraform
+            # For prod/staging, set up both root and single-project terraform
             tf_dirs = [
                 project_dir / "deployment" / "terraform",
-                project_dir / "deployment" / "terraform" / "dev",
+                project_dir / "deployment" / "terraform" / "single-project",
             ]
 
         bucket_name = f"{self.config.cicd_project_id}-terraform-state"
@@ -669,9 +674,9 @@ class E2EDeployment:
 
         # Create backend.tf in each required directory
         for tf_dir in tf_dirs:
-            # Use different state prefixes for dev and prod/staging to keep states separate
-            is_dev_dir = str(tf_dir).endswith("/dev")
-            state_prefix = "dev" if is_dev_dir else "prod"
+            # Use different state prefixes for single-project and prod/staging to keep states separate
+            is_single_project_dir = str(tf_dir).endswith("/single-project")
+            state_prefix = "single-project" if is_single_project_dir else "prod"
 
             backend_file = tf_dir / "backend.tf"
             with open(backend_file, "w", encoding="utf-8") as f:
@@ -700,7 +705,10 @@ class E2EDeployment:
         tf_configs = []
         if env == Environment.DEV:
             tf_configs = [
-                (project_dir / "deployment" / "terraform" / "dev", "vars/env.tfvars")
+                (
+                    project_dir / "deployment" / "terraform" / "single-project",
+                    "vars/env.tfvars",
+                )
             ]
         else:
             # For prod/staging, we need both directories but with their own var files
@@ -710,9 +718,9 @@ class E2EDeployment:
                     "vars/env.tfvars",
                 ),  # Prod vars
                 (
-                    project_dir / "deployment" / "terraform" / "dev",
+                    project_dir / "deployment" / "terraform" / "single-project",
                     "vars/env.tfvars",
-                ),  # Dev vars
+                ),  # Single-project vars
             ]
 
         # Initialize and apply Terraform for each directory

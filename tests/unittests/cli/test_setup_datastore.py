@@ -78,9 +78,9 @@ class TestSetupDatastoreCommand:
                 if "terraform" in call_args and "apply" in call_args
             )
             assert terraform_apply_args is not None
-            # terraform apply call should include -var dev_project_id=auto-proj
+            # terraform apply call should include -var project_id=auto-proj
             assert "-var" in terraform_apply_args
-            assert "dev_project_id=auto-proj" in terraform_apply_args
+            assert "project_id=auto-proj" in terraform_apply_args
 
     def test_explicit_project_overrides(self):
         mock_result = MagicMock(returncode=0)
@@ -113,7 +113,7 @@ class TestSetupDatastoreCommand:
                 if "terraform" in call_args and "apply" in call_args
             )
             assert terraform_apply_args is not None
-            assert "dev_project_id=explicit-proj" in terraform_apply_args
+            assert "project_id=explicit-proj" in terraform_apply_args
 
     def test_fails_when_project_unresolvable(self):
         with (

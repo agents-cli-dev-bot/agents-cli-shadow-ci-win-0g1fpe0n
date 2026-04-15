@@ -1,8 +1,8 @@
 # Project name used for resource naming
 project_name = "{{ cookiecutter.project_name | replace('_', '-') }}"
 
-# Your Dev Google Cloud project id
-dev_project_id = "{{ cookiecutter.google_cloud_project }}"
+# Your Google Cloud project id
+project_id = "{{ cookiecutter.google_cloud_project }}"
 
 # The Google Cloud region you will use to deploy the infrastructure
 region = "us-east1"

@@ -857,7 +857,7 @@ class TestDeployImageFlag:
             assert "-target" in tf_apply
             assert "google_container_cluster.app" in tf_apply
             assert "kubernetes_deployment_v1.app" in tf_apply
-            assert "dev_project_id=my-proj" in tf_apply
+            assert "project_id=my-proj" in tf_apply
             # Should have kubectl commands
             assert any("set image" in s for s in cmd_strs)
             assert any("rollout status" in s for s in cmd_strs)
@@ -892,7 +892,7 @@ class TestDeployImageFlag:
             # Terraform should use resolved project
             tf_apply_cmds = [s for s in cmd_strs if "terraform" in s and "apply" in s]
             assert len(tf_apply_cmds) == 1
-            assert "dev_project_id=resolved-proj" in tf_apply_cmds[0]
+            assert "project_id=resolved-proj" in tf_apply_cmds[0]
             # Image should use Artifact Registry with resolved project
             build_cmds = [s for s in cmd_strs if "builds submit" in s]
             assert len(build_cmds) == 1

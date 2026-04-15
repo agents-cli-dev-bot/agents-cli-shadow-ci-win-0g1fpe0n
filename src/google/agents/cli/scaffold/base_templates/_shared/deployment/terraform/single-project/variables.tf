@@ -18,9 +18,9 @@ variable "project_name" {
   default     = "{{ cookiecutter.project_name | replace('_', '-') }}"
 }
 
-variable "dev_project_id" {
+variable "project_id" {
   type        = string
-  description = "**Dev** Google Cloud Project ID for resource deployment."
+  description = "Google Cloud Project ID for resource deployment."
 }
 
 variable "region" {

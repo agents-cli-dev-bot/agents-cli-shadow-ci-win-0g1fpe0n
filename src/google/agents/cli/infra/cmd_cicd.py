@@ -859,7 +859,7 @@ def setup_cicd(
         sp_tf_vars_path = tf_dir.parent / "single-project" / "vars" / "env.tfvars"
         if sp_tf_vars_path.exists():
             with open(sp_tf_vars_path, "w", encoding="utf-8") as f:
-                f.write(f'dev_project_id = "{dev_project}"\n')
+                f.write(f'project_id = "{dev_project}"\n')
             console.print("✅ Updated single-project env.tfvars")
 
     # Apply single-project Terraform if dev project is provided

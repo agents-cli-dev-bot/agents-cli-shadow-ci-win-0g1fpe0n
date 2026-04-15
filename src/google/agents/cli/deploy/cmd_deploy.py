@@ -468,7 +468,7 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
     )
     require_tool("kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/")
     service_name = cfg.project_name or "agent"
-    cluster_name = cluster_name or f"{service_name}-dev"
+    cluster_name = cluster_name or service_name
 
     if not image:
         require_tool(
@@ -507,7 +507,7 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
             f"-chdir={tf_dir}",
             "apply",
             "-auto-approve",
-            f"-var=dev_project_id={project}",
+            f"-var=project_id={project}",
         ]
         for target in deploy_targets:
             apply_args.extend(["-target", target])

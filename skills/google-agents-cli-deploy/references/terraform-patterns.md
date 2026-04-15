@@ -18,12 +18,12 @@
 
 resource "google_pubsub_topic" "events" {
   name    = "${var.project_name}-events"
-  project = var.dev_project_id
+  project = var.project_id
 }
 
 resource "google_bigquery_dataset" "analytics" {
   dataset_id = "${replace(var.project_name, "-", "_")}_analytics"
-  project    = var.dev_project_id
+  project    = var.project_id
   location   = var.region
 }
 
@@ -31,7 +31,7 @@ resource "google_bigquery_dataset" "analytics" {
 resource "google_eventarc_trigger" "storage_trigger" {
   name     = "${var.project_name}-storage-trigger"
   location = var.region
-  project  = var.dev_project_id
+  project  = var.project_id
 
   matching_criteria {
     attribute = "type"
@@ -72,10 +72,12 @@ resource "google_pubsub_topic" "events" {
 
 ## IAM for Custom Resources
 
+**Single-project** (`deployment/terraform/single-project/`):
+
 ```hcl
 resource "google_pubsub_topic_iam_member" "app_publisher" {
   topic   = google_pubsub_topic.events.name
-  project = var.dev_project_id
+  project = var.project_id
   role    = "roles/pubsub.publisher"
   member  = "serviceAccount:${google_service_account.app_sa.email}"
 }
@@ -83,9 +85,21 @@ resource "google_pubsub_topic_iam_member" "app_publisher" {
 # Grant BigQuery data editor
 resource "google_bigquery_dataset_iam_member" "app_editor" {
   dataset_id = google_bigquery_dataset.analytics.dataset_id
-  project    = var.dev_project_id
+  project    = var.project_id
   role       = "roles/bigquery.dataEditor"
   member     = "serviceAccount:${google_service_account.app_sa.email}"
+}
+```
+
+**CI/CD** (`deployment/terraform/cicd/`) — use `for_each` to apply across environments:
+
+```hcl
+resource "google_pubsub_topic_iam_member" "app_publisher" {
+  for_each = local.deploy_project_ids
+  topic    = google_pubsub_topic.events[each.key].name
+  project  = each.value
+  role     = "roles/pubsub.publisher"
+  member   = "serviceAccount:${google_service_account.app_sa[each.key].email}"
 }
 ```
 
@@ -130,7 +144,7 @@ By default, `setup-cicd` creates a GCS bucket for remote Terraform state:
 terraform {
   backend "gcs" {
     bucket = "{cicd_project}-terraform-state"
-    prefix = "{repository_name}/{prod|dev}"
+    prefix = "{repository_name}/{prod|single-project}"
   }
 }
 ```

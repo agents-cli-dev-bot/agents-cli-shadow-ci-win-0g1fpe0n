@@ -45,13 +45,13 @@ locals {
 
 resource "google_project_service" "services" {
   count              = length(local.services)
-  project            = var.dev_project_id
+  project            = var.project_id
   service            = local.services[count.index]
   disable_on_destroy = false
 }
 
 resource "google_project_service_identity" "vertex_sa" {
   provider = google-beta
-  project = var.dev_project_id
+  project = var.project_id
   service = "aiplatform.googleapis.com"
 }
