@@ -93,7 +93,7 @@ run_with_retry "delete_artifact_registries.py" "4/7 Deleting Artifact Registry r
 # 5. Delete Cloud SQL instances
 run_with_retry "delete_cloud_sql_instances.py" "5/7 Deleting Cloud SQL instances"
 
-# 6. Delete logging resources (sinks, linked datasets, log buckets)
+# 6. Delete logging resources (sinks)
 run_with_retry "delete_logging_resources.py" "6/7 Deleting logging resources"
 
 # 7. Delete Service Accounts

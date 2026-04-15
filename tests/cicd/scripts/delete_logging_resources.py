@@ -15,8 +15,7 @@
 #!/usr/bin/env python3
 
 """
-Script to delete orphaned logging resources (sinks, log buckets, and linked
-datasets) from E2E test projects.
+Script to delete orphaned logging resources (sinks) from E2E test projects.
 
 Targets resources with names starting with 'test-' or 'support-' — these are
 left behind by E2E deployment tests that create telemetry infrastructure.
@@ -36,7 +35,6 @@ import logging
 import os
 import subprocess
 import sys
-import time
 
 logging.basicConfig(
     level=logging.INFO,
@@ -105,99 +103,16 @@ def delete_sinks(project_id: str) -> int:
     return deleted
 
 
-def delete_log_buckets(project_id: str) -> int:
-    """Delete log buckets matching PREFIXES (deleting linked datasets first).
-    Returns count deleted."""
-    result = run_gcloud(
-        ["logging", "buckets", "list", "--project", project_id, "--format", "json"]
-    )
-    if result.returncode != 0:
-        logger.error(f"Failed to list log buckets in {project_id}: {result.stderr}")
-        return 0
-
-    buckets = json.loads(result.stdout)
-    deleted = 0
-    for bucket in buckets:
-        full_name = bucket.get("name", "")
-        short_name = full_name.split("/")[-1]
-        state = bucket.get("lifecycleState", "")
-
-        if not any(short_name.startswith(p) for p in PREFIXES):
-            continue
-
-        # Skip already-deleting buckets
-        if state != "ACTIVE":
-            continue
-
-        # Extract location from the full resource name
-        parts = full_name.split("/")
-        location = parts[3] if len(parts) > 3 else "global"
-
-        # Delete linked datasets first
-        _delete_links(project_id, short_name, location)
-
-        # Delete the bucket
-        logger.info(f"🗑️  Deleting log bucket: {short_name} ({location})")
-        r = run_gcloud(
-            [
-                "logging", "buckets", "delete", short_name,
-                "--location", location, "--project", project_id, "--quiet",
-            ],
-            timeout=180,
-        )
-        if r.returncode == 0:
-            deleted += 1
-        else:
-            logger.warning(
-                f"Failed to delete bucket {short_name}: {r.stderr.strip()}"
-            )
-    return deleted
-
-
-def _delete_links(project_id: str, bucket_name: str, location: str) -> None:
-    """Delete all linked datasets for a log bucket."""
-    result = run_gcloud(
-        [
-            "logging", "links", "list",
-            "--bucket", bucket_name,
-            "--location", location,
-            "--project", project_id,
-            "--format", "value(name)",
-        ]
-    )
-    if result.returncode != 0 or not result.stdout.strip():
-        return
-
-    for link_line in result.stdout.strip().splitlines():
-        link_id = link_line.strip().split("/")[-1]
-        if not link_id:
-            continue
-        logger.info(f"  Deleting linked dataset: {link_id}")
-        run_gcloud(
-            [
-                "logging", "links", "delete", link_id,
-                "--bucket", bucket_name,
-                "--location", location,
-                "--project", project_id,
-                "--quiet",
-            ],
-            timeout=300,
-        )
-        # Links can take time to propagate
-        time.sleep(2)
-
-
-def cleanup_project(project_id: str) -> tuple[int, int]:
-    """Clean up logging resources in a project. Returns (sinks_deleted, buckets_deleted)."""
+def cleanup_project(project_id: str) -> int:
+    """Clean up logging resources in a project. Returns sinks_deleted."""
     logger.info(f"🔍 Cleaning logging resources in {project_id}...")
 
     sinks_deleted = delete_sinks(project_id)
-    buckets_deleted = delete_log_buckets(project_id)
 
     logger.info(
-        f"✅ {project_id}: deleted {sinks_deleted} sink(s), {buckets_deleted} bucket(s)"
+        f"✅ {project_id}: deleted {sinks_deleted} sink(s)"
     )
-    return sinks_deleted, buckets_deleted
+    return sinks_deleted
 
 
 def main():
@@ -212,14 +127,11 @@ def main():
     logger.info(f"🎯 Target projects: {', '.join(project_ids)}")
 
     total_sinks = 0
-    total_buckets = 0
     failed = []
 
     for project_id in project_ids:
         try:
-            s, b = cleanup_project(project_id)
-            total_sinks += s
-            total_buckets += b
+            total_sinks += cleanup_project(project_id)
         except Exception as e:
             logger.error(f"❌ Failed to process {project_id}: {e}")
             failed.append(project_id)
@@ -228,7 +140,6 @@ def main():
     logger.info("📊 LOGGING CLEANUP SUMMARY")
     logger.info("=" * 60)
     logger.info(f"🗑️  Sinks deleted: {total_sinks}")
-    logger.info(f"🗑️  Log buckets deleted: {total_buckets}")
     logger.info(
         f"📁 Projects processed: {len(project_ids) - len(failed)}/{len(project_ids)}"
     )

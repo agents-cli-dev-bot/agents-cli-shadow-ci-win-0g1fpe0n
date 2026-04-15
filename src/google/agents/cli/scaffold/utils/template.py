@@ -1657,9 +1657,9 @@ def process_template(
                     ) or deployment_target == "gke"
                     if keep_deployment_dev:
                         # Keep dev terraform for datastore/GKE setup, remove staging/prod
-                        # Also keep sql/ since dev/telemetry.tf references ../sql/
+                        # Also keep shared/ since dev/telemetry.tf references ../shared/
                         terraform_dir = deployment_dir / "terraform"
-                        dirs_to_keep = {"single-project", "sql", "scripts"}
+                        dirs_to_keep = {"single-project", "shared", "scripts"}
                         if terraform_dir.exists():
                             for item in terraform_dir.iterdir():
                                 if item.name not in dirs_to_keep:

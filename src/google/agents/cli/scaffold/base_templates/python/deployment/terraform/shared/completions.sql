@@ -12,24 +12,33 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
--- Optimized join of Cloud Logging data with GCS-stored prompt/response data.
+-- Optimized join of Cloud Logging BQ export data with GCS-stored prompt/response data.
 -- This query extracts both input and output messages referenced in logs.
 -- Note: Input files contain full conversation history, so messages may appear multiple times.
+--
+-- Log data is exported directly to BigQuery via log sinks.
+-- The table `gen_ai_client_inference_operation_details` is pre-created by Terraform
+-- and populated by Cloud Logging via the sink.
+-- Labels are flattened into individual columns (dots replaced with underscores).
 
--- Extract message references from Cloud Logging (scan once, extract both input/output)
+-- Extract message references from Cloud Logging BQ export (scan once, extract both input/output)
 WITH log_refs AS (
   SELECT
-    insert_id,
+    insertId AS insert_id,
     timestamp,
-    labels,
     trace,
-    span_id,
-    JSON_VALUE(labels, '$.\"gen_ai.conversation.id\"') AS conversation_id,
-    JSON_VALUE(labels, '$.\"gen_ai.input.messages_ref\"') AS input_ref,
-    JSON_VALUE(labels, '$.\"gen_ai.output.messages_ref\"') AS output_ref
-  FROM `${project_id}.${logs_link_id}._AllLogs`
-  WHERE JSON_VALUE(labels, '$.\"gen_ai.input.messages_ref\"') IS NOT NULL
-     OR JSON_VALUE(labels, '$.\"gen_ai.output.messages_ref\"') IS NOT NULL
+    spanId AS span_id,
+    labels.gen_ai_conversation_id AS conversation_id,
+    labels.gen_ai_input_messages_ref AS input_ref,
+    labels.gen_ai_output_messages_ref AS output_ref,
+    labels.gen_ai_usage_input_tokens AS usage_input_tokens,
+    labels.gen_ai_usage_output_tokens AS usage_output_tokens,
+    labels.gen_ai_agent_name AS agent_name,
+    labels.gen_ai_response_finish_reasons AS finish_reasons,
+    labels.user_id
+  FROM `${project_id}.${dataset_id}.gen_ai_client_inference_operation_details`
+  WHERE labels.gen_ai_input_messages_ref IS NOT NULL
+     OR labels.gen_ai_output_messages_ref IS NOT NULL
 ),
 
 -- Unpivot to get one row per message reference
@@ -37,10 +46,14 @@ unpivoted_refs AS (
   SELECT
     insert_id,
     timestamp,
-    labels,
     trace,
     span_id,
     conversation_id,
+    usage_input_tokens,
+    usage_output_tokens,
+    agent_name,
+    finish_reasons,
+    user_id,
     input_ref AS messages_ref_uri,
     'input' AS message_type
   FROM log_refs
@@ -51,10 +64,14 @@ unpivoted_refs AS (
   SELECT
     insert_id,
     timestamp,
-    labels,
     trace,
     span_id,
     conversation_id,
+    usage_input_tokens,
+    usage_output_tokens,
+    agent_name,
+    finish_reasons,
+    user_id,
     output_ref AS messages_ref_uri,
     'output' AS message_type
   FROM log_refs
@@ -66,10 +83,14 @@ joined_data AS (
   SELECT
     lr.insert_id,
     lr.timestamp,
-    lr.labels,
     lr.trace,
     lr.span_id,
     lr.conversation_id,
+    lr.usage_input_tokens,
+    lr.usage_output_tokens,
+    lr.agent_name,
+    lr.finish_reasons,
+    lr.user_id,
     lr.messages_ref_uri,
     lr.message_type,
     SPLIT(REGEXP_EXTRACT(lr.messages_ref_uri, r'/([^/]+)\.jsonl'), '_')[OFFSET(0)] AS api_call_id,
@@ -86,10 +107,14 @@ flattened AS (
   SELECT
     insert_id,
     timestamp,
-    labels,
     trace,
     span_id,
     conversation_id,
+    usage_input_tokens,
+    usage_output_tokens,
+    agent_name,
+    finish_reasons,
+    user_id,
     messages_ref_uri,
     message_type,
     api_call_id,
@@ -163,13 +188,17 @@ SELECT
   tool_args,
   tool_response,
 
+  -- Usage metadata
+  usage_input_tokens,
+  usage_output_tokens,
+  agent_name,
+  finish_reasons,
+  user_id,
+
   -- Additional metadata
   uri,
   mime_type,
   data_md5_hex,
-
-  -- Raw fields
-  labels,
   messages_ref_uri
 FROM dedup_across_traces
 WHERE cross_trace_row_num = 1

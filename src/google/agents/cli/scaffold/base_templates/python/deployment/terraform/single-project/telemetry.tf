@@ -51,74 +51,54 @@ resource "google_storage_bucket_iam_member" "telemetry_connection_access" {
 }
 
 # ====================================================================
-# Dedicated Cloud Logging Bucket for GenAI Telemetry
+# Log Sinks — route GenAI and feedback logs directly to BigQuery
 # ====================================================================
 
-# Wait for the Logging API to fully propagate after enablement
-resource "time_sleep" "wait_for_logging_api" {
-  create_duration = "30s"
-
-  depends_on = [google_project_service.services]
-}
-
-# Create a custom Cloud Logging bucket for GenAI telemetry logs with long-term retention
-resource "google_logging_project_bucket_config" "genai_telemetry_bucket" {
-  project          = var.project_id
-  location         = var.region
-  bucket_id        = "${var.project_name}-genai-telemetry"
-  retention_days   = 3650  # 10 years retention (maximum allowed)
-  enable_analytics = true  # Required for linked datasets
-  description      = "Dedicated Cloud Logging bucket for ${var.project_name} GenAI telemetry with 10 year retention"
-
-  depends_on = [time_sleep.wait_for_logging_api]
-}
-
-# Log sink to route only GenAI telemetry logs to the dedicated bucket
-# Filter by bucket name in the GCS path (which includes project_name) to isolate this agent's logs
-resource "google_logging_project_sink" "genai_logs_to_bucket" {
+# Log sink to route GenAI telemetry logs directly to BigQuery
+resource "google_logging_project_sink" "genai_logs_to_bq" {
   name        = "${var.project_name}-genai-logs"
   project     = var.project_id
-  destination = "logging.googleapis.com/projects/${var.project_id}/locations/${var.region}/buckets/${google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id}"
+  destination = "bigquery.googleapis.com/projects/${var.project_id}/datasets/${google_bigquery_dataset.telemetry_dataset.dataset_id}"
   filter      = "log_name=\"projects/${var.project_id}/logs/gen_ai.client.inference.operation.details\" AND (labels.\"gen_ai.input.messages_ref\" =~ \".*${var.project_name}.*\" OR labels.\"gen_ai.output.messages_ref\" =~ \".*${var.project_name}.*\")"
 
   unique_writer_identity = true
-  depends_on             = [google_logging_project_bucket_config.genai_telemetry_bucket]
+
+  bigquery_options {
+    use_partitioned_tables = true
+  }
+
+  depends_on = [google_bigquery_dataset.telemetry_dataset]
 }
 
-# Create a linked dataset to the GenAI telemetry logs bucket for querying via BigQuery
-resource "google_logging_linked_dataset" "genai_logs_linked_dataset" {
-  link_id     = replace("${var.project_name}_genai_telemetry_logs", "-", "_")
-  bucket      = google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id
-  description = "Linked dataset for ${var.project_name} GenAI telemetry Cloud Logging bucket"
-  location    = var.region
-  parent      = "projects/${var.project_id}"
-
-  depends_on = [
-    google_logging_project_bucket_config.genai_telemetry_bucket,
-    google_logging_project_sink.genai_logs_to_bucket
-  ]
-}
-
-# Wait for linked dataset to fully propagate
-resource "time_sleep" "wait_for_linked_dataset" {
-  create_duration = "10s"
-
-  depends_on = [google_logging_linked_dataset.genai_logs_linked_dataset]
-}
-
-# ====================================================================
-# Feedback Logs to Cloud Logging Bucket
-# ====================================================================
-
-# Log sink for user feedback logs - routes to the same Cloud Logging bucket
-resource "google_logging_project_sink" "feedback_logs_to_bucket" {
+# Log sink for user feedback logs — routes to the same BigQuery dataset
+resource "google_logging_project_sink" "feedback_logs_to_bq" {
   name        = "${var.project_name}-feedback"
   project     = var.project_id
-  destination = "logging.googleapis.com/projects/${var.project_id}/locations/${var.region}/buckets/${google_logging_project_bucket_config.genai_telemetry_bucket.bucket_id}"
+  destination = "bigquery.googleapis.com/projects/${var.project_id}/datasets/${google_bigquery_dataset.telemetry_dataset.dataset_id}"
   filter      = var.feedback_logs_filter
 
   unique_writer_identity = true
-  depends_on             = [google_logging_project_bucket_config.genai_telemetry_bucket]
+
+  bigquery_options {
+    use_partitioned_tables = true
+  }
+
+  depends_on = [google_bigquery_dataset.telemetry_dataset]
+}
+
+# Grant log sink service accounts write access to the BigQuery dataset
+resource "google_bigquery_dataset_iam_member" "genai_logs_bq_writer" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.telemetry_dataset.dataset_id
+  role       = "roles/bigquery.dataEditor"
+  member     = google_logging_project_sink.genai_logs_to_bq.writer_identity
+}
+
+resource "google_bigquery_dataset_iam_member" "feedback_logs_bq_writer" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.telemetry_dataset.dataset_id
+  role       = "roles/bigquery.dataEditor"
+  member     = google_logging_project_sink.feedback_logs_to_bq.writer_identity
 }
 
 # ====================================================================
@@ -171,10 +151,42 @@ resource "google_bigquery_table" "completions_external_table" {
 }
 
 # ====================================================================
-# Completions View (Joins Logs with GCS Data)
+# GenAI Log Export Table (pre-created for the completions view)
 # ====================================================================
 
-# View that joins Cloud Logging data with GCS-stored completions data
+# Pre-create the log export table so the completions_view can be created
+# immediately on first deploy. Cloud Logging appends to this table via the
+# sink and adds new columns as needed (BQ schema evolution).
+# Labels are flattened: dots in label keys become underscores (e.g.
+# gen_ai.conversation.id → labels.gen_ai_conversation_id).
+
+resource "google_bigquery_table" "genai_logs_table" {
+  project             = var.project_id
+  dataset_id          = google_bigquery_dataset.telemetry_dataset.dataset_id
+  table_id            = "gen_ai_client_inference_operation_details"
+  deletion_protection = false
+  description         = "GenAI inference logs exported directly from Cloud Logging"
+
+  time_partitioning {
+    type  = "DAY"
+    field = "timestamp"
+  }
+
+  # Cloud Logging BQ export schema (shared between cicd and single-project).
+  # Top-level fields are camelCase (Cloud Logging's LogEntry protobuf schema).
+  # Labels are snake_case (OTel attribute keys with dots flattened to underscores).
+  # All fields NULLABLE to match Cloud Logging's default export behavior and
+  # avoid sink write failures for optional fields (e.g. trace, spanId, labels).
+  schema = file("${path.module}/../shared/genai_logs_schema.json")
+
+  depends_on = [google_bigquery_dataset.telemetry_dataset]
+}
+
+# ====================================================================
+# Completions View (Joins BQ log export with GCS Data)
+# ====================================================================
+
+# View that joins BigQuery log export data with GCS-stored completions data
 resource "google_bigquery_table" "completions_view" {
   project             = var.project_id
   dataset_id          = google_bigquery_dataset.telemetry_dataset.dataset_id
@@ -183,18 +195,17 @@ resource "google_bigquery_table" "completions_view" {
   deletion_protection = false
 
   view {
-    query = templatefile("${path.module}/../sql/completions.sql", {
+    query = templatefile("${path.module}/../shared/completions.sql", {
       project_id                 = var.project_id
       dataset_id                 = google_bigquery_dataset.telemetry_dataset.dataset_id
       completions_external_table = google_bigquery_table.completions_external_table.table_id
-      logs_link_id               = google_logging_linked_dataset.genai_logs_linked_dataset.link_id
     })
     use_legacy_sql = false
   }
 
   depends_on = [
-    google_logging_linked_dataset.genai_logs_linked_dataset,
     google_bigquery_table.completions_external_table,
-    time_sleep.wait_for_linked_dataset
+    google_bigquery_table.genai_logs_table,
+    google_logging_project_sink.genai_logs_to_bq
   ]
 }

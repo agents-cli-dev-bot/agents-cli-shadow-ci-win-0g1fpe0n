@@ -292,5 +292,4 @@ jobs:
           E2E_PROD_PROJECT: 'agents-cli-test-prod-lyrgc4'
           E2E_CICD_PROJECT: 'agents-cli-test-cicd-u75kiv'
           E2E_INCLUDE_DEV_INFRA: ${{ needs.determine-matrix.outputs.dev_terraform_changed }}
-          E2E_KEEP_TELEMETRY: 'false'
           RUN_E2E_TESTS: '1'

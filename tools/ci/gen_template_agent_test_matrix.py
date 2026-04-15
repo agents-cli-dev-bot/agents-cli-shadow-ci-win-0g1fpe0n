@@ -43,7 +43,7 @@ def main():
 
     # Keys to pass through from config to matrix output.
     # Update this list when adding new fields to CONFIGS in _e2e_shared.yml.
-    matrix_keys = ["name", "value", "keep_telemetry"]
+    matrix_keys = ["name", "value"]
 
     # If RUN_ALL is set (e.g., release commits), return all configurations
     if os.environ.get('RUN_ALL', '').lower() == 'true':

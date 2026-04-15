@@ -875,39 +875,6 @@ class TestE2EDeployment:
 
             logger.info("✅ Updated datastore name in prod/staging env.tfvars")
 
-    def remove_telemetry_for_quota_savings(
-        self, project_dir: Path, agent: str, deployment_target: str
-    ) -> None:
-        """Remove telemetry.tf files to reduce Cloud Logging bucket quota usage.
-
-        Controlled by E2E_KEEP_TELEMETRY env var, which is set in the workflow
-        based on is_release or the combination's keep_telemetry config field.
-        """
-        if os.environ.get("E2E_KEEP_TELEMETRY", "").lower() == "true":
-            logger.info(f"✓ Keeping telemetry.tf for {agent} + {deployment_target}")
-            return
-
-        logger.info(
-            f"🗑️  Removing telemetry.tf for {agent} + {deployment_target} "
-            "to reduce Cloud Logging bucket quota usage..."
-        )
-
-        telemetry_files = [
-            project_dir / "deployment" / "terraform" / "cicd" / "telemetry.tf",
-            project_dir / "deployment" / "terraform" / "cicd" / "telemetry_outputs.tf",
-            project_dir / "deployment" / "terraform" / "single-project" / "telemetry.tf",
-            project_dir
-            / "deployment"
-            / "terraform"
-            / "single-project"
-            / "telemetry_outputs.tf",
-        ]
-
-        for tf_file in telemetry_files:
-            if tf_file.exists():
-                tf_file.unlink()
-                logger.info(f"  Removed {tf_file}")
-
     @pytest.mark.flaky(reruns=2)
     @pytest.mark.parametrize(
         "config",
@@ -1057,12 +1024,6 @@ class TestE2EDeployment:
                     cwd=project_root,
                 )
             self.update_datastore_name(new_project_dir, unique_id)
-
-            self.remove_telemetry_for_quota_savings(
-                new_project_dir,
-                config.agent,
-                config.deployment_target,
-            )
 
             actual_cicd_runner = self.detect_cicd_runner(
                 config.extra_params, new_project_dir
