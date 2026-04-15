@@ -49,7 +49,7 @@ root_agent = Agent(
 )
 ```
 
-> **NEVER change an existing agent's `model=` value unless the user explicitly asks.** If a Gemini model returns a 404, it's almost always a `GOOGLE_CLOUD_LOCATION` issue — run the listing command to verify availability before changing anything. For model docs, fetch `https://google.github.io/adk-docs/agents/models/google-gemini/index.md`.
+> **NEVER change an existing agent's `model=` value unless the user explicitly asks.** If a Gemini model returns a 404, it's almost always a `GOOGLE_CLOUD_LOCATION` issue — run the listing command to verify availability before changing anything. For model docs, fetch `https://adk.dev/agents/models/google-gemini/index.md`.
 > ```bash
 > uv run --with google-genai python -c "
 > from google import genai
@@ -105,7 +105,7 @@ root_agent = Agent(
 
 ## ADK Documentation
 
-For the ADK docs index (titles and URLs for fetching documentation pages), use `curl https://google.github.io/adk-docs/llms.txt`.
+For the ADK docs index (titles and URLs for fetching documentation pages), use `curl https://adk.dev/llms.txt`.
 
 ## Notable Samples
 

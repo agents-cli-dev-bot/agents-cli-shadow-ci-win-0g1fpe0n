@@ -23,7 +23,7 @@ metadata:
 
 > **STOP — Do NOT write code yet.** If no project exists, scaffold first with `agents-cli scaffold create <name>`. If the user already has code, use `agents-cli scaffold enhance .` to add the agents-cli structure. Run `agents-cli info` to check if a project already exists. Skipping this leads to missing eval boilerplate, CI/CD config, and project conventions.
 
-**agents-cli** is a CLI and skills toolkit for building, evaluating, and deploying agents on Google Cloud using the [Agent Development Kit (ADK)](https://google.github.io/adk-docs/). It works with any coding agent — Gemini CLI, Claude Code, Codex, or others. Install with `uvx google-agents-cli setup`.
+**agents-cli** is a CLI and skills toolkit for building, evaluating, and deploying agents on Google Cloud using the [Agent Development Kit (ADK)](https://adk.dev/). It works with any coding agent — Gemini CLI, Claude Code, Codex, or others. Install with `uvx google-agents-cli setup`.
 
 > Requires: google-agents-cli ~= 0.0.3
 > If version is behind, run: uv tool install "google-agents-cli~=0.0.3"
@@ -236,7 +236,7 @@ Before finalizing any code replacement, verify the following:
     for m in client.models.list(): print(m.name)
     "
     ```
-  - Do NOT use older models unless explicitly requested. For model docs, fetch `https://google.github.io/adk-docs/agents/models/google-gemini/index.md`. See also [stable model versions](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions).
+  - Do NOT use older models unless explicitly requested. For model docs, fetch `https://adk.dev/agents/models/google-gemini/index.md`. See also [stable model versions](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions).
 
 - **Running Python Commands:**
   - Always use `uv` to execute Python commands (e.g., `uv run python script.py`)
@@ -250,7 +250,7 @@ Before finalizing any code replacement, verify the following:
 
 - **Troubleshooting:**
   - Check `/google-agents-cli-adk-code` first — it covers most common patterns
-  - Use WebFetch on URLs from the ADK docs index (`curl https://google.github.io/adk-docs/llms.txt`) for deep dives
+  - Use WebFetch on URLs from the ADK docs index (`curl https://adk.dev/llms.txt`) for deep dives
   - When encountering persistent errors, a targeted web search often finds solutions faster
   - **CLI command failures:** run `agents-cli <command> --help` — the output ends with a `Source:` line pointing to the exact source file implementing that command. Read it to understand the logic and diagnose failures. Use `agents-cli info` to get the full CLI install path if you need to browse across multiple files.
 
