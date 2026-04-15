@@ -92,3 +92,7 @@ async for event in agent.async_stream_query(message="Hello!", user_id="test"):
 | **Artifacts** | `InMemoryArtifactService` | Fallback when no bucket configured |
 
 Environment variables set during deployment are configured in `deploy.py` and `deployment/terraform/service.tf`. Check those files for current values.
+
+### Memory Bank
+
+To enable cross-session memory on Agent Engine, configure `memory_bank_config` via `context_spec`. See the [`memory-bank` sample](https://github.com/google/adk-samples/tree/main/python/agents/memory-bank) for the full pattern.

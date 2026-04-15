@@ -47,6 +47,17 @@ Financial event analysis with rate-limited multi-agent pipeline.
 - `fomc_research/tools/compare_statements.py` — wrapping real computation (PDF text extraction + HTML redline diffing) in a FunctionTool
 - `fomc_research/shared_libraries/price_utils.py` — deterministic financial math exposed as tool logic
 
+### memory-bank
+
+Conversational agent with cross-session memory via Memory Bank.
+
+**Worth studying for:** `PreloadMemoryTool` for automatic memory injection, `after_agent_callback` with `add_session_to_memory()` for memory extraction, `LoadMemoryTool` as on-demand alternative, Agent Engine deployment with `context_spec` Memory Bank configuration.
+
+**Key files to read:**
+- `app/agent.py` — root agent wiring, `PreloadMemoryTool`, `generate_memories_callback` using `callback_context.add_session_to_memory()`
+- `app/agent_engine_app.py` — Agent Engine entry point with Memory Bank config via `ReasoningEngineContextSpec` / `context_spec`
+- `app/fast_api_app.py` — Cloud Run entry point with Memory Bank config and `memory_service_uri`
+
 ### safety-plugins
 
 Agent-agnostic safety guardrails using ADK's plugin system.

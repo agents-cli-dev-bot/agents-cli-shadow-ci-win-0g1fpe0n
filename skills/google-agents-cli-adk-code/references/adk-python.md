@@ -544,6 +544,10 @@ async def save_file(data: bytes, tool_context: ToolContext) -> dict:
 
 ### Memory (Long-term Knowledge)
 
+#### InMemoryMemoryService (Dev)
+
+In-memory implementation for local development. Memories don't persist across restarts.
+
 ```python
 from google.adk.memory import InMemoryMemoryService
 
@@ -552,6 +556,18 @@ memory_service = InMemoryMemoryService()
 await memory_service.add_session_to_memory(session)
 # Search later
 results = await memory_service.search_memory(app_name, user_id, "query")
+```
+
+#### Memory Bank (Production)
+
+Managed cross-session memory that persists user preferences and facts across sessions. See the [`memory-bank` sample](https://github.com/google/adk-samples/tree/main/python/agents/memory-bank) for the full pattern.
+
+```python
+root_agent = Agent(
+    ...,
+    tools=[PreloadMemoryTool()],  # or LoadMemoryTool() for on-demand recall
+    after_agent_callback=generate_memories_callback,
+)
 ```
 
 ### Context Caching
