@@ -69,3 +69,15 @@ Agent-agnostic safety guardrails using ADK's plugin system.
 - `safety_plugins/plugins/agent_as_a_judge.py` — `LlmAsAJudge` plugin using a Gemini agent as safety classifier, `JudgeOn` enum for selective hook activation, pluggable `analysis_parser`
 - `safety_plugins/main.py` — wiring plugins to `InMemoryRunner` via the `plugins=` parameter
 - `safety_plugins/util.py` — `parse_model_armor_response()` parsing filter results (CSAM, malicious URIs, RAI, PI/jailbreak, SDP)
+
+### genmedia-for-commerce
+
+Production retail media agent with dual deployment (Cloud Run + Agent Engine / Gemini Enterprise).
+
+**Worth studying for:** `McpToolset` (SSE + stdio), media handling in Gemini Enterprise (session ID injection via `after_model_callback`, GCS-backed history across ephemeral sessions), callback chain for binary media (strip inline images → text descriptions in `before_model`, resolve filenames → base64 in `before_tool`, save artifacts in `after_tool`), `AdkApp` subclass with `GcsArtifactService` and custom operations, combining `get_fast_api_app` with MCP server + REST routers + React SPA.
+
+**Key files to read:**
+- `genmedia4commerce/agent.py` — root agent with all four callback types, `McpToolset` wiring, session ID persistence for Gemini Enterprise
+- `genmedia4commerce/agent_utils.py` — GCS conversation history, media resolution (filename → GCS URI → bytes)
+- `genmedia4commerce/agent_engine_app.py` — `AdkApp` subclass with `GcsArtifactService`, custom `register_operations`
+- `genmedia4commerce/fast_api_app.py` — `get_fast_api_app` + MCP server thread + REST routers + SPA catch-all in one app

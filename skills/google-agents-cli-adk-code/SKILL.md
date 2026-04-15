@@ -117,6 +117,7 @@ These are reference patterns to study and apply — clone and read the source, d
 | `data-science` | `VertexAiCodeExecutor`, `after_tool_callback` for capturing results into session state, NL2SQL |
 | `fomc-research` | Rate limiting via `before_model_callback`, wrapping deterministic computation in tools |
 | `safety-plugins` | `BasePlugin` safety hooks, session poisoning prevention, Model Armor API, LLM-as-judge pattern, configurable hook selection |
+| `genmedia-for-commerce` | `McpToolset`, media handling in Gemini Enterprise (persistent sessions, artifact serving), callbacks for image upload/download/artifact management, `AdkApp` subclass, React + FastAPI full-stack |
 
 > **Creating a new agent project?** Use `/google-agents-cli-scaffold` instead — this skill is for writing code in existing projects.
 
