@@ -23,6 +23,7 @@ import mimetypes
 import tempfile
 import uuid
 from pathlib import Path
+from urllib.parse import urlparse
 
 import click
 import httpx
@@ -41,8 +42,6 @@ from a2a.types import (
     TransportProtocol,
 )
 from a2a.utils.constants import AGENT_CARD_WELL_KNOWN_PATH
-from google.auth import default as google_auth_default
-from google.auth.transport.requests import Request as GoogleAuthRequest
 
 from google.agents.cli._project import (
     ProjectConfig,
@@ -50,6 +49,7 @@ from google.agents.cli._project import (
     read_project_config,
     require_agent_directory,
 )
+from google.agents.cli.auth import get_access_token, get_id_token
 from google.agents.cli.run._local_server import ensure_server, stop_server
 from google.agents.cli.run._multimodal import (
     build_a2a_parts,
@@ -98,21 +98,18 @@ def _build_remote_headers(
 
     if "Authorization" not in parsed:
         try:
-            credentials, _ = google_auth_default()
-            credentials.refresh(GoogleAuthRequest())
             if _is_agent_engine_url(url):
-                # Agent Engine needs an access token
-                headers["Authorization"] = f"Bearer {credentials.token}"
+                token = get_access_token()
             else:
-                # Cloud Run / GKE need an identity token
-                id_token = getattr(credentials, "id_token", None)
-                if id_token:
-                    headers["Authorization"] = f"Bearer {id_token}"
-                else:
-                    # Fallback to access token (e.g. service account)
-                    headers["Authorization"] = f"Bearer {credentials.token}"
-        except Exception:
-            pass  # No credentials available — proceed without auth
+                parsed_url = urlparse(url)
+                audience = f"{parsed_url.scheme}://{parsed_url.netloc}"
+                token = get_id_token(audience)
+            headers["Authorization"] = f"Bearer {token}"
+        except Exception as exc:
+            click.echo(
+                f"Warning: Could not obtain credentials: {exc}",
+                err=True,
+            )
 
     headers.update(parsed)
     return headers

@@ -203,7 +203,7 @@ class TestRunCommand:
                 mock_dispatch,
             ),
             patch(
-                "google.agents.cli.run.cmd_run.google_auth_default",
+                "google.agents.cli.run.cmd_run.get_id_token",
                 side_effect=Exception("no creds"),
             ),
         ):

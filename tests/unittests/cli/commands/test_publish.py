@@ -691,23 +691,15 @@ class TestFetchAgentCardFromUrl:
             timeout=10,
         )
 
-    @patch("google.agents.cli.publish.cmd_publish.run_gcloud_command")
-    @patch("google.agents.cli.publish.cmd_publish.default")
+    @patch("google.agents.cli.publish.cmd_publish.get_id_token")
     @patch("google.agents.cli.publish.cmd_publish.requests.get")
     def test_fetch_card_cloud_run_fallback_success(
         self,
         mock_get: MagicMock,
-        mock_default: MagicMock,
-        mock_run_gcloud: MagicMock,
+        mock_get_id_token: MagicMock,
     ) -> None:
         """Test fetching card for cloud_run target falling back to gcloud."""
-        mock_credentials = MagicMock()
-        mock_default.return_value = (mock_credentials, "project")
-        mock_credentials.refresh.side_effect = AttributeError("No SA email")
-
-        mock_gcloud_result = MagicMock()
-        mock_gcloud_result.stdout = "fake-identity-token\n"
-        mock_run_gcloud.return_value = mock_gcloud_result
+        mock_get_id_token.return_value = "fake-identity-token"
 
         mock_response = MagicMock()
         mock_response.json.return_value = {"name": "Test Agent"}
@@ -727,25 +719,15 @@ class TestFetchAgentCardFromUrl:
             timeout=10,
         )
 
-    @patch("google.agents.cli.publish.cmd_publish.default")
-    @patch("google.agents.cli.publish.cmd_publish.requests.post")
+    @patch("google.agents.cli.publish.cmd_publish.get_id_token")
     @patch("google.agents.cli.publish.cmd_publish.requests.get")
     def test_fetch_card_cloud_run_iam_success(
         self,
         mock_get: MagicMock,
-        mock_post: MagicMock,
-        mock_default: MagicMock,
+        mock_get_id_token: MagicMock,
     ) -> None:
         """Test fetching card for cloud_run target via IAM API."""
-        mock_credentials = MagicMock()
-        mock_credentials.service_account_email = "test@example.com"
-        mock_credentials.token = "fake-token"
-        mock_default.return_value = (mock_credentials, "project")
-
-        mock_iam_response = MagicMock()
-        mock_iam_response.json.return_value = {"token": "fake-identity-token"}
-        mock_iam_response.raise_for_status = MagicMock()
-        mock_post.return_value = mock_iam_response
+        mock_get_id_token.return_value = "fake-identity-token"
 
         mock_response = MagicMock()
         mock_response.json.return_value = {"name": "Test Agent"}

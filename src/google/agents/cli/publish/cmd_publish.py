@@ -26,11 +26,11 @@ import click
 import requests
 import vertexai
 from google.auth import default
-from google.auth.transport.requests import Request as GoogleAuthRequest
 from packaging import version
 from rich.console import Console
 from rich.table import Table
 
+from google.agents.cli.auth import get_access_token, get_id_token
 from google.agents.cli.scaffold.utils.command import run_gcloud_command
 from google.agents.cli.scaffold.utils.gcp import (
     get_user_agent,
@@ -286,30 +286,6 @@ def parse_gemini_enterprise_app_id(app_id: str) -> dict[str, str] | None:
     return None
 
 
-def get_access_token() -> str:
-    """Get Google Cloud access token.
-
-    Returns:
-        Access token string
-
-    Raises:
-        RuntimeError: If authentication fails
-    """
-    try:
-        credentials, _ = default(
-            scopes=["https://www.googleapis.com/auth/cloud-platform"]
-        )
-        auth_req = GoogleAuthRequest()
-        credentials.refresh(auth_req)
-        return credentials.token
-    except Exception as e:
-        console_err.print(f"Error getting access token: {e}")
-        console_err.print(
-            "Please ensure you are authenticated with 'gcloud auth application-default login'"
-        )
-        raise RuntimeError("Failed to get access token") from e
-
-
 def _build_api_headers(
     access_token: str,
     project_id: str,
@@ -347,48 +323,6 @@ def _requires_access_token(url: str) -> bool:
     return hostname.endswith(".googleapis.com")
 
 
-def _get_id_token(audience: str) -> str:
-    """Get a Google Cloud ID token for the given audience.
-
-    Tries the IAM generateIdToken API first (works with WIF, SA keys, and ADC),
-    then falls back to ``gcloud auth print-identity-token`` for local
-    development with user credentials.
-
-    Raises:
-        subprocess.CalledProcessError: If both paths fail
-    """
-    try:
-        credentials, _ = default(
-            scopes=["https://www.googleapis.com/auth/cloud-platform"]
-        )
-        credentials.refresh(GoogleAuthRequest())
-        sa_email = credentials.service_account_email
-        iam_response = requests.post(
-            f"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{sa_email}:generateIdToken",
-            headers={"Authorization": f"Bearer {credentials.token}"},
-            json={"audience": audience, "includeEmail": True},
-        )
-        iam_response.raise_for_status()
-        return iam_response.json()["token"]
-    except (AttributeError, requests.exceptions.HTTPError):
-        # Fallback for local dev with gcloud auth login (no SA credentials).
-        # --audiences scopes the token to the target service, but user
-        # credentials don't support it — retry without if it fails.
-        try:
-            result = run_gcloud_command(
-                ["auth", "print-identity-token", f"--audiences={audience}"],
-                capture_output=True,
-                check=True,
-            )
-        except subprocess.CalledProcessError:
-            result = run_gcloud_command(
-                ["auth", "print-identity-token"],
-                capture_output=True,
-                check=True,
-            )
-        return result.stdout.strip()
-
-
 def fetch_agent_card_from_url(url: str) -> dict | None:
     """Fetch and return an agent card from a URL, or None on failure.
 
@@ -415,7 +349,7 @@ def fetch_agent_card_from_url(url: str) -> dict | None:
                 )
             audience = f"{parsed.scheme}://{parsed.netloc}"
             try:
-                identity_token = _get_id_token(audience)
+                identity_token = get_id_token(audience)
                 headers["Authorization"] = f"Bearer {identity_token}"
             except Exception as auth_err:
                 console_err.print(

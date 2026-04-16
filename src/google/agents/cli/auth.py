@@ -397,3 +397,91 @@ def is_authenticated(check_adc=True):
         pass
 
     return False, None
+
+
+# ── Token Helpers ──────────────────────────────────────────────────
+
+
+def get_access_token() -> str:
+    """Get a Google Cloud access token (for googleapis.com endpoints).
+
+    Tries ADC with ``cloud-platform`` scope first, then falls back to
+    ``gcloud auth print-access-token``.
+
+    Raises:
+        RuntimeError: If both paths fail.
+    """
+    from google.auth import default
+    from google.auth.transport.requests import Request as GoogleAuthRequest
+
+    from google.agents.cli.scaffold.utils.command import run_gcloud_command
+
+    try:
+        credentials, _ = default(
+            scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
+        credentials.refresh(GoogleAuthRequest())
+        if credentials.token:
+            return credentials.token
+    except Exception:
+        pass
+
+    try:
+        result = run_gcloud_command(
+            ["auth", "print-access-token"],
+            capture_output=True,
+            check=True,
+        )
+        return result.stdout.strip()
+    except Exception as exc:
+        raise RuntimeError("Failed to get access token") from exc
+
+
+def get_id_token(audience: str) -> str:
+    """Get a Google Cloud ID token for the given audience.
+
+    Tries the IAM ``generateIdToken`` API first (works with WIF, SA keys,
+    and ADC), then falls back to ``gcloud auth print-identity-token``
+    for local development with user credentials.
+
+    Raises:
+        subprocess.CalledProcessError: If both paths fail.
+    """
+    import requests
+    from google.auth import default
+    from google.auth.transport.requests import Request as GoogleAuthRequest
+
+    from google.agents.cli.scaffold.utils.command import run_gcloud_command
+
+    try:
+        credentials, _ = default(
+            scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
+        credentials.refresh(GoogleAuthRequest())
+        sa_email = credentials.service_account_email
+        iam_response = requests.post(
+            f"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{sa_email}:generateIdToken",
+            headers={"Authorization": f"Bearer {credentials.token}"},
+            json={"audience": audience, "includeEmail": True},
+        )
+        iam_response.raise_for_status()
+        return iam_response.json()["token"]
+    except (AttributeError, requests.exceptions.HTTPError):
+        pass
+
+    # Fallback for local dev with gcloud auth login (no SA credentials).
+    # --audiences scopes the token to the target service, but user
+    # credentials don't support it — retry without if it fails.
+    try:
+        result = run_gcloud_command(
+            ["auth", "print-identity-token", f"--audiences={audience}"],
+            capture_output=True,
+            check=True,
+        )
+    except subprocess.CalledProcessError:
+        result = run_gcloud_command(
+            ["auth", "print-identity-token"],
+            capture_output=True,
+            check=True,
+        )
+    return result.stdout.strip()
