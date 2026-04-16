@@ -2,4 +2,16 @@
 # proto-file: security/opensource/exit_gate_v1/onboarded/proto/publishing_manifest.proto
 # proto-message: PublishingManifest
 
-publish_all: true
+publish_all: false
+
+publishing_groups: [
+  {
+    packages: [
+      {
+        name: "google-agents-cli"
+        # version is optional. If not set, the EG will publish the version
+        # last uploaded to the AR repository.
+      }
+    ]
+  }
+]
