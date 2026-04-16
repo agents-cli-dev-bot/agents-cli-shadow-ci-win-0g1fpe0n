@@ -1127,7 +1127,6 @@ class TestE2EDeployment:
                     project_name,
                     "--repository-owner",
                     github_username,
-                    "--auto-approve",
                     "--create",
                 ]
 
