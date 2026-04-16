@@ -61,11 +61,11 @@ jobs:
           create_credentials_file: true
           project_id: {% raw %}${{ vars.CICD_PROJECT_ID }}{% endraw %}
 
-{%- if cookiecutter.deployment_target in ('cloud_run', 'gke') %}
 
       - name: Set up Cloud SDK
         uses: 'google-github-actions/setup-gcloud@v2'
-{%- endif %}
+        with:
+          install_components: 'beta'
 
 {%- if cookiecutter.deployment_target == 'agent_engine' %}
       - name: Install dependencies

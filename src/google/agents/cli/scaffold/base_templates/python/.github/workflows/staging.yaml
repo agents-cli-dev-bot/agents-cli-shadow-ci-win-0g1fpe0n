@@ -52,11 +52,11 @@ jobs:
           service_account: '{% raw %}${{ secrets.GCP_SERVICE_ACCOUNT }}{% endraw %}'
           create_credentials_file: true
           project_id: {% raw %}${{ vars.CICD_PROJECT_ID }}{% endraw %}
-{%- if cookiecutter.deployment_target in ('cloud_run', 'gke') %}
 
       - name: Set up Cloud SDK
         uses: 'google-github-actions/setup-gcloud@v2'
-{%- endif %}
+        with:
+          install_components: 'beta'
 {%- if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
 
       - name: Deploy data ingestion pipeline (Staging)

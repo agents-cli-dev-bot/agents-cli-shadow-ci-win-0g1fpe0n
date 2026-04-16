@@ -41,6 +41,11 @@ def parse_args() -> argparse.Namespace:
         "--region", default=os.getenv("REGION"), help="Vertex AI Pipelines region"
     )
     parser.add_argument(
+        "--vector-search-location",
+        default=os.getenv("VECTOR_SEARCH_LOCATION"),
+        help="Vector Search 2.0 location (defaults to REGION if not set)",
+    )
+    parser.add_argument(
         "--collection-id",
         default=os.getenv("VECTOR_SEARCH_COLLECTION_ID"),
         help="Vector Search 2.0 Collection ID",
@@ -81,6 +86,10 @@ def parse_args() -> argparse.Namespace:
         help="Run locally using KFP SubprocessRunner instead of submitting to Vertex AI",
     )
     parsed_args = parser.parse_args()
+
+    # Fall back to region if vector_search_location not set
+    if not parsed_args.vector_search_location:
+        parsed_args.vector_search_location = parsed_args.region
 
     # In local mode, only project_id and region are strictly required
     if parsed_args.local:
@@ -145,7 +154,7 @@ def run_local(args: argparse.Namespace) -> None:
     logging.info("Running pipeline locally...")
     pipeline(
         project_id=args.project,
-        location=args.region,
+        location=args.vector_search_location,
         schedule_time=datetime.now(timezone.utc).isoformat(),
         collection_id=args.collection_id,
     )
@@ -202,7 +211,7 @@ if __name__ == "__main__":
         "location": args.region,
         "parameter_values": {
             "project_id": args.project,
-            "location": args.region,
+            "location": args.vector_search_location,
             "schedule_time": dsl.PIPELINE_JOB_SCHEDULE_TIME_UTC_PLACEHOLDER,
             "collection_id": args.collection_id,
         },
