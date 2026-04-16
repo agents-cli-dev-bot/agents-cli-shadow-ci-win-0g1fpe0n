@@ -91,7 +91,7 @@ This project includes CI/CD configuration using **Cloud Build** (`.cloudbuild/` 
 This project includes CI/CD configuration using **GitHub Actions** (`.github/workflows/` directory).
 {%- endif %}
 
-See `deployment/README.md` for detailed deployment instructions.
+See the CI/CD pipeline documentation for detailed deployment instructions.
 
 ## Testing
 

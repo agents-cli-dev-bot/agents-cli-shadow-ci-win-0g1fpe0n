@@ -157,6 +157,8 @@ Use the `--local-state` flag with `infra cicd` to skip remote backend setup and 
 agents-cli infra cicd \
   --staging-project STAGING_PROJECT \
   --prod-project PROD_PROJECT \
+  --repository-name REPO_NAME \
+  --create \
   --local-state
 ```
 

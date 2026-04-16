@@ -25,6 +25,7 @@ import backoff
 import click
 from rich.console import Console
 
+from google.agents.cli._project import chdir_project_root
 from google.agents.cli.infra._cicd_utils import (
     ProjectConfig,
     create_github_connection,
@@ -193,21 +194,6 @@ def prompt_for_git_provider() -> str:
         return providers[int(choice) - 1]
 
 
-def validate_working_directory() -> None:
-    """Ensure we're in the project root directory."""
-    # Accept pyproject.toml (Python), .acli.toml (Go), or pom.xml (Java)
-    if (
-        not Path("pyproject.toml").exists()
-        and not Path(".acli.toml").exists()
-        and not Path("pom.xml").exists()
-    ):
-        raise click.UsageError(
-            "This command must be run from the project root directory containing "
-            "pyproject.toml (Python), .acli.toml (Go), or pom.xml (Java). "
-            "Make sure you are in the folder created by agents-cli."
-        )
-
-
 def get_project_name_from_config() -> str | None:
     """Get project name from pyproject.toml, .acli.toml, or pom.xml.
 
@@ -317,34 +303,13 @@ def prompt_for_repository_details(
     repository_name: str | None = None,
     repository_owner: str | None = None,
     create_repository: bool = False,
-    use_existing_repository: bool = False,
 ) -> tuple[str, str, bool]:
-    """Interactive prompt for repository details with option to use existing repo."""
+    """Interactive prompt for repository details."""
     # Get current GitHub username as default owner
     result = run_command(["gh", "api", "user", "--jq", ".login"], capture_output=True)
     default_owner = result.stdout.strip()
 
-    # Step 1: Determine create_repository value
-    if create_repository and use_existing_repository:
-        raise ValueError(
-            "Cannot specify both create_repository and use_existing_repository"
-        )
-
-    # If neither flag is set, prompt for the choice
-    if not create_repository and not use_existing_repository:
-        console.print("\n📦 Repository Configuration", style="bold blue")
-        console.print("Choose an option:")
-        console.print("1. Create new repository")
-        console.print("2. Use existing empty repository")
-
-        choice = click.prompt("Select option", type=click.Choice(["1", "2"]), default="1")
-        create_repository = choice == "1"
-    # If use_existing_repository is True, create_repository should be False
-    elif use_existing_repository:
-        create_repository = False
-    # Otherwise create_repository is already True from the flag
-
-    # Step 2: Get repository name if missing
+    # Get repository name if missing
     if not repository_name:
         # Get project name from config as default
         default_name = get_project_name_from_config() or f"genai-app-{int(time.time())}"
@@ -356,7 +321,7 @@ def prompt_for_repository_details(
         )
         repository_name = click.prompt(prompt_text, default=default_name)
 
-    # Step 3: Get repository owner if missing
+    # Get repository owner if missing
     if not repository_owner:
         prompt_text = (
             "Enter repository owner"
@@ -528,13 +493,6 @@ def create_or_update_secret(secret_id: str, secret_value: str, project_id: str) 
 )
 @click.option("--debug", is_flag=True, help="Enable debug logging")
 @click.option(
-    "--auto-approve",
-    "--yes",
-    "-y",
-    is_flag=True,
-    help="Skip confirmation prompts and proceed automatically",
-)
-@click.option(
     "--interactive",
     "-i",
     is_flag=True,
@@ -542,21 +500,16 @@ def create_or_update_secret(secret_id: str, secret_value: str, project_id: str) 
     help="Enable interactive prompts for human use.",
 )
 @click.option(
-    "--create-repository",
+    "--create",
+    "create_repository",
     is_flag=True,
     default=False,
-    help="Flag indicating whether to create a new repository",
+    help="Create a new GitHub repository (default: use existing).",
 )
 @click.option(
     "--cicd-runner",
     type=click.Choice(["google_cloud_build", "github_actions"]),
     help="CI/CD runner to use",
-)
-@click.option(
-    "--use-existing-repository",
-    is_flag=True,
-    default=False,
-    help="Flag indicating whether to use an existing repository",
 )
 @backoff.on_exception(
     backoff.expo,
@@ -577,10 +530,8 @@ def setup_cicd(
     github_app_installation_id: str | None,
     local_state: bool,
     debug: bool,
-    auto_approve: bool,
     interactive: bool,
     create_repository: bool,
-    use_existing_repository: bool,
     cicd_runner: str | None = None,
 ) -> None:
     """Set up CI/CD pipelines and Terraform infrastructure for your agent project.
@@ -591,17 +542,7 @@ def setup_cicd(
     """
     display_welcome_banner(setup_cicd_mode=True, quiet=not interactive)
 
-    detected_mode = None
-
-    # Validate mutually exclusive flags
-    if create_repository and use_existing_repository:
-        raise click.UsageError(
-            "Cannot specify both --create-repository and --use-existing-repository flags"
-        )
-
-    # Check if we're in the root folder
-    # TODO: b/500114030 - Replace with chdir_project_root once it can handle multiple languages
-    validate_working_directory()
+    chdir_project_root()
 
     # Prompt for staging and prod projects if not provided
     if staging_project is None:
@@ -669,17 +610,6 @@ def setup_cicd(
 
     display_intro_message()
 
-    console.print("\n⚡ Production Setup Note:", style="bold yellow")
-    console.print(
-        "For production deployments and maximum flexibility, we recommend following"
-    )
-    console.print("the manual setup instructions in deployment/README.md")
-    console.print("This will give you more control over:")
-    console.print("- Security configurations")
-    console.print("- Custom deployment workflows")
-    console.print("- Environment-specific settings")
-    console.print("- Advanced CI/CD pipeline customization\n")
-
     # Add the confirmation prompt (only in interactive mode)
     if interactive:
         if not click.confirm("\nDo you want to continue with the setup?", default=True):
@@ -712,32 +642,42 @@ def setup_cicd(
                 repository_name,
                 repository_owner,
                 create_repository,
-                use_existing_repository,
             )
         )
     else:
-        # Non-interactive: auto-generate repository details or require CLI flags
+        # Non-interactive: require --repository-name, auto-detect owner if missing
+        if not repository_name:
+            raise click.UsageError(
+                "--repository-name is required in programmatic mode. "
+                "Pass -i / --interactive for interactive mode or --repository-name to specify."
+            )
         if not repository_owner:
             repository_owner = run_command(
                 ["gh", "api", "user", "--jq", ".login"], capture_output=True
             ).stdout.strip()
-        if not repository_name:
-            if auto_approve:
-                # Get project name from config or generate one
-                repository_name = (
-                    get_project_name_from_config() or f"genai-app-{int(time.time())}"
-                )
-                console.print(
-                    f"✅ Auto-generated repository: {repository_owner}/{repository_name}"
-                )
-            else:
-                raise click.UsageError(
-                    "--repository-name is required in programmatic mode. "
-                    "Pass -i / --interactive for interactive mode or --repository-name to specify."
-                )
 
     assert repository_name is not None, "Repository name must be provided"
     assert repository_owner is not None, "Repository owner must be provided"
+
+    # Verify repository state matches the user's intent
+    repo_exists = (
+        run_command(
+            ["gh", "repo", "view", f"{repository_owner}/{repository_name}"],
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+    if create_repository and repo_exists:
+        raise click.UsageError(
+            f"Repository {repository_owner}/{repository_name} already exists on GitHub. "
+            "Omit --create to use the existing repository, or pick a different name."
+        )
+    if not create_repository and not repo_exists:
+        raise click.UsageError(
+            f"Repository {repository_owner}/{repository_name} does not exist on GitHub. "
+            "Use --create to create it, or verify the name and owner are correct."
+        )
 
     # Set default host connection name if not provided
     if not host_connection_name:
@@ -749,12 +689,7 @@ def setup_cicd(
     terraform_create_repository = create_repository
 
     if cicd_runner == "google_cloud_build":
-        # Determine if we're in programmatic or interactive mode based on provided credentials
-        detected_mode = (
-            "programmatic" if github_pat and github_app_installation_id else "interactive"
-        )
-
-        if detected_mode == "interactive":
+        if interactive:
             console.print(
                 "\n🔗 Interactive mode: Creating GitHub connection using gcloud CLI..."
             )
@@ -776,15 +711,20 @@ def setup_cicd(
                 console.print(f"❌ Failed to create GitHub connection: {e}", style="red")
                 raise
 
-        elif detected_mode == "programmatic":
+        else:
+            # Programmatic mode: require both --github-pat and --github-app-installation-id
+            if not github_pat or not github_app_installation_id:
+                raise click.UsageError(
+                    "--github-pat and --github-app-installation-id are required for "
+                    "Cloud Build in programmatic mode. Pass -i / --interactive for "
+                    "interactive OAuth flow."
+                )
+
             console.print(
                 "\n🔐 Programmatic mode: Creating GitHub PAT secret using gcloud CLI..."
             )
 
-            oauth_token_secret_id = "github-pat"  # Use fixed secret ID like main branch
-
-            if github_pat is None:
-                raise ValueError("GitHub PAT is required for programmatic mode")
+            oauth_token_secret_id = "github-pat"
 
             # Create GitHub PAT secret using gcloud CLI instead of Terraform
             console.print("📝 Creating GitHub PAT secret using gcloud CLI...")
@@ -894,11 +834,7 @@ def setup_cicd(
 
     # Prepare environment variables for Terraform
     terraform_env_vars = {}
-    if (
-        cicd_runner == "google_cloud_build"
-        and detected_mode == "programmatic"
-        and github_pat
-    ):
+    if cicd_runner == "google_cloud_build" and not interactive and github_pat:
         terraform_env_vars["GITHUB_TOKEN"] = (
             github_pat  # For GitHub provider authentication
         )

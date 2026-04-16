@@ -56,7 +56,7 @@ This handles:
 | `--repository-name` | GitHub repository name |
 | `--repository-owner` | GitHub repository owner |
 | `--local-state` | Use local Terraform state instead of GCS |
-| `--create-repository` | Create a new GitHub repository |
+| `--create` | Create a new GitHub repository (omit to use an existing one) |
 
 ---
 

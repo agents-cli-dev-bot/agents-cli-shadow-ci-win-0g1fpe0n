@@ -24,24 +24,23 @@
      --staging-project YOUR_STAGING_PROJECT \
      --prod-project YOUR_PROD_PROJECT \
      --repository-name YOUR_REPO_NAME \
-     --repository-owner YOUR_GITHUB_USERNAME \
-     --auto-approve \
-     --create-repository
+     --create
    ```
 
 4. Push code to trigger deployments
 
 ## Key `infra cicd` Flags
 
-| Flag | Description |
-|------|-------------|
-| `--staging-project` | GCP project ID for staging environment |
-| `--prod-project` | GCP project ID for production environment |
-| `--repository-name` / `--repository-owner` | GitHub repository name and owner |
-| `--auto-approve` | Skip Terraform plan confirmation prompts |
-| `--create-repository` | Create the GitHub repo if it doesn't exist |
-| `--cicd-project` | Separate GCP project for CI/CD infrastructure. Defaults to prod project |
-| `--local-state` | Store Terraform state locally instead of in GCS (see `references/terraform-patterns.md`) |
+| Flag | Required | Description |
+|------|----------|-------------|
+| `--staging-project` | Yes | GCP project ID for staging environment |
+| `--prod-project` | Yes | GCP project ID for production environment |
+| `--repository-name` | Yes | GitHub repository name |
+| `--create` | No | Create a new GitHub repository. Omit to use an existing one (the command verifies the repository exists either way) |
+| `--repository-owner` | No | GitHub repo owner. Defaults to your `gh` CLI user — set this when creating under (or pointing to) a GitHub organization or another user's account |
+| `--cicd-project` | No | Separate GCP project for CI/CD infrastructure. Defaults to prod project |
+| `--region` | No | GCP region. Auto-detected or defaults to `us-east1` |
+| `--local-state` | No | Store Terraform state locally instead of in GCS (see `references/terraform-patterns.md`) |
 
 Run `agents-cli infra cicd --help` for the full flag reference (Cloud Build options, dev project, region, etc.).
 
@@ -50,7 +49,19 @@ Run `agents-cli infra cicd --help` for the full flag reference (Cloud Build opti
 | Runner | Pros | Cons |
 |--------|------|------|
 | **github_actions** (Default) | No PAT needed, uses `gh auth`, WIF-based, fully automated | Requires GitHub CLI authentication |
-| **google_cloud_build** | Native GCP integration | Requires interactive browser authorization (or PAT + app installation ID for programmatic mode) |
+| **google_cloud_build** | Native GCP integration | Requires `--github-pat` and `--github-app-installation-id` in programmatic mode (or `-i` for interactive OAuth flow) |
+
+### Cloud Build Example
+
+```bash
+agents-cli infra cicd \
+  --staging-project YOUR_STAGING_PROJECT \
+  --prod-project YOUR_PROD_PROJECT \
+  --repository-name YOUR_REPO_NAME \
+  --create \
+  --github-pat YOUR_PAT \
+  --github-app-installation-id YOUR_APP_ID
+```
 
 ## How Authentication Works (WIF)
 
@@ -82,3 +93,13 @@ To approve production deployment:
 gcloud builds list --project=PROD_PROJECT --region=REGION --filter="status=PENDING"
 gcloud builds approve BUILD_ID --project=PROD_PROJECT
 ```
+
+## Non-GitHub Providers (GitLab, Bitbucket, etc.)
+
+The `agents-cli infra cicd` command only supports GitHub. It requires the `gh` CLI, uses the Terraform `github` provider, and both CI/CD runners (GitHub Actions, Cloud Build) assume a GitHub source repo.
+
+For other git providers, use the scaffolded Terraform as a starting point:
+1. Run `agents-cli scaffold enhance` to generate the Terraform and CI/CD files
+2. Replace the `github` provider and resources in `deployment/terraform/cicd/` with your provider's equivalents
+3. Adapt the CI/CD pipeline files (e.g., replace `.github/workflows/` with `.gitlab-ci.yml`)
+4. Run `terraform apply` directly instead of `agents-cli infra cicd`

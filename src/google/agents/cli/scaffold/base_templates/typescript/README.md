@@ -111,11 +111,10 @@ make deploy
 
 
 The repository includes a Terraform configuration for the setup of the Dev Google Cloud project.
-See [deployment/README.md](deployment/README.md) for instructions.
 
 ### Production Deployment
 
-The repository includes a Terraform configuration for the setup of a production Google Cloud project. Refer to [deployment/README.md](deployment/README.md) for detailed instructions on how to deploy the infrastructure and application.
+The repository includes a Terraform configuration for the setup of a production Google Cloud project.
 
 ## Monitoring and Observability
 

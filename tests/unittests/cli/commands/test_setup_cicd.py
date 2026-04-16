@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, mock_open, patch
 
+import click
 import pytest
 from click.testing import CliRunner
 
@@ -337,6 +338,7 @@ class TestSetupCICD:
 
         # Mock required dependencies
         with (
+            patch("google.agents.cli.infra.cmd_cicd.chdir_project_root"),
             patch("pathlib.Path.exists", return_value=True),
             patch("shutil.copy2"),
             patch("builtins.open", mock_open()),
@@ -348,7 +350,6 @@ class TestSetupCICD:
             patch(
                 "click.prompt",
                 side_effect=[
-                    "1",  # Repository option (1 for new repo)
                     "test-repo",  # Repository name
                     "test-user",  # Repository owner
                 ],
@@ -372,7 +373,7 @@ class TestSetupCICD:
                     "test-prod",
                     "--cicd-project",
                     "test-cicd",
-                    "--auto-approve",
+                    "--interactive",
                 ],
             )
 
@@ -388,7 +389,10 @@ class TestSetupCICD:
         """Test setup fails when not in project root"""
         runner = CliRunner()
 
-        with patch("pathlib.Path.exists", return_value=False):
+        with patch(
+            "google.agents.cli.infra.cmd_cicd.chdir_project_root",
+            side_effect=click.ClickException("No pyproject.toml found"),
+        ):
             result = runner.invoke(
                 setup_cicd,
                 [
@@ -398,14 +402,14 @@ class TestSetupCICD:
                     "test-prod",
                     "--cicd-project",
                     "test-cicd",
-                    "--github-pat",
-                    "test-pat",
-                    "--auto-approve",
+                    "--create",
+                    "--repository-name",
+                    "test-repo",
                 ],
             )
 
         assert result.exit_code != 0
-        assert "must be run from the project root directory" in result.output
+        assert "No pyproject.toml found" in result.output
 
     def test_setup_cicd_interactive_prompt_for_missing_args(
         self, mock_cwd: MagicMock
@@ -414,6 +418,7 @@ class TestSetupCICD:
         runner = CliRunner()
 
         with (
+            patch("google.agents.cli.infra.cmd_cicd.chdir_project_root"),
             patch("pathlib.Path.exists", return_value=True),
             patch(
                 "google.agents.cli.infra._cicd_utils.run_command",
@@ -488,6 +493,7 @@ class TestSetupCICD:
 
         # Mock required dependencies
         with (
+            patch("google.agents.cli.infra.cmd_cicd.chdir_project_root"),
             patch("google.agents.cli.infra._cicd_utils.require_apis_enabled"),
             patch(
                 "google.agents.cli.infra._cicd_utils.run_command",
@@ -507,7 +513,9 @@ class TestSetupCICD:
                     "test-pat",
                     "--github-app-installation-id",
                     "test-id",
-                    "--auto-approve",
+                    "--repository-name",
+                    "test-repo",
+                    "--create",
                 ],
             )
 
@@ -529,7 +537,7 @@ class TestPromptForRepositoryDetails:
     def test_prompt_with_all_params_and_create_flag(
         self, mock_run_command: MagicMock, mock_prompt: MagicMock, fs
     ) -> None:
-        """Test when all params are provided with create_repository flag"""
+        """Test when all params are provided with create_repository=True"""
         fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
 
@@ -537,10 +545,8 @@ class TestPromptForRepositoryDetails:
             repository_name="my-repo",
             repository_owner="my-owner",
             create_repository=True,
-            use_existing_repository=False,
         )
 
-        # Should not prompt for anything when all params and flags are provided
         mock_prompt.assert_not_called()
         assert name == "my-repo"
         assert owner == "my-owner"
@@ -548,10 +554,10 @@ class TestPromptForRepositoryDetails:
 
     @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
     @patch("google.agents.cli.infra.cmd_cicd.run_command")
-    def test_prompt_with_all_params_and_use_existing_flag(
+    def test_prompt_with_all_params_and_use_existing(
         self, mock_run_command: MagicMock, mock_prompt: MagicMock, fs
     ) -> None:
-        """Test when all params are provided with use_existing_repository flag"""
+        """Test when all params are provided with create_repository=False"""
         fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
 
@@ -559,43 +565,12 @@ class TestPromptForRepositoryDetails:
             repository_name="my-repo",
             repository_owner="my-owner",
             create_repository=False,
-            use_existing_repository=True,
         )
 
-        # Should not prompt for anything when all params and flags are provided
         mock_prompt.assert_not_called()
         assert name == "my-repo"
         assert owner == "my-owner"
         assert create is False
-
-    @patch("google.agents.cli.infra.cmd_cicd.console")
-    @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
-    @patch("google.agents.cli.infra.cmd_cicd.run_command")
-    def test_prompt_with_params_no_flags(
-        self,
-        mock_run_command: MagicMock,
-        mock_prompt: MagicMock,
-        mock_console: MagicMock,
-        fs,
-    ) -> None:
-        """Test when params are provided but no create/use flags"""
-        fs.create_file("pyproject.toml", contents='name = "test-project"\n')
-        mock_run_command.return_value.stdout = "default-owner"
-        mock_prompt.return_value = "1"  # Choose create new repository
-
-        name, owner, create = prompt_for_repository_details(
-            repository_name="my-repo",
-            repository_owner="my-owner",
-            create_repository=False,
-            use_existing_repository=False,
-        )
-
-        # Should only prompt for create vs use existing
-        mock_prompt.assert_called_once()
-        assert "1" in str(mock_prompt.call_args) or "2" in str(mock_prompt.call_args)
-        assert name == "my-repo"
-        assert owner == "my-owner"
-        assert create is True  # Selected option 1
 
     @patch("google.agents.cli.infra.cmd_cicd.click.prompt")
     @patch("google.agents.cli.infra.cmd_cicd.run_command")
@@ -605,20 +580,15 @@ class TestPromptForRepositoryDetails:
         """Test when repository owner is missing"""
         fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
-        mock_prompt.side_effect = [
-            "1",  # Choose create first
-            "provided-owner",  # Then provide owner
-        ]
+        mock_prompt.return_value = "provided-owner"
 
         name, owner, create = prompt_for_repository_details(
             repository_name="my-repo",
             repository_owner=None,
-            create_repository=False,
-            use_existing_repository=False,
+            create_repository=True,
         )
 
-        # Should prompt for create vs use, then owner
-        assert mock_prompt.call_count == 2
+        mock_prompt.assert_called_once()
         assert name == "my-repo"
         assert owner == "provided-owner"
         assert create is True
@@ -631,20 +601,15 @@ class TestPromptForRepositoryDetails:
         """Test when repository name is missing"""
         fs.create_file("pyproject.toml", contents='name = "test-project"\n')
         mock_run_command.return_value.stdout = "default-owner"
-        mock_prompt.side_effect = [
-            "2",  # Choose use existing first
-            "provided-name",  # Then provide name
-        ]
+        mock_prompt.return_value = "provided-name"
 
         name, owner, create = prompt_for_repository_details(
             repository_name=None,
             repository_owner="my-owner",
             create_repository=False,
-            use_existing_repository=False,
         )
 
-        # Should prompt for create vs use, then name
-        assert mock_prompt.call_count == 2
+        mock_prompt.assert_called_once()
         assert name == "provided-name"
         assert owner == "my-owner"
-        assert create is False  # Selected option 2
+        assert create is False

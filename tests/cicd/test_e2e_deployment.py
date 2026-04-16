@@ -1061,7 +1061,7 @@ class TestE2EDeployment:
                     "--repository-owner",
                     github_username,
                     "--auto-approve",
-                    "--create-repository",
+                    "--create",
                 ]
 
                 if actual_cicd_runner == "google_cloud_build":
