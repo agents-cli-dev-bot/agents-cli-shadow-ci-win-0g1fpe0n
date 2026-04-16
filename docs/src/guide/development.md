@@ -98,17 +98,14 @@ Once evaluation thresholds are met, deploy to Google Cloud.
     agents-cli scaffold enhance --deployment-target cloud_run
     ```
 
-2. **Provision infrastructure**:
-
-    ```bash
-    agents-cli infra single-project --project YOUR_PROJECT_ID
-    ```
-
-3. **Deploy**:
+2. **Deploy**:
 
     ```bash
     agents-cli deploy
     ```
+
+!!! tip
+    To enable observability features (prompt-response logging, content logs), run `agents-cli infra single-project` after deploying. See the [Observability Guide](observability/index.md) for details.
 
 For production pipelines with staging, approval gates, and CI/CD, see [Deployment](deployment.md) and [CI/CD & Production](cicd.md).
 

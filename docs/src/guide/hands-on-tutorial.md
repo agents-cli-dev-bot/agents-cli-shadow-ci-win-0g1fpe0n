@@ -214,16 +214,10 @@ Once your agent passes evals, deploy it. First, add a deployment target (prototy
 agents-cli scaffold enhance --deployment-target cloud_run
 ```
 
-Set your Google Cloud project and provision infrastructure:
+Set your Google Cloud project and deploy:
 
 ```bash
 gcloud config set project YOUR_DEV_PROJECT_ID
-agents-cli infra single-project --project YOUR_DEV_PROJECT_ID
-```
-
-Deploy:
-
-```bash
 agents-cli deploy
 ```
 
@@ -238,6 +232,24 @@ agents-cli deploy --status
 
 ---
 
+## 9. Observe Your Agent
+
+Cloud Trace is enabled by default — no configuration needed. Send a few requests to your agent, then open the [Trace explorer](https://console.cloud.google.com/traces) in the Google Cloud Console. You'll see spans for each LLM call and tool execution, with latency breakdowns.
+
+### View content logs
+
+To inspect the actual prompts and responses your agent handles in production, provision the observability infrastructure:
+
+```bash
+agents-cli infra single-project --project YOUR_DEV_PROJECT_ID
+```
+
+This runs Terraform to create a dedicated service account, GCS bucket, and BigQuery dataset — and updates your deployed service to use them.
+
+See the [Observability Guide](observability/index.md) for verification steps, full content capture, and BigQuery Agent Analytics.
+
+---
+
 ## What You've Done
 
 | Step | What happened |
@@ -248,6 +260,7 @@ agents-cli deploy --status
 | Edited `agent.py` | Customized the persona and added a tool |
 | `agents-cli eval` | Validated agent behavior with structured evaluations |
 | `agents-cli deploy` | Deployed the agent to Google Cloud |
+| Trace explorer + content logs | Verified tracing and set up prompt-response logging |
 
 ---
 
@@ -256,3 +269,4 @@ agents-cli deploy --status
 - [ADK Custom Tools](https://google.github.io/adk-docs/tools/) — more tool patterns and advanced usage
 - [Evaluation Guide](evaluation.md) — write better evals, understand metrics
 - [Deployment Guide](deployment.md) — Agent Engine, GKE, secrets, and CI/CD
+- [Observability Guide](observability/index.md) — BigQuery Agent Analytics, third-party integrations

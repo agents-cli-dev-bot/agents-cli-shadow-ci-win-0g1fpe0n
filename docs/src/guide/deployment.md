@@ -26,21 +26,16 @@ The simplest path to a running deployment:
 gcloud config set project YOUR_DEV_PROJECT_ID
 ```
 
-**2. Provision dev infrastructure:**
-
-```bash
-agents-cli infra single-project --project YOUR_DEV_PROJECT_ID
-```
-
-This runs Terraform to set up service accounts, IAM bindings, and telemetry resources.
-
-**3. Deploy the agent:**
+**2. Deploy the agent:**
 
 ```bash
 agents-cli deploy
 ```
 
 The command reads your `deployment_target` from `pyproject.toml` and dispatches to the right flow.
+
+!!! tip
+    To enable observability features (prompt-response logging, content logs), run `agents-cli infra single-project` after deploying. Terraform provisions the telemetry resources and updates your service to use them. See the [Observability Guide](observability/index.md) for details.
 
 **Verify it works:**
 

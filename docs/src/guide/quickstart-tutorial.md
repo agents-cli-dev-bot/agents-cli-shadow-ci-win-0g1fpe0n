@@ -120,10 +120,9 @@ Your coding agent activates the `google-agents-cli-deploy` skill and:
 agents-cli scaffold enhance --deployment-target cloud_run
 ```
 
-- Provisions dev resources and deploys:
+- Deploys:
 
 ```
-agents-cli infra single-project --project YOUR_PROJECT_ID
 agents-cli deploy
 ```
 
@@ -131,15 +130,28 @@ Your caveman agent is now live. Cloud Run URL in the output.
 
 ---
 
+## 5. Observe
+
+Cloud Trace is enabled by default — no setup needed. Open the [Trace explorer](https://console.cloud.google.com/traces) in the Google Cloud Console and send a few requests to your agent. You'll see spans for each LLM call and tool execution.
+
+To go further and inspect the actual prompts and responses your agent handles in production, tell your coding agent:
+
+> *"Set up observability infrastructure for my agent"*
+
+Your coding agent runs `infra single-project`, which provisions the service account, GCS bucket, and BigQuery dataset — and updates the deployed service to use them. See the [Observability Guide](observability/index.md) for verification steps and advanced options.
+
+---
+
 ## What happened
 
-You talked to your coding agent. It did the rest.
+Here's what each prompt triggered under the hood:
 
 | You said | Your coding agent did |
 |----------|----------------------|
 | *"Build a caveman compressor agent"* | Scaffolded project, wrote agent code, tested locally |
 | *"Write evals and run them"* | Created evalset, configured LLM-as-judge, ran `agents-cli eval` |
-| *"Deploy this to Cloud Run"* | Added infrastructure, provisioned resources, deployed |
+| *"Deploy this to Cloud Run"* | Added deployment target, deployed to Cloud Run |
+| *"Set up observability"* | Provisioned service account, GCS bucket, and BigQuery dataset |
 
 The skills gave your coding agent the context to make the right decisions at each step — which ADK patterns to use, how to structure evals, which deploy target flags to pass.
 
