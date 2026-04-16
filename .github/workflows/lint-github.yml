@@ -18,8 +18,8 @@ name: 'lint-github'
 
 on:
   pull_request:
-    paths-ignore:
-      - '**/*.md'
+    paths:
+      - '.github/**'
   merge_group:
 
 concurrency:
@@ -48,7 +48,7 @@ jobs:
         # NOTE: This linter is capable of being applied a lot more broadly, but for now
         # we're only using it to lint the .github folder.
         # lint_target: '${{ fromJSON(needs.init.outputs.lint_targets) }}'
-        lint_target: ['.github']
+        lint_target: ['github']
     steps:
       - name: '[${{ matrix.lint_target }}] Lint'
         uses: 'abcxyz/actions-internal/.github/actions/lint@main' # ratchet:exclude

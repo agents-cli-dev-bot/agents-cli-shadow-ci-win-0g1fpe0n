@@ -60,7 +60,7 @@ jobs:
           echo "$MATRIX_JSON"
 
           # Set the step output for the matrix
-          echo "matrix=${MATRIX_JSON}" >> $GITHUB_OUTPUT
+          echo "matrix=${MATRIX_JSON}" >> "$GITHUB_OUTPUT"
         env:
           CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
           GLOBAL_TRIGGER_PATTERNS: |

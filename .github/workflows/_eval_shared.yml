@@ -70,7 +70,7 @@ jobs:
       - name: 'Runner hardware info'
         run: |
           echo "=== CPU ==="
-          nproc && lscpu | grep -E 'Model name|CPU\(s\)|Thread|Core' || true
+          (nproc && lscpu | grep -E 'Model name|CPU\(s\)|Thread|Core') || true
           echo "=== Memory ==="
           free -h || true
           echo "=== Disk ==="
@@ -84,11 +84,13 @@ jobs:
         id: 'meta'
         run: |
           RUN_NAME="${{ inputs.run_prefix }}-pip-${{ github.run_number }}-${{ inputs.case_set }}-$(echo ${{ github.sha }} | cut -c1-7)"
-          echo "RUN_NAME=${RUN_NAME}" >> $GITHUB_ENV
+          echo "RUN_NAME=${RUN_NAME}" >> "$GITHUB_ENV"
 
-          echo "### 🚀 Benchmark Started" >> $GITHUB_STEP_SUMMARY
-          echo "*   **Investigation Guide:** [How to investigate failures](./evals/INVESTIGATING_PR_FAILURES.md)" >> $GITHUB_STEP_SUMMARY
-          echo "Live results will appear in the viewer as cases complete." >> $GITHUB_STEP_SUMMARY
+          {
+            echo "### 🚀 Benchmark Started"
+            echo "*   **Investigation Guide:** [How to investigate failures](./evals/INVESTIGATING_PR_FAILURES.md)"
+            echo "Live results will appear in the viewer as cases complete."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 'Authenticate to GCP'
         id: 'auth'
@@ -212,6 +214,7 @@ jobs:
             echo "BENCHMARK_DATA_DIR not set; skipping partial upload."
             exit 0
           fi
+          # shellcheck disable=SC2012
           RESULT_DIR=$(ls -td ~/.agent_generator/benchmark_runs/* 2>/dev/null | head -1)
           if [ -n "${RESULT_DIR}" ]; then
             echo "Uploading partial results from ${RESULT_DIR}..."
@@ -222,9 +225,9 @@ jobs:
         if: always()
         run: |
           if [ "${{ job.status }}" == "failure" ]; then
-            echo "### ❌ Benchmark Failed" >> $GITHUB_STEP_SUMMARY
-            echo "**Fix regressions:** [Investigation Guide](./evals/INVESTIGATING_PR_FAILURES.md)" >> $GITHUB_STEP_SUMMARY
+            echo "### ❌ Benchmark Failed" >> "$GITHUB_STEP_SUMMARY"
+            echo "**Fix regressions:** [Investigation Guide](./evals/INVESTIGATING_PR_FAILURES.md)" >> "$GITHUB_STEP_SUMMARY"
             echo "::error::Benchmark failed! Check the summary for viewer link and investigation guide."
           else
-            echo "### ✅ Benchmark Passed" >> $GITHUB_STEP_SUMMARY
+            echo "### ✅ Benchmark Passed" >> "$GITHUB_STEP_SUMMARY"
           fi

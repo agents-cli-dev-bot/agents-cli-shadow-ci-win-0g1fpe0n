@@ -61,7 +61,7 @@ jobs:
           fi
           echo "matrix json:"
           echo "$MATRIX_JSON"
-          echo "matrix=${MATRIX_JSON}" >> $GITHUB_OUTPUT
+          echo "matrix=${MATRIX_JSON}" >> "$GITHUB_OUTPUT"
         env:
           SINGLE_COMBO: ${{ inputs.combination }}
           CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
@@ -206,7 +206,7 @@ jobs:
         shell: 'bash'
         run: |
           if echo '${{ steps.changed-files.outputs.all_changed_files }}' | grep -q 'terraform/single-project'; then
-            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Single-project terraform files changed — will include single-project infra deployment"
           else
             echo "No single-project terraform changes — skipping single-project infra deployment"
@@ -257,14 +257,14 @@ jobs:
           EXISTING=$(gcloud storage ls "${GCS_PREFIX}/*.whl" 2>/dev/null | head -1)
           if [ -n "$EXISTING" ]; then
             echo "Wheel already exists at $EXISTING, skipping build"
-            echo "WHEEL_GCS_URI=$EXISTING" >> $GITHUB_ENV
+            echo "WHEEL_GCS_URI=$EXISTING" >> "$GITHUB_ENV"
           else
             uv build --wheel
             WHEEL_FILE=$(ls dist/*.whl)
             WHEEL_BASENAME=$(basename "$WHEEL_FILE")
             GCS_URI="${GCS_PREFIX}/${WHEEL_BASENAME}"
             gcloud storage cp "$WHEEL_FILE" "$GCS_URI"
-            echo "WHEEL_GCS_URI=$GCS_URI" >> $GITHUB_ENV
+            echo "WHEEL_GCS_URI=$GCS_URI" >> "$GITHUB_ENV"
             echo "Uploaded wheel to $GCS_URI"
           fi
 
@@ -273,7 +273,7 @@ jobs:
         shell: 'bash'
         run: |
           SUFFIX=$(openssl rand -hex 4)
-          echo "suffix=${SUFFIX}" >> $GITHUB_OUTPUT
+          echo "suffix=${SUFFIX}" >> "$GITHUB_OUTPUT"
           AGENT=$(echo "${{ matrix.combination.value }}" | cut -d',' -f1)
           AGENT_HASH=$(echo -n "$AGENT" | sha1sum | cut -c1-8)
           echo "::notice::Expected repo: https://github.com/agents-cli-dev-bot/test-${AGENT_HASH}-${SUFFIX}"
