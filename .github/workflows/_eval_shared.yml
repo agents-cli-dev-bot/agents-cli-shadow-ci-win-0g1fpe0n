@@ -142,6 +142,27 @@ jobs:
       - name: 'Install skills into coding agents'
         run: agents-cli setup --skip-auth --skills-source ./skills
 
+      # Diagnostic: list installed skills as the filesystem and as each CLI sees them.
+      # If a benchmark fails because a skill isn't activating, this output tells us
+      # whether the skill was installed at all and whether the CLI can discover it.
+      - name: 'Verify installed skills (filesystem + CLI views)'
+        run: |
+          set +e  # Diagnostic only — never fail the build.
+          echo "=== Filesystem: ~/.claude/skills (where Claude Code reads skills) ==="
+          ls -la ~/.claude/skills 2>&1 || echo "(missing)"
+          echo
+          echo "=== Filesystem: ~/.claude/commands (legacy slash-commands path) ==="
+          ls -la ~/.claude/commands 2>&1 || echo "(missing)"
+          echo
+          echo "=== Filesystem: ~/.gemini/extensions ==="
+          ls -la ~/.gemini/extensions 2>&1 || echo "(missing)"
+          echo
+          echo "=== Filesystem: ~/.agents/skills (npx skills global store) ==="
+          ls -la ~/.agents/skills 2>&1 || echo "(missing)"
+          echo
+          echo "=== Gemini CLI: \`gemini skills list --all\` ==="
+          gemini skills list --all 2>&1 || echo "(gemini skills list failed)"
+
       - name: 'Run benchmarks'
         id: 'run-benchmark'
         env:
