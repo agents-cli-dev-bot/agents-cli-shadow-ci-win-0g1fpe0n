@@ -99,6 +99,12 @@ from google.agents.cli.deploy.agent_engine import (
     default=False,
     help="Enable interactive prompts for underlying tooling (gcloud, etc).",
 )
+@click.option(
+    "--no-confirm-project",
+    is_flag=True,
+    default=False,
+    help="Skip project confirmation prompt.",
+)
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
 def cmd_deploy(
     project,
@@ -117,6 +123,7 @@ def cmd_deploy(
     no_wait,
     status,
     interactive,
+    no_confirm_project,
     extra_args,
 ):
     """Deploy the agent.
@@ -149,8 +156,10 @@ def cmd_deploy(
     require_deployment_target(cfg)
     region = region or cfg.region
 
+    project_explicitly_passed = bool(project)
+
     # Resolve project once upfront — all deployment targets need it
-    if not project:
+    if not project_explicitly_passed:
         project = _try_resolve_gcp_project()
     if not project:
         raise click.ClickException(
@@ -166,6 +175,17 @@ def cmd_deploy(
     if list_deployments:
         _list_deployments(cfg, project, region)
         return
+
+    # Prompt for confirmation if project was resolved automatically and not skipping
+    confirm_project = not project_explicitly_passed and not no_confirm_project
+    if confirm_project:
+        if not interactive:
+            raise click.ClickException(
+                f"Project '{project}' was resolved automatically but cannot prompt for confirmation in non-interactive mode.\n"
+                "  Pass --project or use --no-confirm-project to proceed."
+            )
+        if not click.confirm(f"Deploying to project '{project}'. Proceed?", default=True):
+            raise click.ClickException("Aborted by user.")
 
     if cfg.deployment_target == "agent_engine":
         if dry_run:

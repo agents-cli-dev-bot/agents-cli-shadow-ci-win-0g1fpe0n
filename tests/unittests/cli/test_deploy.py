@@ -148,7 +148,7 @@ class TestGenerateRequirementsFile:
             ),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy"])
+            runner.invoke(main, ["deploy", "--no-confirm-project"])
             assert mock_deploy.called
             call_kwargs = mock_deploy.call_args[1]
             # requirements_file should be None (not passed), triggering auto-generation
@@ -204,7 +204,7 @@ class TestGenerateRequirementsFile:
 class TestDeployCommand:
     def test_deploy_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["deploy", "--help"])
+        result = runner.invoke(main, ["deploy", "--no-confirm-project", "--help"])
         assert result.exit_code == 0
         assert "Deploy" in result.output
 
@@ -225,7 +225,7 @@ class TestDeployCommand:
             ),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy"])
+            runner.invoke(main, ["deploy", "--no-confirm-project"])
             assert mock_deploy.called
             call_kwargs = mock_deploy.call_args[1]
             assert call_kwargs["cfg"] is cfg
@@ -254,7 +254,7 @@ class TestDeployCommand:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy"])
+            runner.invoke(main, ["deploy", "--no-confirm-project"])
             call_args = mock_run.call_args[0][0]
             assert "gcloud" in call_args
             assert "run" in call_args
@@ -270,7 +270,7 @@ class TestDeployCommand:
             ),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["deploy"])
+            result = runner.invoke(main, ["deploy", "--no-confirm-project"])
             assert result.exit_code != 0
             assert "enhance" in result.output
 
@@ -305,7 +305,16 @@ class TestDeployCommand:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--", "--no-cpu-boost", "--timeout=600"])
+            runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--",
+                    "--no-cpu-boost",
+                    "--timeout=600",
+                ],
+            )
             call_args = mock_run.call_args[0][0]
             assert "--no-cpu-boost" in call_args
             assert "--timeout=600" in call_args
@@ -341,7 +350,9 @@ class TestDeployCommand:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--", "--labels=foo=bar"])
+            runner.invoke(
+                main, ["deploy", "--no-confirm-project", "--", "--labels=foo=bar"]
+            )
             call_args = mock_run.call_args[0][0]
             labels_idx = call_args.index("--labels")
             labels_value = call_args[labels_idx + 1]
@@ -373,7 +384,13 @@ class TestDeployCommand:
         ):
             runner = CliRunner()
             runner.invoke(
-                main, ["deploy", "--service-account", "sa@proj.iam.gserviceaccount.com"]
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--service-account",
+                    "sa@proj.iam.gserviceaccount.com",
+                ],
             )
             call_args = mock_run.call_args[0][0]
             assert "--service-account" in call_args
@@ -397,7 +414,13 @@ class TestDeployCommand:
         ):
             runner = CliRunner()
             runner.invoke(
-                main, ["deploy", "--service-account", "sa@proj.iam.gserviceaccount.com"]
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--service-account",
+                    "sa@proj.iam.gserviceaccount.com",
+                ],
             )
             assert mock_deploy.called
             call_kwargs = mock_deploy.call_args[1]
@@ -567,7 +590,7 @@ class TestDeployNoWait:
             ),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--no-wait"])
+            runner.invoke(main, ["deploy", "--no-confirm-project", "--no-wait"])
             assert mock_deploy.called
             assert mock_deploy.call_args[1]["no_wait"] is True
 
@@ -595,7 +618,7 @@ class TestDeployNoWait:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--no-wait"])
+            runner.invoke(main, ["deploy", "--no-confirm-project", "--no-wait"])
             call_args = mock_run.call_args[0][0]
             assert "--async" in call_args
 
@@ -613,7 +636,7 @@ class TestDeployNoWait:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["deploy", "--no-wait"])
+            result = runner.invoke(main, ["deploy", "--no-confirm-project", "--no-wait"])
             assert result.exit_code != 0
             assert "not supported for GKE" in result.output
 
@@ -638,7 +661,7 @@ class TestDeployStatus:
             ),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--status"])
+            runner.invoke(main, ["deploy", "--no-confirm-project", "--status"])
             assert mock_check.called
             call_kwargs = mock_check.call_args[1]
             assert call_kwargs["cfg"] is cfg
@@ -656,7 +679,7 @@ class TestDeployStatus:
             ),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["deploy", "--status"])
+            result = runner.invoke(main, ["deploy", "--no-confirm-project", "--status"])
             assert result.exit_code != 0
             assert "not supported for GKE" in result.output
 
@@ -687,7 +710,7 @@ class TestDeployStatus:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["deploy", "--status"])
+            result = runner.invoke(main, ["deploy", "--no-confirm-project", "--status"])
             assert mock_run_fn.called
             call_args = mock_run_fn.call_args[0][0]
             assert "describe" in call_args
@@ -697,7 +720,7 @@ class TestDeployStatus:
     def test_deploy_help_shows_no_wait_and_status(self):
         """--help output includes --no-wait and --status."""
         runner = CliRunner()
-        result = runner.invoke(main, ["deploy", "--help"])
+        result = runner.invoke(main, ["deploy", "--no-confirm-project", "--help"])
         assert "--no-wait" in result.output
         assert "--status" in result.output
 
@@ -729,7 +752,10 @@ class TestDeployImageFlag:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--image", "gcr.io/proj/img:latest"])
+            runner.invoke(
+                main,
+                ["deploy", "--no-confirm-project", "--image", "gcr.io/proj/img:latest"],
+            )
             call_args = mock_run.call_args[0][0]
             assert "--image" in call_args
             assert "gcr.io/proj/img:latest" in call_args
@@ -759,7 +785,7 @@ class TestDeployImageFlag:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy"])
+            runner.invoke(main, ["deploy", "--no-confirm-project"])
             call_args = mock_run.call_args[0][0]
             assert "--source" in call_args
             assert "--image" not in call_args
@@ -785,7 +811,14 @@ class TestDeployImageFlag:
             runner = CliRunner()
             result = runner.invoke(
                 main,
-                ["deploy", "--image", "gcr.io/proj/img:v1", "--project", "my-proj"],
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--image",
+                    "gcr.io/proj/img:v1",
+                    "--project",
+                    "my-proj",
+                ],
             )
             all_cmds = [call[0][0] for call in mock_run.call_args_list]
             cmd_strs = [" ".join(str(a) for a in cmd) for cmd in all_cmds]
@@ -846,7 +879,9 @@ class TestDeployImageFlag:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--project", "my-proj"])
+            runner.invoke(
+                main, ["deploy", "--no-confirm-project", "--project", "my-proj"]
+            )
             all_cmds = [call[0][0] for call in mock_run.call_args_list]
             cmd_strs = [" ".join(str(a) for a in cmd) for cmd in all_cmds]
             # Should have terraform with -target flags and project var
@@ -886,7 +921,7 @@ class TestDeployImageFlag:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy"])
+            runner.invoke(main, ["deploy", "--no-confirm-project"])
             all_cmds = [call[0][0] for call in mock_run.call_args_list]
             cmd_strs = [" ".join(str(a) for a in cmd) for cmd in all_cmds]
             # Terraform should use resolved project
@@ -916,14 +951,14 @@ class TestDeployImageFlag:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["deploy"])
+            result = runner.invoke(main, ["deploy", "--no-confirm-project"])
             assert result.exit_code != 0
             assert "Could not determine GCP project" in result.output
 
     def test_deploy_help_shows_image(self):
         """--help output includes --image."""
         runner = CliRunner()
-        result = runner.invoke(main, ["deploy", "--help"])
+        result = runner.invoke(main, ["deploy", "--no-confirm-project", "--help"])
         assert "--image" in result.output
 
 
@@ -983,7 +1018,7 @@ class TestDeployEnvVars:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy"])
+            runner.invoke(main, ["deploy", "--no-confirm-project"])
             call_args = mock_run.call_args[0][0]
             idx = call_args.index("--update-env-vars")
             env_str = call_args[idx + 1]
@@ -1014,7 +1049,9 @@ class TestDeployEnvVars:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--update-env-vars", "FOO=bar"])
+            runner.invoke(
+                main, ["deploy", "--no-confirm-project", "--update-env-vars", "FOO=bar"]
+            )
             call_args = mock_run.call_args[0][0]
             idx = call_args.index("--update-env-vars")
             env_str = call_args[idx + 1]
@@ -1046,7 +1083,15 @@ class TestDeployEnvVars:
             patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["deploy", "--update-env-vars", "AGENT_VERSION=custom"])
+            runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--update-env-vars",
+                    "AGENT_VERSION=custom",
+                ],
+            )
             call_args = mock_run.call_args[0][0]
             idx = call_args.index("--update-env-vars")
             env_str = call_args[idx + 1]
@@ -1069,7 +1114,213 @@ class TestDeployEnvVars:
             runner = CliRunner()
             result = runner.invoke(
                 main,
-                ["deploy", "--", "--update-env-vars=FOO=bar"],
+                ["deploy", "--no-confirm-project", "--", "--update-env-vars=FOO=bar"],
             )
             assert result.exit_code != 0
             assert "conflict" in result.output.lower()
+
+
+class TestDeployList:
+    """Tests for --list flag."""
+
+    def test_list_agent_engine(self):
+        """Verifies Agent Engine deployments are listed."""
+        cfg = ProjectConfig(
+            deployment_target="agent_engine",
+            project_name="test-agent",
+        )
+        mock_client = MagicMock()
+        mock_agent = MagicMock()
+        mock_agent.api_resource.display_name = "my-agent"
+        mock_agent.api_resource.name = (
+            "projects/123/locations/us-central1/reasoningEngines/456"
+        )
+        import datetime
+
+        mock_agent.api_resource.create_time = datetime.datetime(2026, 4, 9, 22, 0)
+        mock_client.agent_engines.list.return_value = [mock_agent]
+
+        with (
+            patch("vertexai.Client", return_value=mock_client),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy", "--list"])
+            assert result.exit_code == 0
+            assert "my-agent" in result.output
+            assert "projects/123" in result.output
+
+    def test_list_cloud_run(self):
+        """Verifies Cloud Run services are listed."""
+        cfg = ProjectConfig(
+            deployment_target="cloud_run",
+            project_name="test-agent",
+        )
+        svc_json = json.dumps(
+            [
+                {
+                    "metadata": {
+                        "name": "my-service",
+                        "labels": {"cloud.googleapis.com/location": "us-central1"},
+                    },
+                    "status": {
+                        "url": "https://my-service-url.run.app",
+                        "conditions": [
+                            {
+                                "type": "Ready",
+                                "status": "True",
+                                "lastTransitionTime": "2026-04-09T22:00:00Z",
+                            }
+                        ],
+                    },
+                }
+            ]
+        )
+        mock_result = MagicMock(returncode=0, stdout=svc_json)
+
+        with (
+            patch("google.agents.cli.deploy.cmd_deploy.run", return_value=mock_result),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy", "--list"])
+            assert result.exit_code == 0
+            assert "my-service" in result.output
+            assert "my-service-url" in result.output
+
+    def test_list_gke(self):
+        """Verifies GKE deployments are listed."""
+        cfg = ProjectConfig(
+            deployment_target="gke",
+            project_name="test-agent",
+        )
+        gke_json = json.dumps(
+            {
+                "items": [
+                    {
+                        "metadata": {
+                            "name": "my-deployment",
+                            "namespace": "my-namespace",
+                            "creationTimestamp": "2026-04-09T22:00:00Z",
+                        },
+                        "status": {"readyReplicas": 1, "replicas": 1},
+                    }
+                ]
+            }
+        )
+        mock_result = MagicMock(returncode=0, stdout=gke_json)
+
+        with (
+            patch("google.agents.cli.deploy.cmd_deploy.run", return_value=mock_result),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy", "--list"])
+            assert result.exit_code == 0
+            assert "my-deployment" in result.output
+            assert "my-namespace" in result.output
+            assert "1/1" in result.output
+
+
+class TestDeployInteractivePrompt:
+    """Tests for interactive confirmation prompts."""
+
+    def test_prompt_confirmed(self):
+        """Verifies deployment proceeds when user confirms."""
+        cfg = ProjectConfig(
+            deployment_target="agent_engine",
+            project_name="test-agent",
+        )
+        with (
+            patch("click.confirm", return_value=True),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy", "--interactive"])
+            assert result.exit_code == 0
+            assert mock_deploy.called
+
+    def test_prompt_denied_aborts(self):
+        """Verifies deployment aborts when user denies confirmation."""
+        cfg = ProjectConfig(
+            deployment_target="agent_engine",
+            project_name="test-agent",
+        )
+        with (
+            patch("click.confirm", return_value=False),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy", "--interactive"])
+            assert result.exit_code != 0
+            assert "Aborted by user" in result.output
+            assert not mock_deploy.called
+
+    def test_non_interactive_auto_resolved_fails(self):
+        """Verifies failure in non-interactive mode with auto-resolved project."""
+        cfg = ProjectConfig(
+            deployment_target="agent_engine",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.sys.stdin.isatty", return_value=False
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy"])
+            assert result.exit_code != 0
+            assert (
+                "cannot prompt for confirmation in non-interactive mode" in result.output
+            )
+
+    def test_non_interactive_explicit_project_succeeds(self):
+        """Verifies success in non-interactive mode with explicit project."""
+        cfg = ProjectConfig(
+            deployment_target="agent_engine",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.sys.stdin.isatty", return_value=False
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["deploy", "--project", "my-project"])
+            assert result.exit_code == 0
+            assert mock_deploy.called
