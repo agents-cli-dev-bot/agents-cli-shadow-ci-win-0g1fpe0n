@@ -28,6 +28,7 @@ on:
         type: string
         default: "2"
       require_all_pass:
+        description: "If true, benchmark-runner exits non-zero when any case fails. If false, only infrastructure errors (generator setup crashes, zero cases completed) cause non-zero exit — individual case failures are reported but don't fail the job. Combined with continue_on_error, this controls blocking: require_all_pass=true + continue_on_error=false blocks on any case failure; continue_on_error=true makes all failures non-blocking (neutral/grey check)."
         required: false
         type: boolean
         default: false
@@ -42,6 +43,11 @@ on:
         required: false
         type: string
         default: "ubuntu-24-04-n2d-standard-32"
+      continue_on_error:
+        description: "If true, the job reports as neutral (grey) instead of failed (red). Default true so eval results are visible but non-blocking. Set to false alongside require_all_pass=true to make eval failures block the workflow."
+        required: false
+        type: boolean
+        default: true
 
 env:
   PYTHON_VERSION: "3.11"
@@ -54,6 +60,7 @@ jobs:
   benchmark:
     name: "benchmark (${{ inputs.case_set }} / ${{ inputs.generator_set }})"
     runs-on: ${{ inputs.runner }}
+    continue-on-error: ${{ inputs.continue_on_error }}
     timeout-minutes: 180
     permissions:
       contents: 'read'
@@ -77,12 +84,9 @@ jobs:
         id: 'meta'
         run: |
           RUN_NAME="${{ inputs.run_prefix }}-pip-${{ github.run_number }}-${{ inputs.case_set }}-$(echo ${{ github.sha }} | cut -c1-7)"
-          VIEWER_BASE="${{ vars.BENCHMARK_VIEWER_URL }}"
           echo "RUN_NAME=${RUN_NAME}" >> $GITHUB_ENV
-          echo "VIEWER_URL=${VIEWER_BASE}/runs/${RUN_NAME}" >> $GITHUB_ENV
-          
+
           echo "### 🚀 Benchmark Started" >> $GITHUB_STEP_SUMMARY
-          echo "*   **Viewer Link:** [${RUN_NAME}](${VIEWER_BASE}/runs/${RUN_NAME})" >> $GITHUB_STEP_SUMMARY
           echo "*   **Investigation Guide:** [How to investigate failures](./evals/INVESTIGATING_PR_FAILURES.md)" >> $GITHUB_STEP_SUMMARY
           echo "Live results will appear in the viewer as cases complete." >> $GITHUB_STEP_SUMMARY
 
@@ -196,8 +200,7 @@ jobs:
           if [ "${{ job.status }}" == "failure" ]; then
             echo "### ❌ Benchmark Failed" >> $GITHUB_STEP_SUMMARY
             echo "**Fix regressions:** [Investigation Guide](./evals/INVESTIGATING_PR_FAILURES.md)" >> $GITHUB_STEP_SUMMARY
-            echo "::error::Benchmark failed! View results here: ${VIEWER_URL} | Guide: ./evals/INVESTIGATING_PR_FAILURES.md"
+            echo "::error::Benchmark failed! Check the summary for viewer link and investigation guide."
           else
             echo "### ✅ Benchmark Passed" >> $GITHUB_STEP_SUMMARY
           fi
-          echo "**View results:** [${RUN_NAME}](${VIEWER_URL})" >> $GITHUB_STEP_SUMMARY
