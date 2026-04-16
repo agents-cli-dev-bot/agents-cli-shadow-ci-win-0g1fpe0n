@@ -142,6 +142,7 @@ def validate_callback_signature(
 
     # Check return type (normalize Optional[X] vs X | None)
     actual_return_norm = actual_return.replace("Optional[", "").replace("]", " | None")
+    assert isinstance(expected_return, str)
     expected_return_norm = expected_return.replace("Optional[", "").replace(
         "]", " | None"
     )

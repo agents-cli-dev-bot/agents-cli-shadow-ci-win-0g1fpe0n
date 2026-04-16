@@ -28,7 +28,7 @@ from google.agents.cli.scaffold.commands.create import (
 )
 from google.agents.cli.scaffold.utils.template import BQ_ANALYTICS_DEPS
 
-# NOTE: fs is a fake fileystem fixture provided by pyfakefs.
+# NOTE: fs is a fake filesystem fixture provided by pyfakefs.
 
 
 @pytest.fixture

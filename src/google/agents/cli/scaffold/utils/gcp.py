@@ -196,7 +196,7 @@ def enable_vertex_ai_api(project_id: str, context: str | None = None) -> bool:
 
 def verify_credentials_and_vertex(
     context: str | None = None,
-    auto_approve: bool = True,
+    interactive: bool = False,
 ) -> dict:
     """Verify credentials and Vertex AI connection.
 
@@ -204,7 +204,7 @@ def verify_credentials_and_vertex(
 
     Args:
         context: Optional context for user agent (e.g., "agent-garden")
-        auto_approve: If False and API not enabled, prompt user to enable it
+        interactive: If True and API not enabled, prompt user to enable it
 
     Returns:
         Dict with project and account info
@@ -230,13 +230,13 @@ def verify_credentials_and_vertex(
             return account
 
         if success:
-            # In auto_approve mode, skip account lookup since it's not displayed
-            account = get_account() if not auto_approve else "N/A"
+            # In non-interactive mode, skip account lookup since it's not displayed
+            account = get_account() if interactive else "N/A"
             return {"project": project, "account": account}
 
         # Handle API not enabled
         if error == "api_not_enabled":
-            if auto_approve:
+            if not interactive:
                 raise Exception(
                     f"Vertex AI API is not enabled in project '{project}'. "
                     f"Enable it with: gcloud services enable aiplatform.googleapis.com --project {project}"

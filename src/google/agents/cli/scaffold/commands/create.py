@@ -1401,7 +1401,7 @@ def setup_gcp_environment(
     else:
         # Non-interactive mode (auto-approve or strict programmatic)
         console.print("> Verifying GCP credentials...")
-        creds_info = verify_credentials_and_vertex(context=context, auto_approve=True)
+        creds_info = verify_credentials_and_vertex(context=context, interactive=False)
         console.print(f"> ✓ Connected to project: {creds_info['project']}")
 
     return creds_info
@@ -1419,7 +1419,7 @@ def _handle_interactive_credentials(context: str | None = None) -> dict:
     # First, get credentials to show to user
     console.print("> Verifying GCP credentials...")
     try:
-        creds_info = verify_credentials_and_vertex(context=context, auto_approve=False)
+        creds_info = verify_credentials_and_vertex(context=context, interactive=True)
     except Exception:
         # If verification fails, we still want to show what we can and let user fix it
         import google.auth
@@ -1457,7 +1457,7 @@ def _handle_interactive_credentials(context: str | None = None) -> dict:
             new_project = Prompt.ask("\n> Enter a project ID", default=None)
         set_gcp_project(new_project, set_quota_project=False)
         # Re-verify with new project
-        return verify_credentials_and_vertex(context=context, auto_approve=False)
+        return verify_credentials_and_vertex(context=context, interactive=True)
 
     # Show current credentials and ask user
     console.print(f"\n> You are logged in with account: '{creds_info['account']}'")
@@ -1487,7 +1487,7 @@ def _handle_interactive_credentials(context: str | None = None) -> dict:
 
     # Verify credentials and Vertex AI (with interactive API enablement prompt)
     console.print("> Testing Vertex AI connection...")
-    creds_info = verify_credentials_and_vertex(context=context, auto_approve=False)
+    creds_info = verify_credentials_and_vertex(context=context, interactive=True)
     console.print(f"> ✓ Connected to project: {creds_info['project']}")
 
     return creds_info
