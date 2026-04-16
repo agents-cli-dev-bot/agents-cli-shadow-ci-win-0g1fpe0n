@@ -1,0 +1,117 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+kind: case_sets
+
+case_sets:
+  # --- Standard baseline sets ---
+  agents-cli-mini:
+    description: "Smoke test: A few cases covering main CLI commands."
+    cases:
+      - agents-cli-scaffold-create-python
+      - agents-cli-lint-python
+      - agents-cli-scaffold-enhance-cicd-python
+
+  agents-cli-explicit-mini:
+    description: "Explicit-prompt version of the mini set."
+    patterns:
+      - "^AGENTS-CLI-.*-EXP$"
+
+  agents-cli-explicit:
+    description: "All explicit-prompt cases."
+    patterns:
+      - "^.*-EXP$"
+
+  agents-cli-standard:
+    description: "Standard set for performance tracking."
+    cases:
+      - agents-cli-scaffold-create-*
+      - agents-cli-lint-*
+      - agents-cli-scaffold-enhance-*
+      - agents-cli-deploy-*
+
+  agents-cli-commands:
+    description: "All CLI command discovery cases."
+    patterns:
+      - "^AGENTS-CLI-"
+
+  # --- Target-specific sets ---
+  agents-cli-agent-engine:
+    description: "Cases targeting Vertex AI Agent Engine."
+    cases:
+      - agents-cli-deploy-agent-engine-*
+
+  agents-cli-cloud-run:
+    description: "Cases targeting Cloud Run."
+    cases:
+      - agents-cli-deploy-cloud-run-*
+
+  # --- Other built-in sets (re-exposed) ---
+  debug-mini:
+    description: "Small debug set."
+    patterns: ["^DEBUG-MINI-"]
+  debug:
+    description: "Standard debug set."
+    patterns: ["^DEBUG-"]
+  debug-large:
+    description: "Large debug set."
+    patterns: ["^DEBUG-LARGE-"]
+  standard:
+    description: "Standard benchmark set."
+    patterns: ["^STD-"]
+  interactive:
+    description: "Interactive simulation cases."
+    patterns: ["^INTERACTIVE-"]
+  interactive-12:
+    description: "Top 12 interactive cases."
+    patterns: ["^INTERACTIVE-12-"]
+  legacy:
+    description: "Legacy benchmark cases."
+    patterns: ["^LEGACY-"]
+  legacy-plus-standard:
+    description: "Legacy and standard cases."
+    patterns: ["^LEGACY-", "^STD-"]
+  fix-errors:
+    description: "Error fixing scenarios."
+    patterns: ["^FIX-"]
+  mc:
+    description: "Multimodal / Model-Combination cases."
+    patterns: ["^MC-"]
+  api-understanding:
+    description: "API discovery and understanding cases."
+    patterns: ["^API-"]
+
+  # --- Experimental / Sandbox ---
+  feature-sandbox:
+    description: "Sandbox for testing new features and scenarios"
+    patterns:
+      - "^SANDBOX-"
+
+  agents-cli-sandbox:
+    description: "Sandbox for testing new agents-cli scenarios."
+    patterns:
+      - "^AGENTS-CLI-SANDBOX-"
+
+  agents-cli-full:
+    description: "Complete agents-cli evaluation set."
+    includes:
+      - agents-cli-standard
+      - agents-cli-explicit
+
+  full:
+    description: "Full benchmark suite."
+    includes:
+      - standard
+      - interactive
+      - agents-cli-full

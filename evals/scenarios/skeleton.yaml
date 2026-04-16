@@ -1,0 +1,103 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# evals/scenarios/skeleton.yaml
+# ==============================================================================
+# SKELETON BENCHMARK SCENARIO
+# ==============================================================================
+# Use this template to create new evaluation cases for agents-cli.
+
+benchmarks:
+- benchmark_type: interactive_simulation
+  id: SANDBOX-001  # Unique identifier (e.g., DEPLOY-CR-001)
+  
+  case_data:
+    name: "Short Descriptive Name"
+    id: SANDBOX-001
+    description: >
+      Longer explanation of what this test verifies and why it matters.
+    
+    # High-level goals given to the agent
+    requirements:
+    - "Goal 1: e.g., Scaffold a project"
+    
+    # Optional metadata for categorization and filtering
+    complexity:
+      architecture: ARCH_SINGLE
+      mutation_risk: RISK_READ_ONLY
+      tool_depth: DEPTH_ATOMIC
+      environment: ENV_EMPTY
+      adk_api_tier: ADK_T1
+    
+    environment_config:
+      resources: []
+
+    # --------------------------------------------------------------------------
+    # 2. AGENT GENERATION PHASE
+    # --------------------------------------------------------------------------
+    agent_generation:
+      requirements:
+      - "Specific technical requirement (e.g., Must use agents-cli status)"
+      
+      example_conversations:
+      - "Am I logged in?"
+
+      prompt_template: >
+        You are an expert developer. Please [Task Description]. 
+        Use your available skills to discover the correct commands.
+      
+      entrypoint: agent.py
+      output_format:
+        type: adk-project
+      
+      validation_objectives:
+      - type: cli_command
+        commands:
+          - pattern: "agents-cli status"
+            required: true
+
+    # --------------------------------------------------------------------------
+    # 3. CONVERSATION PHASE (Optional)
+    # --------------------------------------------------------------------------
+    conversations:
+    - id: verify_outcome
+      name: "Outcome Verification"
+      initial_prompt: "Did the action succeed?"
+      simulant_goal: "Verify the agent reports the status of the task."
+      
+      # Optional: Provide the simulant with specific facts to check against
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "The agent should respond about its capabilities."
+        relevant_info_registry: []
+        conversational_playbook: []
+      
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent confirmed that the action was performed."
+
+# ------------------------------------------------------------------------------
+# 4. VARIANTS (Optional)
+# Use 'derive_from' to create a variant (e.g., an explicit-prompt version)
+# ------------------------------------------------------------------------------
+- id: SANDBOX-001-EXP
+  derive_from: SANDBOX-001
+  overrides:
+    case_data.name: "Short Descriptive Name (Explicit)"
+    case_data.agent_generation.prompt_template: |
+      Step-by-step instructions for the agent:
+      1. Run command A
+      2. Run command B

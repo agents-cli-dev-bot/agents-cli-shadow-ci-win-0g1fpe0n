@@ -34,6 +34,10 @@ on:
       run_prefix:
         required: true
         type: string
+      config_dir:
+        required: false
+        type: string
+        default: ""
       runner:
         required: false
         type: string
@@ -138,6 +142,7 @@ jobs:
           GENERATOR_SET: ${{ inputs.generator_set }}
           REQUIRE_ALL_PASS: ${{ inputs.require_all_pass }}
           CONCURRENCY: ${{ inputs.concurrency }}
+          CONFIG_DIR: ${{ inputs.config_dir }}
           GOOGLE_CLOUD_LOCATION: global
           BENCHMARK_VIEWER_URL: ${{ vars.BENCHMARK_VIEWER_URL }}
           BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR }}
@@ -156,6 +161,9 @@ jobs:
             --github-summary
             --config .github/benchmark-config.yaml
           )
+          if [ -n "${CONFIG_DIR}" ]; then
+            ARGS+=(--config-dir "${CONFIG_DIR}")
+          fi
           if [ "${REQUIRE_ALL_PASS}" = "true" ]; then
             ARGS+=(--require-all-pass)
           fi

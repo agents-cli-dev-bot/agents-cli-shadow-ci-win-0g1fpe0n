@@ -18,10 +18,11 @@ on:
   workflow_dispatch:
     inputs:
       case_set:
-        description: "Case set to run"
+        description: "Case set to run (Add new sets to this list and evals/case_sets.yaml)"
         type: choice
         default: "agents-cli-explicit"
         options:
+          - feature-sandbox
           - debug-mini
           - debug
           - debug-large
@@ -61,6 +62,11 @@ on:
         description: "Fail if any case does not pass"
         type: boolean
         default: false
+      config_dir:
+        description: "Local config directory for test cases (e.g. 'evals')"
+        required: false
+        type: string
+        default: ""
 
 concurrency:
   group: benchmark-manual-${{ github.run_id }}
@@ -77,5 +83,6 @@ jobs:
       generator_set: ${{ inputs.generator_set }}
       concurrency: ${{ inputs.concurrency }}
       require_all_pass: ${{ inputs.require_all_pass }}
+      config_dir: ${{ inputs.config_dir }}
       run_prefix: "manual"
       runner: "ubuntu-24-04-n2d-standard-32"
