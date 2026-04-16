@@ -20,7 +20,7 @@ steps:
     args:
       - "-c"
       - |
-        curl -LsSf https://astral.sh/uv/install.sh | sh
+        curl -LsSf https://astral.sh/uv/0.11.7/install.sh | sh
         export PATH="$$HOME/.local/bin:$$PATH"
         uv sync --locked
 
@@ -46,4 +46,6 @@ steps:
 
 logsBucket: gs://${PROJECT_ID}-{{ cookiecutter.project_name | replace('_', '-') }}-logs/build-logs
 options:
+  env:
+    - 'UV_PYTHON=3.12'
   defaultLogsBucketBehavior: REGIONAL_USER_OWNED_BUCKET

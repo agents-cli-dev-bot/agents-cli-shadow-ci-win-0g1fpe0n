@@ -20,7 +20,7 @@ steps:
     args:
       - -c
       - |
-        curl -LsSf https://astral.sh/uv/install.sh | sh
+        curl -LsSf https://astral.sh/uv/0.11.7/install.sh | sh
         export PATH="$$HOME/.local/bin:$$PATH"
         cd data_ingestion/data_ingestion_pipeline && \
         uv sync --locked && uv run python submit_pipeline.py
@@ -57,7 +57,7 @@ steps:
     args:
       - "-c"
       - |
-        curl -LsSf https://astral.sh/uv/install.sh | sh
+        curl -LsSf https://astral.sh/uv/0.11.7/install.sh | sh
         export PATH="$$HOME/.local/bin:$$PATH"
 {%- if cookiecutter.wheel_gcs_uri %}
         gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
@@ -90,7 +90,7 @@ steps:
     args:
       - "-c"
       - |
-        curl -LsSf https://astral.sh/uv/install.sh | sh
+        curl -LsSf https://astral.sh/uv/0.11.7/install.sh | sh
         export PATH="$$HOME/.local/bin:$$PATH"
 {%- if cookiecutter.wheel_gcs_uri %}
         gsutil cp {{ cookiecutter.wheel_gcs_uri }} /tmp/
@@ -109,7 +109,7 @@ steps:
     args:
       - "-c"
       - |
-        curl -LsSf https://astral.sh/uv/install.sh | sh
+        curl -LsSf https://astral.sh/uv/0.11.7/install.sh | sh
         export PATH="$$HOME/.local/bin:$$PATH"
         uv sync --locked
 
@@ -138,5 +138,7 @@ substitutions:
 
 logsBucket: gs://${PROJECT_ID}-{{ cookiecutter.project_name | replace('_', '-') }}-logs/build-logs
 options:
+  env:
+    - 'UV_PYTHON=3.12'
   substitutionOption: ALLOW_LOOSE
   defaultLogsBucketBehavior: REGIONAL_USER_OWNED_BUCKET
