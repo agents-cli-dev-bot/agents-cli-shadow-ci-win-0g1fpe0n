@@ -2,8 +2,6 @@
 
 > **Assumes `/google-agents-cli-scaffold` scaffolding.** These patterns apply to projects with `deployment/terraform/` directories.
 
-**CRITICAL**: When your agent requires custom infrastructure (Cloud SQL, Pub/Sub, Eventarc, BigQuery, etc.), you MUST define it in Terraform — never create resources manually via `gcloud` commands. Exception: quick experimentation is fine with `gcloud` or console, but production infrastructure must be in Terraform.
-
 ## Where to Put Custom Terraform
 
 | Scenario | Location |
@@ -46,7 +44,7 @@ resource "google_eventarc_trigger" "storage_trigger" {
     cloud_run_service {
       service = google_cloud_run_v2_service.app.name
       region  = var.region
-      path    = "/invoke"
+      path    = "/apps/${var.project_name}/trigger/eventarc"
     }
   }
 
@@ -116,12 +114,12 @@ agents-cli infra single-project  # Runs terraform apply in deployment/terraform/
 
 **Cloud Storage trigger (Eventarc):**
 - Create bucket in Terraform
-- Create Eventarc trigger pointing to `/invoke` endpoint
+- Create Eventarc trigger pointing to `/apps/{app_name}/trigger/eventarc` endpoint
 - Grant `eventarc.eventReceiver` role to app service account
 
 **Pub/Sub processing:**
 - Create topic and push subscription in Terraform
-- Point subscription to `/invoke` endpoint
+- Point subscription to `/apps/{app_name}/trigger/pubsub` endpoint
 - Grant `iam.serviceAccountTokenCreator` role for push auth
 
 **BigQuery Remote Function:**

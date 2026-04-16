@@ -102,7 +102,7 @@ root_agent = Agent(
 |------|-------------|
 | `references/adk-python.md` | ADK Python API — agents, tools, callbacks, plugins, state, artifacts, context caching, session rewind |
 | `references/reference-implementations.md` | Full working samples from `adk-samples` — see index below |
-| `references/adk-workflows.md` | **ADK 2.0 Workflow API (experimental pre-GA, opt-in)** — graph-based workflows, nodes, edges, HITL, parallel processing |
+| `references/adk-2.0.md` | **ADK 2.0 Workflow API (experimental pre-GA, opt-in)** — graph-based workflows, nodes, edges, HITL, parallel processing |
 
 ### ADK 2.0 Workflows — Opt-in
 
@@ -114,27 +114,11 @@ root_agent = Agent(
 > 2. **When it helps**: Complex multi-step pipelines needing deterministic control flow, parallel processing of list items, structured approval gates, or retry logic — cases where SequentialAgent/ParallelAgent/LoopAgent feel limiting.
 > 3. **Risks**: Pre-GA — APIs may change before GA. Requires `google-adk >= 2.0.0` and **Python >= 3.11** (scaffolded projects default to 3.10). Incompatible with Live Streaming. Scaffolded projects need `pyproject.toml` changes before upgrade — see the reference file for step-by-step instructions.
 >
-> **Only read `references/adk-workflows.md` after the user explicitly opts in.** If they decline or are unsure, use the standard ADK 1.x orchestration patterns from `references/adk-python.md` (SequentialAgent, ParallelAgent, LoopAgent, BaseAgent).
+> **Only read `references/adk-2.0.md` after the user explicitly opts in.** If they decline or are unsure, use the standard ADK 1.x orchestration patterns from `references/adk-python.md` (SequentialAgent, ParallelAgent, LoopAgent, BaseAgent).
 
 ## ADK Documentation
 
 For the ADK docs index (titles and URLs for fetching documentation pages), use `curl https://adk.dev/llms.txt`.
-
-## Notable Samples
-
-These are reference patterns to study and apply — clone and read the source, do NOT scaffold from them. See `references/reference-implementations.md` for key files.
-
-| Sample | When to read |
-|--------|-------------|
-| `deep-search` | LoopAgent, iterative refinement, grounding metadata for citations, SequentialAgent composition |
-| `data-science` | `VertexAiCodeExecutor`, `after_tool_callback` for capturing results into session state, NL2SQL |
-| `fomc-research` | Rate limiting via `before_model_callback`, wrapping deterministic computation in tools |
-| `safety-plugins` | `BasePlugin` safety hooks, session poisoning prevention, Model Armor API, LLM-as-judge pattern, configurable hook selection |
-| `genmedia-for-commerce` | `McpToolset`, media handling in Gemini Enterprise (persistent sessions, artifact serving), callbacks for image upload/download/artifact management, `AdkApp` subclass, React + FastAPI full-stack |
-
-> **Creating a new agent project?** Use `/google-agents-cli-scaffold` instead — this skill is for writing code in existing projects.
-
----
 
 ## Related Skills
 

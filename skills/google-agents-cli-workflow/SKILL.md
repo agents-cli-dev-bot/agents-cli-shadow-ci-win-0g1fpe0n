@@ -37,12 +37,13 @@ Re-read the relevant skill **before** each phase — not after you've already st
 | Phase | Skill | When to load |
 |-------|-------|--------------|
 | 0 — Understand | — | No skill needed — read `DESIGN_SPEC.md` or clarify goals with the user |
-| 1 — Scaffold | `/google-agents-cli-scaffold` | Before creating or enhancing a project |
-| 2 — Build | `/google-agents-cli-adk-code` | Before writing agent code — API patterns, tools, callbacks, state |
-| 3 — Evaluate | `/google-agents-cli-eval` | Before running any eval — evalset schema, metrics, eval-fix loop |
-| 4 — Deploy | `/google-agents-cli-deploy` | Before deploying — target selection, troubleshooting 403/timeouts |
-| 5 — Publish | `/google-agents-cli-publish` | After deploying, if registering with Gemini Enterprise (optional) |
-| 6 — Observe | `/google-agents-cli-observability` | After deploying — traces, logging, monitoring setup |
+| 1 — Study samples | — | Check Notable Samples table below — clone and study matching samples before scaffolding |
+| 2 — Scaffold | `/google-agents-cli-scaffold` | Before creating or enhancing a project |
+| 3 — Build | `/google-agents-cli-adk-code` | Before writing agent code — API patterns, tools, callbacks, state |
+| 4 — Evaluate | `/google-agents-cli-eval` | Before running any eval — evalset schema, metrics, eval-fix loop |
+| 5 — Deploy | `/google-agents-cli-deploy` | Before deploying — target selection, troubleshooting 403/timeouts |
+| 6 — Publish | `/google-agents-cli-publish` | After deploying, if registering with Gemini Enterprise (optional) |
+| 7 — Observe | `/google-agents-cli-observability` | After deploying — traces, logging, monitoring setup |
 
 ---
 
@@ -101,36 +102,79 @@ Specific rules — not just generic statements.
 
 ## Success Criteria
 Measurable outcomes for evaluation.
+
+## Reference Samples
+Check the Notable Samples in Phase 1 — list any that match this use case.
 ```
 
 Optional sections for more detailed specs: **Edge Cases to Handle**, **Architecture & Sub-Agents**, **Data Sources & Auth**, **Non-Functional Requirements**.
 
-Once you have a clear understanding, check if the project was already created or enhanced by agents-cli — run `agents-cli info` from the project root. If it shows project config, skip to **Phase 2**. Otherwise, proceed to **Phase 1**.
+Once you have a clear understanding, proceed to **Phase 1**.
 
-## Phase 1: Scaffold (if needed)
+## Phase 1: Study Reference Samples
+
+Ask yourself: is there a sample that can help me design this and cut time? Scan the keywords below. Multiple samples can match — clone and study all that are relevant.
+
+```bash
+# Clone a sample to study — read the key files, understand the patterns, then apply
+# them to your own scaffolded project. Do NOT use `adk@<sample>` scaffolding.
+git clone --filter=tree:0 --sparse https://github.com/google/adk-samples /tmp/adk-samples 2>/dev/null; \
+cd /tmp/adk-samples && git sparse-checkout add python/agents/<sample-name>
+```
+
+- **`ambient-expense-agent`** — Agent that runs on a schedule or reacts to events, with no interactive user.
+  Keywords: scheduled, cron, daily, pubsub, event-driven, alerts, email, ambient
+  Key files: `expense_agent/fast_api_app.py`, `expense_agent/agent.py`, `expense_agent/config.py`, `terraform/`
+- **`adk-ae-oauth`** — Agent with OAuth 2.0 user consent, deployed to Agent Engine with Gemini Enterprise.
+  Keywords: OAuth, authentication, user consent, Google Drive, Agent Engine, Gemini Enterprise
+  Key files: `README.md`, `adk_ae_oauth/tools.py`, `adk_ae_oauth/auths.py`
+- **`genmedia-for-commerce`** — Full-stack agent with React UI, MCP tools, media/image handling, and Gemini Enterprise registration.
+  Keywords: MCP, media, video generation, Veo, virtual try-on, retail, full-stack, React, Gemini Enterprise
+  Key files: `genmedia4commerce/agent.py`, `genmedia4commerce/agent_utils.py`, `genmedia4commerce/fast_api_app.py`
+- **`deep-search`** — Research agent that iterates until quality is met, with source citations.
+  Keywords: research, citations, iterative, grounding, multi-agent, human-in-the-loop, web search, report
+  Key files: `app/agent.py`, `app/config.py`
+- **`safety-plugins`** — Reusable safety guardrails that plug into any agent runner.
+  Keywords: safety, guardrails, model armor, filters
+  Key files: `safety_plugins/plugins/model_armor.py`, `safety_plugins/plugins/agent_as_a_judge.py`, `safety_plugins/main.py`
+- **`data-science`** — Agent that executes code in a managed sandbox for data analysis.
+  Keywords: SQL, BigQuery, code execution, sandbox
+  Key files: `data_science/sub_agents/analytics/agent.py`
+- **`memory-bank`** — Conversational agent with cross-session memory via Memory Bank (Cloud Run and Agent Engine).
+  Keywords: memory, cross-session, recall, context, remember, Memory Bank
+  Key files: `app/agent.py`, `app/agent_engine_app.py`, `app/fast_api_app.py`
+
+If no sample matches, proceed to Phase 2. But first — are you sure? Re-read the user's request and compare it against the keywords above. Skipping a matching sample means rebuilding patterns that already exist.
+
+> **IMPORTANT — Exit criteria:** After studying a sample, ask yourself: can I apply anything from this sample to help me deliver the design? Note what you'll reuse before moving on. Do NOT proceed until you've answered this.
+
+> **This list is useful at any phase** — revisit it when you hit deployment, publishing, or infrastructure questions. A sample's Terraform or registration pattern may be exactly what you need later.
+
+## Phase 2: Scaffold (if needed)
 
 Use `/google-agents-cli-scaffold` to create a new project or import an existing one into the agents-cli format (adding deployment, CI/CD, infrastructure). It covers architecture choices (deployment target, agent type, session storage) and project creation or enhancement.
 
 Skip this phase if the project was already created or enhanced by agents-cli — run `agents-cli info` from the project root to check.
 
-## Phase 2: Build and Implement
+## Phase 3: Build and Implement
 
 Implement the agent logic:
 
 1. Write/modify code in the agent directory (check `GEMINI.md` / `CLAUDE.md` for directory name)
-2. Use `agents-cli playground` for interactive testing during development
-3. **Quick smoke test**: Use `agents-cli run "your prompt"` to verify the agent works after changes — this is the fastest way to check behavior without leaving the terminal
-4. Iterate on the implementation based on user feedback
+2. **Quick smoke test**: Use `agents-cli run "your prompt"` to verify the agent works after changes — this is the fastest way to check behavior without leaving the terminal
+3. Iterate on the implementation based on user feedback
 
-For ADK API patterns and code examples, use `/google-agents-cli-adk-code`. It also includes reference implementations from production agents worth studying.
+If the user asks for interactive testing, suggest `agents-cli playground` — it opens a web-based playground for manual conversation with the agent.
+
+For ADK API patterns and code examples, use `/google-agents-cli-adk-code`.
 
 > **NEVER write pytest tests that assert on LLM output content** (e.g., checking for keywords in responses, verifying persona, validating tone). LLM outputs are non-deterministic — these tests are flaky by nature and belong in eval, not pytest. Use `agents-cli run` for quick checks and `agents-cli eval` for systematic validation.
 
-## Phase 2.5: Provision Datastore (RAG projects only)
+## Phase 3.5: Provision Datastore (RAG projects only)
 
 For `agentic_rag` projects, provision the datastore before testing: `agents-cli infra datastore`, then `agents-cli data-ingestion`. Use `infra datastore` — **not** `infra single-project` (same datastore provisioning but faster, skips unrelated Terraform).
 
-## Phase 3: Evaluate
+## Phase 4: Evaluate
 
 **This is the most important phase.** Evaluation validates agent behavior end-to-end.
 
@@ -155,7 +199,7 @@ It contains the evalset schema, config format, and critical gotchas. Do NOT skip
 
 **Expect 5-10+ iterations here.**
 
-## Phase 4: Deploy
+## Phase 5: Deploy
 
 Once evaluation thresholds are met:
 
@@ -169,11 +213,11 @@ Once evaluation thresholds are met:
 
 **IMPORTANT**: Never deploy without explicit human approval.
 
-## Phase 5: Publish (optional)
+## Phase 6: Publish (optional)
 
 Not all agents require this — currently supporting Gemini Enterprise. See `/google-agents-cli-publish` for registration modes, flags, and troubleshooting.
 
-## Phase 6: Observe
+## Phase 7: Observe
 
 After deploying, use observability tools to monitor agent behavior in production. See `/google-agents-cli-observability` for Cloud Trace, prompt-response logging, BigQuery Analytics, and third-party integrations.
 
