@@ -24,6 +24,7 @@ on:
         options:
           - patch
           - minor
+          - major
         default: 'patch'
   pull_request:
     types: [closed]

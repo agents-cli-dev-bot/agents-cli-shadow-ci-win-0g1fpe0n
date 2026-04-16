@@ -59,7 +59,11 @@ def compute_new_version(current: str, bump_type: str) -> str:
         print(f"ERROR: cannot parse version '{current}'")
         sys.exit(1)
     major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
-    if bump_type == "minor":
+    if bump_type == "major":
+        major += 1
+        minor = 0
+        patch = 0
+    elif bump_type == "minor":
         minor += 1
         patch = 0
     elif bump_type == "patch":
@@ -157,7 +161,7 @@ def verify(new_version: str) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Bump version across all locations")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("bump_type", nargs="?", choices=["patch", "minor"])
+    group.add_argument("bump_type", nargs="?", choices=["patch", "minor", "major"])
     group.add_argument("--set", dest="set_version", help="Set an explicit version")
     args = parser.parse_args()
 
