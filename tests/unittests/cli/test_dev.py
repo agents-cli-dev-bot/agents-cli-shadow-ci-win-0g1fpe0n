@@ -16,11 +16,11 @@
 
 from unittest.mock import MagicMock, patch
 
-import click
 import pytest
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
+from google.agents.cli.run.cmd_run import _is_agent_engine_url
 
 
 @pytest.fixture(autouse=True)
@@ -75,208 +75,155 @@ class TestRunCommand:
         runner = CliRunner()
         result = runner.invoke(main, ["run", "--help"])
         assert result.exit_code == 0
+        assert "--file" in result.output
+        assert "--session-id" in result.output
 
-    def test_run_calls_uv_run_adk_run_with_replay(self):
-        mock_result = MagicMock(returncode=0)
+    def test_run_local_starts_server_and_queries(self):
+        """Local run should ensure a server is up and query via ADK SSE."""
+        mock_ensure = MagicMock(return_value=18080)
+        mock_query = MagicMock()
         with (
             patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch(
-                "google.agents.cli.dev.cmd_run.read_project_config",
+                "google.agents.cli.run.cmd_run.read_project_config",
                 return_value=_mock_project_config(),
             ),
+            patch("google.agents.cli.run.cmd_run.ensure_server", mock_ensure),
+            patch("google.agents.cli.run.cmd_run._query_adk_sse", mock_query),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["run", "Hello agent"])
             assert result.exit_code == 0
-            call_args = mock_run.call_args[0][0]
-            # Should use adk run with --replay flag
-            assert call_args[:5] == ["uv", "run", "adk", "run", "app"]
-            assert "--replay" in call_args
-            # Verify replay file contains the message
-            import json
+            mock_ensure.assert_called_once()
+            mock_query.assert_called_once()
+            # Verify it queried localhost on the port returned by ensure_server
+            assert mock_query.call_args[0][0] == "http://localhost:18080"
 
-            replay_path = call_args[call_args.index("--replay") + 1]
-            with open(replay_path, encoding="utf-8") as f:
-                replay_data = json.load(f)
-            assert replay_data == {"state": {}, "queries": ["Hello agent"]}
-
-    def test_run_remote_gke_port_forwards_and_queries_sse(self):
-        mock_check_result = MagicMock(returncode=0)
-        mock_response = MagicMock()
-        mock_response.ok = True
-        mock_response.json.return_value = {"id": "session-123"}
-        mock_sse_response = MagicMock()
-        mock_sse_response.ok = True
-        mock_sse_response.iter_lines.return_value = [
-            'data: {"content": {"parts": [{"text": "Hello from GKE"}]}}',
-        ]
-        mock_sse_response.__enter__ = MagicMock(return_value=mock_sse_response)
-        mock_sse_response.__exit__ = MagicMock(return_value=False)
-
-        mock_pf_proc = MagicMock()
-        mock_pf_proc.terminate = MagicMock()
-        mock_pf_proc.wait = MagicMock()
-
+    def test_run_stop_server(self):
+        """--stop-server should call stop_server and exit."""
+        mock_stop = MagicMock(return_value=True)
         with (
-            patch(
-                "google.agents.cli._runner.subprocess.run",
-                return_value=mock_check_result,
-            ),
-            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
-            patch("google.agents.cli.dev.cmd_run.require_tool"),
-            patch(
-                "google.agents.cli.dev.cmd_run.read_project_config",
-                return_value=_mock_project_config(
-                    deployment_target="gke", project_name="my-agent"
-                ),
-            ),
-            patch(
-                "google.agents.cli.dev.cmd_run.subprocess.Popen",
-                return_value=mock_pf_proc,
-            ) as mock_popen,
-            patch("google.agents.cli.dev.cmd_run._wait_for_port"),
-            patch(
-                "requests.post", side_effect=[mock_response, mock_sse_response]
-            ) as mock_post,
+            patch("google.agents.cli.run.cmd_run.chdir_project_root"),
+            patch("google.agents.cli.run.cmd_run.stop_server", mock_stop),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["run", "--remote", "Hello"])
-            assert result.exit_code == 0, result.output
-            assert "Querying GKE service" in result.output
-            assert "Hello from GKE" in result.output
-            # Verify port-forward was started with correct service
-            popen_args = mock_popen.call_args[0][0]
-            assert "port-forward" in popen_args
-            assert "svc/my-agent" in popen_args
-            assert "-n" in popen_args
-            # Verify session creation uses localhost
-            session_url = mock_post.call_args_list[0][0][0]
-            assert session_url.startswith("http://localhost:")
-            assert session_url.endswith("/apps/app/users/cli-user/sessions")
-            # Verify no Authorization header (GKE port-forward)
-            assert "Authorization" not in mock_post.call_args_list[0][1].get(
-                "headers", {}
-            )
-            # Verify port-forward was cleaned up
-            mock_pf_proc.terminate.assert_called_once()
+            runner.invoke(main, ["run", "--stop-server"])
+            mock_stop.assert_called_once()
 
-    def test_run_remote_cloud_run_a2a_queries_a2a_endpoint(self):
-        mock_gcloud_result = MagicMock(
-            returncode=0, stdout="https://my-agent-abc123.run.app"
+    def test_run_url_requires_mode(self):
+        """--url without --mode should fail with a usage error."""
+        runner = CliRunner()
+        result = runner.invoke(
+            main, ["run", "--url", "https://my-agent.run.app", "Hello"]
         )
-        mock_token_result = MagicMock(returncode=0, stdout="fake-token")
+        assert result.exit_code != 0
+        assert "--mode is required" in result.output
 
-        mock_query_a2a = MagicMock(
-            side_effect=lambda card_url, message, headers: click.echo(
-                "Hello from A2A", nl=False
+    def test_run_url_a2a_mode(self):
+        """--url --mode a2a should dispatch via A2A protocol."""
+        mock_dispatch = MagicMock()
+
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run._build_remote_headers",
+                return_value={"Authorization": "Bearer fake"},
+            ),
+            patch(
+                "google.agents.cli.run.cmd_run._run_remote",
+                mock_dispatch,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                ["run", "--url", "https://my-agent.run.app", "--mode", "a2a", "Hello"],
             )
-        )
+            assert result.exit_code == 0, result.output
+            assert mock_dispatch.call_args[0][0] == "https://my-agent.run.app"
+            assert mock_dispatch.call_args[1]["mode"] == "a2a"
 
-        def mock_run_side_effect(args, **kwargs):
-            if args[:4] == ["gcloud", "run", "services", "describe"]:
-                return mock_gcloud_result
-            if args[:3] == ["gcloud", "auth", "print-identity-token"]:
-                return mock_token_result
-            return MagicMock()
+    def test_run_url_adk_mode(self):
+        """--url --mode adk should dispatch via ADK SSE."""
+        mock_dispatch = MagicMock()
 
         with (
             patch(
-                "google.agents.cli._runner.subprocess.run",
-                side_effect=mock_run_side_effect,
-            ),
-            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
-            patch(
-                "google.agents.cli.dev.cmd_run.read_project_config",
-                return_value=_mock_project_config(
-                    deployment_target="cloud_run",
-                    project_name="my-agent",
-                    is_a2a=True,
-                    agent_directory="app",
-                ),
+                "google.agents.cli.run.cmd_run._build_remote_headers",
+                return_value={"Authorization": "Bearer fake"},
             ),
             patch(
-                "google.agents.cli.dev.cmd_run._query_a2a",
-                new=mock_query_a2a,
+                "google.agents.cli.run.cmd_run._run_remote",
+                mock_dispatch,
             ),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["run", "--remote", "Hello"])
-            assert result.exit_code == 0, result.output
-            assert "Hello from A2A" in result.output
-            card_url = mock_query_a2a.call_args[0][0]
-            assert "/a2a/app" in card_url and "agent-card" in card_url
-
-    def test_run_remote_gke_a2a_queries_a2a_endpoint(self):
-        mock_check_result = MagicMock(returncode=0)
-
-        mock_query_a2a = MagicMock(
-            side_effect=lambda card_url, message, headers, url=None: click.echo(
-                "Hello from GKE A2A", nl=False
+            result = runner.invoke(
+                main,
+                ["run", "--url", "https://my-agent.run.app", "--mode", "adk", "Hello"],
             )
-        )
-
-        mock_pf_proc = MagicMock()
-        mock_pf_proc.terminate = MagicMock()
-        mock_pf_proc.wait = MagicMock()
-
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run",
-                return_value=mock_check_result,
-            ),
-            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
-            patch("google.agents.cli.dev.cmd_run.require_tool"),
-            patch(
-                "google.agents.cli.dev.cmd_run.read_project_config",
-                return_value=_mock_project_config(
-                    deployment_target="gke",
-                    project_name="my-agent",
-                    is_a2a=True,
-                    agent_directory="app",
-                ),
-            ),
-            patch(
-                "google.agents.cli.dev.cmd_run.subprocess.Popen",
-                return_value=mock_pf_proc,
-            ),
-            patch("google.agents.cli.dev.cmd_run._wait_for_port"),
-            patch(
-                "google.agents.cli.dev.cmd_run._query_a2a",
-                new=mock_query_a2a,
-            ),
-        ):
-            runner = CliRunner()
-            result = runner.invoke(main, ["run", "--remote", "Hello"])
             assert result.exit_code == 0, result.output
-            assert "Hello from GKE A2A" in result.output
-            card_url = mock_query_a2a.call_args[0][0]
-            assert "/a2a/app" in card_url and "agent-card" in card_url
-            # GKE passes url override for port-forwarded access
-            assert mock_query_a2a.call_args[1]["url"] is not None
-            assert "/a2a/app" in mock_query_a2a.call_args[1]["url"]
+            assert mock_dispatch.call_args[1]["mode"] == "adk"
 
-    def test_run_remote_gke_service_not_found_raises_error(self):
-        mock_result = MagicMock(returncode=1, stderr="NotFound")
+    def test_is_agent_engine_url(self):
+        """Agent Engine URL detection."""
+        ae = "https://us-central1-aiplatform.googleapis.com/v1/projects/p/locations/l/reasoningEngines/123"
+        assert _is_agent_engine_url(ae) is True
+        assert _is_agent_engine_url("https://my-agent.run.app") is False
+        assert _is_agent_engine_url("http://localhost:8080") is False
+
+    def test_run_url_adk_mode_agent_engine(self):
+        """--url --mode adk with an Agent Engine URL should dispatch via ADK."""
+        mock_dispatch = MagicMock()
+
         with (
             patch(
-                "google.agents.cli._runner.subprocess.run",
-                return_value=mock_result,
+                "google.agents.cli.run.cmd_run._build_remote_headers",
+                return_value={"Authorization": "Bearer fake"},
             ),
-            patch("google.agents.cli.dev.cmd_run.require_deployment_target"),
-            patch("google.agents.cli.dev.cmd_run.require_tool"),
             patch(
-                "google.agents.cli.dev.cmd_run.read_project_config",
-                return_value=_mock_project_config(
-                    deployment_target="gke", project_name="my-agent"
-                ),
+                "google.agents.cli.run.cmd_run._run_remote",
+                mock_dispatch,
+            ),
+        ):
+            ae_url = "https://us-central1-aiplatform.googleapis.com/v1/projects/my-proj/locations/us-central1/reasoningEngines/123"
+            runner = CliRunner()
+            result = runner.invoke(
+                main, ["run", "--url", ae_url, "--mode", "adk", "Hello"]
+            )
+            assert result.exit_code == 0, result.output
+            assert mock_dispatch.call_args[0][0] == ae_url
+            assert mock_dispatch.call_args[1]["mode"] == "adk"
+
+    def test_run_url_custom_headers(self):
+        """--header should override auto-detected auth."""
+        mock_dispatch = MagicMock()
+
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run._run_remote",
+                mock_dispatch,
+            ),
+            patch(
+                "google.agents.cli.run.cmd_run.google_auth_default",
+                side_effect=Exception("no creds"),
             ),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["run", "--remote", "Hello"])
-            assert result.exit_code != 0
-            assert "not found" in result.output.lower()
+            result = runner.invoke(
+                main,
+                [
+                    "run",
+                    "--url",
+                    "https://example.com",
+                    "--mode",
+                    "a2a",
+                    "-H",
+                    "Authorization: Bearer custom-token",
+                    "Hello",
+                ],
+            )
+            assert result.exit_code == 0, result.output
+            headers = mock_dispatch.call_args[0][3]
+            assert headers["Authorization"] == "Bearer custom-token"
 
 
 class TestLintCommand:

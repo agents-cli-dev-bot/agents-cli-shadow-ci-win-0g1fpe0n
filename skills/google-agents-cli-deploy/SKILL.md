@@ -226,7 +226,7 @@ See the **agents-cli-observability** skill for observability configuration (Clou
 
 ## Testing Your Deployed Agent
 
-The quickest way to test a deployed agent is `agents-cli run --remote "your prompt"` — it handles auth, sessions, and streaming automatically (supports Agent Engine and Cloud Run).
+The quickest way to test a deployed agent is `agents-cli run --url <service-url> --mode <a2a|adk> "your prompt"` — it handles auth, sessions, and streaming automatically (supports Agent Engine and Cloud Run).
 
 For advanced testing (custom headers, session reuse, scripting, load tests), see `references/testing-deployed-agents.md`.
 

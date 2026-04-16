@@ -355,7 +355,6 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 |---|---|
 | `agents-cli playground` | Interactive local testing (ADK web playground) |
 | `agents-cli run "prompt"` | Run agent with a single prompt (non-interactive) |
-| `agents-cli playground --port PORT` | Start playground on a custom port |
 | `agents-cli lint` | Check code quality |
 | `agents-cli lint --fix` | Auto-fix linting issues |
 | `agents-cli lint --mypy` | Also run mypy type checking |

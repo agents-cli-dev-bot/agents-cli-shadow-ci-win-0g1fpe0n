@@ -218,6 +218,9 @@ previous_experiment/
 prompt.md
 CLAUDE.md
 
+# Local dev server state (google-agents-cli run)
+.google-agents-cli/
+
 # Git worktrees
 .worktrees/
 worktrees/

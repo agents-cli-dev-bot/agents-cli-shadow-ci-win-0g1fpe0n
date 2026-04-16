@@ -185,7 +185,7 @@ testem.log
 Thumbs.db
 *.vscode*
 
-# Starter pack specific
+# Agent CLI specific
 .persist_vector_store
 tests/load_test/.results/*.html
 tests/load_test/.results/*.csv
@@ -194,6 +194,7 @@ my_env.tfvars
 .saved_chats
 .env
 .requirements.txt
+.google-agents-cli/
 
 # A2A Inspector
 tools/a2a-inspector/

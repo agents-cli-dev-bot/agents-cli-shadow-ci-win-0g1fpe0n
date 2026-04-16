@@ -12,12 +12,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import pathlib
 import subprocess
 
 from rich.console import Console
 
 console = Console()
+
+_CMD_PREFIX = ["python", "-m", "google.agents.cli.main"]
 
 
 def run_command(
@@ -26,10 +30,30 @@ def run_command(
     message: str,
     stream_output: bool = True,
     env: dict | None = None,
+    capture: bool = False,
 ) -> subprocess.CompletedProcess:
-    """Helper function to run commands and stream output"""
+    """Helper function to run commands and stream output.
+
+    When *capture* is ``True``, stdout/stderr are captured and returned
+    on the ``CompletedProcess`` instead of being streamed or discarded.
+    """
     console.print(f"\n[bold blue]{message}...[/]")
     try:
+        if capture:
+            result = subprocess.run(
+                cmd,
+                cwd=cwd,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                env=env,
+                check=True,
+            )
+            if result.stdout:
+                console.print(result.stdout, highlight=False, markup=False)
+            console.print(f"[green]✓[/] {message} completed successfully")
+            return result
+
         # Using Popen to stream output
         with subprocess.Popen(
             cmd,
@@ -45,7 +69,7 @@ def run_command(
                 # Stream stdout
                 if process.stdout:
                     for line in process.stdout:
-                        console.print(line.strip())
+                        console.print(line.strip(), highlight=False, markup=False)
 
                 # Stream stderr
                 if process.stderr:
@@ -72,3 +96,22 @@ def run_command(
     except subprocess.CalledProcessError:
         console.print(f"[bold red]Error: {message}[/]")
         raise
+
+
+def run_query(
+    cwd: pathlib.Path,
+    message: str,
+    extra_args: list[str] | None = None,
+) -> subprocess.CompletedProcess:
+    """Run ``agents-cli run <message>`` and capture the output."""
+    cmd = [*_CMD_PREFIX, "run", message]
+    if extra_args:
+        cmd.extend(extra_args)
+
+    try:
+        return run_command(cmd, cwd, "Running agent query", capture=True)
+    except subprocess.CalledProcessError as e:
+        # Return instead of raising so callers can assert on returncode.
+        return subprocess.CompletedProcess(
+            cmd, e.returncode, e.stdout or "", e.stderr or ""
+        )

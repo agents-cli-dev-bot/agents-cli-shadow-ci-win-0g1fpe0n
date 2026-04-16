@@ -29,7 +29,6 @@ from google.agents.cli.deploy.cmd_deploy import cmd_deploy
 from google.agents.cli.dev.cmd_install import cmd_install
 from google.agents.cli.dev.cmd_lint import cmd_lint
 from google.agents.cli.dev.cmd_playground import cmd_playground
-from google.agents.cli.dev.cmd_run import cmd_run
 from google.agents.cli.eval.cmd_compare import cmd_compare
 from google.agents.cli.eval.cmd_eval import cmd_eval
 from google.agents.cli.info.cmd_info import cmd_info
@@ -37,6 +36,7 @@ from google.agents.cli.infra.cmd_cicd import setup_cicd
 from google.agents.cli.infra.cmd_datastore import cmd_infra_datastore
 from google.agents.cli.infra.cmd_infra import infra_group
 from google.agents.cli.publish.cmd_publish import publish_group
+from google.agents.cli.run.cmd_run import cmd_run
 from google.agents.cli.scaffold.commands.create import create as cmd_create
 from google.agents.cli.scaffold.commands.enhance import enhance as cmd_enhance
 from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade

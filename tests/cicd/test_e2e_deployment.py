@@ -35,8 +35,10 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,6 +47,8 @@ import backoff
 import pytest
 import vertexai
 from vertexai import agent_engines
+
+from tests.integration.utils import run_query
 
 DEFAULT_REGION = "europe-west1"
 
@@ -875,6 +879,69 @@ class TestE2EDeployment:
 
             logger.info("✅ Updated datastore name in prod/staging env.tfvars")
 
+    def get_service_url(
+        self,
+        project_dir: Path,
+        project_name: str,
+        region: str,
+        deployment_target: str,
+    ) -> str | None:
+        """Resolve the service URL for a deployed agent.
+
+        Returns an HTTP URL suitable for ``agents-cli run --url``,
+        or ``None`` if the URL cannot be resolved (e.g. GKE internal
+        services that require port-forwarding).
+        """
+        prod_project = os.environ.get("E2E_PROD_PROJECT", "")
+
+        if deployment_target == "agent_engine":
+            # Query the API directly — the local deployment_metadata.json
+            # is never updated by CI/CD (the deploy runs in Cloud Build).
+            client = vertexai.Client(project=prod_project, location=region)
+            matching = [
+                agent
+                for agent in client.agent_engines.list()
+                if agent.api_resource.display_name == project_name
+            ]
+            if not matching:
+                logger.warning(
+                    f"No Agent Engine found with display_name={project_name} "
+                    f"in {prod_project}/{region}, skipping run check"
+                )
+                return None
+            engine_id = matching[0].api_resource.name
+            url = f"https://{region}-aiplatform.googleapis.com/v1/{engine_id}"
+            logger.info(f"Resolved Agent Engine URL: {url}")
+            return url
+
+        if deployment_target == "cloud_run":
+            result = run_command(
+                [
+                    "gcloud",
+                    "run",
+                    "services",
+                    "describe",
+                    project_name,
+                    f"--project={prod_project}",
+                    f"--region={region}",
+                    "--format=value(status.url)",
+                ],
+                capture_output=True,
+                cwd=project_dir,
+            )
+            url = result.stdout.strip()
+            logger.info(f"Resolved Cloud Run URL: {url}")
+            return url
+
+        if deployment_target == "gke":
+            # GKE services are internal by default and require
+            # port-forwarding.  Skip the run --url check for GKE.
+            logger.info("GKE services are internal — skipping run --url check")
+            return None
+
+        logger.warning(f"Unsupported deployment target for run: {deployment_target}")
+        return None
+
     @pytest.mark.flaky(reruns=2)
     @pytest.mark.parametrize(
         "config",
@@ -1233,6 +1300,71 @@ class TestE2EDeployment:
                     environment="production",
                     retry_with_recommit=False,
                 )
+
+            # Verify the deployed agent responds via the CLI run command.
+            logger.info("\n🧪 Running deployed agent via CLI run...")
+            service_url = self.get_service_url(
+                new_project_dir,
+                project_name,
+                region,
+                config.deployment_target,
+            )
+            if not service_url:
+                pytest.skip("No reachable service URL for run --url verification")
+
+            # Pick the right --mode: A2A agents use "a2a",
+            # non-A2A agents use "adk". Agent Engine URL
+            # detection is handled automatically within each mode.
+            run_mode = "a2a" if config.agent == "adk_a2a" else "adk"
+            base_args = ["--url", service_url, "--mode", run_mode]
+
+            # 1) Basic query
+            result = run_query(
+                new_project_dir,
+                "What can you help me with?",
+                extra_args=base_args,
+            )
+            assert result.returncode == 0, (
+                f"Remote run failed (rc={result.returncode}):\n{result.stderr}"
+            )
+
+            # 2) Session continuity — extract session ID, then
+            #    send a follow-up in the same session.
+            session_match = re.search(r"Session:\s+(\S+)", result.stdout)
+            if session_match:
+                sid = session_match.group(1)
+                logger.info(f"Session ID: {sid}")
+                result2 = run_query(
+                    new_project_dir,
+                    "What did I just ask you?",
+                    extra_args=[*base_args, "--session-id", sid],
+                )
+                assert result2.returncode == 0, (
+                    f"Session query failed (rc={result2.returncode}):\n{result2.stderr}"
+                )
+            else:
+                logger.warning(
+                    "No session ID in output — skipping session continuity check"
+                )
+
+            # 3) Multimodal — attach a small text file.
+            with tempfile.NamedTemporaryFile(
+                suffix=".txt", delete=False, mode="w", encoding="utf-8"
+            ) as f:
+                f.write("The secret word is: pineapple")
+                tmp_path = f.name
+            try:
+                result3 = run_query(
+                    new_project_dir,
+                    "What is the secret word in the attached file?",
+                    extra_args=[*base_args, "--file", tmp_path],
+                )
+                assert result3.returncode == 0, (
+                    f"Multimodal query failed (rc={result3.returncode}):\n"
+                    f"{result3.stderr}"
+                )
+            finally:
+                os.unlink(tmp_path)
 
             test_succeeded = True
             logger.info("\n✅ E2E deployment test completed successfully!")
