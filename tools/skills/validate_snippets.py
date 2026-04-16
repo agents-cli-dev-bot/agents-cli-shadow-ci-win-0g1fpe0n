@@ -50,6 +50,7 @@ OPTIONAL_IMPORT_PREFIXES = (
     "a2a",  # optional extra: pip install google-adk[a2a]
     "app",  # generated project module
     "agent",  # example agent module in docs
+    "pytest",  # test framework, not always installed in CI
 )
 
 # ── Data types ───────────────────────────────────────────────────────────────
@@ -216,7 +217,7 @@ def _extract_imported_names(stmt: str) -> list[str]:
 
 # ── Step 4: Bash / agents-cli command validation ─────────────────────────────
 
-_ACLI_CMD_RE = re.compile(r"\bagents-cli\s+(\w+)")
+_ACLI_CMD_RE = re.compile(r"^\s*agents-cli\s+([\w-]+)", re.MULTILINE)
 
 
 def validate_bash_snippets(snippets: list[Snippet], report: ValidationReport) -> None:

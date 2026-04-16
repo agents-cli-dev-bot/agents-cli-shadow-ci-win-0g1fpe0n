@@ -37,7 +37,9 @@ jobs:
         python-version: '3.11'
 
     - name: Install dependencies
-      run: pip install -r tools/skills/requirements.txt
+      run: |
+        pip install -r tools/skills/requirements.txt
+        pip install -e .
 
     - name: Validate all snippets
       run: |
