@@ -80,6 +80,7 @@ Do NOT proceed to planning, scaffolding, or coding. Ask the user the questions b
 - If **retrieval or search over data** mentioned (RAG, semantic search, vector search, embeddings, similarity search, data ingestion) → **Datastore?** Options: `vertex_ai_vector_search` (embeddings, similarity search) or `vertex_ai_search` (document search, search engine).
 - If agent should be **available to other agents** → **A2A protocol?** Enables the agent as an A2A-compatible service.
 - If **full deployment** chosen → **CI/CD runner?** GitHub Actions (default) or Google Cloud Build?
+- If agent should **remember user preferences or facts across sessions** → **Memory Bank?** Long-term memory across conversations. See `/google-agents-cli-adk-code`.
 - If **Cloud Run** or **GKE** chosen → **Session storage?** In-memory (default), Cloud SQL (persistent), or Agent Engine (managed).
 - If **deployment with CI/CD** chosen → **Git repository?** Does one already exist, or should one be created? If creating, public or private?
 

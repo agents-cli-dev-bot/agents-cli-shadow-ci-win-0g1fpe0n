@@ -93,7 +93,6 @@ root_agent = Agent(
     before_agent_callback=initialize_state,
 )
 ```
-
 ---
 
 ## Reference Files
@@ -101,7 +100,6 @@ root_agent = Agent(
 | File | When to read |
 |------|-------------|
 | `references/adk-python.md` | ADK Python API — agents, tools, callbacks, plugins, state, artifacts, context caching, session rewind |
-| `references/reference-implementations.md` | Full working samples from `adk-samples` — see index below |
 | `references/adk-2.0.md` | **ADK 2.0 Workflow API (experimental pre-GA, opt-in)** — graph-based workflows, nodes, edges, HITL, parallel processing |
 
 ### ADK 2.0 Workflows — Opt-in
