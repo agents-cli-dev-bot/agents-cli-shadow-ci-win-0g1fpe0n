@@ -206,4 +206,4 @@ For a full walkthrough, see the [Manual Workflow Tutorial](hands-on-tutorial.md)
 ---
 
 !!! tip "Coming from Agent Starter Pack?"
-    See the [migration guide](from-agent-starter-pack.md).
+    See the [migration guide](../reference/from-agent-starter-pack.md).
