@@ -46,7 +46,7 @@ resource "github_actions_variable" "gcp_project_number" {
   repository    = var.repository_name
   variable_name = "GCP_PROJECT_NUMBER"
   value         = data.google_project.cicd_project.number
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_secret" "wif_pool_id" {
@@ -74,70 +74,70 @@ resource "github_actions_variable" "staging_project_id" {
   repository    = var.repository_name
   variable_name = "STAGING_PROJECT_ID"
   value         = var.staging_project_id
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "prod_project_id" {
   repository    = var.repository_name
   variable_name = "PROD_PROJECT_ID"
   value         = var.prod_project_id
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "region" {
   repository    = var.repository_name
   variable_name = "REGION"
   value         = var.region
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "cicd_project_id" {
   repository    = var.repository_name
   variable_name = "CICD_PROJECT_ID"
   value         = var.cicd_runner_project_id
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "app_sa_email_staging" {
   repository    = var.repository_name
   variable_name = "APP_SA_EMAIL_STAGING"
   value         = google_service_account.app_sa["staging"].email
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "app_sa_email_prod" {
   repository    = var.repository_name
   variable_name = "APP_SA_EMAIL_PROD"
   value         = google_service_account.app_sa["prod"].email
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "app_service_account_staging" {
   repository    = var.repository_name
   variable_name = "APP_SERVICE_ACCOUNT_STAGING"
   value         = google_service_account.app_sa["staging"].email
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "app_service_account_prod" {
   repository    = var.repository_name
   variable_name = "APP_SERVICE_ACCOUNT_PROD"
   value         = google_service_account.app_sa["prod"].email
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "logs_bucket_name_staging" {
   repository    = var.repository_name
   variable_name = "LOGS_BUCKET_NAME_STAGING"
   value         = google_storage_bucket.logs_data_bucket[var.staging_project_id].name
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "logs_bucket_name_prod" {
   repository    = var.repository_name
   variable_name = "LOGS_BUCKET_NAME_PROD"
   value         = google_storage_bucket.logs_data_bucket[var.prod_project_id].name
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 {% if cookiecutter.deployment_target == 'cloud_run' %}
@@ -145,42 +145,42 @@ resource "github_actions_variable" "container_name" {
   repository    = var.repository_name
   variable_name = "CONTAINER_NAME"
   value         = var.project_name
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "artifact_registry_repo_name" {
   repository    = var.repository_name
   variable_name = "ARTIFACT_REGISTRY_REPO_NAME"
   value         = google_artifact_registry_repository.repo-artifacts-genai.repository_id
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 {% elif cookiecutter.deployment_target == 'gke' %}
 resource "github_actions_variable" "container_name" {
   repository    = var.repository_name
   variable_name = "CONTAINER_NAME"
   value         = var.project_name
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "artifact_registry_repo_name" {
   repository    = var.repository_name
   variable_name = "ARTIFACT_REGISTRY_REPO_NAME"
   value         = google_artifact_registry_repository.repo-artifacts-genai.repository_id
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "gke_cluster_name_staging" {
   repository    = var.repository_name
   variable_name = "GKE_CLUSTER_NAME_STAGING"
   value         = "${var.project_name}-staging"
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 
 resource "github_actions_variable" "gke_cluster_name_prod" {
   repository    = var.repository_name
   variable_name = "GKE_CLUSTER_NAME_PROD"
   value         = "${var.project_name}-prod"
-  depends_on    = [github_repository.repo]
+  depends_on    = [github_repository.repo, data.github_repository.existing_repo]
 }
 {% endif %}
 
