@@ -139,6 +139,9 @@ jobs:
           uv tool install --upgrade --prerelease allow .
           agents-cli --version || echo "agents-cli installed (no --version flag)"
 
+      - name: 'Install skills into coding agents'
+        run: agents-cli setup --skip-auth --skills-source ./skills
+
       - name: 'Run benchmarks'
         id: 'run-benchmark'
         env:
