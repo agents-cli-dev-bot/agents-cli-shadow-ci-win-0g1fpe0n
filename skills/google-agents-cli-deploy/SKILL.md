@@ -75,7 +75,7 @@ Choose the right deployment target based on your requirements:
 
 **IMPORTANT**: Never run `agents-cli deploy` without explicit human approval.
 
-> **Do NOT run `agents-cli infra single-project` before deploying.** It is not a prerequisite. `agents-cli deploy` works on its own for all deployment targets.
+> **Do NOT run `agents-cli infra single-project` before deploying.** It is not a prerequisite — `agents-cli deploy` works on its own. Run it separately if the user needs observability features (prompt-response logging, BigQuery analytics) — see `/google-agents-cli-observability`.
 
 ### Single-Project Infrastructure Setup (Optional — Advanced)
 
