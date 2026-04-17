@@ -65,7 +65,7 @@ jobs:
         run: |
           gcloud run deploy agents-cli-docs \
             --source site/ \
-            --region us-central1 \
+            --region us-east1 \
             --project agents-cli-test-cicd-u75kiv \
             --no-allow-unauthenticated \
             --port 8080 \

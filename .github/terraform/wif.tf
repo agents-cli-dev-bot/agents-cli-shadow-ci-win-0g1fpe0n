@@ -60,21 +60,23 @@ resource "google_project_iam_member" "ci-logging-role" {
 
 # ---------- Docs preview deploy (PR-only) ----------
 #
-# The CI SA can deploy tagged, no-traffic revisions of the agents-cli-docs
-# Cloud Run service so PR workflows can publish docs previews. Permissions are
-# resource-scoped where possible to keep the blast radius limited even if a PR
-# author modifies the workflow that uses them.
+# The CI SA can deploy tagged, no-traffic revisions of the
+# agents-cli-docs-preview Cloud Run service so PR workflows can publish docs
+# previews. The preview service is separate from the production
+# agents-cli-docs service so PR-author changes can never affect production.
+# Permissions are resource-scoped to keep the blast radius limited even if a
+# PR author modifies the workflow that uses them.
 #
 # Residual risk: a hostile PR could deploy arbitrary container source under
-# the agents-cli-docs *.run.app domain (any tag, including the default tag if
-# they removed --no-traffic). It cannot affect other Cloud Run services or
-# other resources in the project.
+# the agents-cli-docs-preview *.run.app domain. It cannot affect the
+# production docs service, other Cloud Run services, or other resources in
+# the project.
 
-# Deploy revisions of the docs service.
+# Deploy revisions of the docs preview service.
 resource "google_cloud_run_v2_service_iam_member" "ci_docs_run_developer" {
   project  = local.project_id
-  location = "us-central1"
-  name     = "agents-cli-docs"
+  location = google_cloud_run_v2_service.docs_preview.location
+  name     = google_cloud_run_v2_service.docs_preview.name
   role     = "roles/run.developer"
   member   = "serviceAccount:${google_service_account.ci.email}"
 }

@@ -71,9 +71,9 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.number }}
         run: |
-          gcloud run deploy agents-cli-docs \
+          gcloud run deploy agents-cli-docs-preview \
             --source site/ \
-            --region us-central1 \
+            --region us-east1 \
             --project agents-cli-test-cicd-u75kiv \
             --no-allow-unauthenticated \
             --port 8080 \
@@ -84,8 +84,8 @@ jobs:
             --tag "pr-${PR_NUMBER}" \
             --no-traffic \
             --quiet
-          PREVIEW_URL=$(gcloud run services describe agents-cli-docs \
-            --region us-central1 \
+          PREVIEW_URL=$(gcloud run services describe agents-cli-docs-preview \
+            --region us-east1 \
             --project agents-cli-test-cicd-u75kiv \
             --format="value(status.traffic[?tag=='pr-${PR_NUMBER}'].url)")
           echo "preview_url=${PREVIEW_URL}" >> "$GITHUB_OUTPUT"
@@ -112,8 +112,8 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.number }}
         run: |
-          gcloud run services update-traffic agents-cli-docs \
-            --region us-central1 \
+          gcloud run services update-traffic agents-cli-docs-preview \
+            --region us-east1 \
             --project agents-cli-test-cicd-u75kiv \
             --remove-tags "pr-${PR_NUMBER}" \
             --quiet || echo "Tag pr-${PR_NUMBER} not present; skipping."
