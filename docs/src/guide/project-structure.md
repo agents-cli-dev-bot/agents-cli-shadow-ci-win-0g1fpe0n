@@ -95,7 +95,7 @@ Contains project metadata and agents-cli configuration:
 [project]
 name = "my-agent"
 version = "0.0.1"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "google-adk>=1.15.0,<2.0.0",
     # ... other dependencies

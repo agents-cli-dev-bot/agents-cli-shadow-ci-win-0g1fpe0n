@@ -49,7 +49,7 @@ You don't have to use every phase. Start with scaffold and build, add evaluation
 
 For **local development**, you only need:
 
-- [Python 3.10+](https://www.python.org/downloads/)
+- [Python 3.11+](https://www.python.org/downloads/)
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (Python package manager)
 
 Everything else — Google Cloud SDK, Terraform, Node.js — is optional and only needed for specific features. See the [Installation Guide](installation.md) for details.

@@ -25,7 +25,7 @@ dependencies = [
     "protobuf>=6.31.1,<7.0.0",
 {%- endif %}
 ]
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 
 
 [dependency-groups]
@@ -47,7 +47,7 @@ lint = [
 
 [tool.ruff]
 line-length = 88
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = [

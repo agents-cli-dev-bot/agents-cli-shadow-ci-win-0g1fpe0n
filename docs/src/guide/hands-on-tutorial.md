@@ -15,7 +15,7 @@ You'll start with the default agent template — an assistant that can look up w
 
 ## Prerequisites
 
-- Python 3.10+ and [uv](https://docs.astral.sh/uv/getting-started/installation/) installed
+- Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/) installed
 - Authentication set up — either a [Gemini API key](authentication.md#option-a-gemini-api-key-google-ai-studio) or [Google Cloud credentials](authentication.md#option-b-google-cloud-vertex-ai)
 
 ---

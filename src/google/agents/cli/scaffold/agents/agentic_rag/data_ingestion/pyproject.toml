@@ -3,7 +3,7 @@ name = "data-ingestion-pipeline"
 version = "0.1.0"
 description = "Data ingestion pipeline for RAG retriever"
 readme = "README.md"
-requires-python = ">=3.9, <=3.13"
+requires-python = ">=3.11, <=3.13"
 dependencies = [
     "backoff>=2.2.0",
     "bigframes>=2.0.0",

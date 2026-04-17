@@ -130,7 +130,7 @@ async def test_websocket_audio_input(server_fixture: subprocess.Popen[str]) -> N
             if isinstance(response, str):
                 return json.loads(response)
             return response
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise TimeoutError(
                 f"No response received within {timeout} seconds"
             ) from exc

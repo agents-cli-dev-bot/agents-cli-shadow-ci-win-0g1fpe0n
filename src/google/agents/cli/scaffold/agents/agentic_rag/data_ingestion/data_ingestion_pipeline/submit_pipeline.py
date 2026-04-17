@@ -149,13 +149,13 @@ def run_local(args: argparse.Namespace) -> None:
 
     local.init(runner=local.SubprocessRunner(use_venv=False))
 
-    from datetime import datetime, timezone
+    from datetime import UTC, datetime
 
     logging.info("Running pipeline locally...")
     pipeline(
         project_id=args.project,
         location=args.vector_search_location,
-        schedule_time=datetime.now(timezone.utc).isoformat(),
+        schedule_time=datetime.now(UTC).isoformat(),
         collection_id=args.collection_id,
     )
     logging.info("Local pipeline run completed!")

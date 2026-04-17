@@ -23,7 +23,7 @@ agents-cli bundles **7 skills** that give your coding agent deep knowledge acros
 
 ## Prerequisites
 
-**Required:** [Python 3.10+](https://www.python.org/downloads/), [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js](https://nodejs.org/en/download) (for skills installation)
+**Required:** [Python 3.11+](https://www.python.org/downloads/), [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js](https://nodejs.org/en/download) (for skills installation)
 
 **Optional (for deployment):** [Google Cloud SDK](https://cloud.google.com/sdk/docs/install), [Terraform](https://developer.hashicorp.com/terraform/downloads)
 

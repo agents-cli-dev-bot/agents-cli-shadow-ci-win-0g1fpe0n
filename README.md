@@ -25,7 +25,7 @@ Turn your favorite coding assistant into an expert at building and deploying age
 
 ## Get Started
 
-**Prerequisites:** Python 3.10+, [uv](https://docs.astral.sh/uv/getting-started/installation/), and [Node.js](https://nodejs.org/en/download).
+**Prerequisites:** Python 3.11+, [uv](https://docs.astral.sh/uv/getting-started/installation/), and [Node.js](https://nodejs.org/en/download).
 
 ### 1. Install
 
