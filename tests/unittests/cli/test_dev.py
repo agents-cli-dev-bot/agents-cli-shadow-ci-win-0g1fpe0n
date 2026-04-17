@@ -54,7 +54,18 @@ class TestPlaygroundCommand:
         runner = CliRunner()
         runner.invoke(main, ["playground"])
         call_args = mock_run.call_args[0][0]
-        assert call_args == ["uv", "run", "adk", "web", ".", "--reload_agents"]
+        assert call_args == [
+            "uv",
+            "run",
+            "adk",
+            "web",
+            ".",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8080",
+            "--reload_agents",
+        ]
 
     @patch(
         "google.agents.cli.dev.cmd_playground.read_project_config",
@@ -67,7 +78,33 @@ class TestPlaygroundCommand:
         runner = CliRunner()
         runner.invoke(main, ["playground", "--no-reload_agents"])
         call_args = mock_run.call_args[0][0]
-        assert call_args == ["uv", "run", "adk", "web", "."]
+        assert call_args == [
+            "uv",
+            "run",
+            "adk",
+            "web",
+            ".",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8080",
+        ]
+
+    @patch(
+        "google.agents.cli.dev.cmd_playground.read_project_config",
+        return_value=_mock_project_config(agent_directory="app"),
+    )
+    @patch(
+        "google.agents.cli._runner.subprocess.run", return_value=MagicMock(returncode=0)
+    )
+    def test_playground_banner_url(self, mock_run, mock_read_config):
+        """Banner URL pre-fills the agent and rewrites 0.0.0.0 to localhost."""
+        runner = CliRunner()
+        result = runner.invoke(
+            main, ["playground", "--host", "0.0.0.0", "--port", "9090"]
+        )
+        assert result.exit_code == 0, result.output
+        assert "http://localhost:9090/dev-ui/?app=app" in result.output
 
 
 class TestRunCommand:
