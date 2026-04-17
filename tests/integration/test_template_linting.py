@@ -54,6 +54,74 @@ def check_runtime_available(agent: str) -> tuple[bool, str]:
     return True, ""
 
 
+CICD_RUNNERS = ["github_actions", "google_cloud_build"]
+
+
+def _run_terraform_validate(project_path: pathlib.Path, deployment_target: str) -> None:
+    """Run terraform validate on scaffolded terraform configurations.
+
+    Enhances the project with each supported cicd-runner and validates the
+    resulting terraform layouts. The single-project layout doesn't depend on
+    the runner, so it's only validated once. Only runs in CI.
+    """
+    if not os.environ.get("CI"):
+        console.print("\n[bold yellow]Skipping:[/] terraform validate (CI only)")
+        return
+
+    if deployment_target == "none":
+        console.print(
+            "\n[bold yellow]Skipping:[/] terraform validate (deployment_target=none)"
+        )
+        return
+
+    terraform_base = project_path / "deployment" / "terraform"
+    single_project_validated = False
+
+    for cicd_runner in CICD_RUNNERS:
+        # Remove stale terraform files from a previous runner iteration so
+        # runner-specific files (e.g. wif.tf, github.tf, build_triggers.tf)
+        # don't leak across runners and break validation.
+        cicd_dir = terraform_base / "cicd"
+        if cicd_dir.exists():
+            shutil.rmtree(cicd_dir)
+
+        run_command(
+            [
+                "python",
+                "-m",
+                "google.agents.cli.main",
+                "scaffold",
+                "enhance",
+                "--cicd-runner",
+                cicd_runner,
+                "--auto-approve",
+                "--skip-checks",
+            ],
+            project_path,
+            f"Enhancing with {cicd_runner}",
+        )
+
+        # single-project terraform doesn't depend on the runner — validate once.
+        layouts = ["cicd"] if single_project_validated else ["single-project", "cicd"]
+        for layout in layouts:
+            terraform_dir = terraform_base / layout
+            if not terraform_dir.exists():
+                continue
+
+            run_command(
+                ["terraform", "init", "-backend=false"],
+                terraform_dir,
+                f"Terraform init ({layout}, {cicd_runner})",
+            )
+            run_command(
+                ["terraform", "validate"],
+                terraform_dir,
+                f"Terraform validate ({layout}, {cicd_runner})",
+            )
+            if layout == "single-project":
+                single_project_validated = True
+
+
 def _run_template_linting(
     agent: str, deployment_target: str, extra_params: list[str] | None = None
 ) -> None:
@@ -107,6 +175,9 @@ def _run_template_linting(
             project_path,
             "Running lint",
         )
+
+        # Run terraform validate on both terraform layouts
+        _run_terraform_validate(project_path, deployment_target)
 
     except Exception as e:
         console.print(f"[bold red]Error:[/] {e!s}")
