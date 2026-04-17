@@ -22,7 +22,7 @@ import signal
 import socket
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import click
@@ -215,7 +215,7 @@ def _read_pid_file(project_root: Path) -> dict | None:
 
 
 def _write_pid_file(project_root: Path, *, pid: int, port: int) -> None:
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     data = {
         "pid": pid,
         "port": port,
@@ -232,7 +232,7 @@ def _update_activity(project_root: Path) -> None:
     path = _pid_file_path(project_root)
     try:
         data = json.loads(path.read_text())
-        data["last_activity"] = datetime.now(timezone.utc).isoformat()
+        data["last_activity"] = datetime.now(UTC).isoformat()
         path.write_text(json.dumps(data, indent=2) + "\n")
     except (json.JSONDecodeError, OSError):
         pass
@@ -242,7 +242,7 @@ def _is_idle(info: dict, idle_timeout: int) -> bool:
     """Return ``True`` if the server has been idle longer than *idle_timeout*."""
     try:
         last = datetime.fromisoformat(info["last_activity"])
-        idle = (datetime.now(timezone.utc) - last).total_seconds()
+        idle = (datetime.now(UTC) - last).total_seconds()
         return idle > idle_timeout
     except (KeyError, ValueError):
         # Treat missing or unparseable timestamps as stale.

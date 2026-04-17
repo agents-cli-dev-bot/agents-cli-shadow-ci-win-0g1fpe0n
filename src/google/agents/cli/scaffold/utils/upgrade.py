@@ -20,14 +20,9 @@ import logging
 import pathlib
 import re
 import subprocess
-import sys
+import tomllib
 from dataclasses import dataclass, field
 from typing import Literal
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 # Patterns use {agent_directory} placeholder replaced at runtime
 FILE_CATEGORIES = {

@@ -116,7 +116,7 @@ def main():
 
     log_step(">>> 8. Staging changes in external repo...")
     run_cmd("git", "add", "skills/", cwd=external_dir)
-    timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
     run_cmd("git", "commit", "-m", f"release v{version} at {timestamp}", "--allow-empty", cwd=external_dir)
     run_cmd("git", "tag", "-a", "-f", "-m", f"Release v{version}", tag_name, cwd=external_dir)
 

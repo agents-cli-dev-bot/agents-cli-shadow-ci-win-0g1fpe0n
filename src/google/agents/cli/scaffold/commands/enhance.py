@@ -19,17 +19,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from typing import Any
 
 import click
 from packaging import version as pkg_version
 from rich.console import Console
 from rich.prompt import IntPrompt, Prompt
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 from google.agents.cli._project import find_project_root
 

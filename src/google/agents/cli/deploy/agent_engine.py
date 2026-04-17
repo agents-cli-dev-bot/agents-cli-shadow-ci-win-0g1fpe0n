@@ -613,7 +613,7 @@ def check_agent_engine_operation(
         elapsed = ""
         if started_at:
             start = datetime.datetime.fromisoformat(started_at)
-            delta = datetime.datetime.now(tz=datetime.timezone.utc) - start
+            delta = datetime.datetime.now(tz=datetime.UTC) - start
             minutes = int(delta.total_seconds() // 60)
             seconds = int(delta.total_seconds() % 60)
             elapsed = f" ({minutes}m {seconds}s elapsed)"

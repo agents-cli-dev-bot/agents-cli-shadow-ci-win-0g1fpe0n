@@ -27,15 +27,9 @@ used by enhance and upgrade commands. It provides:
 import logging
 import pathlib
 import re
-import sys
+import tomllib
 import xml.etree.ElementTree as ET
 from typing import Any
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
-
 
 # =============================================================================
 # Language Configuration

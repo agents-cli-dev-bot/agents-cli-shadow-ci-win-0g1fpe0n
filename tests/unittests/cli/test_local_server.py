@@ -17,7 +17,7 @@
 import json
 import os
 import socket
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -29,7 +29,7 @@ _PID_FILE = ".google-agents-cli/run_server.json"
 
 def _write_pid(root, *, pid, port=18080, last_activity=None):
     """Write a PID file directly for test setup."""
-    now = last_activity or datetime.now(timezone.utc).isoformat()
+    now = last_activity or datetime.now(UTC).isoformat()
     path = root / _PID_FILE
     path.parent.mkdir(exist_ok=True)
     path.write_text(
@@ -145,7 +145,7 @@ class TestEnsureServer:
     def test_replaces_idle_server(self, project_root):
         """When a server has been idle beyond the timeout, replace it."""
         # Create a server with last_activity 1 hour ago
-        old_time = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        old_time = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
 
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.bind(("127.0.0.1", 19953))

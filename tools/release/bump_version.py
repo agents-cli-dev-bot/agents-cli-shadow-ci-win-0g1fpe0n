@@ -29,12 +29,8 @@ import argparse
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
-
-try:
-    import tomllib
-except ImportError:
-    import tomli as tomllib
 
 REPO_ROOT = Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd()))
 INIT_PY = REPO_ROOT / "src" / "google" / "agents" / "cli" / "__init__.py"

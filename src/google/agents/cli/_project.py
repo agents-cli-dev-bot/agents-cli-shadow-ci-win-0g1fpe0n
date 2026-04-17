@@ -19,19 +19,11 @@ from __future__ import annotations
 import logging
 import os
 import shutil
-import sys
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import click
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        import tomli as tomllib
 
 
 @dataclass

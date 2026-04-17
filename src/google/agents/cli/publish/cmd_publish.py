@@ -18,7 +18,7 @@
 import json
 import os
 import subprocess
-import sys
+import tomllib
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -37,12 +37,6 @@ from google.agents.cli.scaffold.utils.gcp import (
     get_x_goog_api_client_header,
 )
 from google.agents.cli.scaffold.utils.logging import display_welcome_banner
-
-# TOML parser - use standard library for Python 3.11+, fallback to tomli
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 console = Console(highlight=False)
 console_err = Console(stderr=True, highlight=False)

@@ -21,15 +21,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
-
-if sys.version_info >= (3, 11):
-    from datetime import UTC
-else:
-    from datetime import timezone
-
-    UTC = timezone.utc
 
 import yaml
 from cookiecutter.main import cookiecutter
@@ -931,10 +924,7 @@ def _extract_agent_garden_labels(
         pyproject_path = remote_template_path / "pyproject.toml"
         if pyproject_path.exists():
             try:
-                if sys.version_info >= (3, 11):
-                    import tomllib
-                else:
-                    import tomli as tomllib
+                import tomllib
 
                 with open(pyproject_path, "rb") as toml_file:
                     pyproject_data = tomllib.load(toml_file)

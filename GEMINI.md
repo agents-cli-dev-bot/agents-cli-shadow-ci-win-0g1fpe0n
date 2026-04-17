@@ -401,7 +401,7 @@ from google.agents.cli._output import emit, ExitCode
 - **Use `logging.warning()` for all warnings.** Don't use `click.echo(..., err=True)` for warnings — we are converging on `logging` everywhere (see b/499673325). Use `click.echo()` only for normal user-facing CLI output (stdout).
 - **Provide actionable error messages.** Tell the user what went wrong AND how to fix it. Example: *"data_ingestion folder is missing — rerun `agents-cli scaffold enhance` to restore it"* is better than *"folder not found"*.
 - **Comment non-obvious behavior.** If code does something surprising (e.g., overriding a URL because of kubectl port-forward semantics), add a brief comment explaining why. Don't comment obvious code.
-- **Python 3.10 compatibility.** The project requires `>=3.10`. Avoid 3.11+ APIs — e.g., use `datetime.timezone.utc` instead of `datetime.UTC`.
+- **Python 3.11 compatibility.** The project requires `>=3.11`. Avoid 3.12+ APIs.
 - **CLI flag naming.** Follow gcloud conventions. Use `--yes` / `--auto-approve` (via the `@require_confirmation()` decorator in `_trust.py`) for non-interactive mode. Use `--force` only for overwrite/destructive semantics, not as a synonym for auto-approve.
 - **Config key placement.** New project-level configuration goes under `[tool.agents-cli.create_params]` in pyproject.toml, not at the `[tool.agents-cli]` top level.
 
