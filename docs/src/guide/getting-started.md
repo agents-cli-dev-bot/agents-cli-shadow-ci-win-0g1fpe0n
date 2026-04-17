@@ -198,6 +198,7 @@ For a full walkthrough, see the [Manual Workflow Tutorial](hands-on-tutorial.md)
 
 - [Tutorial: Build Your First Agent](quickstart-tutorial.md) — build, evaluate, and deploy with your coding agent
 - [Tutorial: Manual Workflow](hands-on-tutorial.md) — type every command yourself
+- [Use Cases](use-cases.md) — get inspired by real agent patterns people build
 - [Project Structure](project-structure.md) — understand what each generated file does
 - [Agent Templates](templates.md) — choose the right template (`adk`, `adk_a2a`, `agentic_rag`)
 - [Development Guide](development.md) — full development workflow

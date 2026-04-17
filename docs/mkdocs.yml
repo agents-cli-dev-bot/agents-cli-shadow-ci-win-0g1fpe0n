@@ -91,6 +91,7 @@ nav:
       - Getting Started: guide/getting-started.md
       - "Tutorial: Build Your First Agent": guide/quickstart-tutorial.md
       - "Tutorial: Manual Workflow": guide/hands-on-tutorial.md
+      - Use Cases: guide/use-cases.md
       - Authentication: guide/authentication.md
     - Development:
       - Development Guide: guide/development.md
