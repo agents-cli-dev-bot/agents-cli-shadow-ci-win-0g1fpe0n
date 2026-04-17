@@ -17,8 +17,12 @@ name: Skills Snippet Validation on PR and Schedule
 on:
   pull_request:
     paths:
-      - 'skills/**/*.md'
+      - '**/*.md'
+      - '**/*.yaml'
+      - '**/*.yml'
       - 'tools/skills/**'
+      - 'src/google/agents/cli/main.py'
+      - 'src/google/agents/cli/**/cmd_*.py'
 
   schedule:
     - cron: '0 3 * * 3'
@@ -44,6 +48,10 @@ jobs:
     - name: Validate all snippets
       run: |
         python tools/skills/validate_snippets.py
+
+    - name: Validate agents-cli command references
+      run: |
+        python tools/skills/validate_cli_refs.py
 
     - name: Validate all links
       run: |
