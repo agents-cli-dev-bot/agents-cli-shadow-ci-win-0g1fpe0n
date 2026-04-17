@@ -19,6 +19,7 @@ on:
     branches: [ main ]
     paths:
       - 'docs/**'
+      - 'src/google/agents/cli/**'
       - '.github/workflows/cd-docs-internal.yml'
       - '.github/docs/**'
   workflow_dispatch:
