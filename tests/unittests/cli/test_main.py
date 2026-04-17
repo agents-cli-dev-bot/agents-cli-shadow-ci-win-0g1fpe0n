@@ -48,3 +48,33 @@ class TestErrorHandling:
 
         assert result.exit_code != 0
         assert f"agents-cli v{__version__}" in result.output
+
+
+class TestPreflightChecks:
+    @patch("google.agents.cli.main.require_tool")
+    def test_main_requires_uv(self, mock_require_tool):
+        """main() should call require_tool('uv')."""
+        runner = CliRunner()
+        with (
+            patch("google.agents.cli.scaffold.utils.version.display_update_message"),
+            patch("google.agents.cli._skills_check.check_skills_version"),
+        ):
+            runner.invoke(main, ["info"])
+
+        mock_require_tool.assert_called_once_with("uv")
+
+    @patch("google.agents.cli.main.require_tool")
+    def test_main_fails_when_uv_missing(self, mock_require_tool):
+        """main() should fail if uv is missing."""
+        import click
+
+        mock_require_tool.side_effect = click.ClickException("'uv' is not installed")
+        runner = CliRunner()
+        with (
+            patch("google.agents.cli.scaffold.utils.version.display_update_message"),
+            patch("google.agents.cli._skills_check.check_skills_version"),
+        ):
+            result = runner.invoke(main, ["info"])
+
+        assert result.exit_code != 0
+        assert "'uv' is not installed" in result.output
