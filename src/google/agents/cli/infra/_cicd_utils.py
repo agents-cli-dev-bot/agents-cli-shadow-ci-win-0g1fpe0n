@@ -25,12 +25,9 @@ from pathlib import Path
 
 import backoff
 import click
-from rich.console import Console
 from rich.prompt import IntPrompt, Prompt
 
 from google.agents.cli.scaffold.utils.command import get_gcloud_cmd
-
-console = Console()
 
 
 def setup_git_provider(non_interactive: bool = False) -> str:
@@ -38,7 +35,7 @@ def setup_git_provider(non_interactive: bool = False) -> str:
     if non_interactive:
         return "github"  # Default to GitHub in non-interactive mode
 
-    console.print("\n> Git Provider Configuration", style="bold blue")
+    click.secho("\n> Git Provider Configuration", bold=True, fg="blue")
     providers = [
         ("github", "GitHub"),
         # Add more providers here in the future
@@ -46,18 +43,18 @@ def setup_git_provider(non_interactive: bool = False) -> str:
         # ("bitbucket", "Bitbucket (Coming soon)"),
     ]
 
-    console.print("Available Git providers:")
+    click.echo("Available Git providers:")
     for i, (id, name) in enumerate(providers, 1):
         if id == "github":
-            console.print(f"{i}. {name}")
+            click.echo(f"{i}. {name}")
         else:
-            console.print(f"{i}. {name}", style="dim")
+            click.secho(f"{i}. {name}", dim=True)
 
     choice = IntPrompt.ask("Select your Git provider", default=1)
 
     git_provider = providers[choice - 1][0]
     if git_provider != "github":
-        console.print("⚠️  Only GitHub is currently supported.", style="bold yellow")
+        click.secho("⚠️  Only GitHub is currently supported.", bold=True, fg="yellow")
         raise ValueError("Unsupported git provider")
 
     return git_provider
@@ -72,7 +69,7 @@ def setup_repository_name(
         # Return empty string instead of None to match return type
         return f"{default_prefix}-{timestamp}", ""
 
-    console.print("\n> Repository Configuration", style="bold blue")
+    click.secho("\n> Repository Configuration", bold=True, fg="blue")
 
     # Get current GitHub username
     result = run_command(["gh", "api", "user", "--jq", ".login"], capture_output=True)
@@ -104,7 +101,7 @@ def create_github_connection(
     Returns:
         tuple[str, str]: The OAuth token secret ID and the app installation ID
     """
-    console.print("\n🔗 Creating GitHub connection...")
+    click.echo("\n🔗 Creating GitHub connection...")
 
     # First, ensure required APIs are enabled
     require_apis_enabled(
@@ -125,7 +122,7 @@ def create_github_connection(
         ]
 
         # Display the command being run
-        console.print(f"\n🔄 Running command: {' '.join(cmd)}")
+        click.echo(f"\n🔄 Running command: {' '.join(cmd)}")
 
         # Use Popen to get control over stdin
         # On Windows, gcloud.cmd requires shell=True
@@ -151,27 +148,27 @@ def create_github_connection(
     result = try_create_connection()
 
     if result.returncode == 0:
-        console.print("✅ GitHub connection created successfully")
+        click.echo("✅ GitHub connection created successfully")
     else:
         stderr = str(result.stderr)
-        console.print(stderr)
+        click.echo(stderr)
 
         if "ALREADY_EXISTS" in stderr:
-            console.print("✅ Using existing GitHub connection")
+            click.echo("✅ Using existing GitHub connection")
         else:
-            console.print(
-                f"❌ Failed to create GitHub connection: {stderr}", style="bold red"
+            click.secho(
+                f"❌ Failed to create GitHub connection: {stderr}", bold=True, fg="red"
             )
             raise subprocess.CalledProcessError(
                 result.returncode, result.args, result.stdout, stderr
             )
 
-    console.print("\n⚠️ Important:", style="bold yellow")
-    console.print(
+    click.secho("\n⚠️ Important:", bold=True, fg="yellow")
+    click.echo(
         "1. Please visit the URL below to authorize Cloud Build (if not already authorized)"
     )
-    console.print("2. After authorization, the setup will continue automatically")
-    console.print("\nChecking connection status...")
+    click.echo("2. After authorization, the setup will continue automatically")
+    click.echo("\nChecking connection status...")
 
     # Poll for connection readiness
     max_retries = 30  # 5 minutes total with 10s sleep
@@ -194,7 +191,7 @@ def create_github_connection(
             status = json.loads(result.stdout).get("installationState", {}).get("stage")
 
             if status == "COMPLETE":
-                console.print("✅ GitHub connection is authorized and ready")
+                click.echo("✅ GitHub connection is authorized and ready")
 
                 # Get the secret version and app installation ID
                 connection_data = json.loads(result.stdout)
@@ -216,14 +213,14 @@ def create_github_connection(
                     "/versions/"
                 )[0]
 
-                console.print(f"✅ Retrieved OAuth token secret ID: {secret_id}")
-                console.print(f"✅ Retrieved app installation ID: {app_installation_id}")
+                click.echo(f"✅ Retrieved OAuth token secret ID: {secret_id}")
+                click.echo(f"✅ Retrieved app installation ID: {app_installation_id}")
 
                 return secret_id, app_installation_id
             elif status == "PENDING_USER_OAUTH" or status == "PENDING_INSTALL_APP":
                 if attempt < max_retries - 1:  # Don't print waiting on last attempt
-                    console.print("⏳ Waiting for authorization...")
-                    print(
+                    click.echo("⏳ Waiting for authorization...")
+                    click.echo(
                         f"Console: https://console.cloud.google.com/cloud-build/repositories?project={project_id}"
                     )
                     # Extract and print the action URI for user authentication
@@ -234,23 +231,22 @@ def create_github_connection(
                             .get("actionUri")
                         )
                         if action_uri:
-                            console.print(
-                                "\n🔑 Authentication Required:", style="bold yellow"
+                            click.secho(
+                                "\n🔑 Authentication Required:", bold=True, fg="yellow"
                             )
-                            console.print(
-                                f"Please visit [link={action_uri}][bold blue]this page[/bold blue][/link] to authenticate Cloud Build with GitHub:"
+                            click.echo(
+                                "Please visit this page to authenticate Cloud Build with GitHub:"
                             )
-                            print(f"\n{action_uri}\n")
-                            console.print(
+                            click.echo(f"\n{action_uri}\n")
+                            click.echo(
                                 "(Copy and paste the link into your browser if clicking doesn't work)"
                             )
-                            console.print(
+                            click.echo(
                                 "After completing authentication, return here to continue the setup.\n"
                             )
                     except (json.JSONDecodeError, KeyError) as e:
-                        console.print(
-                            f"⚠️ Could not extract authentication link: {e}",
-                            style="yellow",
+                        click.secho(
+                            f"⚠️ Could not extract authentication link: {e}", fg="yellow"
                         )
                     time.sleep(10)
                 continue
@@ -258,7 +254,7 @@ def create_github_connection(
                 raise Exception(f"Unexpected connection status: {status}")
 
         except subprocess.CalledProcessError as e:
-            console.print(f"❌ Failed to check connection status: {e}", style="bold red")
+            click.secho(f"❌ Failed to check connection status: {e}", bold=True, fg="red")
             raise
 
     raise TimeoutError("GitHub connection authorization timed out after 5 minutes")
@@ -287,29 +283,29 @@ def print_cicd_summary(
     config: ProjectConfig, github_username: str, repo_url: str, cloud_build_url: str
 ) -> None:
     """Print a summary of the CI/CD setup."""
-    console.print("\n🎉 CI/CD Infrastructure Setup Complete!", style="bold green")
-    console.print("====================================")
-    console.print("\n📊 Resource Summary:")
-    console.print(f"   • Development Project: {config.dev_project_id}")
-    console.print(f"   • Staging Project: {config.staging_project_id}")
-    console.print(f"   • Production Project: {config.prod_project_id}")
-    console.print(f"   • CICD Project: {config.cicd_project_id}")
-    console.print(f"   • Repository: {config.repository_name}")
-    console.print(f"   • Region: {config.region}")
+    click.secho("\n🎉 CI/CD Infrastructure Setup Complete!", bold=True, fg="green")
+    click.echo("====================================")
+    click.echo("\n📊 Resource Summary:")
+    click.echo(f"   • Development Project: {config.dev_project_id}")
+    click.echo(f"   • Staging Project: {config.staging_project_id}")
+    click.echo(f"   • Production Project: {config.prod_project_id}")
+    click.echo(f"   • CICD Project: {config.cicd_project_id}")
+    click.echo(f"   • Repository: {config.repository_name}")
+    click.echo(f"   • Region: {config.region}")
 
-    console.print("\n🔗 Important Links:")
-    console.print(f"   • GitHub Repository: {repo_url}")
-    console.print(f"   • Cloud Build Console: {cloud_build_url}")
+    click.echo("\n🔗 Important Links:")
+    click.echo(f"   • GitHub Repository: {repo_url}")
+    click.echo(f"   • Cloud Build Console: {cloud_build_url}")
 
-    console.print("\n📝 Next Steps:", style="bold blue")
-    console.print("1. Push your code to the repository")
-    console.print("2. Create and merge a pull request to trigger CI/CD pipelines")
-    console.print("3. Monitor builds in the Cloud Build console")
-    console.print(
+    click.secho("\n📝 Next Steps:", bold=True, fg="blue")
+    click.echo("1. Push your code to the repository")
+    click.echo("2. Create and merge a pull request to trigger CI/CD pipelines")
+    click.echo("3. Monitor builds in the Cloud Build console")
+    click.echo(
         "4. After successful staging deployment, approve production deployment in Cloud Build"
     )
-    console.print(
-        "\n🌟 Enjoy building your new Agent! Happy coding! 🚀", style="bold green"
+    click.secho(
+        "\n🌟 Enjoy building your new Agent! Happy coding! 🚀", bold=True, fg="green"
     )
 
 
@@ -320,7 +316,7 @@ def require_apis_enabled(project_id: str, apis: list[str]) -> None:
         project_id: GCP project ID where APIs should be checked
         apis: List of API service names to check
     """
-    console.print("\n🔍 Checking required APIs...")
+    click.echo("\n🔍 Checking required APIs...")
     missing_apis = []
     for api in apis:
         try:
@@ -341,20 +337,18 @@ def require_apis_enabled(project_id: str, apis: list[str]) -> None:
             if not services:  # API not enabled
                 missing_apis.append(api)
             else:
-                console.print(f"✅ {api} already enabled")
+                click.echo(f"✅ {api} already enabled")
         except subprocess.CalledProcessError as e:
-            console.print(f"❌ Failed to check {api}: {e!s}", style="bold red")
+            click.secho(f"❌ Failed to check {api}: {e!s}", bold=True, fg="red")
             raise
 
     if missing_apis:
-        console.print("\n❌ Missing required APIs:", style="bold red")
+        click.secho("\n❌ Missing required APIs:", bold=True, fg="red")
         for api in missing_apis:
-            console.print(f"  • {api}")
-        console.print("\nPlease enable them by running:")
+            click.echo(f"  • {api}")
+        click.echo("\nPlease enable them by running:")
         for api in missing_apis:
-            console.print(
-                f"  [cyan]gcloud services enable {api} --project={project_id}[/]"
-            )
+            click.echo(f"  gcloud services enable {api} --project={project_id}")
         raise click.ClickException("Required APIs are not enabled.")
 
 
@@ -363,8 +357,8 @@ def require_apis_enabled(project_id: str, apis: list[str]) -> None:
     subprocess.CalledProcessError,
     max_tries=3,
     max_time=60,
-    on_backoff=lambda details: console.print(
-        f"⚠️ Command failed, retrying in {details['wait']:.1f}s (attempt {details['tries']})"
+    on_backoff=lambda details: click.echo(
+        f"⚠️ Command failed, retrying in {details:.1f}s (attempt {details})"
     ),
 )
 def run_command(
@@ -391,9 +385,9 @@ def run_command(
 
     # Format command for display
     cmd_str = cmd if isinstance(cmd, str) else " ".join(cmd)
-    print(f"\n🔄 Running command: {cmd_str}")
+    click.echo(f"\n🔄 Running command: {cmd_str}")
     if cwd:
-        print(f"📂 In directory: {cwd}")
+        click.echo(f"📂 In directory: {cwd}")
 
     # Prepare environment variables
     env = None
@@ -415,9 +409,9 @@ def run_command(
 
     # Display output if captured
     if capture_output and result.stdout:
-        print(f"📤 Output:\n{result.stdout.strip()}")
+        click.echo(f"📤 Output:\n{result.stdout.strip()}")
     if capture_output and result.stderr:
-        print(f"⚠️ Error output:\n{result.stderr}")
+        click.echo(f"⚠️ Error output:\n{result.stderr}")
 
     return result
 
@@ -448,11 +442,11 @@ def handle_github_authentication(interactive: bool = True) -> None:
             "interactively, or set GITHUB_TOKEN env var."
         )
 
-    console.print("\n🔑 GitHub Authentication Required", style="bold yellow")
-    console.print("You need to authenticate with GitHub CLI to continue.")
-    console.print("Choose an authentication method:")
-    console.print("1. Login with browser")
-    console.print("2. Login with token")
+    click.secho("\n🔑 GitHub Authentication Required", bold=True, fg="yellow")
+    click.echo("You need to authenticate with GitHub CLI to continue.")
+    click.echo("Choose an authentication method:")
+    click.echo("1. Login with browser")
+    click.echo("2. Login with token")
 
     choice = click.prompt(
         "Select authentication method", type=click.Choice(["1", "2"]), default="1"
@@ -479,14 +473,14 @@ def handle_github_authentication(interactive: bool = True) -> None:
             stdout, stderr = process.communicate(input=token + "\n")
 
             if process.returncode != 0:
-                console.print(f"❌ Authentication failed: {stderr}", style="bold red")
+                click.secho(f"❌ Authentication failed: {stderr}", bold=True, fg="red")
                 raise subprocess.CalledProcessError(
                     process.returncode, ["gh", "auth", "login"], stdout, stderr
                 )
 
-        console.print("✅ Successfully authenticated with GitHub", style="green")
+        click.secho("✅ Successfully authenticated with GitHub", fg="green")
     except subprocess.CalledProcessError as e:
-        console.print(f"❌ Authentication failed: {e}", style="bold red")
+        click.secho(f"❌ Authentication failed: {e}", bold=True, fg="red")
         raise click.Abort() from e
 
 
@@ -514,7 +508,7 @@ def create_github_repository(repository_owner: str, repository_name: str) -> Non
 
         if result.returncode != 0:
             # Repository doesn't exist, create it
-            console.print(
+            click.echo(
                 f"\n📦 Creating GitHub repository: {repository_owner}/{repository_name}"
             )
             run_command(
@@ -528,11 +522,11 @@ def create_github_repository(repository_owner: str, repository_name: str) -> Non
                     "Repository created with Agents CLI",
                 ]
             )
-            console.print("✅ GitHub repository created")
+            click.echo("✅ GitHub repository created")
         else:
-            console.print("✅ Using existing GitHub repository")
+            click.echo("✅ Using existing GitHub repository")
     except subprocess.CalledProcessError as e:
-        console.print(f"❌ Failed to create/check repository: {e!s}", style="bold red")
+        click.secho(f"❌ Failed to create/check repository: {e!s}", bold=True, fg="red")
         raise
 
 
@@ -645,7 +639,7 @@ class E2EDeployment:
             )
 
             if result.returncode != 0:
-                print(f"\n📦 Creating Terraform state bucket: {bucket_name}")
+                click.echo(f"\n📦 Creating Terraform state bucket: {bucket_name}")
                 run_command(
                     [
                         "gcloud",
@@ -669,7 +663,7 @@ class E2EDeployment:
                     ]
                 )
         except subprocess.CalledProcessError as e:
-            print(f"\n❌ Failed to setup state bucket: {e}")
+            click.echo(f"\n❌ Failed to setup state bucket: {e}")
             raise
 
         # Create backend.tf in each required directory
@@ -687,7 +681,7 @@ class E2EDeployment:
   }}
 }}
 ''')
-            print(
+            click.echo(
                 f"\n✅ Terraform state configured in {tf_dir} to use bucket: {bucket_name} with prefix: {state_prefix}"
             )
 
@@ -695,7 +689,7 @@ class E2EDeployment:
         self, project_dir: Path, env: Environment, local_state: bool = False
     ) -> None:
         """Initialize and apply Terraform for the given environment"""
-        print(f"\n🏗️ Setting up Terraform for {env.value} environment")
+        click.echo(f"\n🏗️ Setting up Terraform for {env.value} environment")
 
         # Setup state configuration for all required directories if using remote state
         if not local_state:
@@ -725,13 +719,13 @@ class E2EDeployment:
 
         # Initialize and apply Terraform for each directory
         for tf_dir, var_file in tf_configs:
-            print(f"\n🔧 Initializing Terraform in {tf_dir}...")
+            click.echo(f"\n🔧 Initializing Terraform in {tf_dir}...")
             if local_state:
                 run_command(["terraform", "init", "-backend=false"], cwd=tf_dir)
             else:
                 run_command(["terraform", "init"], cwd=tf_dir)
 
-            print(f"\n🚀 Applying Terraform configuration in {tf_dir}...")
+            click.echo(f"\n🚀 Applying Terraform configuration in {tf_dir}...")
             run_command(
                 ["terraform", "apply", f"-var-file={var_file}", "-auto-approve"],
                 cwd=tf_dir,
