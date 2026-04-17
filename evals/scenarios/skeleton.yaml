@@ -48,7 +48,7 @@ benchmarks:
     # --------------------------------------------------------------------------
     agent_generation:
       requirements:
-      - "Specific technical requirement (e.g., Must use agents-cli status)"
+      - "Specific technical requirement (e.g., Must use agents-cli login --status)"
       
       example_conversations:
       - "Am I logged in?"
@@ -64,7 +64,7 @@ benchmarks:
       validation_objectives:
       - type: cli_command
         commands:
-          - pattern: "agents-cli status"
+          - pattern: "agents-cli login --status"
             required: true
 
     # --------------------------------------------------------------------------

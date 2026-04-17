@@ -61,8 +61,8 @@ Edit your agent logic in `app/agent.py` and test with:
 ### Code Quality
 
 ```bash
-agents-cli lint    # Ruff checks and formatting
-agents-cli test    # Run pytest (unit and integration tests)
+agents-cli lint                                # Ruff checks and formatting
+uv run pytest tests/unit tests/integration     # Run unit and integration tests
 ```
 
 ### Package Management

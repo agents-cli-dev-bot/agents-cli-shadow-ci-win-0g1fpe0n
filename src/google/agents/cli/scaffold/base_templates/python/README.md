@@ -82,7 +82,6 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 | `uv run pytest tests/unit tests/integration` | Run unit and integration tests                                                        |
 {%- if cookiecutter.deployment_target in ('cloud_run', 'gke') %}
 | `agents-cli deploy`  | Deploy agent to {{ 'GKE' if cookiecutter.deployment_target == 'gke' else 'Cloud Run' }}                                                                   |
-| `agents-cli serve`   | Launch local development server with hot-reload                                             |
 {%- elif cookiecutter.deployment_target == 'agent_engine' %}
 | `agents-cli deploy`  | Deploy agent to Agent Engine                                                                |
 {%- if cookiecutter.is_adk or cookiecutter.is_a2a %}

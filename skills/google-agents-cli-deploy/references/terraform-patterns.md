@@ -135,7 +135,7 @@ agents-cli infra single-project  # Runs terraform apply in deployment/terraform/
 
 ### Remote State (Default)
 
-By default, `setup-cicd` creates a GCS bucket for remote Terraform state:
+By default, `infra cicd` creates a GCS bucket for remote Terraform state:
 
 ```hcl
 # Auto-configured backend in deployment/terraform/cicd/backend.tf

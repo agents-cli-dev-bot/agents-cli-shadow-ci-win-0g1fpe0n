@@ -197,7 +197,7 @@ Each eval case defines a user message and session context. The eval system sends
 Run it:
 
 ```bash
-agents-cli eval
+agents-cli eval run
 ```
 
 The output shows scores for each eval case against the configured rubrics (relevance, helpfulness). A score above the threshold (default: 0.8) passes.
@@ -258,7 +258,7 @@ See the [Observability Guide](observability/index.md) for verification steps, fu
 | `agents-cli playground` | Started the ADK playground for interactive testing |
 | `agents-cli run "..."` | Tested the agent from the terminal |
 | Edited `agent.py` | Customized the persona and added a tool |
-| `agents-cli eval` | Validated agent behavior with structured evaluations |
+| `agents-cli eval run` | Validated agent behavior with structured evaluations |
 | `agents-cli deploy` | Deployed the agent to Google Cloud |
 | Trace explorer + content logs | Verified tracing and set up prompt-response logging |
 

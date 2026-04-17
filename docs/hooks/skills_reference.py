@@ -27,7 +27,6 @@ Skills are context files installed to coding agents (Gemini CLI, Claude Code, Gi
 ```bash
 agents-cli setup      # Install all skills
 agents-cli update     # Reinstall / update skills
-agents-cli remove     # Remove skills
 ```
 
 ---

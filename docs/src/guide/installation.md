@@ -101,11 +101,7 @@ agents-cli update
 | `pipx` | `pipx uninstall google-agents-cli` |
 | `pip` (in venv) | `pip uninstall google-agents-cli` |
 
-To also remove skills from your coding agents:
-
-```bash
-agents-cli remove
-```
+Skills installed via `agents-cli setup` are managed by your coding agent's plugin system — uninstall them through that agent's UI or settings (e.g., remove the `google-agents-cli-*` skills from your coding agent's skills directory).
 
 ---
 

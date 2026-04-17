@@ -45,9 +45,11 @@ src/google/agents/cli/
 │
 ├── dev/                     # Development commands (thin wrappers)
 │   ├── cmd_playground.py    # agents-cli playground — start local playground
-│   ├── cmd_run.py           # agents-cli run — run agent with a single prompt
 │   ├── cmd_lint.py          # agents-cli lint — ruff check + format
 │   └── cmd_install.py       # agents-cli install — uv sync
+│
+├── run/                     # Run command
+│   └── cmd_run.py           # agents-cli run — run agent with a single prompt
 │
 ├── data/                    # Data/RAG commands
 │   ├── _helpers.py             # Shared helpers (resolve_project_id, require_rag_project, …)

@@ -135,7 +135,7 @@ No. **`agents-cli` is a tool *for* coding agents, not a coding agent itself.** I
 [ADK](https://adk.dev) is an agent framework. `agents-cli` gives your coding agent the skills and tools to build, evaluate, and deploy ADK agents end-to-end.
 
 **Do I need Google Cloud?**<br>
-For local development (`init`, `run`, `eval`), no — you can use an [AI Studio API key](https://aistudio.google.com/apikey) to run Gemini with [ADK](https://adk.dev) locally. For deployment and cloud features, yes.
+For local development (`create`, `run`, `eval`), no — you can use an [AI Studio API key](https://aistudio.google.com/apikey) to run Gemini with [ADK](https://adk.dev) locally. For deployment and cloud features, yes.
 
 **Can I use this with an existing agent project?**<br>
 Yes. `agents-cli scaffold enhance` adds deployment and CI/CD to existing projects.
