@@ -196,7 +196,7 @@ class TestGeminiEnterpriseRegistration:
 
                 logger.info("\n🚀 Step 3: Deploying to Agent Engine")
                 run_command(
-                    ["uv", "run", "agents-cli", "deploy"],
+                    ["uv", "run", "agents-cli", "deploy", "--no-confirm-project"],
                     cwd=str(project_path),
                 )
 
@@ -419,7 +419,7 @@ class TestGeminiEnterpriseRegistration:
 
                 logger.info("\n🚀 Step 3: Deploying A2A agent to Cloud Run")
                 run_command(
-                    ["uv", "run", "agents-cli", "deploy"],
+                    ["uv", "run", "agents-cli", "deploy", "--no-confirm-project"],
                     cwd=str(project_path),
                 )
 
