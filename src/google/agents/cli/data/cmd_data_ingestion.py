@@ -31,6 +31,11 @@ from google.agents.cli.data._helpers import (
 @click.option("--project", default=None, help="GCP project ID.")
 @click.option("--region", default=None, help="GCP region.")
 @click.option(
+    "--vector-search-location",
+    default="us-central1",
+    help="Vector Search 2.0 location (defaults to us-central1). Also sets the BQ ingestion dataset region to keep it colocated with the collection.",
+)
+@click.option(
     "--collection-id", default=None, help="Collection ID for the data connector."
 )
 @click.option(
@@ -39,12 +44,17 @@ from google.agents.cli.data._helpers import (
     default=False,
     help="Submit pipeline to Vertex AI Pipelines instead of running locally.",
 )
-def cmd_data_ingestion(project, region, collection_id, remote):
+def cmd_data_ingestion(project, region, vector_search_location, collection_id, remote):
     """Run data ingestion for RAG agents.
 
     \b
     For vertex_ai_vector_search: submits the ingestion pipeline.
     For vertex_ai_search: syncs the data connector.
+
+    \b
+    Regions: --vector-search-location (defaults to us-central1) sets
+    both the Vector Search collection region and the BQ ingestion
+    dataset region, kept colocated to avoid cross-region data movement.
     """
     chdir_project_root()
     cfg = read_project_config()
@@ -84,6 +94,8 @@ def cmd_data_ingestion(project, region, collection_id, remote):
             project_id,
             "--region",
             region,
+            "--vector-search-location",
+            vector_search_location,
             "--collection-id",
             collection_id,
         ]
