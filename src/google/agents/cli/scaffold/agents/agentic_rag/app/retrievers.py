@@ -75,7 +75,7 @@ def search_collection(
         semantic_search=vectorsearch_v1beta.SemanticSearch(
             search_text=query,
             search_field="text_embedding",
-            task_type="QUESTION_ANSWERING",
+            task_type="RETRIEVAL_QUERY",
             top_k=top_k,
             output_fields=vectorsearch_v1beta.OutputFields(
                 data_fields=["question_id", "text_chunk", "full_text_md"]

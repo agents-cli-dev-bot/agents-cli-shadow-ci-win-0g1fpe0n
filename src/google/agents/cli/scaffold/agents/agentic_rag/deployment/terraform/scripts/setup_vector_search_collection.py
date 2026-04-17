@@ -27,7 +27,7 @@ Idempotent: checks if the collection already exists before creating.
 The collection is configured with:
   - Data schema: question_id (string), text_chunk (string), full_text_md (string)
   - Vector schema: text_embedding with auto-embedding config
-    (gemini-embedding-001, 768 dims, task_type=RETRIEVAL_DOCUMENT)
+    (gemini-embedding-001, 3072 dims, task_type=RETRIEVAL_DOCUMENT)
 """
 
 import sys
@@ -74,7 +74,7 @@ def main(project_id: str, location: str, collection_id: str) -> None:
             "vector_schema": {
                 "text_embedding": {
                     "dense_vector": {
-                        "dimensions": 768,
+                        "dimensions": 3072,
                         "vertex_embedding_config": {
                             "model_id": "gemini-embedding-001",
                             "text_template": "{text_chunk}",
