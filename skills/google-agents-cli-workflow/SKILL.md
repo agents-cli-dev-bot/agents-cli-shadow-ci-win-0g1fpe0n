@@ -169,7 +169,7 @@ If the user asks for interactive testing, suggest `agents-cli playground` — it
 
 For ADK API patterns and code examples, use `/google-agents-cli-adk-code`.
 
-> **NEVER write pytest tests that assert on LLM output content** (e.g., checking for keywords in responses, verifying persona, validating tone). LLM outputs are non-deterministic — these tests are flaky by nature and belong in eval, not pytest. Use `agents-cli run` for quick checks and `agents-cli eval` for systematic validation.
+> **NEVER write pytest tests that assert on LLM output content** (e.g., checking for keywords in responses, verifying persona, validating tone). LLM outputs are non-deterministic — these tests are flaky by nature and belong in eval, not pytest. Use `agents-cli run` for quick checks and `agents-cli eval run` for systematic validation.
 
 ## Phase 3.5: Provision Datastore (RAG projects only)
 
@@ -184,15 +184,15 @@ It contains the evalset schema, config format, and critical gotchas. Do NOT skip
 
 **Do NOT skip this phase.** After building the agent, you MUST proceed to evaluation. Do NOT write pytest tests to validate agent behavior — that is what eval is for.
 
-**`uv run pytest` vs `agents-cli eval` — know the difference:**
+**`uv run pytest` vs `agents-cli eval run` — know the difference:**
 - **`uv run pytest`** — Tests *code correctness*: imports work, functions return expected types, API contracts hold. Does NOT test whether the agent behaves well.
-- **`agents-cli eval`** — Tests *agent behavior*: response quality, tool usage, persona consistency, safety compliance. This is what validates your agent actually works.
+- **`agents-cli eval run`** — Tests *agent behavior*: response quality, tool usage, persona consistency, safety compliance. This is what validates your agent actually works.
 - **`agents-cli run "prompt"`** — Quick one-off smoke test during development. Use this for fast iteration, not pytest.
 
 **NEVER write pytest tests that check LLM response content** (e.g., asserting pirate keywords appear, checking if the agent mentions allergies). LLM outputs are non-deterministic. Use eval with LLM-as-judge criteria instead.
 
 1. **Start small**: Begin with 1-2 sample eval cases, not a full suite
-2. Run evaluations: `agents-cli eval`
+2. Run evaluations: `agents-cli eval run`
 3. Discuss results with the user
 4. Fix issues and iterate on the core cases first
 5. Only after core cases pass, add edge cases and new scenarios
@@ -364,10 +364,10 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 
 | Command | Purpose |
 |---|---|
-| `agents-cli eval` | Run evaluation against evalsets |
-| `agents-cli eval --evalset F` | Run a specific evalset |
-| `agents-cli eval --all` | Run all evalsets |
-| `agents-cli compare BASE CAND` | Compare two eval result files |
+| `agents-cli eval run` | Run evaluation against evalsets |
+| `agents-cli eval run --evalset F` | Run a specific evalset |
+| `agents-cli eval run --all` | Run all evalsets |
+| `agents-cli eval compare BASE CAND` | Compare two eval result files |
 
 ### Deployment & Infrastructure
 

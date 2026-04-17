@@ -50,7 +50,7 @@ class TestEvalCommand:
             patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["eval", "--evalset", "my_evalset.json"])
+            runner.invoke(main, ["eval", "run", "--evalset", "my_evalset.json"])
             call_args = mock_run.call_args[0][0]
             assert "adk" in call_args
             assert "eval" in call_args
@@ -66,7 +66,7 @@ class TestEvalCommand:
             patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["eval"])
+            result = runner.invoke(main, ["eval", "run"])
             assert result.exit_code != 0
 
     def test_eval_all_globs_evalsets(self):
@@ -86,7 +86,7 @@ class TestEvalCommand:
             ),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["eval", "--all"])
+            runner.invoke(main, ["eval", "run", "--all"])
             call_args = mock_run.call_args[0][0]
             assert "adk" in call_args
             assert "eval" in call_args
@@ -95,7 +95,7 @@ class TestEvalCommand:
 class TestCompareCommand:
     def test_compare_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["compare", "--help"])
+        result = runner.invoke(main, ["eval", "compare", "--help"])
         assert result.exit_code == 0
         assert "Compare" in result.output
 
@@ -107,7 +107,7 @@ class TestCompareCommand:
         fs.create_file(cand_file, contents=json.dumps({"score": 0.9, "metric": "ok"}))
 
         runner = CliRunner()
-        result = runner.invoke(main, ["compare", base_file, cand_file])
+        result = runner.invoke(main, ["eval", "compare", base_file, cand_file])
         assert result.exit_code == 0
         data = json.loads(result.output.strip())
         assert "differences" in data
@@ -123,7 +123,7 @@ class TestCompareCommand:
         fs.create_file(cand_file, contents=content)
 
         runner = CliRunner()
-        result = runner.invoke(main, ["compare", base_file, cand_file])
+        result = runner.invoke(main, ["eval", "compare", base_file, cand_file])
         assert result.exit_code == 0
         data = json.loads(result.output.strip())
         assert data["differences"] == {}

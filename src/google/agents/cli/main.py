@@ -144,9 +144,23 @@ main.add_command(cmd_install, "install")
 # Data commands
 main.add_command(cmd_data_ingestion, "data-ingestion")
 
+
 # Eval commands
-main.add_command(cmd_eval, "eval")
-main.add_command(cmd_compare, "compare")
+@click.group("eval")
+def eval_group():
+    """Evaluate agents and compare results.
+
+    \b
+    Subcommands:
+      run      Run agent evaluations
+      compare  Compare two eval result JSON files
+    """
+    pass
+
+
+eval_group.add_command(cmd_eval, "run")
+eval_group.add_command(cmd_compare, "compare")
+main.add_command(eval_group)
 
 # Deploy commands
 main.add_command(cmd_deploy, "deploy")

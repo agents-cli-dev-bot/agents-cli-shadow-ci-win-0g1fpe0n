@@ -21,9 +21,9 @@ by the CLI — for debugging, customization, or edge cases — use these directl
 
 | `agents-cli` command | Underlying command |
 |---|---|
-| `agents-cli eval` | `uv run adk eval ./{agent_dir} {evalset} --config_file_path {config}` |
-| `agents-cli eval --evalset PATH` | `uv run adk eval ./{agent_dir} PATH --config_file_path {default_config}` |
-| `agents-cli eval --all` | `uv run adk eval ./{agent_dir} {each_evalset} --config_file_path {config}` for each `.evalset.json` in `tests/eval/evalsets/` |
+| `agents-cli eval run` | `uv run adk eval ./{agent_dir} {evalset} --config_file_path {config}` |
+| `agents-cli eval run --evalset PATH` | `uv run adk eval ./{agent_dir} PATH --config_file_path {default_config}` |
+| `agents-cli eval run --all` | `uv run adk eval ./{agent_dir} {each_evalset} --config_file_path {config}` for each `.evalset.json` in `tests/eval/evalsets/` |
 
 For advanced eval control, use `adk eval` directly:
 ```bash

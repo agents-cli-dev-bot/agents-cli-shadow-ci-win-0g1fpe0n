@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""agents-cli eval command — run agent evaluations."""
+"""agents-cli eval run command — run agent evaluations."""
 
 import glob as globmod
 import os
@@ -30,7 +30,7 @@ _DEFAULT_EVALSET = "tests/eval/evalsets/basic.evalset.json"
 _DEFAULT_CONFIG = "tests/eval/eval_config.json"
 
 
-@click.command("eval")
+@click.command("run")
 @click.option(
     "--evalset",
     default=None,

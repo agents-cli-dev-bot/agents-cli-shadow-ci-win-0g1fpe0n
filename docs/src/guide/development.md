@@ -79,7 +79,7 @@ Add and remove dependencies with [uv](https://docs.astral.sh/uv/):
 Run structured evaluations to validate agent behavior. This uses the [ADK eval CLI](https://google.github.io/adk-docs/evaluate/) under the hood.
 
 ```bash
-agents-cli eval
+agents-cli eval run
 ```
 
 Expect **5-10+ iterations** of the eval-fix loop before your agent consistently passes. Start with 1-2 core eval cases, fix failures, then expand coverage.

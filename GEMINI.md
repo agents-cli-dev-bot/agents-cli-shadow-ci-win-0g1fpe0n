@@ -54,8 +54,8 @@ src/google/agents/cli/
 │   └── cmd_data_ingestion.py   # agents-cli data-ingestion
 │
 ├── eval/                    # Evaluation commands
-│   ├── cmd_eval.py          # agents-cli eval
-│   └── cmd_compare.py       # agents-cli compare
+│   ├── cmd_eval.py          # agents-cli eval run
+│   └── cmd_compare.py       # agents-cli eval compare
 │
 ├── deploy/                  # Deployment commands
 │   ├── cmd_deploy.py        # agents-cli deploy — dispatches by deployment_target
@@ -155,8 +155,8 @@ agents-cli run "prompt"       # Run agent with a single prompt
 agents-cli install            # Install project dependencies
 agents-cli lint               # Run linting (ruff)
 agents-cli info               # Show project config and CLI version
-agents-cli eval               # Run evaluations
-agents-cli compare            # Compare two eval result files
+agents-cli eval run           # Run evaluations
+agents-cli eval compare       # Compare two eval result files
 agents-cli deploy             # Deploy agent
 agents-cli infra single-project  # Provision single-project infrastructure
 agents-cli infra cicd         # Set up CI/CD pipeline
