@@ -2,7 +2,7 @@
 
 *For beginners who want to build, evaluate, and deploy an agent using a coding agent.*
 
-This tutorial shows the full agents-cli experience — you talk to your coding agent, and it builds, evaluates, and deploys an ADK agent for you.
+This tutorial shows the full Agents CLI in Agent Platform experience — you talk to your coding agent, and it builds, evaluates, and deploys an ADK agent for you.
 
 You'll build a **caveman compressor**: an agent that takes verbose text and grunts it down to terse, caveman-style summaries. Inspired by [caveman](https://github.com/JuliusBrussee/caveman).
 

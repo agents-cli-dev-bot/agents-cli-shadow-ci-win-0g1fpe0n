@@ -1,13 +1,13 @@
 # Getting Started
 
-**agents-cli** is a CLI and skills package for building, evaluating, and deploying AI agents on Google Cloud. Agents are built with Google's [Agent Development Kit (ADK)](https://google.github.io/adk-docs/) — agents-cli handles everything around it: scaffolding, evaluation, deployment, and observability.
+**Agents CLI in Agent Platform** is a CLI and skills package for building, evaluating, and deploying AI agents on Google Cloud. Agents are built with Google's [Agent Development Kit (ADK)](https://google.github.io/adk-docs/) — Agents CLI handles everything around it: scaffolding, evaluation, deployment, and observability.
 
 It works two ways:
 
 1. **With a coding agent** — install skills into Gemini CLI, Claude Code, Codex, or others. Your coding agent uses them to make the right decisions at every step.
 2. **Without a coding agent** — run CLI commands directly from your terminal. Every command works standalone.
 
-agents-cli bundles **7 skills** that give your coding agent deep knowledge across the full ADK lifecycle:
+Agents CLI bundles **7 skills** that give your coding agent deep knowledge across the full ADK lifecycle:
 
 | Skill | What your coding agent learns |
 |-------|-------------------------------|
@@ -50,7 +50,7 @@ This installs the CLI and context-aware skills for your coding agent.
 
 ## Authenticate
 
-If you're already authenticated with `gcloud`, it just works — agents-cli picks up your Application Default Credentials automatically.
+If you're already authenticated with `gcloud`, it just works — Agents CLI picks up your Application Default Credentials automatically.
 
 Otherwise, the quickest option is a Gemini API key from [AI Studio](https://aistudio.google.com/apikey):
 
@@ -78,7 +78,7 @@ See [Authentication](authentication.md) for full details.
         /skills
         ```
 
-        You should see `google-agents-cli-workflow` and other agents-cli skills listed.
+        You should see `google-agents-cli-workflow` and other Agents CLI skills listed.
 
     3. **Ask it to build something**
 
@@ -102,7 +102,7 @@ See [Authentication](authentication.md) for full details.
         /skills
         ```
 
-        You should see `google-agents-cli-workflow` and other agents-cli skills listed.
+        You should see `google-agents-cli-workflow` and other Agents CLI skills listed.
 
     3. **Ask it to build something**
 
@@ -122,7 +122,7 @@ See [Authentication](authentication.md) for full details.
 
     2. **Verify skills are installed**
 
-        Check that agents-cli skills are available in your environment.
+        Check that Agents CLI skills are available in your environment.
 
     3. **Ask it to build something**
 
@@ -140,7 +140,7 @@ See [Authentication](authentication.md) for full details.
 
     2. **Verify skills are installed**
 
-        Check that agents-cli skills are available in your environment.
+        Check that Agents CLI skills are available in your environment.
 
     3. **Ask it to build something**
 
@@ -152,7 +152,7 @@ See [Authentication](authentication.md) for full details.
 
 === "Any Other Agent"
 
-    agents-cli works with any coding agent that supports [skills](https://agentskills.io/what-are-skills).
+    Agents CLI works with any coding agent that supports [skills](https://agentskills.io/what-are-skills).
 
     1. **Install skills**
 
@@ -162,7 +162,7 @@ See [Authentication](authentication.md) for full details.
 
     2. **Verify skills are visible**
 
-        Check that your agent can see `google-agents-cli-workflow` and other agents-cli skills. Most agents expose this via a `/skills` command or settings panel.
+        Check that your agent can see `google-agents-cli-workflow` and other Agents CLI skills. Most agents expose this via a `/skills` command or settings panel.
 
     3. **Ask it to build something**
 

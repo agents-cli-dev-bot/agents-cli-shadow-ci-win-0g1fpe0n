@@ -21,6 +21,8 @@ theme:
   name: material
   logo: assets/logo_sm.png
   favicon: assets/logo_sm.png
+  icon:
+    repo: octicons/mark-github-16
   font:
     text: Inter
     code: JetBrains Mono

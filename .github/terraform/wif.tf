@@ -36,12 +36,13 @@ resource "google_service_account_iam_binding" "ci" {
 
   role    = "roles/iam.workloadIdentityUser"
   members = [
-    # Workflows from pull requests can use the CI service account.
-    # IMPORTANT: This includes changes to the workflow that the user has made
-    # in their branch or fork. This must be treated as untrusted input and
-    # should not be granted access to any resources other than those needed
-    # to complete CI runs.
+    # Pull requests and manual workflow_dispatch runs from this repo can use
+    # the CI service account. The workflow file is taken from the source
+    # branch in both cases, so any repo contributor can effectively run with
+    # this SA's permissions. Keep them resource-scoped (e.g. Cloud Run deploys
+    # of the docs preview service) rather than broad project admin.
     "${local.wif_base_principal}:pull_request",
+    "${local.wif_base_principal}:workflow_dispatch",
   ]
 }
 
@@ -54,6 +55,51 @@ resource "google_project_iam_member" "ci-vertex-role" {
 resource "google_project_iam_member" "ci-logging-role" {
   project = local.project_id
   role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.ci.email}"
+}
+
+# ---------- Docs preview deploy (PR-only) ----------
+#
+# The CI SA can deploy tagged, no-traffic revisions of the agents-cli-docs
+# Cloud Run service so PR workflows can publish docs previews. Permissions are
+# resource-scoped where possible to keep the blast radius limited even if a PR
+# author modifies the workflow that uses them.
+#
+# Residual risk: a hostile PR could deploy arbitrary container source under
+# the agents-cli-docs *.run.app domain (any tag, including the default tag if
+# they removed --no-traffic). It cannot affect other Cloud Run services or
+# other resources in the project.
+
+# Deploy revisions of the docs service.
+resource "google_cloud_run_v2_service_iam_member" "ci_docs_run_developer" {
+  project  = local.project_id
+  location = "us-central1"
+  name     = "agents-cli-docs"
+  role     = "roles/run.developer"
+  member   = "serviceAccount:${google_service_account.ci.email}"
+}
+
+# Act-as the default compute SA, which is both the Cloud Build builder
+# (for --source builds) and the runtime SA for the docs Cloud Run service.
+resource "google_service_account_iam_member" "ci_default_compute_user" {
+  service_account_id = "projects/${local.project_id}/serviceAccounts/${data.google_project.cicd.number}-compute@developer.gserviceaccount.com"
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.ci.email}"
+}
+
+# Submit Cloud Build builds used by `gcloud run deploy --source`.
+resource "google_project_iam_member" "ci_cloudbuild_editor" {
+  project = local.project_id
+  role    = "roles/cloudbuild.builds.editor"
+  member  = "serviceAccount:${google_service_account.ci.email}"
+}
+
+# Upload source archives that Cloud Build reads. Project-scoped because gcloud
+# creates the staging bucket on first use; the default compute SA already has
+# read access (granted in cd.tf).
+resource "google_project_iam_member" "ci_storage_object_admin" {
+  project = local.project_id
+  role    = "roles/storage.objectAdmin"
   member  = "serviceAccount:${google_service_account.ci.email}"
 }
 

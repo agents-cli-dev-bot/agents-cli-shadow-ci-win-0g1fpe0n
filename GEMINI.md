@@ -1,6 +1,6 @@
 # agents-cli — AI Coding Agent Guide
 
-> **Scope**: This document is for AI coding agents contributing to the **agents-cli repository itself** (the CLI tool that scaffolds, develops, evaluates, and deploys ADK agents). For guidance on working with **generated projects**, see the bundled skills under `skills/`.
+> **Scope**: This document is for AI coding agents contributing to the **Agents CLI in Agent Platform** repository itself (the CLI tool that scaffolds, develops, evaluates, and deploys ADK agents). For guidance on working with **generated projects**, see the bundled skills under `skills/`.
 
 ---
 

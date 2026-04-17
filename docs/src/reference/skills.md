@@ -18,25 +18,25 @@ It provides a quick reference for agent types, tool definitions, orchestration p
 
 ## `google-agents-cli-deploy`
 
-Covers deployment workflows, service accounts, rollback, and production infrastructure.
+Covers deployment workflows, service accounts, rollback, and production infrastructure. Part of the Google ADK (Agent Development Kit) skills suite.
 
 ---
 
 ## `google-agents-cli-eval`
 
-Covers eval metrics, evalset schema, LLM-as-judge, tool trajectory scoring, and common failure causes.
+Covers eval metrics, evalset schema, LLM-as-judge, tool trajectory scoring, and common failure causes. Part of the Google ADK (Agent Development Kit) skills suite.
 
 ---
 
 ## `google-agents-cli-observability`
 
-Covers Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
+Covers Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting. Part of the Google ADK (Agent Development Kit) skills suite.
 
 ---
 
 ## `google-agents-cli-publish`
 
-Covers ADK vs A2A registration modes, programmatic and interactive usage, flag reference, auto-detection from deployment metadata, and troubleshooting.
+Covers ADK vs A2A registration modes, programmatic and interactive usage, flag reference, auto-detection from deployment metadata, and troubleshooting. Part of the Google ADK (Agent Development Kit) skills suite.
 
 ---
 

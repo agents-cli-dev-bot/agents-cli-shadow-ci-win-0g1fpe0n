@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/src/assets/logo_sm.png" alt="agents-cli logo" width="120" />
-  <h1>agents-cli</h1>
-  <p>Skills and CLI for building agents on Google Cloud.</p>
+  <h1><code>agents-cli</code></h1>
+  <p>The CLI and skills for building agents on Gemini Enterprise Agent Platform.</p>
 
   <p>
     <a href="#get-started">Get Started</a> &nbsp;&nbsp;|&nbsp;&nbsp;
@@ -16,9 +16,9 @@
 
 ---
 
-Turn your favorite coding assistant into an expert at building and deploying agents.
+Turn your favorite coding assistant into an expert at building and deploying agents on Google Cloud.
 
-**agents-cli** provides the skills and CLI to build, evaluate, and deploy enterprise-grade agents on Google Cloud — so you don't have to learn every CLI and service yourself.
+**Agents CLI in Agent Platform** (`agents-cli`) gives your coding agent the skills and commands to build, scale, govern, and optimize enterprise-grade agents — so you don't have to learn every CLI and service yourself.
 
 **Works seamlessly with:**
 [Gemini CLI](https://github.com/google-gemini/gemini-cli) &nbsp;•&nbsp; [Claude Code](https://docs.anthropic.com/en/docs/claude-code) &nbsp;•&nbsp; [Codex](https://github.com/openai/codex) &nbsp;•&nbsp; [Antigravity](https://antigravity.google/) &nbsp;•&nbsp; *and any other coding agent.*
@@ -122,17 +122,17 @@ See the [full tutorial](https://google.github.io/agents-cli/guide/quickstart-tut
 
 ## Architecture
 
-The Google Cloud agent stack that agents-cli builds on:
+The Google Cloud agent stack that `agents-cli` builds on:
 
 ![Architecture](docs/src/assets/architecture.png "Architecture")
 
 ## FAQ
 
 **Is this an alternative to Gemini CLI, Claude Code, or Codex?**<br>
-No. **agents-cli is a tool *for* coding agents, not a coding agent itself.** It provides the CLI commands and skills that make your coding agent better at building, evaluating, and deploying ADK agents on Google Cloud.
+No. **`agents-cli` is a tool *for* coding agents, not a coding agent itself.** It provides the CLI commands and skills that make your coding agent better at building, evaluating, and deploying ADK agents on Google Cloud.
 
 **How is this different from just using `adk` directly?**<br>
-[ADK](https://adk.dev) is an agent framework. agents-cli gives your coding agent the skills and tools to build, evaluate, and deploy ADK agents end-to-end.
+[ADK](https://adk.dev) is an agent framework. `agents-cli` gives your coding agent the skills and tools to build, evaluate, and deploy ADK agents end-to-end.
 
 **Do I need Google Cloud?**<br>
 For local development (`init`, `run`, `eval`), no — you can use an [AI Studio API key](https://aistudio.google.com/apikey) to run Gemini with [ADK](https://adk.dev) locally. For deployment and cloud features, yes.
@@ -140,12 +140,12 @@ For local development (`init`, `run`, `eval`), no — you can use an [AI Studio 
 **Can I use this with an existing agent project?**<br>
 Yes. `agents-cli scaffold enhance` adds deployment and CI/CD to existing projects.
 
-**Can I use agents-cli without a coding agent?**<br>
+**Can I use `agents-cli` without a coding agent?**<br>
 Yes. The CLI works standalone — you can run `agents-cli scaffold`, `eval`, `deploy`, and every other command directly from your terminal. The skills just make it easier for coding agents to do it for you.
 
 ## Feedback
 
-We value your input — it helps us improve agents-cli for the community.
+We value your input — it helps us improve `agents-cli` for the community.
 
 - **Issues & suggestions:** [raise an issue](https://github.com/google/agents-cli/issues) on GitHub
 - **Share your experience:** reach out at <a href="mailto:agents-cli@google.com">agents-cli@google.com</a>
@@ -156,4 +156,4 @@ Found a bug or have a suggestion? [Open an issue](https://github.com/google/agen
 
 ## Terms of Service
 
-agents-cli leverages Google Cloud APIs. When you deploy agents, you'll be deploying resources in your own Google Cloud project and will be responsible for those resources. Please review the [Google Cloud Service Terms](https://cloud.google.com/terms/service-terms) for details.
+`agents-cli` leverages Google Cloud APIs. When you deploy agents, you'll be deploying resources in your own Google Cloud project and will be responsible for those resources. Please review the [Google Cloud Service Terms](https://cloud.google.com/terms/service-terms) for details.

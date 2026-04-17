@@ -1,6 +1,6 @@
 # Installation
 
-*For new users setting up agents-cli on their machine for the first time.*
+*For new users setting up Agents CLI in Agent Platform on their machine for the first time.*
 
 `agents-cli` can be installed as an isolated global tool or inside a virtual environment. The recommended method installs both the CLI and coding agent skills in one command.
 

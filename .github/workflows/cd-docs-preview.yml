@@ -1,0 +1,119 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: "Internal: Deploy Docs Preview to Cloud Run"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/cd-docs-preview.yml'
+      - '.github/docs/**'
+
+concurrency:
+  group: docs-preview-pr-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    if: github.event.action != 'closed'
+    runs-on: 'self-hosted'
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: |
+          uv sync --dev --locked
+          cd docs && uv sync
+
+      - name: Build MkDocs site
+        run: uv run --project docs mkdocs build -f docs/mkdocs.yml
+
+      - name: Prepare deploy context
+        run: cp .github/docs/Dockerfile site/Dockerfile
+
+      - name: Authenticate to GCP
+        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
+          service_account: 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
+
+      - name: Setup gcloud
+        uses: 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' # ratchet:google-github-actions/setup-gcloud@v3
+
+      - name: Deploy preview revision to Cloud Run
+        id: deploy
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          gcloud run deploy agents-cli-docs \
+            --source site/ \
+            --region us-central1 \
+            --project agents-cli-test-cicd-u75kiv \
+            --no-allow-unauthenticated \
+            --port 8080 \
+            --memory 256Mi \
+            --cpu 1 \
+            --min-instances 0 \
+            --max-instances 2 \
+            --tag "pr-${PR_NUMBER}" \
+            --no-traffic \
+            --quiet
+          PREVIEW_URL=$(gcloud run services describe agents-cli-docs \
+            --region us-central1 \
+            --project agents-cli-test-cicd-u75kiv \
+            --format="value(status.traffic[?tag=='pr-${PR_NUMBER}'].url)")
+          echo "preview_url=${PREVIEW_URL}" >> "$GITHUB_OUTPUT"
+          echo "### Docs preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR ${PR_NUMBER} preview: ${PREVIEW_URL}" >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup-preview:
+    if: github.event.action == 'closed'
+    runs-on: 'self-hosted'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Authenticate to GCP
+        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
+          service_account: 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
+
+      - name: Setup gcloud
+        uses: 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' # ratchet:google-github-actions/setup-gcloud@v3
+
+      - name: Remove preview tag and revision
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          gcloud run services update-traffic agents-cli-docs \
+            --region us-central1 \
+            --project agents-cli-test-cicd-u75kiv \
+            --remove-tags "pr-${PR_NUMBER}" \
+            --quiet || echo "Tag pr-${PR_NUMBER} not present; skipping."

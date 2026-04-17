@@ -1,6 +1,6 @@
 # CLI Reference
 
-Complete reference for all `agents-cli` commands, auto-generated from source.
+Complete reference for every command in Agents CLI in Agent Platform (the `agents-cli` binary), auto-generated from source.
 
 ---
 
