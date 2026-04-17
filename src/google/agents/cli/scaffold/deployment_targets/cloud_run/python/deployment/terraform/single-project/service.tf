@@ -119,7 +119,7 @@ resource "google_cloud_run_v2_service" "app" {
         }
       }
 {%- if cookiecutter.data_ingestion %}
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
 
       env {
         name  = "DATA_STORE_ID"
@@ -130,7 +130,7 @@ resource "google_cloud_run_v2_service" "app" {
         name  = "DATA_STORE_REGION"
         value = var.data_store_region
       }
-{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
       env {
         name  = "VECTOR_SEARCH_COLLECTION"
         value = "projects/${var.project_id}/locations/${var.vector_search_location}/collections/${var.vector_search_collection_id}"

@@ -13,7 +13,7 @@
 # limitations under the License.
 
 steps:
-{%- if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
   - name: "gcr.io/cloud-builders/gcloud"
     id: deploy-data-ingestion-pipeline-staging
     entrypoint: /bin/bash
@@ -126,7 +126,7 @@ steps:
       - "-c"
       - |
         gcloud container clusters get-credentials ${_GKE_CLUSTER_NAME} --region ${_REGION} --project ${_STAGING_PROJECT_ID}
-{%- elif cookiecutter.deployment_target == 'agent_engine' %}
+{%- elif cookiecutter.deployment_target == 'agent_runtime' %}
   - name: "gcr.io/cloud-builders/gcloud"
     id: install-dependencies
     entrypoint: /bin/bash
@@ -153,7 +153,7 @@ steps:
           --project ${_STAGING_PROJECT_ID} \
           --region ${_REGION} \
           --service-account=${_APP_SERVICE_ACCOUNT_STAGING} \
-          --update-env-vars="COMMIT_SHA=${COMMIT_SHA},LOGS_BUCKET_NAME=${_LOGS_BUCKET_NAME_STAGING}{%- if cookiecutter.data_ingestion %}{%- if cookiecutter.datastore_type == "vertex_ai_search" %},DATA_STORE_ID=${_DATA_STORE_ID_STAGING},DATA_STORE_REGION=${_DATA_STORE_REGION}{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %},VECTOR_SEARCH_COLLECTION_ID=${_VECTOR_SEARCH_COLLECTION_ID},VECTOR_SEARCH_LOCATION=${_VECTOR_SEARCH_LOCATION}{%- endif %}{%- endif %}"
+          --update-env-vars="COMMIT_SHA=${COMMIT_SHA},LOGS_BUCKET_NAME=${_LOGS_BUCKET_NAME_STAGING}{%- if cookiecutter.data_ingestion %}{%- if cookiecutter.datastore_type == "agent_platform_search" %},DATA_STORE_ID=${_DATA_STORE_ID_STAGING},DATA_STORE_REGION=${_DATA_STORE_REGION}{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %},VECTOR_SEARCH_COLLECTION_ID=${_VECTOR_SEARCH_COLLECTION_ID},VECTOR_SEARCH_LOCATION=${_VECTOR_SEARCH_LOCATION}{%- endif %}{%- endif %}"
 
 
   - name: gcr.io/cloud-builders/gcloud
@@ -268,7 +268,7 @@ steps:
         _LOAD_TEST_EXIT_CODE=$$?
         kill $$PF_PID || true
         exit $$_LOAD_TEST_EXIT_CODE
-{%- elif cookiecutter.deployment_target == 'agent_engine' and cookiecutter.is_adk_live %}
+{%- elif cookiecutter.deployment_target == 'agent_runtime' and cookiecutter.is_adk_live %}
   - name: "gcr.io/cloud-builders/gcloud"
     id: load_test
     entrypoint: /bin/bash
@@ -302,7 +302,7 @@ steps:
           echo "Load test failed with exit code $$LOCUST_EXIT_CODE"
           exit $$LOCUST_EXIT_CODE
         fi
-{%- elif cookiecutter.deployment_target == 'agent_engine' %}
+{%- elif cookiecutter.deployment_target == 'agent_runtime' %}
   - name: "gcr.io/cloud-builders/gcloud"
     id: load_test
     entrypoint: /bin/bash

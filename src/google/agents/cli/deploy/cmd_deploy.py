@@ -28,9 +28,9 @@ from google.agents.cli._project import (
     require_tool,
 )
 from google.agents.cli._runner import run
-from google.agents.cli.deploy.agent_engine import (
-    check_agent_engine_operation,
-    deploy_agent_engine,
+from google.agents.cli.deploy.agent_runtime import (
+    check_agent_runtime_operation,
+    deploy_agent_runtime,
     parse_key_value_pairs,
 )
 
@@ -130,7 +130,7 @@ def cmd_deploy(
 
     \b
     Dispatches by deployment target configured in pyproject.toml:
-      agent_engine → Vertex AI Agent Engine deployment
+      agent_runtime → Agent Runtime deployment
       cloud_run    → gcloud beta run deploy
       gke          → terraform + docker build + kubectl apply
 
@@ -187,14 +187,13 @@ def cmd_deploy(
         if not click.confirm(f"Deploying to project '{project}'. Proceed?", default=True):
             raise click.ClickException("Aborted by user.")
 
-    if cfg.deployment_target == "agent_engine":
+    if cfg.deployment_target == "agent_runtime":
         if dry_run:
             click.echo(
-                f"  Would deploy to Vertex AI Agent Engine: project={project}"
-                f", region={region}"
+                f"  Would deploy to Agent Runtime: project={project}, region={region}"
             )
             return
-        deploy_agent_engine(
+        deploy_agent_runtime(
             cfg=cfg,
             project=project,
             location=region,
@@ -375,8 +374,8 @@ def _enable_cloud_run_apis(project: str | None) -> None:
 
 def _check_deploy_status(cfg: ProjectConfig, project: str, region: str) -> None:
     """Check the status of a pending --no-wait deployment."""
-    if cfg.deployment_target == "agent_engine":
-        check_agent_engine_operation(
+    if cfg.deployment_target == "agent_runtime":
+        check_agent_runtime_operation(
             cfg=cfg,
             project=project,
             location=region,
@@ -634,8 +633,8 @@ def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
 
 def _list_deployments(cfg: ProjectConfig, project: str | None, region: str) -> None:
     """List existing deployments for the current project's deployment target."""
-    if cfg.deployment_target == "agent_engine":
-        _list_agent_engine_deployments(project, region)
+    if cfg.deployment_target == "agent_runtime":
+        _list_agent_runtime_deployments(project, region)
     elif cfg.deployment_target == "cloud_run":
         _list_cloud_run_deployments(project, region)
     elif cfg.deployment_target == "gke":
@@ -644,8 +643,8 @@ def _list_deployments(cfg: ProjectConfig, project: str | None, region: str) -> N
         raise click.ClickException(f"Unknown deployment target: {cfg.deployment_target}")
 
 
-def _list_agent_engine_deployments(project: str | None, location: str) -> None:
-    """List Agent Engine deployments via the Vertex AI SDK."""
+def _list_agent_runtime_deployments(project: str | None, location: str) -> None:
+    """List Agent Runtime deployments via the Vertex AI SDK."""
     import warnings
 
     import google.auth
@@ -666,13 +665,13 @@ def _list_agent_engine_deployments(project: str | None, location: str) -> None:
     agents = list(client.agent_engines.list())
 
     if not agents:
-        click.echo(f"No Agent Engine deployments found in {project} ({location}).")
+        click.echo(f"No Agent Runtime deployments found in {project} ({location}).")
         return
 
     from rich.console import Console
     from rich.table import Table
 
-    table = Table(title=f"Agent Engine Deployments — {project} ({location})")
+    table = Table(title=f"Agent Runtime Deployments — {project} ({location})")
     table.add_column("Display Name", style="bold")
     table.add_column("Resource Name", style="dim")
     table.add_column("Create Time")

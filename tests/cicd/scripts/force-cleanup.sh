@@ -15,7 +15,7 @@
 # limitations under the License.
 
 # Force cleanup script for all test resources
-# This script deletes Agent Engines, Cloud SQL instances, Service Accounts, and Vector Search resources
+# This script deletes Agent Runtimes, Cloud SQL instances, Service Accounts, and Vector Search resources
 
 set -e
 
@@ -78,8 +78,8 @@ echo -e "${GREEN}  CLEANUP SEQUENCE${NC}"
 echo -e "${GREEN}═══════════════════════════════════════════════════${NC}"
 echo ""
 
-# 1. Delete Agent Engines (most likely to hit rate limits)
-run_with_retry "delete_agent_engines.py" "1/7 Deleting Agent Engines"
+# 1. Delete Agent Runtimes (most likely to hit rate limits)
+run_with_retry "delete_agent_runtimes.py" "1/7 Deleting Agent Runtimes"
 
 # 2. Delete Vector Search resources
 run_with_retry "delete_vector_search.py" "2/7 Deleting Vector Search resources"

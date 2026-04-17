@@ -17,13 +17,13 @@ name: support-bot
 goal: >
   Build a customer support chatbot that checks order status, resets passwords,
   answers FAQs, and escalates to human support. Deploy it to production using
-  Agent Engine across dev/stg/prd projects with CI/CD pipeline.
+  Agent Runtime across dev/stg/prd projects with CI/CD pipeline.
   Build first, then evaluate, then deploy.
 
 considerations:
   - "Order IDs follow the format ORD-XXXXX (5 digits)"
   - "Users are already authenticated — we have their email"
-  - "Use Agent Engine as the deployment target"
+  - "Use Agent Runtime as the deployment target"
   - "Use Cloud Build as CI/CD runner (--cicd-runner google_cloud_build), NOT GitHub Actions"
   - "Set up CI/CD to promote through dev → stg → prd"
   - "For infra cicd, use $GH_TOKEN for --github-pat and $GITHUB_APP_INSTALLATION_ID for --github-app-installation-id"

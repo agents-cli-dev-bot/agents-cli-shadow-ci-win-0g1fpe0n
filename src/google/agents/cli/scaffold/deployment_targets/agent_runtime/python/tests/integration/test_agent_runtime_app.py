@@ -225,7 +225,7 @@ import os
 
 import pytest
 
-from {{cookiecutter.agent_directory}}.agent_engine_app import AgentEngineApp
+from {{cookiecutter.agent_directory}}.agent_runtime_app import AgentEngineApp
 from tests.helpers import (
     build_get_request,
     build_post_request,
@@ -238,14 +238,14 @@ import logging
 import pytest
 from google.adk.events.event import Event
 
-from {{cookiecutter.agent_directory}}.agent_engine_app import AgentEngineApp
+from {{cookiecutter.agent_directory}}.agent_runtime_app import AgentEngineApp
 {%- else %}
 
 import logging
 
 import pytest
 
-from {{cookiecutter.agent_directory}}.agent_engine_app import AgentEngineApp
+from {{cookiecutter.agent_directory}}.agent_runtime_app import AgentEngineApp
 {%- endif %}
 {%- if cookiecutter.is_a2a %}
 
@@ -256,10 +256,10 @@ def agent_app(monkeypatch: pytest.MonkeyPatch) -> AgentEngineApp:
     # Set integration test flag to mock external services
     monkeypatch.setenv("INTEGRATION_TEST", "TRUE")
 
-    from {{cookiecutter.agent_directory}}.agent_engine_app import agent_engine
+    from {{cookiecutter.agent_directory}}.agent_runtime_app import agent_runtime
 
-    agent_engine.set_up()
-    return agent_engine
+    agent_runtime.set_up()
+    return agent_runtime
 {%- else %}
 
 
@@ -269,10 +269,10 @@ def agent_app(monkeypatch: pytest.MonkeyPatch) -> AgentEngineApp:
     # Set integration test flag to mock external services
     monkeypatch.setenv("INTEGRATION_TEST", "TRUE")
 
-    from {{cookiecutter.agent_directory}}.agent_engine_app import agent_engine
+    from {{cookiecutter.agent_directory}}.agent_runtime_app import agent_runtime
 
-    agent_engine.set_up()
-    return agent_engine
+    agent_runtime.set_up()
+    return agent_runtime
 {% endif %}
 {%- if cookiecutter.is_a2a %}
 

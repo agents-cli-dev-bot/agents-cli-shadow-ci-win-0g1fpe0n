@@ -29,7 +29,7 @@ REMOTE_URL = "adk@academic-research"
 def _run_remote_templating_test(
     project_name: str,
     skip_version_lock: bool = False,
-    deployment_target: str = "agent_engine",
+    deployment_target: str = "agent_runtime",
     base_template: str | None = None,
     verify_app_injection: bool = True,
 ) -> None:
@@ -38,7 +38,7 @@ def _run_remote_templating_test(
     Args:
         project_name: Name for the generated project
         skip_version_lock: If True, set ACLI_SKIP_VERSION_LOCK=1 to use local ACLI
-        deployment_target: Deployment target (agent_engine or cloud_run)
+        deployment_target: Deployment target (agent_runtime or cloud_run)
         base_template: Optional base template override (e.g., "adk_a2a")
         verify_app_injection: If True, verify app object exists in agent.py
     """
@@ -179,7 +179,7 @@ def test_remote_templating_adk_a2a() -> None:
     _run_remote_templating_test(
         project_name,
         skip_version_lock=True,
-        deployment_target="agent_engine",
+        deployment_target="agent_runtime",
         base_template="adk_a2a",
         verify_app_injection=True,
     )
@@ -220,7 +220,7 @@ def _run_flat_structure_test(
             "-a",
             remote_url,
             "--deployment-target",
-            "agent_engine",
+            "agent_runtime",
             "--auto-approve",
             "--skip-checks",
             "--prototype",

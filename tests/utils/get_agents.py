@@ -75,20 +75,20 @@ def get_test_combinations_to_run() -> list[tuple[str, str, list[str] | None]]:
     for agent, deployment_target in get_test_combinations():
         params: list[str] | None = None
         if agent == "agentic_rag":
-            # Add vertex_ai_search variant
+            # Add agent_platform_search variant
             params = [
                 "--datastore",
-                "vertex_ai_search",
+                "agent_platform_search",
             ]
             # Add session type for cloud_run/gke deployment
             if deployment_target in ("cloud_run", "gke"):
                 params.extend(["--session-type", "in_memory"])
             combos.append((agent, deployment_target, params))
 
-            # Add vertex_ai_vector_search variant
+            # Add agent_platform_vector_search variant
             params = [
                 "--datastore",
-                "vertex_ai_vector_search",
+                "agent_platform_vector_search",
             ]
             # Add session type for cloud_run/gke deployment
             if deployment_target in ("cloud_run", "gke"):

@@ -18,9 +18,9 @@ Integration test for Gemini Enterprise registration.
 This test validates the full workflow for both ADK and A2A agents:
 1. Templating a sample agent
 2. Installing dependencies
-3. Deploying to Agent Engine (uses gcloud default project)
+3. Deploying to Agent Runtime (uses gcloud default project)
 4. Registering with Gemini Enterprise
-5. Cleaning up (deleting Gemini Enterprise registration and Agent Engine)
+5. Cleaning up (deleting Gemini Enterprise registration and Agent Runtime)
 
 Tests:
 - ADK agent registration workflow
@@ -49,7 +49,7 @@ from google.auth import default
 from google.auth.transport.requests import Request as GoogleAuthRequest
 
 from google.agents.cli.publish.cmd_publish import (
-    parse_agent_engine_id,
+    parse_agent_runtime_id,
 )
 
 # Configure logging
@@ -125,7 +125,7 @@ class TestGeminiEnterpriseRegistration:
         Fixture that creates, deploys, and registers an ADK agent with Gemini Enterprise.
 
         Yields:
-            Tuple of (agent_engine_id, agent_resource_name, project_path)
+            Tuple of (agent_runtime_id, agent_resource_name, project_path)
         """
         gemini_app_id = os.environ.get("ID") or os.environ.get("GEMINI_ENTERPRISE_APP_ID")
         if not gemini_app_id:
@@ -137,23 +137,23 @@ class TestGeminiEnterpriseRegistration:
         logger.info("🚀 Starting Gemini Enterprise Registration Test Setup")
         logger.info("=" * 80)
 
-        existing_agent_engine_id = os.environ.get("EXISTING_AGENT_ENGINE_ID")
-        skip_deployment = existing_agent_engine_id is not None
+        existing_agent_runtime_id = os.environ.get("EXISTING_AGENT_ENGINE_ID")
+        skip_deployment = existing_agent_runtime_id is not None
 
-        agent_engine_id = None
+        agent_runtime_id = None
         agent_resource_name = None
         project_path = None
 
         try:
             if skip_deployment:
                 logger.info(
-                    f"⏩ Using existing Agent Engine ID: {existing_agent_engine_id}"
+                    f"⏩ Using existing Agent Runtime ID: {existing_agent_runtime_id}"
                 )
-                agent_engine_id = existing_agent_engine_id
+                agent_runtime_id = existing_agent_runtime_id
                 project_path = Path(TARGET_DIR) / "existing-agent"
                 os.makedirs(project_path, exist_ok=True)
 
-                metadata = {"remote_agent_engine_id": agent_engine_id}
+                metadata = {"remote_agent_runtime_id": agent_runtime_id}
                 with open(
                     project_path / "deployment_metadata.json", "w", encoding="utf-8"
                 ) as f:
@@ -177,7 +177,7 @@ class TestGeminiEnterpriseRegistration:
                         "--agent",
                         "adk",
                         "--deployment-target",
-                        "agent_engine",
+                        "agent_runtime",
                         "--output-dir",
                         TARGET_DIR,
                         "--auto-approve",
@@ -194,7 +194,7 @@ class TestGeminiEnterpriseRegistration:
                 run_command(["uv", "run", "agents-cli", "install"], cwd=str(project_path))
                 logger.info("✅ Dependencies installed")
 
-                logger.info("\n🚀 Step 3: Deploying to Agent Engine")
+                logger.info("\n🚀 Step 3: Deploying to Agent Runtime")
                 run_command(
                     ["uv", "run", "agents-cli", "deploy", "--no-confirm-project"],
                     cwd=str(project_path),
@@ -206,9 +206,11 @@ class TestGeminiEnterpriseRegistration:
                 with open(metadata_file, encoding="utf-8") as f:
                     metadata = json.load(f)
 
-                agent_engine_id = metadata.get("remote_agent_engine_id")
-                assert agent_engine_id, "Agent Engine ID not found in deployment metadata"
-                logger.info(f"✅ Agent deployed to Agent Engine: {agent_engine_id}")
+                agent_runtime_id = metadata.get("remote_agent_runtime_id")
+                assert agent_runtime_id, (
+                    "Agent Runtime ID not found in deployment metadata"
+                )
+                logger.info(f"✅ Agent deployed to Agent Runtime: {agent_runtime_id}")
 
             logger.info("\n🔗 Step 4: Registering with Gemini Enterprise")
             register_result = run_command(
@@ -245,7 +247,7 @@ class TestGeminiEnterpriseRegistration:
             if agent_resource_name:
                 logger.info(f"   Agent Resource Name: {agent_resource_name}")
 
-            yield agent_engine_id, agent_resource_name, project_path
+            yield agent_runtime_id, agent_resource_name, project_path
 
         finally:
             logger.info("\n🧹 Cleanup: Deleting deployed resources")
@@ -263,8 +265,8 @@ class TestGeminiEnterpriseRegistration:
                     credentials.refresh(auth_req)
                     access_token = credentials.token
 
-                    if agent_engine_id:
-                        project_id = agent_engine_id.split("/")[1]
+                    if agent_runtime_id:
+                        project_id = agent_runtime_id.split("/")[1]
                     else:
                         project_id = agent_resource_name.split("/")[1]
 
@@ -282,27 +284,27 @@ class TestGeminiEnterpriseRegistration:
                 except Exception as e:
                     logger.error(f"Failed to delete Gemini Enterprise registration: {e}")
 
-            if agent_engine_id and not skip_deployment:
+            if agent_runtime_id and not skip_deployment:
                 try:
-                    parsed = parse_agent_engine_id(agent_engine_id)
+                    parsed = parse_agent_runtime_id(agent_runtime_id)
                     if parsed:
                         project_id = parsed["project"]
                         location = parsed["location"]
 
                         client = vertexai.Client(project=project_id, location=location)
 
-                        logger.info(f"Deleting Agent Engine: {agent_engine_id}")
-                        client.agent_engines.delete(name=agent_engine_id)
-                        logger.info("✅ Agent Engine deleted successfully")
+                        logger.info(f"Deleting Agent Runtime: {agent_runtime_id}")
+                        client.agent_engines.delete(name=agent_runtime_id)
+                        logger.info("✅ Agent Runtime deleted successfully")
                     else:
                         logger.warning(
-                            f"Could not parse Agent Engine ID: {agent_engine_id}"
+                            f"Could not parse Agent Runtime ID: {agent_runtime_id}"
                         )
 
                 except Exception as e:
-                    logger.error(f"Failed to cleanup Agent Engine: {e}")
+                    logger.error(f"Failed to cleanup Agent Runtime: {e}")
             elif skip_deployment:
-                logger.info("⏩ Skipping Agent Engine cleanup (using existing)")
+                logger.info("⏩ Skipping Agent Runtime cleanup (using existing)")
 
             logger.info("\n" + "=" * 80)
             logger.info("✅ Cleanup Completed")
@@ -312,11 +314,11 @@ class TestGeminiEnterpriseRegistration:
         self, registered_agent: tuple[str, str | None, Path]
     ) -> None:
         """Test the full workflow of ADK agent registration with Gemini Enterprise."""
-        agent_engine_id, agent_resource_name, project_path = registered_agent
+        agent_runtime_id, agent_resource_name, project_path = registered_agent
 
-        assert agent_engine_id, "Agent Engine ID should not be empty"
-        assert "/" in agent_engine_id, "Agent Engine ID should be a resource path"
-        logger.info(f"✅ Verified Agent Engine ID: {agent_engine_id}")
+        assert agent_runtime_id, "Agent Runtime ID should not be empty"
+        assert "/" in agent_runtime_id, "Agent Runtime ID should be a resource path"
+        logger.info(f"✅ Verified Agent Runtime ID: {agent_runtime_id}")
 
         assert agent_resource_name, "Agent resource name should not be empty"
         assert "projects/" in agent_resource_name, (
@@ -332,7 +334,7 @@ class TestGeminiEnterpriseRegistration:
         logger.info("✅ Verified deployment metadata file exists")
 
         logger.info("\n" + "=" * 80)
-        logger.info("✅ ADK (Agent Engine) Gemini Enterprise Registration Test Passed")
+        logger.info("✅ ADK (Agent Runtime) Gemini Enterprise Registration Test Passed")
         logger.info("=" * 80)
 
     @pytest.fixture

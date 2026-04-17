@@ -60,7 +60,7 @@ def test_create_with_local_path(
             "--skip-checks",
             "--auto-approve",
             "--deployment-target",
-            "agent_engine",
+            "agent_runtime",
         ],
         catch_exceptions=False,
     )
@@ -162,7 +162,7 @@ def test_create_with_google_api_key(
             "test-api-key-12345",
             "--auto-approve",
             "--deployment-target",
-            "agent_engine",
+            "agent_runtime",
             "--output-dir",
             str(tmp_path),
         ],

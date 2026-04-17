@@ -145,7 +145,7 @@ def dumps(obj: Any) -> str:
         JSON string representation of the object
     """
     return json.dumps(obj, default=default_serialization)
-{%- if cookiecutter.deployment_target == 'agent_engine' %}
+{%- if cookiecutter.deployment_target == 'agent_runtime' %}
 
 
 def dumpd(obj: Any) -> Any:

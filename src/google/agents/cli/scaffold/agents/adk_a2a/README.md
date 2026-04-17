@@ -17,10 +17,10 @@ This template includes the **[A2A Protocol Inspector](https://github.com/a2aproj
 
 Use the [A2A Inspector](https://github.com/a2aproject/a2a-inspector) to validate your agent's A2A implementation.
 
-The inspector now supports both JSON-RPC 2.0 (Cloud Run) and HTTP-JSON (Agent Engine) transport protocols:
+The inspector now supports both JSON-RPC 2.0 (Cloud Run) and HTTP-JSON (Agent Runtime) transport protocols:
 
 - **Cloud Run**: Test locally at `http://localhost:8000` or connect to your deployed Cloud Run URL
-- **Agent Engine**: Must deploy first, then connect to your deployed Agent Engine URL (local testing not available)
+- **Agent Runtime**: Must deploy first, then connect to your deployed Agent Runtime URL (local testing not available)
 
 For detailed setup instructions including local and remote testing workflows, refer to the `README.md` in your generated project.
 

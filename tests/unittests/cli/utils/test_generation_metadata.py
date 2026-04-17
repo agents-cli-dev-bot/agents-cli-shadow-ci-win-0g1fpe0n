@@ -121,7 +121,7 @@ deployment_target = "cloud_run"
 session_type = "cloud_sql"
 cicd_runner = "google_cloud_build"
 include_data_ingestion = true
-datastore = "vertex_ai_search"
+datastore = "agent_platform_search"
 frontend_type = "streamlit"
 """
         pyproject_path = tmp_path / "pyproject.toml"
@@ -154,7 +154,7 @@ frontend_type = "streamlit"
         self, tmp_path: pathlib.Path
     ) -> None:
         """Test that session_type is 'none' when not specified."""
-        # agent_engine deployment - session_type is "none"
+        # agent_runtime deployment - session_type is "none"
         pyproject_content = """
 [project]
 name = "test-project"
@@ -169,7 +169,7 @@ generated_at = "2025-12-04T15:35:34.021638+00:00"
 acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
-deployment_target = "agent_engine"
+deployment_target = "agent_runtime"
 session_type = "none"
 cicd_runner = "google_cloud_build"
 include_data_ingestion = false
@@ -182,7 +182,7 @@ frontend_type = "None"
         metadata = load_acli_metadata(pyproject_path)
         create_params = metadata["create_params"]
 
-        # session_type should be "none" for agent_engine
+        # session_type should be "none" for agent_runtime
         assert create_params["session_type"] == "none"
 
     def test_metadata_datastore_none_when_data_ingestion_disabled(
@@ -239,7 +239,7 @@ deployment_target = "cloud_run"
 session_type = "cloud_sql"
 cicd_runner = "google_cloud_build"
 include_data_ingestion = true
-datastore = "vertex_ai_search"
+datastore = "agent_platform_search"
 frontend_type = "None"
 """
         pyproject_path.write_text(pyproject_content_with_ingestion)
@@ -248,7 +248,7 @@ frontend_type = "None"
         create_params = metadata["create_params"]
 
         assert create_params["include_data_ingestion"] is True
-        assert create_params["datastore"] == "vertex_ai_search"
+        assert create_params["datastore"] == "agent_platform_search"
 
 
 class TestMetadataSkipValues:
@@ -333,7 +333,7 @@ deployment_target = "cloud_run"
 session_type = "cloud_sql"
 cicd_runner = "github_actions"
 include_data_ingestion = true
-datastore = "vertex_ai_vector_search"
+datastore = "agent_platform_vector_search"
 frontend_type = "streamlit"
 """
         pyproject_path = tmp_path / "pyproject.toml"
@@ -354,14 +354,14 @@ frontend_type = "streamlit"
         assert "--cicd-runner" in cli_args
         assert "github_actions" in cli_args
         assert "--datastore" in cli_args or "-ds" in cli_args
-        assert "vertex_ai_vector_search" in cli_args
+        assert "agent_platform_vector_search" in cli_args
 
     def test_skip_value_filtered_from_cli_args(self) -> None:
         """Test that 'skip' values in create_params are not included in CLI args."""
         metadata = {
             "base_template": "adk",
             "create_params": {
-                "deployment_target": "agent_engine",
+                "deployment_target": "agent_runtime",
                 "cicd_runner": "skip",
             },
         }
@@ -371,7 +371,7 @@ frontend_type = "streamlit"
         assert "--agent" in cli_args
         assert "adk" in cli_args
         assert "--deployment-target" in cli_args
-        assert "agent_engine" in cli_args
+        assert "agent_runtime" in cli_args
         # "skip" value should be filtered out
         assert "--cicd-runner" not in cli_args
         assert "skip" not in cli_args
@@ -392,7 +392,7 @@ generated_at = "2025-12-04T15:35:34.021638+00:00"
 acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
-deployment_target = "agent_engine"
+deployment_target = "agent_runtime"
 cicd_runner = "google_cloud_build"
 include_data_ingestion = false
 frontend_type = "None"
@@ -406,7 +406,7 @@ frontend_type = "None"
         # Verify metadata can be used to determine original settings
         assert metadata["base_template"] == "adk"
         assert metadata["agent_directory"] == "custom_app"
-        assert create_params["deployment_target"] == "agent_engine"
+        assert create_params["deployment_target"] == "agent_runtime"
         assert create_params["cicd_runner"] == "google_cloud_build"
         assert create_params["include_data_ingestion"] is False
         assert create_params["frontend_type"] == "None"
@@ -487,7 +487,7 @@ class TestMetadataEnablesIdenticalRecreation:
         "agent,deployment_target,session_type,cicd_runner",
         [
             ("adk", "cloud_run", "in_memory", "google_cloud_build"),
-            ("adk", "agent_engine", None, "google_cloud_build"),
+            ("adk", "agent_runtime", None, "google_cloud_build"),
             ("adk", "cloud_run", "cloud_sql", "github_actions"),
         ],
     )

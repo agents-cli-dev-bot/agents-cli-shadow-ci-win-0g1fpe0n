@@ -21,7 +21,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Imports documents from GCS into a Vertex AI Search data store.
+"""Imports documents from GCS into a Agent Platform Search data store.
 
 Uses the ImportDocuments API to sync files from the GCS bucket configured
 in the data connector into the associated data store.

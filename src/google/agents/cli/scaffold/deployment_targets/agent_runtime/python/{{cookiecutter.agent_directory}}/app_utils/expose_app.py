@@ -57,11 +57,11 @@ logging.basicConfig(level=logging.INFO)
 # Initialize default configuration
 app.state.config = {
     "use_remote_agent": False,
-    "remote_agent_engine_id": None,
+    "remote_agent_runtime_id": None,
     "project_id": None,
     "location": "us-east1",
     "local_agent_path": "..agent.root_agent",
-    "agent_engine_object_path": "..agent_engine_app.agent_engine",
+    "agent_runtime_object_path": "..agent_runtime_app.agent_runtime",
 }
 
 
@@ -71,25 +71,25 @@ class WebSocketToQueueAdapter:
     def __init__(
         self,
         websocket: WebSocket,
-        agent_engine: Any = None,
+        agent_runtime: Any = None,
         remote_config: dict[str, Any] | None = None,
     ):
         """Initialize the adapter.
 
         Args:
             websocket: The client websocket connection
-            agent_engine: The agent engine instance with bidi_stream_query method (None if using remote)
-            remote_config: Remote agent engine configuration (project_id, location, remote_agent_engine_id)
+            agent_runtime: The agent engine instance with bidi_stream_query method (None if using remote)
+            remote_config: Remote agent engine configuration (project_id, location, remote_agent_runtime_id)
         """
         self.websocket = websocket
-        self.agent_engine = agent_engine
+        self.agent_runtime = agent_runtime
         self.remote_config = remote_config
         self.input_queue: asyncio.Queue[dict] = asyncio.Queue()
         self.first_message = True
 
-    def _transform_remote_agent_engine_response(self, response: dict) -> dict:
-        """Transform remote Agent Engine bidiStreamOutput to ADK Event format for frontend."""
-        # Check if this is a remote Agent Engine bidiStreamOutput
+    def _transform_remote_agent_runtime_response(self, response: dict) -> dict:
+        """Transform remote Agent Runtime bidiStreamOutput to ADK Event format for frontend."""
+        # Check if this is a remote Agent Runtime bidiStreamOutput
         bidi_output = response.get("bidiStreamOutput")
         if not bidi_output:
             # Not a remote agent engine response, return as-is
@@ -150,10 +150,10 @@ class WebSocketToQueueAdapter:
                 logging.error(f"Error receiving from client: {e!s}")
                 break
 
-    async def run_agent_engine(self) -> None:
+    async def run_agent_runtime(self) -> None:
         """Run the agent engine with the input queue."""
         try:
-            if self.agent_engine is not None:
+            if self.agent_runtime is not None:
                 # Local agent engine mode
                 # Give the agent engine a moment to initialize before sending setupComplete
                 await asyncio.sleep(1)
@@ -162,7 +162,7 @@ class WebSocketToQueueAdapter:
                 setup_complete_response: dict = {"setupComplete": {}}
                 await self.websocket.send_json(setup_complete_response)
 
-                async for response in self.agent_engine.bidi_stream_query(
+                async for response in self.agent_runtime.bidi_stream_query(
                     self.input_queue
                 ):
                     # Send responses from agent engine to the websocket client
@@ -179,17 +179,19 @@ class WebSocketToQueueAdapter:
                 assert self.remote_config is not None, (
                     "remote_config must be set for remote mode"
                 )
-                await self.run_remote_agent_engine(
+                await self.run_remote_agent_runtime(
                     project_id=self.remote_config["project_id"],
                     location=self.remote_config["location"],
-                    remote_agent_engine_id=self.remote_config["remote_agent_engine_id"],
+                    remote_agent_runtime_id=self.remote_config[
+                        "remote_agent_runtime_id"
+                    ],
                 )
         except Exception as e:
             logging.error(f"Error in agent engine: {e}")
             await self.websocket.send_json({"error": str(e)})
 
-    async def run_remote_agent_engine(
-        self, project_id: str, location: str, remote_agent_engine_id: str
+    async def run_remote_agent_runtime(
+        self, project_id: str, location: str, remote_agent_runtime_id: str
     ) -> None:
         """Run the remote agent engine connection."""
         client = vertexai.Client(
@@ -198,7 +200,7 @@ class WebSocketToQueueAdapter:
         )
 
         async with client.aio.live.agent_engines.connect(
-            agent_engine=remote_agent_engine_id,
+            agent_runtime=remote_agent_runtime_id,
             config={"class_method": "bidi_stream_query"},
         ) as session:
             # Send setupComplete only after remote connection is established
@@ -222,8 +224,8 @@ class WebSocketToQueueAdapter:
                     try:
                         response = await session.receive()
                         if response is not None:
-                            # Transform remote Agent Engine bidiStreamOutput format to frontend format
-                            transformed = self._transform_remote_agent_engine_response(
+                            # Transform remote Agent Runtime bidiStreamOutput format to frontend format
+                            transformed = self._transform_remote_agent_runtime_response(
                                 response
                             )
                             if transformed:
@@ -288,30 +290,30 @@ def get_connect_and_run_callable(
         if config["use_remote_agent"]:
             # Remote agent engine mode
             logging.info(
-                f"Connecting to remote agent engine: {config['remote_agent_engine_id']}"
+                f"Connecting to remote agent engine: {config['remote_agent_runtime_id']}"
             )
             remote_config = {
                 "project_id": config["project_id"],
                 "location": config["location"],
-                "remote_agent_engine_id": config["remote_agent_engine_id"],
+                "remote_agent_runtime_id": config["remote_agent_runtime_id"],
             }
             adapter = WebSocketToQueueAdapter(
-                websocket, agent_engine=None, remote_config=remote_config
+                websocket, agent_runtime=None, remote_config=remote_config
             )
         else:
             # Local agent engine mode
-            # Dynamically import the pre-configured agent_engine object
-            agent_engine = _dynamic_import(config["agent_engine_object_path"])
+            # Dynamically import the pre-configured agent_runtime object
+            agent_runtime = _dynamic_import(config["agent_runtime_object_path"])
             logging.info(
-                f"Starting local agent engine with object: {type(agent_engine).__name__}"
+                f"Starting local agent engine with object: {type(agent_runtime).__name__}"
             )
 
-            adapter = WebSocketToQueueAdapter(websocket, agent_engine)
+            adapter = WebSocketToQueueAdapter(websocket, agent_runtime)
 
         logging.info("Starting bidirectional communication with agent engine")
         await asyncio.gather(
             adapter.receive_from_client(),
-            adapter.run_agent_engine(),
+            adapter.run_agent_runtime(),
         )
 
     return connect_and_run
@@ -388,7 +390,7 @@ if __name__ == "__main__":
 
     import uvicorn
 
-    parser = argparse.ArgumentParser(description="Agent Engine Proxy Server")
+    parser = argparse.ArgumentParser(description="Agent Runtime Proxy Server")
     parser.add_argument(
         "--mode",
         choices=["local", "remote"],
@@ -419,7 +421,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--agent-engine-object",
         type=str,
-        default="..agent_engine_app.agent_engine",
+        default="..agent_runtime_app.agent_runtime",
         help="Python path to agent engine object instance",
     )
     parser.add_argument(
@@ -440,11 +442,11 @@ if __name__ == "__main__":
     # Initialize configuration
     config: dict[str, Any] = {
         "use_remote_agent": False,
-        "remote_agent_engine_id": None,
+        "remote_agent_runtime_id": None,
         "project_id": None,
         "location": "us-east1",
         "local_agent_path": args.local_agent,
-        "agent_engine_object_path": args.agent_engine_object,
+        "agent_runtime_object_path": args.agent_runtime_object,
     }
 
     if args.mode == "remote":
@@ -458,12 +460,12 @@ if __name__ == "__main__":
             if deployment_metadata_path.exists():
                 with open(deployment_metadata_path) as f:
                     metadata = json.load(f)
-                    config["remote_agent_engine_id"] = metadata.get(
-                        "remote_agent_engine_id"
+                    config["remote_agent_runtime_id"] = metadata.get(
+                        "remote_agent_runtime_id"
                     )
-                    if not config["remote_agent_engine_id"]:
+                    if not config["remote_agent_runtime_id"]:
                         parser.error(
-                            "No remote_agent_engine_id found in deployment_metadata.json"
+                            "No remote_agent_runtime_id found in deployment_metadata.json"
                         )
                     print("Loaded remote agent engine ID from deployment_metadata.json")
             else:
@@ -471,14 +473,14 @@ if __name__ == "__main__":
                     "--remote-id is required when deployment_metadata.json is not found"
                 )
         else:
-            config["remote_agent_engine_id"] = args.remote_id
+            config["remote_agent_runtime_id"] = args.remote_id
 
         # Extract project ID from remote agent engine ID if not provided
         if not args.project_id:
             # Format: projects/PROJECT_ID/locations/LOCATION/reasoningEngines/ENGINE_ID
             import re
 
-            remote_id: str = config["remote_agent_engine_id"]
+            remote_id: str = config["remote_agent_runtime_id"]
             match = re.match(
                 r"projects/([^/]+)/locations/([^/]+)/reasoningEngines/",
                 remote_id,
@@ -507,13 +509,13 @@ if __name__ == "__main__":
             config["location"] = args.location
 
         print("Starting server in REMOTE mode:")
-        print(f"  Remote Agent Engine ID: {config['remote_agent_engine_id']}")
+        print(f"  Remote Agent Runtime ID: {config['remote_agent_runtime_id']}")
         print(f"  Project ID: {config['project_id']}")
         print(f"  Location: {config['location']}")
     else:
         print("Starting server in LOCAL mode")
         print(f"  Using agent: {config['local_agent_path']}")
-        print(f"  Using agent engine object: {config['agent_engine_object_path']}")
+        print(f"  Using agent engine object: {config['agent_runtime_object_path']}")
 
     # Store configuration in app state
     app.state.config = config

@@ -16,12 +16,12 @@
 
 # Dictionary mapping datastore types to their descriptions
 DATASTORES = {
-    "vertex_ai_search": {
-        "name": "Vertex AI Search",
+    "agent_platform_search": {
+        "name": "Agent Platform Search",
         "description": "Managed, serverless document store that enables Google-quality search and RAG for generative AI.",
     },
-    "vertex_ai_vector_search": {
-        "name": "Vertex AI Vector Search",
+    "agent_platform_vector_search": {
+        "name": "Agent Platform Vector Search",
         "description": "Scalable vector search engine for building search, recommendation systems, and generative AI applications. Based on ScaNN algorithm.",
     },
 }

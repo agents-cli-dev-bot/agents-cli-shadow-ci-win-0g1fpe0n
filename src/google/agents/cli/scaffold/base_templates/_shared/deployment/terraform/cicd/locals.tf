@@ -16,7 +16,7 @@ locals {
   cicd_services = [
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
     "discoveryengine.googleapis.com",
 {%- endif %}
     "aiplatform.googleapis.com",
@@ -27,7 +27,7 @@ locals {
     "cloudresourcemanager.googleapis.com",
     "cloudtrace.googleapis.com",
     "telemetry.googleapis.com",
-{%- if cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_vector_search" %}
     "vectorsearch.googleapis.com",
 {%- endif %}
 {%- if cookiecutter.is_adk and cookiecutter.session_type == "cloud_sql" %}
@@ -45,7 +45,7 @@ locals {
     "compute.googleapis.com",
     "container.googleapis.com",
 {%- endif %}
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
     "discoveryengine.googleapis.com",
 {%- endif %}
     "cloudresourcemanager.googleapis.com",
@@ -57,7 +57,7 @@ locals {
     "logging.googleapis.com",
     "cloudtrace.googleapis.com",
     "telemetry.googleapis.com",
-{%- if cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_vector_search" %}
     "vectorsearch.googleapis.com",
 {%- endif %}
 {%- if cookiecutter.is_adk and cookiecutter.session_type == "cloud_sql" %}

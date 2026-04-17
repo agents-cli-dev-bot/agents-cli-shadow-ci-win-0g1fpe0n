@@ -101,7 +101,7 @@ resource "google_secret_manager_secret_version" "db_password" {
 
 {%- endif %}
 {%- if cookiecutter.data_ingestion %}
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
 
 locals {
   data_store_ids = {
@@ -109,7 +109,7 @@ locals {
     prod    = data.external.data_store_id_prod.result.data_store_id
   }
 }
-{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
 
 locals {
   vector_search_collections = {
@@ -416,7 +416,7 @@ resource "kubernetes_deployment_v1" "app_staging" {
           }
 {%- endif %}
 {%- if cookiecutter.data_ingestion %}
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
           env {
             name  = "DATA_STORE_ID"
             value = local.data_store_ids["staging"]
@@ -425,7 +425,7 @@ resource "kubernetes_deployment_v1" "app_staging" {
             name  = "DATA_STORE_REGION"
             value = var.data_store_region
           }
-{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
           env {
             name  = "VECTOR_SEARCH_COLLECTION"
             value = local.vector_search_collections["staging"]
@@ -724,7 +724,7 @@ resource "kubernetes_deployment_v1" "app_prod" {
           }
 {%- endif %}
 {%- if cookiecutter.data_ingestion %}
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
           env {
             name  = "DATA_STORE_ID"
             value = local.data_store_ids["prod"]
@@ -733,7 +733,7 @@ resource "kubernetes_deployment_v1" "app_prod" {
             name  = "DATA_STORE_REGION"
             value = var.data_store_region
           }
-{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
           env {
             name  = "VECTOR_SEARCH_COLLECTION"
             value = local.vector_search_collections["prod"]

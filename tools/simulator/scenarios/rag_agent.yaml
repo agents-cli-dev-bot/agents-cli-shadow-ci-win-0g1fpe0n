@@ -16,14 +16,14 @@ name: rag-agent
 
 goal: >
   Build a document Q&A agent for internal HR policies using the agentic_rag
-  template with Vertex AI Vector Search 2.0. It should ingest PDFs from a GCS
+  template with Agent Platform Vector Search 2.0. It should ingest PDFs from a GCS
   bucket and answer employee questions with citations in bold format like
-  **[Document Name, p.X]**. Deploy to Agent Engine on the dev project.
+  **[Document Name, p.X]**. Deploy to Agent Runtime on the dev project.
   Do NOT set up CI/CD — stop at dev deployment.
 
 considerations:
-  - "Use the agentic_rag template with agent_engine deployment target"
-  - "Use Vertex AI Vector Search 2.0 for the datastore"
+  - "Use the agentic_rag template with agent_runtime deployment target"
+  - "Use Agent Platform Vector Search 2.0 for the datastore"
   - "Document types: PDF only"
   - "Create a GCS bucket called 'hr-policy-docs' for documents"
   - "Citation format: bold, like **[PTO Policy, p.3]**"

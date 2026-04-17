@@ -28,7 +28,7 @@ from google.agents.cli.publish.cmd_publish import (
     get_gemini_enterprise_console_url,
     get_project_number,
     list_gemini_enterprise_apps,
-    parse_agent_engine_id,
+    parse_agent_runtime_id,
     register_gemini_enterprise,
 )
 
@@ -144,9 +144,11 @@ class TestPublishGeminiEnterpriseCommand:
         assert kwargs["description"] == "A test agent"
         assert kwargs["project_id"] == "test-project"
 
-    @patch("google.agents.cli.publish.cmd_publish.get_agent_engine_metadata")
+    @patch("google.agents.cli.publish.cmd_publish.get_agent_runtime_metadata")
     @patch("google.agents.cli.publish.cmd_publish.register_agent")
-    @patch("google.agents.cli.publish.cmd_publish.check_and_upgrade_sdk_for_agent_engine")
+    @patch(
+        "google.agents.cli.publish.cmd_publish.check_and_upgrade_sdk_for_agent_runtime"
+    )
     @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
     def test_publish_adk_non_interactive_success(
         self,
@@ -166,7 +168,7 @@ class TestPublishGeminiEnterpriseCommand:
             [
                 "--registration-type",
                 "adk",
-                "--agent-engine-id",
+                "--agent-runtime-id",
                 "projects/123/locations/us-central1/reasoningEngines/456",
                 "--gemini-enterprise-app-id",
                 "projects/123/locations/global/collections/default_collection/engines/my-app",
@@ -181,7 +183,7 @@ class TestPublishGeminiEnterpriseCommand:
         # Verify arguments passed to register_agent
         _, kwargs = mock_register.call_args
         assert (
-            kwargs["agent_engine_id"]
+            kwargs["agent_runtime_id"]
             == "projects/123/locations/us-central1/reasoningEngines/456"
         )
         assert kwargs["display_name"] == "My Agent"
@@ -231,13 +233,15 @@ class TestPublishGeminiEnterpriseCommand:
         mock_fetch_card.assert_called_once_with("http://example.com/card.json")
         mock_register.assert_called_once()
 
-    @patch("google.agents.cli.publish.cmd_publish.prompt_for_agent_engine_id")
+    @patch("google.agents.cli.publish.cmd_publish.prompt_for_agent_runtime_id")
     @patch(
         "google.agents.cli.publish.cmd_publish.prompt_for_gemini_enterprise_components"
     )
-    @patch("google.agents.cli.publish.cmd_publish.get_agent_engine_metadata")
+    @patch("google.agents.cli.publish.cmd_publish.get_agent_runtime_metadata")
     @patch("google.agents.cli.publish.cmd_publish.register_agent")
-    @patch("google.agents.cli.publish.cmd_publish.check_and_upgrade_sdk_for_agent_engine")
+    @patch(
+        "google.agents.cli.publish.cmd_publish.check_and_upgrade_sdk_for_agent_runtime"
+    )
     @patch("google.agents.cli.publish.cmd_publish.display_welcome_banner")
     def test_publish_adk_interactive_success(
         self,
@@ -320,7 +324,7 @@ class TestPublishGeminiEnterpriseCommand:
         self,
         mock_welcome: MagicMock,
     ) -> None:
-        """Test that invalid Agent Engine ID raises ClickException."""
+        """Test that invalid Agent Runtime ID raises ClickException."""
         runner = CliRunner()
 
         result = runner.invoke(
@@ -328,7 +332,7 @@ class TestPublishGeminiEnterpriseCommand:
             [
                 "--registration-type",
                 "adk",
-                "--agent-engine-id",
+                "--agent-runtime-id",
                 "invalid-id",
                 "--gemini-enterprise-app-id",
                 "projects/123/locations/global/collections/default_collection/engines/my-app",
@@ -337,7 +341,7 @@ class TestPublishGeminiEnterpriseCommand:
         )
 
         assert result.exit_code == 1
-        assert "Invalid Agent Engine ID format" in result.output
+        assert "Invalid Agent Runtime ID format" in result.output
 
 
 class TestGetCurrentProjectId:
@@ -482,34 +486,34 @@ class TestDiscoveryEngineEndpoint:
 
 
 class TestParseAgentEngineId:
-    """Tests for parse_agent_engine_id function."""
+    """Tests for parse_agent_runtime_id function."""
 
-    def test_valid_agent_engine_id(self) -> None:
-        """Test parsing a valid Agent Engine resource name."""
+    def test_valid_agent_runtime_id(self) -> None:
+        """Test parsing a valid Agent Runtime resource name."""
         agent_id = "projects/123456789/locations/us-central1/reasoningEngines/9876543210"
-        result = parse_agent_engine_id(agent_id)
+        result = parse_agent_runtime_id(agent_id)
 
         assert result is not None
         assert result["project"] == "123456789"
         assert result["location"] == "us-central1"
         assert result["engine_id"] == "9876543210"
 
-    def test_invalid_agent_engine_id_wrong_format(self) -> None:
+    def test_invalid_agent_runtime_id_wrong_format(self) -> None:
         """Test that invalid format returns None."""
         invalid_id = "projects/123/locations/us-central1/engines/123"
-        result = parse_agent_engine_id(invalid_id)
+        result = parse_agent_runtime_id(invalid_id)
         assert result is None
 
-    def test_invalid_agent_engine_id_too_short(self) -> None:
+    def test_invalid_agent_runtime_id_too_short(self) -> None:
         """Test that too short ID returns None."""
         invalid_id = "projects/123/locations/us-central1"
-        result = parse_agent_engine_id(invalid_id)
+        result = parse_agent_runtime_id(invalid_id)
         assert result is None
 
-    def test_invalid_agent_engine_id_wrong_keywords(self) -> None:
+    def test_invalid_agent_runtime_id_wrong_keywords(self) -> None:
         """Test that wrong keywords return None."""
         invalid_id = "projects/123/regions/us-central1/reasoningEngines/456"
-        result = parse_agent_engine_id(invalid_id)
+        result = parse_agent_runtime_id(invalid_id)
         assert result is None
 
 
@@ -658,10 +662,10 @@ class TestFetchAgentCardFromUrl:
 
     @patch("google.agents.cli.publish.cmd_publish.get_access_token")
     @patch("google.agents.cli.publish.cmd_publish.requests.get")
-    def test_fetch_card_agent_engine_success(
+    def test_fetch_card_agent_runtime_success(
         self, mock_get: MagicMock, mock_get_token: MagicMock
     ) -> None:
-        """Test fetching card for agent_engine target."""
+        """Test fetching card for agent_runtime target."""
         mock_get_token.return_value = "fake-token"
         mock_response = MagicMock()
         mock_response.json.return_value = {"name": "Test Agent"}

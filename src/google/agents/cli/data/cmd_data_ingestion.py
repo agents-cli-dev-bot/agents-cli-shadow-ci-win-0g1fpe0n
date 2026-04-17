@@ -51,8 +51,8 @@ def cmd_data_ingestion(project, region, vector_search_location, collection_id, r
     """Run data ingestion for RAG agents.
 
     \b
-    For vertex_ai_vector_search: submits the ingestion pipeline.
-    For vertex_ai_search: syncs the data connector.
+    For agent_platform_vector_search: submits the ingestion pipeline.
+    For agent_platform_search: syncs the data connector.
 
     \b
     Regions: --vector-search-location (defaults to us-central1) sets
@@ -75,7 +75,7 @@ def cmd_data_ingestion(project, region, vector_search_location, collection_id, r
     # Resolve collection ID: CLI flag > default convention from Terraform
     collection_id = collection_id or f"{cfg.project_name}-collection"
 
-    if datastore_type == "vertex_ai_vector_search":
+    if datastore_type == "agent_platform_vector_search":
         if not Path("data_ingestion").is_dir():
             raise click.ClickException(
                 "data-ingestion requires a data_ingestion/ folder but it is missing.\n"
@@ -125,8 +125,8 @@ def cmd_data_ingestion(project, region, vector_search_location, collection_id, r
             args.append("--local")
         run(args, cwd=pipeline_dir, check_err_msg="Data ingestion pipeline failed")
 
-    elif datastore_type == "vertex_ai_search":
-        click.echo("🔄 Syncing Vertex AI Search data...")
+    elif datastore_type == "agent_platform_search":
+        click.echo("🔄 Syncing Agent Platform Search data...")
         sync_script = "deployment/terraform/scripts/start_connector_run.py"
         sync_args = [
             "uv",
@@ -144,7 +144,7 @@ def cmd_data_ingestion(project, region, vector_search_location, collection_id, r
     else:
         raise click.ClickException(
             f"Unknown datastore_type: {datastore_type}. "
-            "Supported: vertex_ai_vector_search, vertex_ai_search."
+            "Supported: agent_platform_vector_search, agent_platform_search."
         )
 
     click.echo("✅ Data ingestion complete.")

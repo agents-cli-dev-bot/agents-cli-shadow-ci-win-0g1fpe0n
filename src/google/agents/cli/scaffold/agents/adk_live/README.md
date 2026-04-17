@@ -6,7 +6,7 @@ Real-time conversational agent built with Google ADK and Gemini's live audio mod
 
 **Key components:**
 
-- **Python Backend** (in `app/` folder): ADK-powered agent using Gemini's live audio model with native tool calling and deployment support for Cloud Run and Agent Engine
+- **Python Backend** (in `app/` folder): ADK-powered agent using Gemini's live audio model with native tool calling and deployment support for Cloud Run and Agent Runtime
 
 - **React Frontend** (in `frontend/` folder): Web console for interacting with the live agent via audio, video, and text
 

@@ -15,9 +15,9 @@
 #!/usr/bin/env python3
 
 """
-Script to delete all Agent Engine services and Cloud Run services from specified projects.
+Script to delete all Agent Runtime services and Cloud Run services from specified projects.
 
-This script deletes all Agent Engine services and Cloud Run services (with test-/myagent prefix)
+This script deletes all Agent Runtime services and Cloud Run services (with test-/myagent prefix)
 from projects specified via environment variables.
 
 Environment Variables:
@@ -61,9 +61,9 @@ RATE_LIMIT_DELAY = 60  # seconds to wait when hitting rate limits
 RETRY_DELAY = 5  # seconds to wait between retries
 
 
-def delete_single_agent_engine(engine, retry_count: int = 0) -> bool:
+def delete_single_agent_runtime(engine, retry_count: int = 0) -> bool:
     """
-    Delete a single Agent Engine with retry logic and force deletion.
+    Delete a single Agent Runtime with retry logic and force deletion.
 
     Args:
         engine: The AgentEngine instance to delete
@@ -75,25 +75,25 @@ def delete_single_agent_engine(engine, retry_count: int = 0) -> bool:
     engine_name = engine.display_name or engine.resource_name
 
     try:
-        logger.info(f"🗑️ Deleting Agent Engine: {engine_name}")
+        logger.info(f"🗑️ Deleting Agent Runtime: {engine_name}")
         logger.info(f"   Resource name: {engine.resource_name}")
 
         # Try normal deletion first
         engine.delete()
-        logger.info(f"✅ Successfully deleted Agent Engine: {engine_name}")
+        logger.info(f"✅ Successfully deleted Agent Runtime: {engine_name}")
         return True
 
     except exceptions.BadRequest as e:
         # Handle child resources error by using force deletion
         if "contains child resources" in str(e):
             logger.warning(
-                f"⚠️ Agent Engine {engine_name} has child resources, attempting force deletion..."
+                f"⚠️ Agent Runtime {engine_name} has child resources, attempting force deletion..."
             )
             try:
                 # Force delete with child resources
                 engine.delete(force=True)
                 logger.info(
-                    f"✅ Force deleted Agent Engine with child resources: {engine_name}"
+                    f"✅ Force deleted Agent Runtime with child resources: {engine_name}"
                 )
                 return True
             except Exception as force_e:
@@ -110,7 +110,7 @@ def delete_single_agent_engine(engine, retry_count: int = 0) -> bool:
                 f"⏱️ Rate limit hit for {engine_name}, waiting {RATE_LIMIT_DELAY} seconds before retry {retry_count + 1}/{MAX_RETRIES}..."
             )
             time.sleep(RATE_LIMIT_DELAY)
-            return delete_single_agent_engine(engine, retry_count + 1)
+            return delete_single_agent_runtime(engine, retry_count + 1)
         else:
             logger.error(f"❌ Rate limit exceeded max retries for {engine_name}: {e}")
             return False
@@ -122,7 +122,7 @@ def delete_single_agent_engine(engine, retry_count: int = 0) -> bool:
                 f"⏱️ Error deleting {engine_name}, retrying in {RETRY_DELAY} seconds... (attempt {retry_count + 1}/{MAX_RETRIES})"
             )
             time.sleep(RETRY_DELAY)
-            return delete_single_agent_engine(engine, retry_count + 1)
+            return delete_single_agent_runtime(engine, retry_count + 1)
         else:
             logger.error(
                 f"❌ Failed to delete {engine_name} after {MAX_RETRIES} retries: {e}"
@@ -132,7 +132,7 @@ def delete_single_agent_engine(engine, retry_count: int = 0) -> bool:
 
 def delete_agent_engines_in_project(project_id: str, region: str) -> tuple[int, int]:
     """
-    Delete Agent Engine services in a specific project and region.
+    Delete Agent Runtime services in a specific project and region.
 
     Args:
         project_id: The GCP project ID
@@ -141,15 +141,15 @@ def delete_agent_engines_in_project(project_id: str, region: str) -> tuple[int, 
     Returns:
         Tuple of (successful_deletions, total_engines_found)
     """
-    logger.info(f"🔍 Checking for Agent Engine services in {project_id} ({region})...")
+    logger.info(f"🔍 Checking for Agent Runtime services in {project_id} ({region})...")
 
     try:
         # Initialize Vertex AI for this project
         vertexai.init(project=project_id, location=region)
 
-        # List all Agent Engine services in the project
+        # List all Agent Runtime services in the project
         logger.info(
-            f"📋 Listing all Agent Engine services in {project_id} ({region})..."
+            f"📋 Listing all Agent Runtime services in {project_id} ({region})..."
         )
         all_engines = list(agent_engines.AgentEngine.list())
 
@@ -157,11 +157,11 @@ def delete_agent_engines_in_project(project_id: str, region: str) -> tuple[int, 
         engines = all_engines
 
         if not engines:
-            logger.info(f"✅ No Agent Engine services found in {project_id} ({region})")
+            logger.info(f"✅ No Agent Runtime services found in {project_id} ({region})")
             return 0, 0
 
         logger.info(
-            f"🎯 Found {len(engines)} Agent Engine service(s) in {project_id} ({region})"
+            f"🎯 Found {len(engines)} Agent Runtime service(s) in {project_id} ({region})"
         )
 
         # Delete each engine with improved error handling
@@ -171,7 +171,7 @@ def delete_agent_engines_in_project(project_id: str, region: str) -> tuple[int, 
                 f"📋 Processing engine {i}/{len(engines)} in {project_id} ({region})"
             )
 
-            if delete_single_agent_engine(engine):
+            if delete_single_agent_runtime(engine):
                 deleted_count += 1
 
             # Small delay between deletions to avoid overwhelming the API
@@ -179,7 +179,7 @@ def delete_agent_engines_in_project(project_id: str, region: str) -> tuple[int, 
                 time.sleep(1)
 
         logger.info(
-            f"🎉 Deleted {deleted_count}/{len(engines)} Agent Engine service(s) in {project_id} ({region})"
+            f"🎉 Deleted {deleted_count}/{len(engines)} Agent Runtime service(s) in {project_id} ({region})"
         )
         return deleted_count, len(engines)
 
@@ -365,9 +365,9 @@ def delete_cloud_run_services_in_project(
 
 
 def main():
-    """Main function to delete Agent Engine and Cloud Run services from all specified projects."""
+    """Main function to delete Agent Runtime and Cloud Run services from all specified projects."""
     logger.info(
-        "🚀 Starting Agent Engine and Cloud Run cleanup across multiple projects and regions..."
+        "🚀 Starting Agent Runtime and Cloud Run cleanup across multiple projects and regions..."
     )
 
     try:
@@ -380,7 +380,7 @@ def main():
 
     # Define cleanup tasks: (name, prefix, icon, function)
     cleanup_tasks = [
-        ("Agent Engine", "ae", "🤖", delete_agent_engines_in_project),
+        ("Agent Runtime", "ae", "🤖", delete_agent_engines_in_project),
         ("Cloud Run", "cr", "☁️", delete_cloud_run_services_in_project),
     ]
 
@@ -413,8 +413,8 @@ def main():
     logger.info("\n" + "=" * 60)
     logger.info("📊 CLEANUP SUMMARY")
     logger.info("=" * 60)
-    logger.info(f"🤖 Agent Engine services found: {stats['ae']['found']}")
-    logger.info(f"✅ Agent Engine services deleted: {stats['ae']['deleted']}")
+    logger.info(f"🤖 Agent Runtime services found: {stats['ae']['found']}")
+    logger.info(f"✅ Agent Runtime services deleted: {stats['ae']['deleted']}")
     logger.info(f"☁️ Cloud Run services found: {stats['cr']['found']}")
     logger.info(f"✅ Cloud Run services deleted: {stats['cr']['deleted']}")
     total_failed = sum(s["found"] - s["deleted"] for s in stats.values())

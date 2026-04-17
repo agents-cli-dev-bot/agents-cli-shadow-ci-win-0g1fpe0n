@@ -20,7 +20,7 @@ dependencies = [
     "fastapi>=0.115.8,<1.0.0",
     "uvicorn~=0.34.0",
     "asyncpg>=0.30.0,<1.0.0",
-{%- elif cookiecutter.deployment_target == 'agent_engine' %}
+{%- elif cookiecutter.deployment_target == 'agent_runtime' %}
     "google-cloud-aiplatform[evaluation,agent-engines]>=1.130.0",
     "protobuf>=6.31.1,<7.0.0",
 {%- endif %}

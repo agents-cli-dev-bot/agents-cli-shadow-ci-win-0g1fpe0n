@@ -1,7 +1,7 @@
 {%- if cookiecutter.agent_name == "adk_live" %}
-# WebSocket Load Testing for Remote Agent Engine
+# WebSocket Load Testing for Remote Agent Runtime
 
-This directory provides a comprehensive load testing framework for your Agent Engine application using WebSocket connections, leveraging the power of [Locust](http://locust.io), a leading open-source load testing tool.
+This directory provides a comprehensive load testing framework for your Agent Runtime application using WebSocket connections, leveraging the power of [Locust](http://locust.io), a leading open-source load testing tool.
 
 The load test simulates realistic user interactions by:
 - Establishing WebSocket connections
@@ -9,7 +9,7 @@ The load test simulates realistic user interactions by:
 - Sending text messages to complete turns
 - Collecting and measuring responses until `turn_complete`
 
-## Load Testing with Remote Agent Engine
+## Load Testing with Remote Agent Runtime
 
 **1. Start the Expose App in Remote Mode:**
 

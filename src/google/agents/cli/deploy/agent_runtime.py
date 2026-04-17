@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Deploy agents to Vertex AI Agent Engine.
+"""Deploy agents to Agent Runtime.
 
 De-templatized deploy module. All cookiecutter conditionals replaced
 with runtime checks via ProjectConfig.
@@ -136,8 +136,8 @@ def write_deployment_metadata(
 ) -> None:
     """Write deployment metadata to file."""
     metadata = {
-        "remote_agent_engine_id": remote_agent.api_resource.name,
-        "deployment_target": "agent_engine",
+        "remote_agent_runtime_id": remote_agent.api_resource.name,
+        "deployment_target": "agent_runtime",
         "is_a2a": cfg.is_a2a,
         "deployment_timestamp": datetime.datetime.now().isoformat(),
     }
@@ -145,7 +145,7 @@ def write_deployment_metadata(
     with open(METADATA_FILE, "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2)
 
-    logging.info(f"Agent Engine ID written to {METADATA_FILE}")
+    logging.info(f"Agent Runtime ID written to {METADATA_FILE}")
 
 
 def print_deployment_success(
@@ -156,24 +156,24 @@ def print_deployment_success(
 ) -> None:
     """Print deployment success message with console URL."""
     resource_name_parts = remote_agent.api_resource.name.split("/")
-    agent_engine_id = resource_name_parts[-1]
+    agent_runtime_id = resource_name_parts[-1]
     project_number = resource_name_parts[1]
 
     if cfg.is_a2a:
         print(
             "\n✅ Deployment successful! Test your agent: notebooks/adk_a2a_app_testing.ipynb"
         )
-        print(f"Agent Engine ID: {remote_agent.api_resource.name}")
+        print(f"Agent Runtime ID: {remote_agent.api_resource.name}")
         agent_card_url = (
             f"https://{location}-aiplatform.googleapis.com/v1beta1/"
             f"projects/{project}/locations/{location}/"
-            f"reasoningEngines/{agent_engine_id}/a2a/v1/card"
+            f"reasoningEngines/{agent_runtime_id}/a2a/v1/card"
         )
         print(f"🪪 Agent Card URL: {agent_card_url}")
     else:
         print("\n✅ Deployment successful!")
 
-    print(f"Agent Engine ID: {remote_agent.api_resource.name}")
+    print(f"Agent Runtime ID: {remote_agent.api_resource.name}")
 
     service_account = remote_agent.api_resource.spec.service_account
     if service_account:
@@ -187,14 +187,14 @@ def print_deployment_success(
     if not cfg.is_a2a:
         playground_url = (
             f"https://console.cloud.google.com/vertex-ai/agents/agent-engines/"
-            f"locations/{location}/agent-engines/{agent_engine_id}/"
+            f"locations/{location}/agent-engines/{agent_runtime_id}/"
             f"playground?project={project}"
         )
         print(f"\n📊 Open Console Playground: {playground_url}\n")
     else:
         console_url = (
             f"https://console.cloud.google.com/vertex-ai/agents/agent-engines/"
-            f"locations/{location}/agent-engines/{agent_engine_id}?project={project}"
+            f"locations/{location}/agent-engines/{agent_runtime_id}?project={project}"
         )
         print(f"\n📊 View in Console: {console_url}\n")
 
@@ -281,7 +281,7 @@ def _generate_requirements_file(requirements_path: str) -> None:
     click.echo(f"  📦 Auto-generated requirements: {requirements_path}")
 
 
-def deploy_agent_engine(
+def deploy_agent_runtime(
     cfg: ProjectConfig,
     project: str,
     location: str = "us-east1",
@@ -289,7 +289,7 @@ def deploy_agent_engine(
     description: str = "",
     source_packages: tuple[str, ...] | None = None,
     entrypoint_module: str | None = None,
-    entrypoint_object: str = "agent_engine",
+    entrypoint_object: str = "agent_runtime",
     requirements_file: str | None = None,
     set_env_vars: str | None = None,
     set_secrets: str | None = None,
@@ -304,7 +304,7 @@ def deploy_agent_engine(
     agent_identity: bool = False,
     no_wait: bool = False,
 ) -> AgentEngine | None:
-    """Deploy the agent to Vertex AI Agent Engine.
+    """Deploy the agent to Vertex AI Agent Runtime.
 
     Args:
         cfg: Project configuration from pyproject.toml.
@@ -338,7 +338,7 @@ def deploy_agent_engine(
     agent_dir = cfg.agent_directory
     display_name = display_name or cfg.project_name or "agent"
     source_packages = source_packages or (f"./{agent_dir}",)
-    entrypoint_module = entrypoint_module or f"{agent_dir}.agent_engine_app"
+    entrypoint_module = entrypoint_module or f"{agent_dir}.agent_runtime_app"
 
     # Auto-generate requirements.txt if not explicitly provided
     requirements_file_explicit = requirements_file is not None
@@ -463,7 +463,7 @@ def deploy_agent_engine(
             operation_name=operation.name,
             project=project,
             location=location,
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
         )
         click.echo(f"\n📋 Operation started: {operation.name}")
         click.echo("   Check status with: agents-cli deploy --status")
@@ -481,7 +481,7 @@ def deploy_agent_engine(
         operation_name=operation.name,
         project=project,
         location=location,
-        deployment_target="agent_engine",
+        deployment_target="agent_runtime",
     )
     click.echo(f"   Operation: {operation.name}")
     click.echo(
@@ -572,12 +572,12 @@ def _start_deploy_operation(
     return client.agent_engines._create(config=api_config)
 
 
-def check_agent_engine_operation(
+def check_agent_runtime_operation(
     cfg: ProjectConfig,
     project: str,
     location: str = "us-east1",
 ) -> None:
-    """Check the status of a pending Agent Engine deploy operation."""
+    """Check the status of a pending Agent Runtime deploy operation."""
     op_data = read_operation()
     if not op_data:
         raise click.ClickException(

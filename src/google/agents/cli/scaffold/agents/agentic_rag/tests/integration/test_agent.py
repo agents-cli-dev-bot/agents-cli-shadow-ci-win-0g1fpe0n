@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-{%- if cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_vector_search" %}
 from unittest.mock import MagicMock, patch
 {%- endif %}
 
@@ -23,13 +23,13 @@ from google.genai import types
 
 from {{cookiecutter.agent_directory}}.agent import root_agent
 
-{% if cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% if cookiecutter.datastore_type == "agent_platform_vector_search" %}
 @patch(
     "{{cookiecutter.agent_directory}}.agent.retrieve_docs",
     return_value="dummy content",
 )
 def test_agent_stream(mock_retrieve: MagicMock) -> None:
-{%- elif cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_search" %}
 def test_agent_stream() -> None:
 {%- endif %}
     """

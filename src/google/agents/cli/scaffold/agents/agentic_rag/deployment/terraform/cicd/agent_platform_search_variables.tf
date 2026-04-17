@@ -1,4 +1,4 @@
-{% if cookiecutter.datastore_type == "vertex_ai_search" %}
+{% if cookiecutter.datastore_type == "agent_platform_search" %}
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,7 +15,7 @@
 
 variable "data_store_region" {
   type        = string
-  description = "Region for the Vertex AI Search data store."
+  description = "Region for the Agent Platform Search data store."
   default     = "global"
 }
 

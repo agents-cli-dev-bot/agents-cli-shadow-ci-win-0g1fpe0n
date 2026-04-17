@@ -208,14 +208,14 @@ class TestThreeWayCompare:
     ) -> None:
         """Test that a file not in the project is treated as new even if it exists in old template.
 
-        This covers the case of switching deployment targets (e.g. cloud_run -> agent_engine)
+        This covers the case of switching deployment targets (e.g. cloud_run -> agent_runtime)
         where the file exists in both templates with different content but not in the project.
         """
         project, old_template, new_template = temp_dirs
 
         # File exists in both templates (different content) but NOT in the project
         (old_template / "deploy_file.py").write_text("cloud_run version")
-        (new_template / "deploy_file.py").write_text("agent_engine version")
+        (new_template / "deploy_file.py").write_text("agent_runtime version")
 
         result = three_way_compare("deploy_file.py", project, old_template, new_template)
 
@@ -714,7 +714,7 @@ name = "test-project"
 acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
-deployment_target = "agent_engine"
+deployment_target = "agent_runtime"
 cicd_runner = "skip"
 """
         )
@@ -739,7 +739,7 @@ cicd_runner = "skip"
 acli_version = "0.25.0"
 
 [tool.agents-cli.create_params]
-deployment_target = "agent_engine"
+deployment_target = "agent_runtime"
 """
         )
 
@@ -764,7 +764,7 @@ deployment_target = "agent_engine"
 base_template = "adk_go"
 version = "0.25.0"
 language = "go"
-deployment_target = "agent_engine"
+deployment_target = "agent_runtime"
 cicd_runner = "skip"
 """
         )
@@ -791,7 +791,7 @@ cicd_runner = "skip"
   <properties>
     <acli.version>0.25.0</acli.version>
     <acli.base_template>adk_java</acli.base_template>
-    <acli.deployment_target>agent_engine</acli.deployment_target>
+    <acli.deployment_target>agent_runtime</acli.deployment_target>
     <acli.cicd_runner>skip</acli.cicd_runner>
   </properties>
 </project>
@@ -826,13 +826,13 @@ deployment_target = "cloud_run"
 
         result = update_acli_metadata(
             tmp_path,
-            {"deployment_target": "agent_engine"},
+            {"deployment_target": "agent_runtime"},
             language="typescript",
         )
 
         assert result is True
         content = acli_toml.read_text()
-        assert 'deployment_target = "agent_engine"' in content
+        assert 'deployment_target = "agent_runtime"' in content
 
     def test_python_removes_stale_keys(self, tmp_path: pathlib.Path) -> None:
         """Test that stale keys like session_type are removed from pyproject.toml."""
@@ -850,14 +850,14 @@ cicd_runner = "skip"
 
         result = update_acli_metadata(
             tmp_path,
-            {"deployment_target": "agent_engine"},
+            {"deployment_target": "agent_runtime"},
             language="python",
             remove_keys=["session_type"],
         )
 
         assert result is True
         content = pyproject.read_text()
-        assert 'deployment_target = "agent_engine"' in content
+        assert 'deployment_target = "agent_runtime"' in content
         assert "session_type" not in content
         assert 'cicd_runner = "skip"' in content
 
@@ -878,14 +878,14 @@ cicd_runner = "skip"
 
         result = update_acli_metadata(
             tmp_path,
-            {"deployment_target": "agent_engine"},
+            {"deployment_target": "agent_runtime"},
             language="java",
             remove_keys=["session_type"],
         )
 
         assert result is True
         content = pom.read_text()
-        assert "<acli.deployment_target>agent_engine</acli.deployment_target>" in content
+        assert "<acli.deployment_target>agent_runtime</acli.deployment_target>" in content
         assert "session_type" not in content
         assert "<acli.cicd_runner>skip</acli.cicd_runner>" in content
 
@@ -902,14 +902,14 @@ cicd_runner = "skip"
 
         result = update_acli_metadata(
             tmp_path,
-            {"deployment_target": "agent_engine"},
+            {"deployment_target": "agent_runtime"},
             language="go",
             remove_keys=["session_type"],
         )
 
         assert result is True
         content = acli_toml.read_text()
-        assert 'deployment_target = "agent_engine"' in content
+        assert 'deployment_target = "agent_runtime"' in content
         assert "session_type" not in content
         assert 'cicd_runner = "skip"' in content
 

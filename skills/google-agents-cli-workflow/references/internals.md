@@ -47,4 +47,4 @@ adk eval_set add_eval_case <agent_path> <eval_set_id> \
 
 Use the native rollback tooling for your deployment target — e.g.,
 `gcloud run services update-traffic` for Cloud Run, `kubectl rollout undo`
-for GKE, or the Agent Engine console for Agent Engine.
+for GKE, or the Agent Runtime console for Agent Runtime.

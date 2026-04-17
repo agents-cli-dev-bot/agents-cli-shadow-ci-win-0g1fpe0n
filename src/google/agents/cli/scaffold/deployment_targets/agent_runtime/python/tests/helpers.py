@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 from starlette.requests import Request
 
 if TYPE_CHECKING:
-    from {{cookiecutter.agent_directory}}.agent_engine_app import AgentEngineApp
+    from {{cookiecutter.agent_directory}}.agent_runtime_app import AgentEngineApp
 
 # Test constants
 POLL_MAX_ATTEMPTS = 30

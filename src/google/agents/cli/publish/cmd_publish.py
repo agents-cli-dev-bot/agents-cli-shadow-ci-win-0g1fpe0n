@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Utility to register an Agent Engine to Gemini Enterprise."""
+"""Utility to register an Agent Runtime to Gemini Enterprise."""
 
 import json
 import os
@@ -101,12 +101,12 @@ def _is_sdk_version_affected(current_version: str) -> bool:
 def _print_sdk_compatibility_warning(current_version: str) -> None:
     """Print warning message about SDK compatibility issue."""
     console.print("\n" + "=" * 70)
-    console.print("[yellow]⚠️  Agent Engine SDK Compatibility Issue Detected[/yellow]")
+    console.print("[yellow]⚠️  Agent Runtime SDK Compatibility Issue Detected[/yellow]")
     console.print("=" * 70)
     console.print(
         f"\nYour current google-cloud-aiplatform version ({current_version}) has a known"
     )
-    console.print("issue with Agent Engine that causes 'Session not found' errors when")
+    console.print("issue with Agent Runtime that causes 'Session not found' errors when")
     console.print("registering to Gemini Enterprise.")
     console.print(
         "\nSee: https://github.com/GoogleCloudPlatform/agent-starter-pack/issues/495"
@@ -156,10 +156,10 @@ def _run_sdk_upgrade() -> bool:
         return False
 
 
-def check_and_upgrade_sdk_for_agent_engine() -> bool:
+def check_and_upgrade_sdk_for_agent_runtime() -> bool:
     """Check if SDK version is compatible with Gemini Enterprise and offer to upgrade.
 
-    For Agent Engine deployments, there's a known issue with SDK versions <= 1.128.0
+    For Agent Runtime deployments, there's a known issue with SDK versions <= 1.128.0
     that causes 'Session not found' errors. The fix is available in the git repo.
 
     Returns:
@@ -228,17 +228,17 @@ def get_discovery_engine_endpoint(location: str) -> str:
         return f"https://{location}-discoveryengine.googleapis.com"
 
 
-def parse_agent_engine_id(agent_engine_id: str) -> dict[str, str] | None:
-    """Parse an Agent Engine resource name to extract components.
+def parse_agent_runtime_id(agent_runtime_id: str) -> dict[str, str] | None:
+    """Parse an Agent Runtime resource name to extract components.
 
     Args:
-        agent_engine_id: Agent Engine resource name
+        agent_runtime_id: Agent Runtime resource name
             (e.g., projects/PROJECT_NUM/locations/REGION/reasoningEngines/ENGINE_ID)
 
     Returns:
         Dictionary with 'project', 'location', 'engine_id' keys, or None if invalid format
     """
-    parts = agent_engine_id.split("/")
+    parts = agent_runtime_id.split("/")
     if (
         len(parts) == 6
         and parts[0] == "projects"
@@ -382,7 +382,7 @@ def fetch_agent_card_from_url(url: str) -> dict | None:
 def construct_agent_card_url_from_metadata(
     metadata: dict,
 ) -> str | None:
-    """Construct agent card URL from deployment metadata (Agent Engine only).
+    """Construct agent card URL from deployment metadata (Agent Runtime only).
 
     Args:
         metadata: Deployment metadata dictionary
@@ -392,17 +392,17 @@ def construct_agent_card_url_from_metadata(
     """
     deployment_target = metadata.get("deployment_target")
 
-    if deployment_target == "agent_engine":
-        # For Agent Engine: construct URL from remote_agent_engine_id
-        remote_agent_engine_id = metadata.get("remote_agent_engine_id")
-        if remote_agent_engine_id and remote_agent_engine_id != "None":
-            parsed = parse_agent_engine_id(remote_agent_engine_id)
+    if deployment_target == "agent_runtime":
+        # For Agent Runtime: construct URL from remote_agent_runtime_id
+        remote_agent_runtime_id = metadata.get("remote_agent_runtime_id")
+        if remote_agent_runtime_id and remote_agent_runtime_id != "None":
+            parsed = parse_agent_runtime_id(remote_agent_runtime_id)
             if parsed:
                 location = parsed["location"]
-                # Agent Engine A2A endpoint format
+                # Agent Runtime A2A endpoint format
                 agent_card_url = (
                     f"https://{location}-aiplatform.googleapis.com/v1beta1/"
-                    f"{remote_agent_engine_id}/a2a/v1/card"
+                    f"{remote_agent_runtime_id}/a2a/v1/card"
                 )
                 return agent_card_url
 
@@ -432,14 +432,14 @@ def prompt_for_agent_card_url_with_auto_construct(
         if use_default:
             return default_url
 
-    # Try to auto-construct from metadata (Agent Engine only)
+    # Try to auto-construct from metadata (Agent Runtime only)
     if metadata:
         auto_url = construct_agent_card_url_from_metadata(metadata)
 
         if auto_url:
-            # Successfully constructed from Agent Engine metadata
+            # Successfully constructed from Agent Runtime metadata
             console.print(
-                "\n✅ Found Agent Engine deployment in deployment_metadata.json"
+                "\n✅ Found Agent Runtime deployment in deployment_metadata.json"
             )
             console.print(f"   Agent card URL: [bold]{auto_url}[/]")
 
@@ -467,16 +467,16 @@ def prompt_for_agent_card_url_with_auto_construct(
     return agent_card_url
 
 
-def get_agent_engine_metadata(agent_engine_id: str) -> tuple[str | None, str | None]:
-    """Fetch display_name and description from deployed Agent Engine.
+def get_agent_runtime_metadata(agent_runtime_id: str) -> tuple[str | None, str | None]:
+    """Fetch display_name and description from deployed Agent Runtime.
 
     Args:
-        agent_engine_id: Agent Engine resource name
+        agent_runtime_id: Agent Runtime resource name
 
     Returns:
         Tuple of (display_name, description) - either can be None if not found
     """
-    parts = agent_engine_id.split("/")
+    parts = agent_runtime_id.split("/")
     if len(parts) < 6:
         return None, None
 
@@ -485,46 +485,46 @@ def get_agent_engine_metadata(agent_engine_id: str) -> tuple[str | None, str | N
 
     try:
         client = vertexai.Client(project=project_id, location=location)
-        agent_engine = client.agent_engines.get(name=agent_engine_id)
+        agent_runtime = client.agent_engines.get(name=agent_runtime_id)
 
-        display_name = getattr(agent_engine.api_resource, "display_name", None)
-        description = getattr(agent_engine.api_resource, "description", None)
+        display_name = getattr(agent_runtime.api_resource, "display_name", None)
+        description = getattr(agent_runtime.api_resource, "description", None)
 
         return display_name, description
     except Exception as e:
-        console_err.print(f"Warning: Could not fetch metadata from Agent Engine: {e}")
+        console_err.print(f"Warning: Could not fetch metadata from Agent Runtime: {e}")
         return None, None
 
 
-def prompt_for_agent_engine_id(default_from_metadata: str | None) -> str:
-    """Prompt user for Agent Engine ID with optional default.
+def prompt_for_agent_runtime_id(default_from_metadata: str | None) -> str:
+    """Prompt user for Agent Runtime ID with optional default.
 
     Args:
         default_from_metadata: Default value from deployment_metadata.json if available
 
     Returns:
-        The Agent Engine resource name
+        The Agent Runtime resource name
     """
     if default_from_metadata:
-        console.print("\nFound Agent Engine ID from deployment_metadata.json:")
+        console.print("\nFound Agent Runtime ID from deployment_metadata.json:")
         console.print(f"  [bold]{default_from_metadata}[/]")
         use_default = click.confirm(
-            "Use this Agent Engine ID?", default=True, show_default=True
+            "Use this Agent Runtime ID?", default=True, show_default=True
         )
         if use_default:
             return default_from_metadata
 
     console.print(
-        "\nEnter your Agent Engine resource name"
+        "\nEnter your Agent Runtime resource name"
         "\n[blue]Example: projects/123456789/locations/us-east1/reasoningEngines/1234567890[/]"
         "\n(You can find this in the Agent Builder Console or deployment_metadata.json)"
     )
 
     while True:
-        agent_engine_id = click.prompt("Agent Engine ID", type=str).strip()
-        parsed = parse_agent_engine_id(agent_engine_id)
+        agent_runtime_id = click.prompt("Agent Runtime ID", type=str).strip()
+        parsed = parse_agent_runtime_id(agent_runtime_id)
         if parsed:
-            return agent_engine_id
+            return agent_runtime_id
         else:
             console_err.print(
                 "❌ Invalid format. Expected: projects/{project}/locations/{location}/reasoningEngines/{id}",
@@ -645,7 +645,7 @@ def prompt_for_gemini_enterprise_components(
     Falls back to manual entry if listing fails or user chooses custom entry.
 
     Args:
-        default_project: Default project number from Agent Engine ID (unused, kept for compatibility)
+        default_project: Default project number from Agent Runtime ID (unused, kept for compatibility)
 
     Returns:
         Full Gemini Enterprise app resource name
@@ -977,7 +977,7 @@ def register_a2a_agent(
 
 
 def register_agent(
-    agent_engine_id: str,
+    agent_runtime_id: str,
     gemini_enterprise_app_id: str,
     display_name: str,
     description: str,
@@ -992,13 +992,13 @@ def register_agent(
     registration instead.
 
     Args:
-        agent_engine_id: Agent engine resource name (e.g., projects/.../reasoningEngines/...)
+        agent_runtime_id: Agent engine resource name (e.g., projects/.../reasoningEngines/...)
         gemini_enterprise_app_id: Full Gemini Enterprise app resource name
             (e.g., projects/{project_number}/locations/{location}/collections/{collection}/engines/{engine_id})
         display_name: Display name for the agent in Gemini Enterprise
         description: Description of the agent
         tool_description: Description of what the tool does
-        project_id: Optional GCP project ID for billing (extracted from agent_engine_id if not provided)
+        project_id: Optional GCP project ID for billing (extracted from agent_runtime_id if not provided)
         authorization_id: Optional OAuth authorization ID
             (e.g., projects/{project_number}/locations/global/authorizations/{auth_id})
 
@@ -1024,7 +1024,7 @@ def register_agent(
 
     # Use project from agent engine if not explicitly provided (for billing header)
     if not project_id:
-        parsed_agent = parse_agent_engine_id(agent_engine_id)
+        parsed_agent = parse_agent_runtime_id(agent_runtime_id)
         if parsed_agent:
             project_id = parsed_agent["project"]
         else:
@@ -1053,7 +1053,7 @@ def register_agent(
         },
         "adk_agent_definition": {
             "tool_settings": {"tool_description": tool_description},
-            "provisioned_reasoning_engine": {"reasoning_engine": agent_engine_id},
+            "provisioned_reasoning_engine": {"reasoning_engine": agent_runtime_id},
         },
     }
 
@@ -1062,7 +1062,7 @@ def register_agent(
         payload["authorization_config"] = {"tool_authorizations": [authorization_id]}
 
     console.print("\n[blue]Registering agent to Gemini Enterprise...[/]")
-    console.print(f"  Agent Engine: {agent_engine_id}")
+    console.print(f"  Agent Runtime: {agent_runtime_id}")
     console.print(f"  Gemini Enterprise App: {gemini_enterprise_app_id}")
     console.print(f"  Display Name: {display_name}")
 
@@ -1111,7 +1111,7 @@ def register_agent(
                         re_name = prov_re.get(
                             "reasoning_engine", prov_re.get("reasoningEngine", "")
                         )
-                        if re_name == agent_engine_id:
+                        if re_name == agent_runtime_id:
                             existing_agent = agent
                             break
 
@@ -1215,17 +1215,17 @@ def publish_group():
 
     \b
     Subcommands:
-      gemini-enterprise  Register an Agent Engine to Gemini Enterprise
+      gemini-enterprise  Register an Agent Runtime to Gemini Enterprise
     """
     pass
 
 
 @publish_group.command("gemini-enterprise")
 @click.option(
-    "--agent-engine-id",
-    envvar="AGENT_ENGINE_ID",
+    "--agent-runtime-id",
+    envvar="AGENT_RUNTIME_ID",
     callback=_strip_callback,
-    help="Agent Engine resource name (e.g., projects/.../reasoningEngines/...). "
+    help="Agent Runtime resource name (e.g., projects/.../reasoningEngines/...). "
     "If not provided, reads from deployment_metadata.json.",
 )
 @click.option(
@@ -1263,7 +1263,7 @@ def publish_group():
     "--project-id",
     envvar="GOOGLE_CLOUD_PROJECT",
     callback=_strip_callback,
-    help="GCP project ID (extracted from agent-engine-id if not provided).",
+    help="GCP project ID (extracted from agent-runtime-id if not provided).",
 )
 @click.option(
     "--authorization-id",
@@ -1283,8 +1283,8 @@ def publish_group():
 @click.option(
     "--deployment-target",
     envvar="DEPLOYMENT_TARGET",
-    type=click.Choice(["agent_engine", "cloud_run", "gke"], case_sensitive=False),
-    help="Deployment target (agent_engine, cloud_run, or gke).",
+    type=click.Choice(["agent_runtime", "cloud_run", "gke"], case_sensitive=False),
+    help="Deployment target (agent_runtime, cloud_run, or gke).",
 )
 @click.option(
     "--project-number",
@@ -1297,7 +1297,7 @@ def publish_group():
     envvar="REGISTRATION_TYPE",
     type=click.Choice(["a2a", "adk"], case_sensitive=False),
     help="Registration type: 'a2a' for A2A agents (requires agent card URL), "
-    "'adk' for ADK agents on Agent Engine (requires agent engine ID). "
+    "'adk' for ADK agents on Agent Runtime (requires agent engine ID). "
     "If not provided, auto-detected from metadata or prompted.",
 )
 @click.option(
@@ -1315,7 +1315,7 @@ def publish_group():
     help="List Gemini Enterprise apps in the current project and exit.",
 )
 def register_gemini_enterprise(
-    agent_engine_id: str | None,
+    agent_runtime_id: str | None,
     metadata_file: str,
     gemini_enterprise_app_id: str | None,
     display_name: str | None,
@@ -1375,7 +1375,7 @@ def register_gemini_enterprise(
             console.print(
                 "\nSelect registration type:\n"
                 "  [1] A2A - Agent-to-Agent protocol (requires agent card URL)\n"
-                "  [2] ADK - Agent Development Kit on Agent Engine (requires agent engine ID)\n"
+                "  [2] ADK - Agent Development Kit on Agent Runtime (requires agent engine ID)\n"
             )
             choice = click.prompt(
                 "Registration type (1 or 2)",
@@ -1436,11 +1436,11 @@ def register_gemini_enterprise(
                 else "cloud_run"
             )
 
-        # A2A agents on Agent Engine are not yet supported by Gemini Enterprise.
-        if deployment_target == "agent_engine":
+        # A2A agents on Agent Runtime are not yet supported by Gemini Enterprise.
+        if deployment_target == "agent_runtime":
             raise click.ClickException(
-                "A2A agents deployed on Agent Engine cannot be published to Gemini Enterprise at this time.\n"
-                "Gemini Enterprise does not yet support invoking A2A agents hosted on Agent Engine.\n\n"
+                "A2A agents deployed on Agent Runtime cannot be published to Gemini Enterprise at this time.\n"
+                "Gemini Enterprise does not yet support invoking A2A agents hosted on Agent Runtime.\n\n"
                 "Alternative:\n"
                 "  - Deploy your A2A agent to Cloud Run instead and register with --deployment-target cloud_run"
             )
@@ -1471,11 +1471,11 @@ def register_gemini_enterprise(
                 if (
                     not default_project
                     and metadata
-                    and metadata.get("deployment_target") == "agent_engine"
+                    and metadata.get("deployment_target") == "agent_runtime"
                 ):
-                    remote_agent_engine_id = metadata.get("remote_agent_engine_id")
-                    if remote_agent_engine_id:
-                        parsed = parse_agent_engine_id(remote_agent_engine_id)
+                    remote_agent_runtime_id = metadata.get("remote_agent_runtime_id")
+                    if remote_agent_runtime_id:
+                        parsed = parse_agent_runtime_id(remote_agent_runtime_id)
                         if parsed:
                             default_project = parsed["project"]
 
@@ -1542,39 +1542,41 @@ def register_gemini_enterprise(
 
     # ADK
     else:
-        # Check SDK version compatibility for Agent Engine deployments
+        # Check SDK version compatibility for Agent Runtime deployments
         # See: https://github.com/GoogleCloudPlatform/agent-starter-pack/issues/495
         # Only show interactive upgrade prompts in interactive mode
-        if interactive and not check_and_upgrade_sdk_for_agent_engine():
+        if interactive and not check_and_upgrade_sdk_for_agent_runtime():
             console.print("\n[yellow]Registration aborted.[/yellow]")
             return
 
-        # Step 1: Get Agent Engine ID
-        resolved_agent_engine_id = agent_engine_id
+        # Step 1: Get Agent Runtime ID
+        resolved_agent_runtime_id = agent_runtime_id
 
-        if not resolved_agent_engine_id:
+        if not resolved_agent_runtime_id:
             env_id = os.getenv("AGENT_ENGINE_ID", "").strip() or None
             if env_id:
-                resolved_agent_engine_id = env_id
+                resolved_agent_runtime_id = env_id
             else:
-                metadata_id = metadata.get("remote_agent_engine_id") if metadata else None
+                metadata_id = (
+                    metadata.get("remote_agent_runtime_id") if metadata else None
+                )
                 if metadata_id:
                     # Use metadata value directly without prompting in non-interactive mode
-                    resolved_agent_engine_id = metadata_id
-                    console.print(f"Using Agent Engine ID from metadata: {metadata_id}")
+                    resolved_agent_runtime_id = metadata_id
+                    console.print(f"Using Agent Runtime ID from metadata: {metadata_id}")
                 elif interactive:
-                    resolved_agent_engine_id = prompt_for_agent_engine_id(None)
+                    resolved_agent_runtime_id = prompt_for_agent_runtime_id(None)
                 else:
                     raise click.ClickException(
-                        "Agent Engine ID is required. "
+                        "Agent Runtime ID is required. "
                         "Set the AGENT_ENGINE_ID environment variable, use --agent-engine-id, "
                         "or pass --interactive for interactive mode."
                     )
-        # Validate and parse Agent Engine ID
-        parsed_ae = parse_agent_engine_id(resolved_agent_engine_id)
+        # Validate and parse Agent Runtime ID
+        parsed_ae = parse_agent_runtime_id(resolved_agent_runtime_id)
         if not parsed_ae:
             raise click.ClickException(
-                f"Invalid Agent Engine ID format: {resolved_agent_engine_id}\n"
+                f"Invalid Agent Runtime ID format: {resolved_agent_runtime_id}\n"
                 "Expected: projects/{{project}}/locations/{{location}}/reasoningEngines/{{id}}"
             )
 
@@ -1600,8 +1602,8 @@ def register_gemini_enterprise(
                 )
 
         # Step 3: Get display name and description
-        auto_display_name, auto_description = get_agent_engine_metadata(
-            resolved_agent_engine_id
+        auto_display_name, auto_description = get_agent_runtime_metadata(
+            resolved_agent_runtime_id
         )
 
         resolved_display_name = display_name or auto_display_name or "My Agent"
@@ -1611,7 +1613,7 @@ def register_gemini_enterprise(
         # Step 4: Register as ADK agent
         try:
             register_agent(
-                agent_engine_id=resolved_agent_engine_id,
+                agent_runtime_id=resolved_agent_runtime_id,
                 gemini_enterprise_app_id=resolved_gemini_enterprise_app_id,
                 display_name=resolved_display_name,
                 description=resolved_description,

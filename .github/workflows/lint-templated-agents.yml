@@ -72,12 +72,12 @@ jobs:
           CONFIGS: |
             [
               {
-                "name": "adk-agent_engine",
-                "value": "adk,agent_engine",
+                "name": "adk-agent_runtime",
+                "value": "adk,agent_runtime",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/adk/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_runtime/**"
                 ]
               },
               {
@@ -90,17 +90,17 @@ jobs:
                 ]
               },
               {
-                "name": "agentic_rag-agent_engine-vertex_ai_search",
-                "value": "agentic_rag,agent_engine,--datastore,vertex_ai_search",
+                "name": "agentic_rag-agent_runtime-agent_platform_search",
+                "value": "agentic_rag,agent_runtime,--datastore,agent_platform_search",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/agentic_rag/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_runtime/**"
                 ]
               },
               {
-                "name": "agentic_rag-cloud_run-vertex_ai_vector_search",
-                "value": "agentic_rag,cloud_run,--datastore,vertex_ai_vector_search",
+                "name": "agentic_rag-cloud_run-agent_platform_vector_search",
+                "value": "agentic_rag,cloud_run,--datastore,agent_platform_vector_search",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/agentic_rag/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",
@@ -108,12 +108,12 @@ jobs:
                 ]
               },
               {
-                "name": "adk_live-agent_engine",
-                "value": "adk_live,agent_engine",
+                "name": "adk_live-agent_runtime",
+                "value": "adk_live,agent_runtime",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/adk_live/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_runtime/**"
                 ]
               },
               {
@@ -135,8 +135,8 @@ jobs:
                 ]
               },
               {
-                "name": "adk_b-cr-agent_engine",
-                "value": "adk,cloud_run,--session-type,agent_engine",
+                "name": "adk_b-cr-agent_runtime",
+                "value": "adk,cloud_run,--session-type,agent_platform_sessions",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/adk/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",
@@ -144,12 +144,12 @@ jobs:
                 ]
               },
               {
-                "name": "adk_a2a-agent_engine",
-                "value": "adk_a2a,agent_engine",
+                "name": "adk_a2a-agent_runtime",
+                "value": "adk_a2a,agent_runtime",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/adk_a2a/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/agent_engine/**"
+                  "src/google/agents/cli/scaffold/deployment_targets/agent_runtime/**"
                 ]
               },
               {
@@ -180,8 +180,8 @@ jobs:
                 ]
               },
               {
-                "name": "agentic_rag-gke-vertex_ai_search",
-                "value": "agentic_rag,gke,--datastore,vertex_ai_search",
+                "name": "agentic_rag-gke-agent_platform_search",
+                "value": "agentic_rag,gke,--datastore,agent_platform_search",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/agentic_rag/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",

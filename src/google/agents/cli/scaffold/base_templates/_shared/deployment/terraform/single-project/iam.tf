@@ -56,8 +56,8 @@ resource "google_project_iam_member" "app_sa_roles" {
   depends_on = [resource.google_project_service.services]
 }
 
-{% if cookiecutter.deployment_target == 'agent_engine' %}
-# Grant required permissions to Vertex AI service account for Agent Engine
+{% if cookiecutter.deployment_target == 'agent_runtime' %}
+# Grant required permissions to Vertex AI service account for Agent Runtime
 resource "google_project_iam_member" "vertex_ai_sa_permissions" {
   for_each = {
     for pair in setproduct(keys(local.project_ids), var.app_sa_roles) :

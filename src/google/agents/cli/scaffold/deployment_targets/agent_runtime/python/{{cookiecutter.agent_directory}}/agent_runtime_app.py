@@ -71,7 +71,7 @@ class AgentEngineApp(A2aAgent):
         """Create an AgentEngineApp instance.
 
         This method detects whether it's being called in an async context (like notebooks
-        or Agent Engine) and handles agent card creation appropriately.
+        or Agent Runtime) and handles agent card creation appropriately.
         """
         if app is None:
             app = adk_app
@@ -104,7 +104,7 @@ class AgentEngineApp(A2aAgent):
         """Builds the Agent Card dynamically from the app."""
         agent_card_builder = AgentCardBuilder(
             agent=app.root_agent,
-            # Agent Engine does not support streaming yet
+            # Agent Runtime does not support streaming yet
             capabilities=AgentCapabilities(
                 streaming=False,
                 extensions=[
@@ -154,7 +154,7 @@ class AgentEngineApp(AdkApp):
 {%- if cookiecutter.is_a2a %}
 
     def clone(self) -> "AgentEngineApp":
-        """Returns a clone of the Agent Engine application."""
+        """Returns a clone of the Agent Runtime application."""
         return self
 {%- endif %}
 {%- if cookiecutter.is_adk_live %}
@@ -168,7 +168,7 @@ AgentEngineApp.bidi_stream_query = PreviewAdkApp.bidi_stream_query
 gemini_location = os.environ.get("GOOGLE_CLOUD_LOCATION")
 logs_bucket_name = os.environ.get("LOGS_BUCKET_NAME")
 {%- if cookiecutter.is_a2a %}
-agent_engine = AgentEngineApp.create(
+agent_runtime = AgentEngineApp.create(
     app=adk_app,
     artifact_service=(
         GcsArtifactService(bucket_name=logs_bucket_name)
@@ -178,7 +178,7 @@ agent_engine = AgentEngineApp.create(
     session_service=InMemorySessionService(),
 )
 {%- else %}
-agent_engine = AgentEngineApp(
+agent_runtime = AgentEngineApp(
     app=adk_app,
     artifact_service_builder=lambda: (
         GcsArtifactService(bucket_name=logs_bucket_name)
@@ -216,7 +216,7 @@ gemini_location = os.environ.get("GOOGLE_CLOUD_LOCATION")
 
 
 class AgentEngineApp(A2aAgent):
-    """Agent Engine App with A2A Protocol support for LangGraph agents."""
+    """Agent Runtime App with A2A Protocol support for LangGraph agents."""
 
     @staticmethod
     def create() -> "AgentEngineApp":
@@ -224,7 +224,7 @@ class AgentEngineApp(A2aAgent):
 
         This method handles agent card creation in async context.
         """
-        # Handle nested asyncio contexts (like notebooks or Agent Engine)
+        # Handle nested asyncio contexts (like notebooks or Agent Runtime)
         try:
             asyncio.get_running_loop()
             nest_asyncio.apply()
@@ -251,13 +251,13 @@ class AgentEngineApp(A2aAgent):
         agent_card = AgentCard(
             name="root_agent",
             description="A base ReAct agent using LangGraph with Agent2Agent (A2A) Protocol support",
-            url="http://localhost:9999/",  # RPC URL for Agent Engine
+            url="http://localhost:9999/",  # RPC URL for Agent Runtime
             version=os.getenv("AGENT_VERSION", "0.1.0"),
             default_input_modes=["text/plain"],
             default_output_modes=["text/plain"],
             capabilities=AgentCapabilities(
                 streaming=False
-            ),  # Agent Engine does not support streaming yet
+            ),  # Agent Runtime does not support streaming yet
             skills=[skill],
         )
 
@@ -290,9 +290,9 @@ class AgentEngineApp(A2aAgent):
         return operations
 
     def clone(self) -> "AgentEngineApp":
-        """Returns a clone of the Agent Engine application."""
+        """Returns a clone of the Agent Runtime application."""
         return self
 
 
-agent_engine = AgentEngineApp.create()
+agent_runtime = AgentEngineApp.create()
 {%- endif %}

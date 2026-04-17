@@ -20,7 +20,7 @@ import pytest
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
-from google.agents.cli.run.cmd_run import _is_agent_engine_url
+from google.agents.cli.run.cmd_run import _is_agent_runtime_url
 
 
 @pytest.fixture(autouse=True)
@@ -200,15 +200,15 @@ class TestRunCommand:
             assert result.exit_code == 0, result.output
             assert mock_dispatch.call_args[1]["mode"] == "adk"
 
-    def test_is_agent_engine_url(self):
-        """Agent Engine URL detection."""
+    def test_is_agent_runtime_url(self):
+        """Agent Runtime URL detection."""
         ae = "https://us-central1-aiplatform.googleapis.com/v1/projects/p/locations/l/reasoningEngines/123"
-        assert _is_agent_engine_url(ae) is True
-        assert _is_agent_engine_url("https://my-agent.run.app") is False
-        assert _is_agent_engine_url("http://localhost:8080") is False
+        assert _is_agent_runtime_url(ae) is True
+        assert _is_agent_runtime_url("https://my-agent.run.app") is False
+        assert _is_agent_runtime_url("http://localhost:8080") is False
 
-    def test_run_url_adk_mode_agent_engine(self):
-        """--url --mode adk with an Agent Engine URL should dispatch via ADK."""
+    def test_run_url_adk_mode_agent_runtime(self):
+        """--url --mode adk with an Agent Runtime URL should dispatch via ADK."""
         mock_dispatch = MagicMock()
 
         with (

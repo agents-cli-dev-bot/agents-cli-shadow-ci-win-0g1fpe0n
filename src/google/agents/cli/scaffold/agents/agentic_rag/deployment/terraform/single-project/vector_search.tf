@@ -1,4 +1,4 @@
-{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
 resource "google_storage_bucket" "data_ingestion_PIPELINE_GCS_ROOT" {
   name                        = "${var.project_id}-${var.project_name}-rag"
   location                    = var.region

@@ -110,7 +110,7 @@ class TestCreateCommand:
             "name": "custom_a2a",
             "description": "Custom A2A Agent",
             "settings": {
-                "deployment_targets": ["cloud_run", "agent_engine", "gke"],
+                "deployment_targets": ["cloud_run", "agent_runtime", "gke"],
                 "requires_data_ingestion": False,
                 "commands": {"extra": {"dev": "uv run app/main.py"}},
             },
@@ -158,7 +158,7 @@ class TestCreateCommand:
                 "--deployment-target",
                 "cloud_run",
                 "--datastore",
-                "vertex_ai_vector_search",
+                "agent_platform_vector_search",
                 "--auto-approve",
                 "--region",
                 "us-east1",
@@ -362,7 +362,7 @@ class TestCreateCommand:
         assert result.exit_code == 2
         assert "Invalid value for '--deployment-target'" in result.output
         assert (
-            "'invalid_target' is not one of 'agent_engine', 'cloud_run', 'gke', 'none'"
+            "'invalid_target' is not one of 'agent_runtime', 'cloud_run', 'gke', 'none'"
             in result.output
         )
 
@@ -599,7 +599,7 @@ class TestCreateCommand:
         fs,
         mock_process_template: MagicMock,
     ) -> None:
-        """Test --adk flag sets adk, agent_engine, prototype mode, and skips prompts"""
+        """Test --adk flag sets adk, agent_runtime, prototype mode, and skips prompts"""
         runner = CliRunner()
         fs.create_dir("/mock/cwd")
 
@@ -620,7 +620,7 @@ class TestCreateCommand:
         # Verify process_template was called with correct arguments
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["agent_name"] == "adk"
-        assert call_kwargs["deployment_target"] == "agent_engine"
+        assert call_kwargs["deployment_target"] == "agent_runtime"
         assert call_kwargs["cicd_runner"] == "skip"  # prototype mode
 
     @pytest.mark.usefixtures(

@@ -89,18 +89,18 @@ def cmd_infra_datastore(project, region):
     # Init terraform
     run([*tf_base, "init"], check_err_msg="Terraform init failed")
 
-    if datastore_type == "vertex_ai_vector_search":
-        click.echo("🔧 Provisioning Vertex AI Vector Search datastore...")
+    if datastore_type == "agent_platform_vector_search":
+        click.echo("🔧 Provisioning Agent Platform Vector Search datastore...")
         targets = [
             "-target=null_resource.vector_search_collection",
         ]
         run(
             [*tf_base, "apply", "-auto-approve", *var_args, *targets],
-            check_err_msg="Vertex AI Vector Search setup failed",
+            check_err_msg="Agent Platform Vector Search setup failed",
         )
 
-    elif datastore_type == "vertex_ai_search":
-        click.echo("🔧 Provisioning Vertex AI Search datastore...")
+    elif datastore_type == "agent_platform_search":
+        click.echo("🔧 Provisioning Agent Platform Search datastore...")
         run(
             [
                 *tf_base,
@@ -109,7 +109,7 @@ def cmd_infra_datastore(project, region):
                 *var_args,
                 "-target=google_discovery_engine_search_engine.search_engine",
             ],
-            check_err_msg="Vertex AI Search setup failed",
+            check_err_msg="Agent Platform Search setup failed",
         )
 
         _upload_sample_data(project, cfg)
@@ -117,7 +117,7 @@ def cmd_infra_datastore(project, region):
     else:
         raise click.ClickException(
             f"Unknown datastore_type: {datastore_type}. "
-            "Supported: vertex_ai_vector_search, vertex_ai_search."
+            "Supported: agent_platform_vector_search, agent_platform_search."
         )
 
     click.echo("✅ Datastore infrastructure provisioned.")

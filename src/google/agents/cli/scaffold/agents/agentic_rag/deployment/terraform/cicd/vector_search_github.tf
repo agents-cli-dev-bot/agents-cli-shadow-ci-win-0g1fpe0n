@@ -1,5 +1,5 @@
 {% if cookiecutter.cicd_runner == 'github_actions' %}
-{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
 resource "github_actions_variable" "pipeline_gcs_root_staging" {
   repository    = var.repository_name
   variable_name = "PIPELINE_GCS_ROOT_STAGING"

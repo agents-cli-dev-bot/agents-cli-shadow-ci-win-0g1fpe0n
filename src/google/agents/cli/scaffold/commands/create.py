@@ -125,7 +125,7 @@ def shared_template_options(f: Callable) -> Callable:
     f = click.option("--debug", is_flag=True, help="Enable debug logging")(f)
     f = click.option(
         "--session-type",
-        type=click.Choice(["in_memory", "cloud_sql", "agent_engine"]),
+        type=click.Choice(["in_memory", "cloud_sql", "agent_platform_sessions"]),
         help="Type of session storage to use",
     )(f)
     f = click.option(
@@ -149,7 +149,7 @@ def shared_template_options(f: Callable) -> Callable:
     f = click.option(
         "--deployment-target",
         "-d",
-        type=click.Choice(["agent_engine", "cloud_run", "gke", "none"]),
+        type=click.Choice(["agent_runtime", "cloud_run", "gke", "none"]),
         help="Deployment target name",
     )(f)
     f = click.option(
@@ -299,7 +299,7 @@ def normalize_project_name(project_name: str) -> str:
 @click.option(
     "--adk",
     is_flag=True,
-    help="Quickstart mode: adk + agent_engine + prototype, skips prompts",
+    help="Quickstart mode: adk + agent_runtime + prototype, skips prompts",
     default=False,
 )
 def create(
@@ -397,7 +397,7 @@ def create(
     # Handle --adk quickstart flag
     if adk:
         console.print(
-            "⚡ ADK quickstart: adk + Agent Engine + prototype mode\n",
+            "⚡ ADK quickstart: adk + Agent Runtime + prototype mode\n",
             style="cyan",
         )
 
@@ -408,12 +408,12 @@ def create(
             )
         agent = "adk"
 
-        if deployment_target and deployment_target != "agent_engine":
+        if deployment_target and deployment_target != "agent_runtime":
             console.print(
-                f"Info: --deployment-target '{deployment_target}' ignored due to --adk flag (using agent_engine).",
+                f"Info: --deployment-target '{deployment_target}' ignored due to --adk flag (using agent_runtime).",
                 style="yellow",
             )
-        deployment_target = "agent_engine"
+        deployment_target = "agent_runtime"
 
         # Enable prototype mode and auto-approve
         prototype = True
@@ -421,7 +421,7 @@ def create(
 
         if debug:
             logging.debug(
-                "ADK quickstart mode: agent=adk, deployment_target=agent_engine, prototype=True, auto_approve=True"
+                "ADK quickstart mode: agent=adk, deployment_target=agent_runtime, prototype=True, auto_approve=True"
             )
 
     # Convert output_dir to Path if provided, otherwise use current directory
@@ -825,10 +825,10 @@ def create(
         session_type_supported_agents = ("adk", "agentic_rag")
 
         if requires_session:
-            if final_deployment == "agent_engine" and session_type:
+            if final_deployment == "agent_runtime" and session_type:
                 console.print(
-                    "Error: --session-type cannot be used with agent_engine deployment target. "
-                    "Agent Engine handles session management internally.",
+                    "Error: --session-type cannot be used with agent_runtime deployment target. "
+                    "Agent Runtime handles session management internally.",
                     style="bold red",
                 )
                 return
@@ -908,10 +908,10 @@ def create(
 
     # Region confirmation (only in interactive mode, if not explicitly passed via CLI)
     if interactive and ctx.get_parameter_source("region") != ParameterSource.COMMANDLINE:
-        # Show Agent Engine supported regions link if agent_garden flag is set
+        # Show Agent Runtime supported regions link if agent_garden flag is set
         if agent_garden:
             console.print(
-                "\n📍 [blue]Agent Engine Supported Regions:[/blue]\n"
+                "\n📍 [blue]Agent Runtime Supported Regions:[/blue]\n"
                 "   [cyan]https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview#supported-regions[/cyan]"
             )
         region = prompt_region_confirmation(region, agent_garden=agent_garden)
@@ -1111,7 +1111,7 @@ def create(
             f"\n  This agent uses [bold]{datastore_name}[/] for grounded responses."
             "\n  Data must be ingested before the agent can answer questions."
         )
-        if datastore == "vertex_ai_vector_search":
+        if datastore == "agent_platform_vector_search":
             banner_lines += "\n\n  See [cyan]data_ingestion/README.md[/] for more info."
         banner_lines += f"\n[bold yellow]{'=' * 35}[/]"
         console.print(banner_lines)
@@ -1497,7 +1497,7 @@ def replace_region_in_files(
     project_path: pathlib.Path, new_region: str, debug: bool = False
 ) -> None:
     """Replace all instances of 'us-east1' with the specified region in project files.
-    Also handles vertex_ai_search region mapping.
+    Also handles agent_platform_search region mapping.
 
     Args:
         project_path: Path to the project directory

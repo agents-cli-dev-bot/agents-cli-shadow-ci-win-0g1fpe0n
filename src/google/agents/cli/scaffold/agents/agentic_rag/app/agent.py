@@ -30,10 +30,10 @@ from google.adk.plugins.bigquery_agent_analytics_plugin import (
 from google.cloud import bigquery
 {%- endif %}
 from google.genai import types
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
 
 from {{cookiecutter.agent_directory}}.retrievers import create_search_tool
-{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
 
 from {{cookiecutter.agent_directory}}.retrievers import search_collection
 {%- endif %}
@@ -49,7 +49,7 @@ os.environ["GOOGLE_GENAI_USE_VERTEXAI"] = "True"
 
 vertexai.init(project=project_id, location=LOCATION)
 
-{% if cookiecutter.datastore_type == "vertex_ai_search" %}
+{% if cookiecutter.datastore_type == "agent_platform_search" %}
 data_store_region = os.getenv("DATA_STORE_REGION", "global")
 data_store_id = os.getenv(
     "DATA_STORE_ID", "{{cookiecutter.project_name}}-collection_documents"
@@ -60,7 +60,7 @@ data_store_path = (
 )
 
 vertex_search_tool = create_search_tool(data_store_path)
-{% elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
 vector_search_collection = os.getenv(
     "VECTOR_SEARCH_COLLECTION",
     f"projects/{project_id}/locations/{LOCATION}/collections/{{cookiecutter.project_name}}-collection",
@@ -103,9 +103,9 @@ root_agent = Agent(
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
     instruction=instruction,
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
     tools=[vertex_search_tool],
-{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
     tools=[retrieve_docs],
 {%- endif %}
 )

@@ -325,7 +325,7 @@ from google.adk.sessions import InMemorySessionService
 from google.adk.cli.fast_api import get_fast_api_app
 {%- endif %}
 from google.cloud import logging as google_cloud_logging
-{% if cookiecutter.session_type == "agent_engine" -%}
+{% if cookiecutter.session_type == "agent_platform_sessions" -%}
 from vertexai import agent_engines
 {% endif %}
 
@@ -423,8 +423,8 @@ if instance_connection_name and db_pass:
         f"/{db_name}"
         f"?host=/cloudsql/{encoded_instance}"
     )
-{%- elif cookiecutter.session_type == "agent_engine" %}
-# Agent Engine session configuration
+{%- elif cookiecutter.session_type == "agent_platform_sessions" %}
+# Agent Runtime session configuration
 # Check if we should use in-memory session for testing (set USE_IN_MEMORY_SESSION=true for E2E tests)
 use_in_memory_session = os.environ.get("USE_IN_MEMORY_SESSION", "").lower() in (
     "true",
@@ -445,12 +445,12 @@ else:
 
     if existing_agents:
         # Use the existing agent
-        agent_engine = existing_agents[0]
+        agent_runtime = existing_agents[0]
     else:
         # Create a new agent if none exists
-        agent_engine = agent_engines.create(display_name=agent_name)
+        agent_runtime = agent_engines.create(display_name=agent_name)
 
-    session_service_uri = f"agentengine://{agent_engine.resource_name}"
+    session_service_uri = f"agentengine://{agent_runtime.resource_name}"
 {%- else %}
 # In-memory session configuration - no persistent storage
 session_service_uri = None

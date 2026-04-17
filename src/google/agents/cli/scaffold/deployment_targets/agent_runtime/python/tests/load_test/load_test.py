@@ -156,9 +156,9 @@ logger = logging.getLogger(__name__)
 
 # Initialize Vertex AI and load agent config
 with open("deployment_metadata.json", encoding="utf-8") as f:
-    remote_agent_engine_id = json.load(f)["remote_agent_engine_id"]
+    remote_agent_runtime_id = json.load(f)["remote_agent_runtime_id"]
 
-parts = remote_agent_engine_id.split("/")
+parts = remote_agent_runtime_id.split("/")
 project_id = parts[1]
 location = parts[3]
 engine_id = parts[5]
@@ -167,7 +167,7 @@ engine_id = parts[5]
 base_url = f"https://{location}-aiplatform.googleapis.com"
 a2a_base_path = f"/v1beta1/projects/{project_id}/locations/{location}/reasoningEngines/{engine_id}/a2a/v1"
 
-logger.info("Using remote agent engine ID: %s", remote_agent_engine_id)
+logger.info("Using remote agent engine ID: %s", remote_agent_runtime_id)
 logger.info("Using base URL: %s", base_url)
 logger.info("Using API base path: %s", a2a_base_path)
 
@@ -298,9 +298,9 @@ logger = logging.getLogger(__name__)
 
 # Initialize Vertex AI and load agent config
 with open("deployment_metadata.json", encoding="utf-8") as f:
-    remote_agent_engine_id = json.load(f)["remote_agent_engine_id"]
+    remote_agent_runtime_id = json.load(f)["remote_agent_runtime_id"]
 
-parts = remote_agent_engine_id.split("/")
+parts = remote_agent_runtime_id.split("/")
 project_id = parts[1]
 location = parts[3]
 engine_id = parts[5]
@@ -309,7 +309,7 @@ engine_id = parts[5]
 base_url = f"https://{location}-aiplatform.googleapis.com"
 url_path = f"/v1/projects/{project_id}/locations/{location}/reasoningEngines/{engine_id}:streamQuery"
 
-logger.info("Using remote agent engine ID: %s", remote_agent_engine_id)
+logger.info("Using remote agent engine ID: %s", remote_agent_runtime_id)
 logger.info("Using base URL: %s", base_url)
 logger.info("Using URL path: %s", url_path)
 

@@ -1,4 +1,4 @@
-{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
 output "vector_search_collection_id" {
   description = "Vector Search collection ID"
   value       = var.vector_search_collection_id
@@ -13,7 +13,7 @@ output "pipeline_gcs_bucket_names" {
   description = "Pipeline GCS bucket names by environment"
   value       = { for k, v in google_storage_bucket.data_ingestion_pipeline_gcs_root : k => v.name }
 }
-{% elif cookiecutter.datastore_type == "vertex_ai_search" %}
+{% elif cookiecutter.datastore_type == "agent_platform_search" %}
 output "data_store_id_staging" {
   description = "Data store ID for staging environment"
   value       = data.external.data_store_id_staging.result.data_store_id

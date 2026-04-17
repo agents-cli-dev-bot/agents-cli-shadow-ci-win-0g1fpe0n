@@ -43,9 +43,9 @@ jobs:
       matrix:
         combination:
           - 'adk,cloud_run'
-          - 'adk,agent_engine'
+          - 'adk,agent_runtime'
           - 'adk_a2a,cloud_run'
-          - 'adk_a2a,agent_engine'
+          - 'adk_a2a,agent_runtime'
 
     env:
       GOOGLE_GENAI_USE_VERTEXAI: 'True'

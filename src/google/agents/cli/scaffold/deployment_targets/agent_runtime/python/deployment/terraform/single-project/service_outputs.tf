@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-output "agent_engine_resource_name" {
-  description = "Agent Engine resource name"
+output "agent_runtime_resource_name" {
+  description = "Agent Runtime resource name"
   value       = google_vertex_ai_reasoning_engine.app.name
 }

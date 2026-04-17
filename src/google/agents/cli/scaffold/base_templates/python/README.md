@@ -11,8 +11,8 @@ Agent generated with `agents-cli` version `{{ cookiecutter.package_version }}`
 │   ├── agent.py               # Main agent logic
 {%- if cookiecutter.deployment_target in ('cloud_run', 'gke') %}
 │   ├── fast_api_app.py        # FastAPI Backend server
-{%- elif cookiecutter.deployment_target == 'agent_engine' %}
-│   ├── agent_engine_app.py    # Agent Engine application logic
+{%- elif cookiecutter.deployment_target == 'agent_runtime' %}
+│   ├── agent_runtime_app.py    # Agent Runtime application logic
 {%- endif %}
 │   └── app_utils/             # App utilities and helpers
 {%- if cookiecutter.is_a2a and cookiecutter.agent_name == 'custom_a2a' %}
@@ -82,8 +82,8 @@ You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`
 | `uv run pytest tests/unit tests/integration` | Run unit and integration tests                                                        |
 {%- if cookiecutter.deployment_target in ('cloud_run', 'gke') %}
 | `agents-cli deploy`  | Deploy agent to {{ 'GKE' if cookiecutter.deployment_target == 'gke' else 'Cloud Run' }}                                                                   |
-{%- elif cookiecutter.deployment_target == 'agent_engine' %}
-| `agents-cli deploy`  | Deploy agent to Agent Engine                                                                |
+{%- elif cookiecutter.deployment_target == 'agent_runtime' %}
+| `agents-cli deploy`  | Deploy agent to Agent Runtime                                                                |
 {%- if cookiecutter.is_adk or cookiecutter.is_a2a %}
 | `agents-cli publish gemini-enterprise` | Register deployed agent to Gemini Enterprise                    |
 {%- endif -%}

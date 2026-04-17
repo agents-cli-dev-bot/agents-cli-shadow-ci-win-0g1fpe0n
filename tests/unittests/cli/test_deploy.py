@@ -29,7 +29,7 @@ from google.agents.cli.deploy._operation import (
     read_operation,
     write_operation,
 )
-from google.agents.cli.deploy.agent_engine import (
+from google.agents.cli.deploy.agent_runtime import (
     _generate_requirements_file,
     _introspect_agent_via_subprocess,
 )
@@ -72,7 +72,7 @@ class TestGenerateRequirementsFile:
         mock_result = MagicMock(returncode=0, stdout="google-adk==1.0\nvertexai==2.0\n")
 
         with patch(
-            "google.agents.cli.deploy.agent_engine.subprocess.run",
+            "google.agents.cli.deploy.agent_runtime.subprocess.run",
             return_value=mock_result,
         ) as mock_run:
             _generate_requirements_file(req_path)
@@ -103,7 +103,7 @@ class TestGenerateRequirementsFile:
         ok_result = MagicMock(returncode=0, stdout="google-adk==1.0\n")
 
         with patch(
-            "google.agents.cli.deploy.agent_engine.subprocess.run",
+            "google.agents.cli.deploy.agent_runtime.subprocess.run",
             side_effect=[fail_result, ok_result],
         ) as mock_run:
             _generate_requirements_file(req_path)
@@ -123,7 +123,7 @@ class TestGenerateRequirementsFile:
         fail_result = MagicMock(returncode=1, stderr="no lockfile found")
 
         with patch(
-            "google.agents.cli.deploy.agent_engine.subprocess.run",
+            "google.agents.cli.deploy.agent_runtime.subprocess.run",
             return_value=fail_result,
         ):
             with pytest.raises(
@@ -131,16 +131,16 @@ class TestGenerateRequirementsFile:
             ):
                 _generate_requirements_file(req_path)
 
-    def test_deploy_agent_engine_auto_generates_requirements(self):
-        """Verifies deploy_agent_engine calls _generate_requirements_file when no explicit file."""
+    def test_deploy_agent_runtime_auto_generates_requirements(self):
+        """Verifies deploy_agent_runtime calls _generate_requirements_file when no explicit file."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             agent_directory="app",
             project_name="test-agent",
         )
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
             ) as mock_deploy,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -154,18 +154,18 @@ class TestGenerateRequirementsFile:
             # requirements_file should be None (not passed), triggering auto-generation
             assert call_kwargs.get("requirements_file") is None
 
-    def test_deploy_agent_engine_skips_generation_with_explicit_file(self):
+    def test_deploy_agent_runtime_skips_generation_with_explicit_file(self):
         """Verifies auto-generation is skipped when requirements_file is explicitly provided."""
-        # This tests deploy_agent_engine directly since the CLI doesn't expose --requirements-file
-        import google.agents.cli.deploy.agent_engine as _ae_module
+        # This tests deploy_agent_runtime directly since the CLI doesn't expose --requirements-file
+        import google.agents.cli.deploy.agent_runtime as _ae_module
 
         with (
             patch(
-                "google.agents.cli.deploy.agent_engine._generate_requirements_file"
+                "google.agents.cli.deploy.agent_runtime._generate_requirements_file"
             ) as mock_gen,
-            patch("google.agents.cli.deploy.agent_engine.vertexai"),
+            patch("google.agents.cli.deploy.agent_runtime.vertexai"),
             patch(
-                "google.agents.cli.deploy.agent_engine._introspect_agent_via_subprocess",
+                "google.agents.cli.deploy.agent_runtime._introspect_agent_via_subprocess",
                 return_value=[],
             ),
             patch.object(_ae_module, "write_deployment_metadata"),
@@ -182,18 +182,18 @@ class TestGenerateRequirementsFile:
             mock_remote.api_resource.spec.service_account = None
             mock_client.agent_engines.create.return_value = mock_remote
             with patch(
-                "google.agents.cli.deploy.agent_engine.vertexai.Client",
+                "google.agents.cli.deploy.agent_runtime.vertexai.Client",
                 return_value=mock_client,
             ):
-                from google.agents.cli.deploy.agent_engine import deploy_agent_engine
+                from google.agents.cli.deploy.agent_runtime import deploy_agent_runtime
 
                 cfg = ProjectConfig(
-                    deployment_target="agent_engine",
+                    deployment_target="agent_runtime",
                     agent_directory="app",
                     project_name="test-agent",
                 )
                 try:
-                    deploy_agent_engine(
+                    deploy_agent_runtime(
                         cfg=cfg, project="test-project", requirements_file="/tmp/reqs.txt"
                     )
                 except Exception:
@@ -208,16 +208,16 @@ class TestDeployCommand:
         assert result.exit_code == 0
         assert "Deploy" in result.output
 
-    def test_deploy_agent_engine(self):
-        """Agent Engine target calls deploy_agent_engine() directly."""
+    def test_deploy_agent_runtime(self):
+        """Agent Runtime target calls deploy_agent_runtime() directly."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             agent_directory="app",
             project_name="test-agent",
         )
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
             ) as mock_deploy,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -396,16 +396,16 @@ class TestDeployCommand:
             assert "--service-account" in call_args
             assert "sa@proj.iam.gserviceaccount.com" in call_args
 
-    def test_deploy_agent_engine_with_service_account(self):
-        """Verify service_account kwarg is passed to deploy_agent_engine()."""
+    def test_deploy_agent_runtime_with_service_account(self):
+        """Verify service_account kwarg is passed to deploy_agent_runtime()."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             agent_directory="app",
             project_name="test-agent",
         )
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
             ) as mock_deploy,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -462,11 +462,11 @@ class TestIntrospectAgentViaSubprocess:
         mock_result = MagicMock(stdout=json.dumps(class_methods), stderr="", returncode=0)
 
         with patch(
-            "google.agents.cli.deploy.agent_engine.subprocess.run",
+            "google.agents.cli.deploy.agent_runtime.subprocess.run",
             return_value=mock_result,
         ) as mock_run:
             result = _introspect_agent_via_subprocess(
-                "app.agent_engine_app", "agent_engine"
+                "app.agent_runtime_app", "agent_runtime"
             )
 
         assert result == class_methods
@@ -476,40 +476,40 @@ class TestIntrospectAgentViaSubprocess:
         assert call_args[2] == "python"
         # Script path is a temp file
         assert call_args[3].endswith(".py")
-        assert call_args[4] == "app.agent_engine_app"
-        assert call_args[5] == "agent_engine"
+        assert call_args[4] == "app.agent_runtime_app"
+        assert call_args[5] == "agent_runtime"
         assert mock_run.call_args[1]["check"] is True
         assert mock_run.call_args[1]["capture_output"] is True
 
     def test_introspect_agent_subprocess_failure(self):
         """Verifies ClickException with stderr on subprocess failure."""
         with patch(
-            "google.agents.cli.deploy.agent_engine.subprocess.run",
+            "google.agents.cli.deploy.agent_runtime.subprocess.run",
             side_effect=subprocess.CalledProcessError(
                 1, "uv", stderr="ModuleNotFoundError: No module named 'app'"
             ),
         ):
             with pytest.raises(click.ClickException, match="Failed to introspect agent"):
-                _introspect_agent_via_subprocess("app.agent_engine_app", "agent_engine")
+                _introspect_agent_via_subprocess("app.agent_runtime_app", "agent_runtime")
 
-    def test_deploy_agent_engine_uses_subprocess(self):
+    def test_deploy_agent_runtime_uses_subprocess(self):
         """Verifies deploy uses subprocess delegation."""
-        import google.agents.cli.deploy.agent_engine as _ae_module
+        import google.agents.cli.deploy.agent_runtime as _ae_module
 
         with (
-            patch("google.agents.cli.deploy.agent_engine._generate_requirements_file"),
-            patch("google.agents.cli.deploy.agent_engine.vertexai"),
+            patch("google.agents.cli.deploy.agent_runtime._generate_requirements_file"),
+            patch("google.agents.cli.deploy.agent_runtime.vertexai"),
             patch(
-                "google.agents.cli.deploy.agent_engine._introspect_agent_via_subprocess",
+                "google.agents.cli.deploy.agent_runtime._introspect_agent_via_subprocess",
                 return_value=[],
             ) as mock_introspect,
             patch.object(_ae_module, "write_deployment_metadata"),
             patch.object(_ae_module, "write_operation"),
             patch.object(_ae_module, "clear_operation"),
             patch(
-                "google.agents.cli.deploy.agent_engine._agent_engines_utils._await_operation"
+                "google.agents.cli.deploy.agent_runtime._agent_engines_utils._await_operation"
             ),
-            patch("google.agents.cli.deploy.agent_engine.AgentEngine"),
+            patch("google.agents.cli.deploy.agent_runtime.AgentEngine"),
         ):
             mock_client = MagicMock()
             mock_client.agent_engines.list.return_value = []
@@ -517,19 +517,19 @@ class TestIntrospectAgentViaSubprocess:
             mock_operation.name = "projects/123/locations/us-east1/operations/789"
             mock_client.agent_engines._create.return_value = mock_operation
             with patch(
-                "google.agents.cli.deploy.agent_engine.vertexai.Client",
+                "google.agents.cli.deploy.agent_runtime.vertexai.Client",
                 return_value=mock_client,
             ):
-                from google.agents.cli.deploy.agent_engine import deploy_agent_engine
+                from google.agents.cli.deploy.agent_runtime import deploy_agent_runtime
 
                 cfg = ProjectConfig(
-                    deployment_target="agent_engine",
+                    deployment_target="agent_runtime",
                     agent_directory="app",
                     project_name="test-agent",
                 )
-                deploy_agent_engine(cfg=cfg, project="test-project")
+                deploy_agent_runtime(cfg=cfg, project="test-project")
                 mock_introspect.assert_called_once_with(
-                    "app.agent_engine_app", "agent_engine"
+                    "app.agent_runtime_app", "agent_runtime"
                 )
 
 
@@ -541,13 +541,13 @@ class TestOperationFile:
             operation_name="projects/123/locations/us-east1/reasoningEngines/456/operations/789",
             project="my-project",
             location="us-east1",
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
         )
         data = read_operation()
         assert data is not None
         assert data["operation_name"].endswith("operations/789")
         assert data["project"] == "my-project"
-        assert data["deployment_target"] == "agent_engine"
+        assert data["deployment_target"] == "agent_runtime"
         assert "started_at" in data
 
     def test_read_operation_returns_none_when_missing(self, fs):
@@ -557,14 +557,14 @@ class TestOperationFile:
         fs.create_file(
             METADATA_FILE,
             contents=json.dumps(
-                {"remote_agent_engine_id": "x", "pending_operation": {"op": 1}}
+                {"remote_agent_runtime_id": "x", "pending_operation": {"op": 1}}
             ),
         )
         clear_operation()
         with open(METADATA_FILE, encoding="utf-8") as f:
             data = json.loads(f.read())
         assert "pending_operation" not in data
-        assert data["remote_agent_engine_id"] == "x"
+        assert data["remote_agent_runtime_id"] == "x"
 
     def test_clear_operation_noop_when_missing(self, fs):
         clear_operation()  # should not raise
@@ -573,16 +573,16 @@ class TestOperationFile:
 class TestDeployNoWait:
     """Tests for --no-wait flag."""
 
-    def test_no_wait_agent_engine_passes_flag(self):
-        """--no-wait is forwarded to deploy_agent_engine()."""
+    def test_no_wait_agent_runtime_passes_flag(self):
+        """--no-wait is forwarded to deploy_agent_runtime()."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             agent_directory="app",
             project_name="test-agent",
         )
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
             ) as mock_deploy,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -644,16 +644,16 @@ class TestDeployNoWait:
 class TestDeployStatus:
     """Tests for --status flag."""
 
-    def test_status_agent_engine_dispatches(self):
-        """--status calls check_agent_engine_operation for agent_engine target."""
+    def test_status_agent_runtime_dispatches(self):
+        """--status calls check_agent_runtime_operation for agent_runtime target."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             agent_directory="app",
             project_name="test-agent",
         )
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy.check_agent_engine_operation"
+                "google.agents.cli.deploy.cmd_deploy.check_agent_runtime_operation"
             ) as mock_check,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -1123,10 +1123,10 @@ class TestDeployEnvVars:
 class TestDeployList:
     """Tests for --list flag."""
 
-    def test_list_agent_engine(self):
-        """Verifies Agent Engine deployments are listed."""
+    def test_list_agent_runtime(self):
+        """Verifies Agent Runtime deployments are listed."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             project_name="test-agent",
         )
         mock_client = MagicMock()
@@ -1240,13 +1240,13 @@ class TestDeployInteractivePrompt:
     def test_prompt_confirmed(self):
         """Verifies deployment proceeds when user confirms."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             project_name="test-agent",
         )
         with (
             patch("click.confirm", return_value=True),
             patch(
-                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
             ) as mock_deploy,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -1261,13 +1261,13 @@ class TestDeployInteractivePrompt:
     def test_prompt_denied_aborts(self):
         """Verifies deployment aborts when user denies confirmation."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             project_name="test-agent",
         )
         with (
             patch("click.confirm", return_value=False),
             patch(
-                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
             ) as mock_deploy,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
@@ -1283,7 +1283,7 @@ class TestDeployInteractivePrompt:
     def test_non_interactive_auto_resolved_fails(self):
         """Verifies failure in non-interactive mode with auto-resolved project."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             project_name="test-agent",
         )
         with (
@@ -1305,7 +1305,7 @@ class TestDeployInteractivePrompt:
     def test_non_interactive_explicit_project_succeeds(self):
         """Verifies success in non-interactive mode with explicit project."""
         cfg = ProjectConfig(
-            deployment_target="agent_engine",
+            deployment_target="agent_runtime",
             project_name="test-agent",
         )
         with (
@@ -1313,7 +1313,7 @@ class TestDeployInteractivePrompt:
                 "google.agents.cli.deploy.cmd_deploy.sys.stdin.isatty", return_value=False
             ),
             patch(
-                "google.agents.cli.deploy.cmd_deploy.deploy_agent_engine"
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
             ) as mock_deploy,
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",

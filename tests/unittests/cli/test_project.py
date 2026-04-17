@@ -89,7 +89,7 @@ class TestReadProjectConfig:
             "[tool.agents-cli]\n"
             'custom_field = "value"\n'
             "[tool.agents-cli.create_params]\n"
-            'deployment_target = "agent_engine"\n'
+            'deployment_target = "agent_runtime"\n'
         )
         fs.create_file("/mock_root/pyproject.toml", contents=contents)
         cfg = read_project_config("/mock_root")

@@ -92,8 +92,8 @@ def get_test_matrix() -> list[CICDTestConfig]:
     return [
         CICDTestConfig(
             agent="agentic_rag",
-            deployment_target="agent_engine",
-            extra_params="--datastore,vertex_ai_vector_search",
+            deployment_target="agent_runtime",
+            extra_params="--datastore,agent_platform_vector_search",
         ),
     ]
 
@@ -648,30 +648,30 @@ class TestE2EDeployment:
                         logger.error(
                             f"Error cleaning up Cloud Run service {project_name}: {e}"
                         )
-                elif deployment_target == "agent_engine":
+                elif deployment_target == "agent_runtime":
                     logger.info(
-                        f"Checking for Agent Engine service {project_name} in project {env_project}..."
+                        f"Checking for Agent Runtime service {project_name} in project {env_project}..."
                     )
                     try:
                         vertexai.init(project=env_project, location=region)
 
                         logger.info(
-                            f"Listing Agent Engine services with name: {project_name}"
+                            f"Listing Agent Runtime services with name: {project_name}"
                         )
                         engines = agent_engines.AgentEngine.list(
                             filter=f"display_name={project_name}"
                         )
 
                         for engine in engines:
-                            logger.info(f"Deleting Agent Engine: {engine.resource_name}")
+                            logger.info(f"Deleting Agent Runtime: {engine.resource_name}")
                             agent_engines.delete(resource_name=engine.name)
                             logger.info(
-                                f"Successfully deleted Agent Engine: {engine.resource_name}"
+                                f"Successfully deleted Agent Runtime: {engine.resource_name}"
                             )
 
                     except Exception as e:
                         logger.error(
-                            f"Error cleaning up Agent Engine service {project_name}: {e}"
+                            f"Error cleaning up Agent Runtime service {project_name}: {e}"
                         )
                 elif deployment_target == "gke":
                     # GKE deployments are managed via Terraform and will be
@@ -894,7 +894,7 @@ class TestE2EDeployment:
         """
         prod_project = os.environ.get("E2E_PROD_PROJECT", "")
 
-        if deployment_target == "agent_engine":
+        if deployment_target == "agent_runtime":
             # Query the API directly — the local deployment_metadata.json
             # is never updated by CI/CD (the deploy runs in Cloud Build).
             client = vertexai.Client(project=prod_project, location=region)
@@ -905,13 +905,13 @@ class TestE2EDeployment:
             ]
             if not matching:
                 logger.warning(
-                    f"No Agent Engine found with display_name={project_name} "
+                    f"No Agent Runtime found with display_name={project_name} "
                     f"in {prod_project}/{region}, skipping run check"
                 )
                 return None
             engine_id = matching[0].api_resource.name
             url = f"https://{region}-aiplatform.googleapis.com/v1/{engine_id}"
-            logger.info(f"Resolved Agent Engine URL: {url}")
+            logger.info(f"Resolved Agent Runtime URL: {url}")
             return url
 
         if deployment_target == "cloud_run":
@@ -1312,7 +1312,7 @@ class TestE2EDeployment:
                 pytest.skip("No reachable service URL for run --url verification")
 
             # Pick the right --mode: A2A agents use "a2a",
-            # non-A2A agents use "adk". Agent Engine URL
+            # non-A2A agents use "adk". Agent Runtime URL
             # detection is handled automatically within each mode.
             run_mode = "a2a" if config.agent == "adk_a2a" else "adk"
             base_args = ["--url", service_url, "--mode", run_mode]

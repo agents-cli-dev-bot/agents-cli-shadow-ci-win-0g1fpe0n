@@ -419,7 +419,7 @@ packages = ["detected_agent", "frontend"]
 
 
 class TestEnhanceAgentEngineAppGeneration:
-    """Test that enhance properly generates agent_engine_app.py with correct imports."""
+    """Test that enhance properly generates agent_runtime_app.py with correct imports."""
 
     @pytest.mark.parametrize(
         "base_template,expected_import",
@@ -429,10 +429,10 @@ class TestEnhanceAgentEngineAppGeneration:
             ("agentic_rag", "app as adk_app"),  # agentic_rag is ADK-based
         ],
     )
-    def test_agent_engine_app_has_correct_import(
+    def test_agent_runtime_app_has_correct_import(
         self, base_template: str, expected_import: str, tmp_path: pathlib.Path
     ) -> None:
-        """Test that agent_engine_app.py imports the correct variable based on base template."""
+        """Test that agent_runtime_app.py imports the correct variable based on base template."""
         runner = CliRunner()
 
         with runner.isolated_filesystem(temp_dir=tmp_path):
@@ -468,7 +468,7 @@ agent = RunnablePassthrough()
                     "--base-template",
                     base_template,
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -485,14 +485,14 @@ agent = RunnablePassthrough()
                 f"agent.py was modified! Expected:\n{agent_content}\n\nGot:\n{preserved_agent_content}"
             )
 
-            # Verify agent_engine_app.py was created (deployment target specific)
-            agent_engine_app = agent_dir / "agent_engine_app.py"
-            assert agent_engine_app.exists(), (
-                f"agent_engine_app.py not created in {agent_dir}"
+            # Verify agent_runtime_app.py was created (deployment target specific)
+            agent_runtime_app = agent_dir / "agent_runtime_app.py"
+            assert agent_runtime_app.exists(), (
+                f"agent_runtime_app.py not created in {agent_dir}"
             )
 
             # Read the content and verify the correct import
-            content = agent_engine_app.read_text()
+            content = agent_runtime_app.read_text()
 
             # For A2A agents (like adk_a2a), they use ADK's A2A executor
             if base_template == "adk_a2a":
@@ -500,18 +500,18 @@ agent = RunnablePassthrough()
                 assert (
                     "from google.adk.a2a.executor.a2a_agent_executor import A2aAgentExecutor"
                     in content
-                ), f"Expected ADK A2A imports in agent_engine_app.py but got:\n{content}"
+                ), f"Expected ADK A2A imports in agent_runtime_app.py but got:\n{content}"
             else:
                 # For ADK-based agents, verify the standard import
                 expected_import_line = f"from app.agent import {expected_import}"
                 assert expected_import_line in content, (
-                    f"Expected '{expected_import_line}' in agent_engine_app.py but got:\n{content}"
+                    f"Expected '{expected_import_line}' in agent_runtime_app.py but got:\n{content}"
                 )
 
-    def test_agent_engine_app_created_in_custom_agent_directory(
+    def test_agent_runtime_app_created_in_custom_agent_directory(
         self, tmp_path: pathlib.Path
     ) -> None:
-        """Test that agent_engine_app.py is created in custom agent directory."""
+        """Test that agent_runtime_app.py is created in custom agent directory."""
         runner = CliRunner()
 
         with runner.isolated_filesystem(temp_dir=tmp_path):
@@ -541,7 +541,7 @@ app = App(root_agent=root_agent, name="app")
                     "--agent-directory",
                     "my_custom_agent",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -558,17 +558,17 @@ app = App(root_agent=root_agent, name="app")
                 f"agent.py in custom directory was modified! Expected:\n{agent_content}\n\nGot:\n{preserved_agent_content}"
             )
 
-            # Verify agent_engine_app.py was created in custom directory
-            agent_engine_app = agent_dir / "agent_engine_app.py"
-            assert agent_engine_app.exists(), (
-                f"agent_engine_app.py not created in {agent_dir}"
+            # Verify agent_runtime_app.py was created in custom directory
+            agent_runtime_app = agent_dir / "agent_runtime_app.py"
+            assert agent_runtime_app.exists(), (
+                f"agent_runtime_app.py not created in {agent_dir}"
             )
 
             # Verify the import uses the custom directory name
-            content = agent_engine_app.read_text()
+            content = agent_runtime_app.read_text()
             expected_import_line = "from my_custom_agent.agent import app as adk_app"
             assert expected_import_line in content, (
-                f"Expected '{expected_import_line}' in agent_engine_app.py"
+                f"Expected '{expected_import_line}' in agent_runtime_app.py"
             )
 
 
@@ -739,9 +739,9 @@ root_agent = Agent(
                     "--base-template",
                     "agentic_rag",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--datastore",
-                    "vertex_ai_vector_search",
+                    "agent_platform_vector_search",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -779,7 +779,7 @@ root_agent = Agent(
 class TestEnhanceYamlAgentShim:
     """Test that enhance properly generates agent.py shim for YAML config agents."""
 
-    def test_yaml_agent_shim_generated_for_agent_engine(
+    def test_yaml_agent_shim_generated_for_agent_runtime(
         self, tmp_path: pathlib.Path
     ) -> None:
         """Test that agent.py shim is generated when root_agent.yaml exists."""
@@ -797,7 +797,7 @@ instruction: You are a helpful assistant.
 """
             yaml_file.write_text(yaml_content)
 
-            # Run enhance with agent_engine deployment target
+            # Run enhance with agent_runtime deployment target
             result = runner.invoke(
                 enhance,
                 [
@@ -805,7 +805,7 @@ instruction: You are a helpful assistant.
                     "--base-template",
                     "adk",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -924,7 +924,7 @@ model: gemini-2.0-flash-001
                     "--agent-directory",
                     "my_agent",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -965,7 +965,7 @@ model: gemini-2.0-flash-001
                     "--base-template",
                     "adk",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -1003,7 +1003,7 @@ model: gemini-2.0-flash-001
                     "--base-template",
                     "adk",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -1072,7 +1072,7 @@ root_agent = Agent(
                     "--base-template",
                     base_template,
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -1116,7 +1116,7 @@ agent = RunnablePassthrough()
                     "--base-template",
                     "adk_a2a",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -1163,7 +1163,7 @@ app = App(root_agent=root_agent, name="my_agent")
                     "--base-template",
                     "adk",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--cicd-runner",
@@ -1220,7 +1220,7 @@ class TestBuildEnhanceCreateArgs:
             "base_template": "adk",
             "agent_directory": "app",
             "create_params": {
-                "deployment_target": "agent_engine",
+                "deployment_target": "agent_runtime",
                 "session_type": "in_memory",
             },
         }
@@ -1228,7 +1228,7 @@ class TestBuildEnhanceCreateArgs:
         assert "--agent" in args
         assert "adk" in args
         assert "--deployment-target" in args
-        assert "agent_engine" in args
+        assert "agent_runtime" in args
         assert "--session-type" in args
         assert "in_memory" in args
 
@@ -1237,20 +1237,20 @@ class TestBuildEnhanceCreateArgs:
         config = {
             "base_template": "adk",
             "create_params": {
-                "deployment_target": "agent_engine",
+                "deployment_target": "agent_runtime",
             },
         }
         overrides = {"deployment_target": "cloud_run"}
         args = _build_enhance_create_args(config, overrides)
         assert "cloud_run" in args
-        assert "agent_engine" not in args
+        assert "agent_runtime" not in args
 
     def test_base_template_override_maps_to_agent_flag(self) -> None:
         """Test that base_template override maps to --agent, not --base-template."""
         config = {
             "base_template": "adk",
             "create_params": {
-                "deployment_target": "agent_engine",
+                "deployment_target": "agent_runtime",
             },
         }
         overrides = {"base_template": "agentic_rag"}
@@ -1318,7 +1318,7 @@ class TestSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
 
@@ -1369,7 +1369,7 @@ class TestSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             # User modified the README
@@ -1427,7 +1427,7 @@ class TestSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             # User modified (different from both templates)
@@ -1487,7 +1487,7 @@ class TestSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1538,7 +1538,7 @@ class TestSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1594,7 +1594,7 @@ class TestSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1660,7 +1660,7 @@ class TestSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1756,7 +1756,7 @@ base_template = "adk"
 acli_version = "0.30.0"
 
 [tool.agents-cli.create_params]
-deployment_target = "agent_engine"
+deployment_target = "agent_runtime"
 """,
                 encoding="utf-8",
             )
@@ -1796,14 +1796,14 @@ class TestSmartMergePrototypeToDeployment:
     """Test enhancing a prototype project (deployment_target=none) with a deployment target.
 
     Regression tests for the bug where enhancing a prototype project to
-    agent_engine produced zero changes or incorrectly removed all files.
+    agent_runtime produced zero changes or incorrectly removed all files.
     """
 
     @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
-    def test_prototype_to_agent_engine_adds_deployment_files(
+    def test_prototype_to_agent_runtime_adds_deployment_files(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
-        """Test that enhancing a prototype project to agent_engine adds new files."""
+        """Test that enhancing a prototype project to agent_runtime adds new files."""
 
         def create_template(args, output_dir, project_name, version=None):
             del version
@@ -1819,12 +1819,12 @@ class TestSmartMergePrototypeToDeployment:
             else:
                 dt_value = None
 
-            if dt_value == "agent_engine":
-                # agent_engine adds deployment files
+            if dt_value == "agent_runtime":
+                # agent_runtime adds deployment files
                 deploy_dir = template_dir / "deployment"
                 deploy_dir.mkdir(parents=True)
                 (deploy_dir / "deploy.sh").write_text("#!/bin/bash\ndeploy")
-                (template_dir / "agent_engine_app.py").write_text("# AE app")
+                (template_dir / "agent_runtime_app.py").write_text("# AE app")
             # Prototype (none) template has no deployment files
             return True
 
@@ -1853,7 +1853,7 @@ class TestSmartMergePrototypeToDeployment:
                 [
                     ".",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--cicd-runner",
                     "skip",
@@ -1865,7 +1865,7 @@ class TestSmartMergePrototypeToDeployment:
             assert result.exit_code == 0, f"Failed with output:\n{output}"
 
             # Deployment files should be added, not removed
-            assert pathlib.Path("agent_engine_app.py").exists()
+            assert pathlib.Path("agent_runtime_app.py").exists()
             assert pathlib.Path("deployment/deploy.sh").exists()
 
             # Existing files should NOT be removed
@@ -1875,12 +1875,12 @@ class TestSmartMergePrototypeToDeployment:
             assert "Files to remove" not in output
 
     @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
-    def test_prototype_to_agent_engine_strips_session_type(
+    def test_prototype_to_agent_runtime_strips_session_type(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
-        """Test that session_type is stripped when enhancing to agent_engine.
+        """Test that session_type is stripped when enhancing to agent_runtime.
 
-        Prototype mode saves session_type=in_memory. Agent Engine does not
+        Prototype mode saves session_type=in_memory. Agent Runtime does not
         accept --session-type. The enhance command must strip it to avoid
         the create command silently failing.
         """
@@ -1919,7 +1919,7 @@ class TestSmartMergePrototypeToDeployment:
                 [
                     ".",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--cicd-runner",
                     "skip",
@@ -1931,11 +1931,11 @@ class TestSmartMergePrototypeToDeployment:
             assert len(captured_args) == 2
             new_template_args = captured_args[1]
             assert "--deployment-target" in new_template_args
-            assert "agent_engine" in new_template_args
+            assert "agent_runtime" in new_template_args
             assert "--session-type" not in new_template_args
 
-    def test_build_enhance_create_args_strips_session_for_agent_engine(self) -> None:
-        """Test _build_enhance_create_args strips session_type for agent_engine."""
+    def test_build_enhance_create_args_strips_session_for_agent_runtime(self) -> None:
+        """Test _build_enhance_create_args strips session_type for agent_runtime."""
         config = {
             "base_template": "adk",
             "create_params": {
@@ -1943,10 +1943,10 @@ class TestSmartMergePrototypeToDeployment:
                 "session_type": "in_memory",
             },
         }
-        overrides = {"deployment_target": "agent_engine"}
+        overrides = {"deployment_target": "agent_runtime"}
         args = _build_enhance_create_args(config, overrides)
         assert "--deployment-target" in args
-        assert "agent_engine" in args
+        assert "agent_runtime" in args
         assert "--session-type" not in args
         assert "in_memory" not in args
 
@@ -1986,7 +1986,7 @@ class TestSmartMergeFallback:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2046,7 +2046,7 @@ class TestSmartMergeFallback:
                         ".",
                         "--force",
                         "--deployment-target",
-                        "agent_engine",
+                        "agent_runtime",
                         "--auto-approve",
                         "--cicd-runner",
                         "google_cloud_build",
@@ -2058,7 +2058,7 @@ class TestSmartMergeFallback:
                 call_kwargs = mock_create.call_args
                 # datastore="none" should be stripped, not passed through
                 assert call_kwargs.kwargs.get("datastore") != "none"
-                # session_type should be stripped for agent_engine
+                # session_type should be stripped for agent_runtime
                 assert call_kwargs.kwargs.get("session_type") is None
 
     @patch(
@@ -2200,7 +2200,7 @@ class TestSmartMergeFallback:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2252,7 +2252,7 @@ class TestSmartMergeFallback:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2296,7 +2296,7 @@ class TestSmartMergeFallback:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2307,7 +2307,7 @@ class TestSmartMergeFallback:
                 [
                     ".",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--cicd-runner",
                     "skip",
@@ -2351,7 +2351,7 @@ class TestCustomizeSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2395,7 +2395,7 @@ class TestCustomizeSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2439,7 +2439,7 @@ class TestCustomizeSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2470,7 +2470,7 @@ class TestCustomizeSmartMerge:
         mock_cicd_prompt: MagicMock,
     ) -> None:
         """Test that _prompt_customize_overrides returns only changed params."""
-        mock_targets.return_value = ["agent_engine", "cloud_run"]
+        mock_targets.return_value = ["agent_runtime", "cloud_run"]
         mock_load_config.return_value = {"settings": {"requires_session": True}}
         mock_agent_select.return_value = "adk"  # same as current
         mock_deploy_prompt.return_value = "cloud_run"  # changed
@@ -2480,7 +2480,7 @@ class TestCustomizeSmartMerge:
         config = {
             "base_template": "adk",
             "create_params": {
-                "deployment_target": "agent_engine",
+                "deployment_target": "agent_runtime",
                 "session_type": "in_memory",
                 "cicd_runner": "skip",
             },
@@ -2505,16 +2505,16 @@ class TestCustomizeSmartMerge:
         mock_cicd_prompt: MagicMock,
     ) -> None:
         """Test that session_type is only prompted when deployment is cloud_run."""
-        mock_targets.return_value = ["agent_engine", "cloud_run"]
+        mock_targets.return_value = ["agent_runtime", "cloud_run"]
         mock_load_config.return_value = {"settings": {"requires_session": True}}
         mock_agent_select.return_value = "adk"  # same
-        mock_deploy_prompt.return_value = "agent_engine"  # same
+        mock_deploy_prompt.return_value = "agent_runtime"  # same
         mock_cicd_prompt.return_value = "skip"  # same
 
         config = {
             "base_template": "adk",
             "create_params": {
-                "deployment_target": "agent_engine",
+                "deployment_target": "agent_runtime",
                 "cicd_runner": "skip",
             },
         }
@@ -2586,7 +2586,7 @@ class TestCustomizeSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2617,7 +2617,7 @@ class TestCustomizeSmartMerge:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2665,7 +2665,7 @@ class TestSmartMergeBackup:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2716,7 +2716,7 @@ class TestSmartMergeBackup:
                 '[tool.agents-cli]\nname = "test"\n'
                 'base_template = "adk"\nacli_version = "0.30.0"\n\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n',
+                'deployment_target = "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2770,7 +2770,7 @@ class TestBackfillCreateParamsFromConfig:
         mock_get_config.return_value = {
             "create_params": {
                 "deployment_target": "cloud_run",
-                "datastore": "vertex_ai_vector_search",
+                "datastore": "agent_platform_vector_search",
                 "session_type": "cloud_sql",
                 "cicd_runner": "github_actions",
             }
@@ -2786,7 +2786,7 @@ class TestBackfillCreateParamsFromConfig:
             "deployment_target": "cloud_run",
             "cicd_runner": "github_actions",
             "session_type": "cloud_sql",
-            "datastore": "vertex_ai_vector_search",
+            "datastore": "agent_platform_vector_search",
         }
 
     @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
@@ -2797,16 +2797,16 @@ class TestBackfillCreateParamsFromConfig:
         mock_get_config.return_value = {
             "create_params": {
                 "deployment_target": "cloud_run",
-                "datastore": "vertex_ai_vector_search",
+                "datastore": "agent_platform_vector_search",
             }
         }
         cli_params = {
-            "deployment_target": "agent_engine",
+            "deployment_target": "agent_runtime",
             "datastore": None,
         }
         result = _backfill_create_params_from_config(tmp_path, cli_params)
-        assert result["deployment_target"] == "agent_engine"
-        assert result["datastore"] == "vertex_ai_vector_search"
+        assert result["deployment_target"] == "agent_runtime"
+        assert result["datastore"] == "agent_platform_vector_search"
 
     @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
     def test_deployment_target_none_string_preserved(
@@ -2828,9 +2828,9 @@ class TestBackfillCreateParamsFromConfig:
     ) -> None:
         """Input dict is not mutated."""
         mock_get_config.return_value = {
-            "create_params": {"datastore": "vertex_ai_search"}
+            "create_params": {"datastore": "agent_platform_search"}
         }
         cli_params = {"datastore": None}
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert cli_params["datastore"] is None
-        assert result["datastore"] == "vertex_ai_search"
+        assert result["datastore"] == "agent_platform_search"

@@ -1,4 +1,4 @@
-{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
 # Service account to run Vertex AI pipeline
 resource "google_service_account" "vertexai_pipeline_app_sa" {
   for_each = local.deploy_project_ids

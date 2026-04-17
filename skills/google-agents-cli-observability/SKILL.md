@@ -65,7 +65,7 @@ invocation
 
 | Deployment | Setup |
 |-----------|-------|
-| **Agent Engine** | Automatic — traces are exported to Cloud Trace by default |
+| **Agent Runtime** | Automatic — traces are exported to Cloud Trace by default |
 | **Cloud Run (scaffolded)** | Automatic — `otel_to_cloud=True` in the FastAPI app |
 | **GKE (scaffolded)** | Automatic — `otel_to_cloud=True` in the FastAPI app |
 | **Cloud Run / GKE (manual)** | Configure OpenTelemetry exporter in your app |
@@ -73,7 +73,7 @@ invocation
 
 View traces: **Cloud Console → Trace → Trace explorer**
 
-For detailed setup instructions (Agent Engine CLI/SDK, Cloud Run, custom deployments), fetch `https://adk.dev/integrations/cloud-trace/index.md`.
+For detailed setup instructions (Agent Runtime CLI/SDK, Cloud Run, custom deployments), fetch `https://adk.dev/integrations/cloud-trace/index.md`.
 
 ---
 

@@ -40,7 +40,7 @@ src/google/agents/cli/
 │   ├── utils/               # Template processing, helpers, lock generation
 │   ├── agents/              # Agent templates (adk, adk_a2a, agentic_rag)
 │   ├── base_templates/      # Base project templates (python/)
-│   ├── deployment_targets/  # Deployment overrides (agent_engine, cloud_run, gke)
+│   ├── deployment_targets/  # Deployment overrides (agent_runtime, cloud_run, gke)
 │   └── resources/           # Locks, docs, IDX configs
 │
 ├── dev/                     # Development commands (thin wrappers)
@@ -61,7 +61,7 @@ src/google/agents/cli/
 │
 ├── deploy/                  # Deployment commands
 │   ├── cmd_deploy.py        # agents-cli deploy — dispatches by deployment_target
-│   └── agent_engine.py      # Vertex AI Agent Engine deployment logic
+│   └── agent_runtime.py      # Agent Runtime deployment logic
 │
 ├── infra/                   # Infrastructure commands
 │   ├── cmd_infra.py         # agents-cli infra single-project — single-project terraform
@@ -95,7 +95,7 @@ Skills are installed to coding agents via `agents-cli setup` and provide context
 - **google-agents-cli-adk-code** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
 - **google-agents-cli-scaffold** — Project creation and enhancement guide. Covers `scaffold create`, `scaffold enhance`, `scaffold upgrade` commands, template options, deployment targets, and the prototype-first workflow.
 - **google-agents-cli-eval** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
-- **google-agents-cli-deploy** — Deployment to Google Cloud. Agent Engine vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, and rollback.
+- **google-agents-cli-deploy** — Deployment to Google Cloud. Agent Runtime vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, and rollback.
 - **google-agents-cli-publish** — Platform registration. Gemini Enterprise registration workflows, ADK vs A2A modes, CI/CD examples, and troubleshooting.
 - **google-agents-cli-observability** — Production observability setup. Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
 
@@ -108,16 +108,16 @@ Template processing follows this hierarchy (later layers override earlier ones):
 | Layer | Directory | Purpose |
 |-------|-----------|---------|
 | 1. Base | `scaffold/base_templates/python/` | Core Jinja scaffolding |
-| 2. Deployment | `scaffold/deployment_targets/` | Environment overrides (cloud_run, gke, agent_engine) |
+| 2. Deployment | `scaffold/deployment_targets/` | Environment overrides (cloud_run, gke, agent_runtime) |
 | 3. Agent | `scaffold/agents/*/` | Agent-specific logic and configurations |
 
 ### Available Agents and Deployment Targets
 
 | Agent | Description | Supported Targets |
 |-------|-------------|-------------------|
-| `adk` | Base ADK agent | agent_engine, cloud_run, gke |
-| `adk_a2a` | A2A-enabled ADK agent | agent_engine, cloud_run, gke |
-| `agentic_rag` | RAG agent with datastore | agent_engine, cloud_run, gke |
+| `adk` | Base ADK agent | agent_runtime, cloud_run, gke |
+| `adk_a2a` | A2A-enabled ADK agent | agent_runtime, cloud_run, gke |
+| `agentic_rag` | RAG agent with datastore | agent_runtime, cloud_run, gke |
 
 ### When to Modify What
 
@@ -217,7 +217,7 @@ _TEST_AGENT_COMBINATION="adk,cloud_run,--session-type,in_memory" make lint-templ
 _TEST_AGENT_COMBINATION="adk_a2a,cloud_run" make lint-templated-agents
 
 # Test same agent with alternate deployment
-_TEST_AGENT_COMBINATION="adk,agent_engine" make lint-templated-agents
+_TEST_AGENT_COMBINATION="adk,agent_runtime" make lint-templated-agents
 ```
 
 ---
@@ -237,7 +237,7 @@ Use hyphens to control newlines: `{%-` removes whitespace before, `-%}` removes 
 **Conditional imports with blank line separation:**
 ```jinja
 from opentelemetry.sdk.trace import TracerProvider, export
-{% if cookiecutter.session_type == "agent_engine" -%}
+{% if cookiecutter.session_type == "agent_platform_sessions" -%}
 from vertexai import agent_engines
 {% endif %}
 
@@ -255,8 +255,8 @@ from {{cookiecutter.agent_directory}}.app_utils.gcs import create_bucket_if_not_
 | Dimension | Options |
 |-----------|---------|
 | Agents | adk, adk_a2a, agentic_rag |
-| Deployments | cloud_run, gke, agent_engine |
-| Session types | in_memory, cloud_sql, agent_engine |
+| Deployments | cloud_run, gke, agent_runtime |
+| Session types | in_memory, cloud_sql, agent_platform_sessions |
 
 ### Makefile Targets
 
@@ -293,15 +293,15 @@ Scenarios live in `tools/simulator/scenarios/`. Results are uploaded to `gs://ac
 # Cloud Run combinations
 _TEST_AGENT_COMBINATION="adk,cloud_run,--session-type,in_memory" make lint-templated-agents
 
-# Agent Engine combinations
-_TEST_AGENT_COMBINATION="adk,agent_engine" make lint-templated-agents
-_TEST_AGENT_COMBINATION="adk_a2a,agent_engine" make lint-templated-agents
+# Agent Runtime combinations
+_TEST_AGENT_COMBINATION="adk,agent_runtime" make lint-templated-agents
+_TEST_AGENT_COMBINATION="adk_a2a,agent_runtime" make lint-templated-agents
 
 # GKE combinations
 _TEST_AGENT_COMBINATION="adk,gke,--session-type,in_memory" make lint-templated-agents
 
 # RAG agent
-_TEST_AGENT_COMBINATION="agentic_rag,agent_engine,--datastore,vertex_ai_search" make lint-templated-agents
+_TEST_AGENT_COMBINATION="agentic_rag,agent_runtime,--datastore,agent_platform_search" make lint-templated-agents
 ```
 
 ### Minimum Coverage Before PR

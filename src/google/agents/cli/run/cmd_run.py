@@ -54,7 +54,7 @@ from google.agents.cli.run._local_server import ensure_server, stop_server
 from google.agents.cli.run._multimodal import (
     build_a2a_parts,
     build_adk_sse_parts,
-    build_agent_engine_message,
+    build_agent_runtime_message,
 )
 
 _AGENT_ENGINE_URL_FRAGMENT = "aiplatform.googleapis.com"
@@ -89,7 +89,7 @@ def _build_remote_headers(
     Auto-detects Google Cloud credentials unless the caller supplies
     an ``Authorization`` header via ``--header``.
 
-    Uses an **access token** for Vertex AI / Agent Engine URLs and an
+    Uses an **access token** for Vertex AI / Agent Runtime URLs and an
     **identity token** (with the service URL as audience) for everything
     else (Cloud Run, GKE, etc.).
     """
@@ -98,7 +98,7 @@ def _build_remote_headers(
 
     if "Authorization" not in parsed:
         try:
-            if _is_agent_engine_url(url):
+            if _is_agent_runtime_url(url):
                 token = get_access_token()
             else:
                 parsed_url = urlparse(url)
@@ -192,7 +192,7 @@ def cmd_run(
 
     \b
       a2a   A2A protocol
-      adk   ADK SSE (/run_sse, or :streamQuery for Agent Engine)
+      adk   ADK SSE (/run_sse, or :streamQuery for Agent Runtime)
 
     \b
     Supports --file for multimodal input and --session-id for
@@ -229,8 +229,8 @@ def cmd_run(
         _run_local(message, cfg, files, session_id, verbose=verbose)
 
 
-def _is_agent_engine_url(url: str) -> bool:
-    """Return ``True`` if *url* points to an Agent Engine endpoint."""
+def _is_agent_runtime_url(url: str) -> bool:
+    """Return ``True`` if *url* points to an Agent Runtime endpoint."""
     return _AGENT_ENGINE_URL_FRAGMENT in url and _REASONING_ENGINE_PATH in url
 
 
@@ -247,13 +247,13 @@ def _run_remote(
     """Route a remote query based on the explicit ``--mode`` flag.
 
     Modes:
-      - ``a2a``: A2A protocol.  If the URL points to Agent Engine,
+      - ``a2a``: A2A protocol.  If the URL points to Agent Runtime,
         automatically constructs the ``/a2a`` sub-path.
-      - ``adk``: ADK SSE.  Uses ``:streamQuery`` for Agent Engine
+      - ``adk``: ADK SSE.  Uses ``:streamQuery`` for Agent Runtime
         URLs, ``/run_sse`` for everything else.
     """
     if mode == "a2a":
-        if _is_agent_engine_url(service_url):
+        if _is_agent_runtime_url(service_url):
             a2a_base = service_url.replace("/v1/", "/v1beta1/") + "/a2a"
             card_url = f"{a2a_base}/v1/card"
         else:
@@ -269,9 +269,9 @@ def _run_remote(
             verbose=verbose,
         )
     elif mode == "adk":
-        if _is_agent_engine_url(service_url):
-            ae_message = build_agent_engine_message(message, files)
-            _query_agent_engine_sse(
+        if _is_agent_runtime_url(service_url):
+            ae_message = build_agent_runtime_message(message, files)
+            _query_agent_runtime_sse(
                 service_url,
                 ae_message,
                 headers,
@@ -410,7 +410,7 @@ def _query_adk_sse(
     _print_session_id(session_id)
 
 
-def _create_agent_engine_session(
+def _create_agent_runtime_session(
     service_url: str, headers: dict, user_id: str = "cli-user"
 ) -> str:
     resp = requests.post(
@@ -424,30 +424,30 @@ def _create_agent_engine_session(
     )
     if not resp.ok:
         raise click.ClickException(
-            f"Failed to create Agent Engine session (HTTP {resp.status_code}):\n"
+            f"Failed to create Agent Runtime session (HTTP {resp.status_code}):\n"
             f"  {resp.text}"
         )
     session_id = resp.json().get("output", {}).get("id")
     if not session_id:
-        raise click.ClickException("Agent Engine returned a session with no ID.")
+        raise click.ClickException("Agent Runtime returned a session with no ID.")
     return session_id
 
 
-def _query_agent_engine_sse(
+def _query_agent_runtime_sse(
     service_url: str,
     message: str | dict,
     headers: dict,
     session_id: str | None = None,
     verbose: bool = False,
 ) -> None:
-    """Stream a query to an Agent Engine via the ``:streamQuery`` HTTP endpoint.
+    """Stream a query to an Agent Runtime via the ``:streamQuery`` HTTP endpoint.
 
     Uses the ``async_stream_query`` class method.  The response is
     newline-delimited JSON (one JSON object per line).  Creates a session
     via ``async_create_session`` when ``session_id`` is not provided.
     """
     if not session_id:
-        session_id = _create_agent_engine_session(service_url, headers)
+        session_id = _create_agent_runtime_session(service_url, headers)
 
     stream_url = f"{service_url}:streamQuery"
 
@@ -484,7 +484,7 @@ def _query_agent_engine_sse(
                     "\n  If this is an A2A agent, try --mode a2a instead."
                 )
             raise click.ClickException(
-                f"Failed to query Agent Engine (HTTP {resp.status_code}):\n"
+                f"Failed to query Agent Runtime (HTTP {resp.status_code}):\n"
                 f"  {resp.text}{hint}"
             )
         last_author = None
@@ -596,7 +596,7 @@ async def _query_a2a_async(
                         _print_a2a_part(part)
 
             if verbose:
-                # Raw event dump (matches ADK/Agent Engine output)
+                # Raw event dump (matches ADK/Agent Runtime output)
                 raw: dict = {}
                 if task:
                     raw["task"] = task.model_dump(exclude_none=True, mode="json")

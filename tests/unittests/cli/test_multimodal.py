@@ -22,7 +22,7 @@ from a2a.types import FilePart, FileWithBytes, TextPart
 from google.agents.cli.run._multimodal import (
     build_a2a_parts,
     build_adk_sse_parts,
-    build_agent_engine_message,
+    build_agent_runtime_message,
 )
 
 
@@ -84,12 +84,12 @@ class TestBuildA2aParts:
 
 class TestBuildAgentEngineMessage:
     def test_text_only_returns_string(self):
-        result = build_agent_engine_message("hello", ())
+        result = build_agent_runtime_message("hello", ())
         assert result == "hello"
 
     def test_with_file_returns_content_dict(self):
         file_path = _create_temp_file(b"fake image data", ".png")
-        result = build_agent_engine_message("describe this", (file_path,))
+        result = build_agent_runtime_message("describe this", (file_path,))
         assert isinstance(result, dict)
         parts = result["parts"]
         assert len(parts) == 2
@@ -99,7 +99,7 @@ class TestBuildAgentEngineMessage:
         assert base64.b64decode(parts[1]["inline_data"]["data"]) == b"fake image data"
 
     def test_gs_uri_uses_file_data(self):
-        result = build_agent_engine_message("check", ("gs://bucket/file.png",))
+        result = build_agent_runtime_message("check", ("gs://bucket/file.png",))
         assert isinstance(result, dict)
         parts = result["parts"]
         assert len(parts) == 2

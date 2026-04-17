@@ -48,7 +48,7 @@ case_sets:
 
   # --- Target-specific sets ---
   agents-cli-agent-engine:
-    description: "Cases targeting Vertex AI Agent Engine."
+    description: "Cases targeting Vertex AI Agent Runtime."
     cases:
       - agents-cli-deploy-agent-engine-*
 

@@ -1,4 +1,4 @@
-{%- if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
 # Grant Vertex AI SA the required permissions to run the ingestion
 resource "google_project_iam_member" "vertexai_pipeline_sa_roles" {
   for_each = {

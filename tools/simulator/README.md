@@ -68,12 +68,12 @@ name: support-bot
 goal: >
   Build a customer support chatbot that checks order status, resets passwords,
   answers FAQs, and escalates to human support. Deploy it to production using
-  Agent Engine across dev/stg/prd projects with CI/CD pipeline.
+  Agent Runtime across dev/stg/prd projects with CI/CD pipeline.
 
 considerations:
   - "Order IDs follow the format ORD-XXXXX (5 digits)"
   - "Users are already authenticated — we have their email"
-  - "Use Agent Engine as the deployment target"
+  - "Use Agent Runtime as the deployment target"
 
 config:
   gcp_projects:

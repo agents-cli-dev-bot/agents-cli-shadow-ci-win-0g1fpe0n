@@ -142,7 +142,7 @@ def _start_server(
     ]
 
     # Use in-memory sessions locally so the server can start without
-    # cloud dependencies (e.g. Agent Engine session type).
+    # cloud dependencies (e.g. Agent Runtime session type).
     env = os.environ.copy()
     env.setdefault("USE_IN_MEMORY_SESSION", "true")
 

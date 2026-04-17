@@ -30,7 +30,7 @@ def setup_project_root(fs):
     fs.create_dir("app")
 
 
-def _rag_config(datastore_type="vertex_ai_vector_search"):
+def _rag_config(datastore_type="agent_platform_vector_search"):
     """Create a ProjectConfig for a RAG project."""
     return ProjectConfig(
         project_name="testproject",
@@ -47,7 +47,7 @@ class TestDataIngestionCommand:
         runner = CliRunner()
         result = runner.invoke(main, ["data-ingestion", "--help"])
         assert result.exit_code == 0
-        assert "vertex_ai_vector_search" in result.output
+        assert "agent_platform_vector_search" in result.output
 
     def test_vector_search_runs_locally_by_default(self):
         mock_result = MagicMock(returncode=0)
@@ -59,7 +59,7 @@ class TestDataIngestionCommand:
             ) as mock_run,
             patch(
                 "google.agents.cli.data.cmd_data_ingestion.read_project_config",
-                return_value=_rag_config("vertex_ai_vector_search"),
+                return_value=_rag_config("agent_platform_vector_search"),
             ),
             patch("google.agents.cli.data.cmd_data_ingestion.Path", mock_path),
             patch(
@@ -108,7 +108,7 @@ class TestDataIngestionCommand:
             ) as mock_run,
             patch(
                 "google.agents.cli.data.cmd_data_ingestion.read_project_config",
-                return_value=_rag_config("vertex_ai_vector_search"),
+                return_value=_rag_config("agent_platform_vector_search"),
             ),
             patch("google.agents.cli.data.cmd_data_ingestion.Path", mock_path),
             patch(
@@ -146,7 +146,7 @@ class TestDataIngestionCommand:
                 for call_args in calls
             ), f"Expected call not found. Calls: {calls}"
 
-    def test_vertex_ai_search_runs_connector_sync(self):
+    def test_agent_platform_search_runs_connector_sync(self):
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -154,7 +154,7 @@ class TestDataIngestionCommand:
             ) as mock_run,
             patch(
                 "google.agents.cli.data.cmd_data_ingestion.read_project_config",
-                return_value=_rag_config("vertex_ai_search"),
+                return_value=_rag_config("agent_platform_search"),
             ),
             patch(
                 "google.agents.cli.data.cmd_data_ingestion.require_project_id",
@@ -189,7 +189,7 @@ class TestDataIngestionCommand:
         with (
             patch(
                 "google.agents.cli.data.cmd_data_ingestion.read_project_config",
-                return_value=_rag_config("vertex_ai_vector_search"),
+                return_value=_rag_config("agent_platform_vector_search"),
             ),
             patch("google.agents.cli.data.cmd_data_ingestion.Path") as mock_path,
             patch(
@@ -236,7 +236,7 @@ class TestDataIngestionCommand:
         with (
             patch(
                 "google.agents.cli.data.cmd_data_ingestion.read_project_config",
-                return_value=_rag_config("vertex_ai_vector_search"),
+                return_value=_rag_config("agent_platform_vector_search"),
             ),
             patch(
                 "google.agents.cli.data.cmd_data_ingestion.require_project_id",

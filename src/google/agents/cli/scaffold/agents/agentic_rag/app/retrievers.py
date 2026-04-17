@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-{%- if cookiecutter.datastore_type == "vertex_ai_search" %}
+{%- if cookiecutter.datastore_type == "agent_platform_search" %}
 
 import os
 from collections.abc import Callable
@@ -22,7 +22,7 @@ from google.adk.tools import VertexAiSearchTool
 def create_search_tool(
     data_store_path: str,
 ) -> VertexAiSearchTool | Callable[[str], str]:
-    """Create a Vertex AI Search tool or mock for testing.
+    """Create a Agent Platform Search tool or mock for testing.
 
     Args:
         data_store_path: Full resource path of the datastore.
@@ -34,7 +34,7 @@ def create_search_tool(
     if os.getenv("INTEGRATION_TEST") == "TRUE":
 
         def mock_search(query: str) -> str:
-            """Mock Vertex AI Search for integration tests."""
+            """Mock Agent Platform Search for integration tests."""
             return "Mock search result for testing purposes."
 
         return mock_search
@@ -42,7 +42,7 @@ def create_search_tool(
     return VertexAiSearchTool(data_store_id=data_store_path)
 
 
-{%- elif cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{%- elif cookiecutter.datastore_type == "agent_platform_vector_search" %}
 
 import os
 

@@ -30,7 +30,7 @@ def setup_project_root(fs):
     fs.create_dir("app")
 
 
-def _rag_config(datastore_type="vertex_ai_vector_search"):
+def _rag_config(datastore_type="agent_platform_vector_search"):
     """Create a ProjectConfig for a RAG project."""
     return ProjectConfig(
         project_name="testproject",
@@ -57,7 +57,7 @@ class TestSetupDatastoreCommand:
             ) as mock_run,
             patch(
                 "google.agents.cli.infra.cmd_datastore.read_project_config",
-                return_value=_rag_config("vertex_ai_vector_search"),
+                return_value=_rag_config("agent_platform_vector_search"),
             ),
             patch(
                 "google.agents.cli.infra.cmd_datastore.require_project_id",
@@ -90,7 +90,7 @@ class TestSetupDatastoreCommand:
             ) as mock_run,
             patch(
                 "google.agents.cli.infra.cmd_datastore.read_project_config",
-                return_value=_rag_config("vertex_ai_vector_search"),
+                return_value=_rag_config("agent_platform_vector_search"),
             ),
             patch(
                 "google.agents.cli.infra.cmd_datastore.require_project_id",
@@ -119,7 +119,7 @@ class TestSetupDatastoreCommand:
         with (
             patch(
                 "google.agents.cli.infra.cmd_datastore.read_project_config",
-                return_value=_rag_config("vertex_ai_vector_search"),
+                return_value=_rag_config("agent_platform_vector_search"),
             ),
             patch(
                 "google.agents.cli.infra.cmd_datastore.require_project_id",

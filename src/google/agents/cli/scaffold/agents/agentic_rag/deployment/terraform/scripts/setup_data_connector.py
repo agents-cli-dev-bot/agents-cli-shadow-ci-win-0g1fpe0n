@@ -21,7 +21,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Sets up a GCS Data Connector for Vertex AI Search.
+"""Sets up a GCS Data Connector for Agent Platform Search.
 
 Idempotent: checks if the connector already exists before creating.
 
@@ -87,10 +87,10 @@ def main(
     refresh_interval: str,
     data_schema: str,
 ) -> None:
-    """Set up a GCS Data Connector for Vertex AI Search.
+    """Set up a GCS Data Connector for Agent Platform Search.
 
     Creates a data connector that syncs files from a GCS bucket into
-    a Vertex AI Search data store.
+    a Agent Platform Search data store.
     """
     gcs_uri = gcs_uri.rstrip("/") + "/*"
     service = _build_service(location, project_id)

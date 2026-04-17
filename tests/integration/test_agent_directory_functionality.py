@@ -55,7 +55,7 @@ description = "Test template with custom agent directory"
 
 [tool.agents-cli.settings]
 agent_directory = "my_chatbot"
-deployment_targets = ["agent_engine"]
+deployment_targets = ["agent_runtime"]
 """
             (remote_template / "pyproject.toml").write_text(pyproject_content)
 
@@ -99,7 +99,7 @@ root_agent = Agent(
                     "--agent",
                     f"local@{remote_template}",
                     "--deployment-target",
-                    "agent_engine",
+                    "agent_runtime",
                     "--auto-approve",
                     "--skip-checks",
                     "--output-dir",
@@ -308,7 +308,7 @@ session_type = "in_memory"
             finally:
                 os.chdir(original_cwd)
 
-    @pytest.mark.parametrize("deployment_target", ["cloud_run", "agent_engine"])
+    @pytest.mark.parametrize("deployment_target", ["cloud_run", "agent_runtime"])
     def test_enhance_with_yaml_config_agent(self, deployment_target: str) -> None:
         """Test that enhance generates working agent.py shim for root_agent.yaml."""
         output_dir = pathlib.Path("target")
@@ -388,7 +388,7 @@ instruction: You are a helpful assistant.
             f"[bold green]✓[/] YAML config agent test passed for {deployment_target}"
         )
 
-    @pytest.mark.parametrize("deployment_target", ["cloud_run", "agent_engine"])
+    @pytest.mark.parametrize("deployment_target", ["cloud_run", "agent_runtime"])
     def test_agent_directory_in_different_deployment_targets(
         self, deployment_target: str
     ) -> None:

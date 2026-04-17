@@ -1,4 +1,4 @@
-{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
 resource "google_storage_bucket" "data_ingestion_pipeline_gcs_root" {
   for_each                    = local.deploy_project_ids
   name                        = "${each.value}-${var.project_name}-rag"

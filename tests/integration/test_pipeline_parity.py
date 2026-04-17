@@ -97,13 +97,13 @@ Compare these two pipeline configurations and determine if they are functionally
 
    **CRITICAL**: When analyzing conditional logic, compare the SAME conditional branches:
    - For `cloud_run` deployment: Compare cloud_run sections in both files
-   - For `agent_engine` deployment: Compare agent_engine sections in both files
-   - Do NOT mix values from different conditional branches (e.g., don't compare cloud_run values in one file with agent_engine values in another)
+   - For `agent_runtime` deployment: Compare agent_runtime sections in both files
+   - Do NOT mix values from different conditional branches (e.g., don't compare cloud_run values in one file with agent_runtime values in another)
 
 4. **Deployment steps**: The core deployment logic should be the same:
    - Docker build/push steps
    - Cloud Run deployments
-   - Agent Engine deployments
+   - Agent Runtime deployments
    - Data ingestion pipeline steps
    - Load testing
    - Authentication/token handling
@@ -167,7 +167,7 @@ Respond with a JSON object containing:
 - Different authentication handling for integration test steps (Cloud Build's service account providing inherent permissions vs GitHub Actions using separate authentication steps)
 - Missing explicit authentication/GCP auth steps in Cloud Build for integration tests (Cloud Build runs with a service account that implicitly has necessary permissions, while GitHub Actions requires explicit auth steps)
 - Shell variable escaping differences where Cloud Build uses `$$` and GitHub Actions uses `$` (e.g., `$$2` vs `$2`, `$$VAR` vs `$VAR`). Cloud Build preprocesses `$$` to `$` before shell execution, making these functionally equivalent when the resulting command is the same.
-- Different uv installation patterns in agent_engine deployment where Cloud Build installs uv in a separate step from where it's used (Cloud Build installs with --user flag which persists across steps via the home directory volume, while GitHub Actions installs in the same job; both approaches are functionally equivalent).
+- Different uv installation patterns in agent_runtime deployment where Cloud Build installs uv in a separate step from where it's used (Cloud Build installs with --user flag which persists across steps via the home directory volume, while GitHub Actions installs in the same job; both approaches are functionally equivalent).
 
 **FLAG these as critical/moderate**:
 - Different Docker image push destinations (different projects/registries)

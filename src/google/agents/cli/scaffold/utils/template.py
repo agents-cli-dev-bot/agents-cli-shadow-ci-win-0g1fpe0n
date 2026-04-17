@@ -78,10 +78,11 @@ def resolve_agent_alias(name: str | None) -> str | None:
 # =============================================================================
 
 
-def _exclude_adk_live_agent_engine(c: dict) -> bool:
-    """Exclude service.tf for adk_live + agent_engine combination."""
+def _exclude_adk_live_agent_runtime(c: dict) -> bool:
+    """Exclude service.tf for adk_live + agent_runtime combination."""
     return not (
-        c.get("agent_name") == "adk_live" and c.get("deployment_target") == "agent_engine"
+        c.get("agent_name") == "adk_live"
+        and c.get("deployment_target") == "agent_runtime"
     )
 
 
@@ -101,71 +102,71 @@ CONDITIONAL_FILES = {
     "{agent_directory}/app_utils/converters": lambda c: c.get("is_a2a"),
     "{agent_directory}/app_utils/executor": lambda c: c.get("is_a2a"),
     "tests/helpers.py": lambda c: c.get("is_a2a"),
-    # Agent Engine deployment target conditionals
-    "deployment/terraform/cicd/service.tf": _exclude_adk_live_agent_engine,
-    "deployment/terraform/cicd/service_outputs.tf": _exclude_adk_live_agent_engine,
-    "deployment/terraform/single-project/service.tf": _exclude_adk_live_agent_engine,
-    "deployment/terraform/single-project/service_outputs.tf": _exclude_adk_live_agent_engine,
-    # Data ingestion conditional (only for vertex_ai_vector_search)
-    "data_ingestion": lambda c: c.get("datastore_type") == "vertex_ai_vector_search",
-    # Datastore-specific terraform files (vertex_ai_search vs vertex_ai_vector_search)
-    "deployment/terraform/cicd/vertex_ai_search.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+    # Agent Runtime deployment target conditionals
+    "deployment/terraform/cicd/service.tf": _exclude_adk_live_agent_runtime,
+    "deployment/terraform/cicd/service_outputs.tf": _exclude_adk_live_agent_runtime,
+    "deployment/terraform/single-project/service.tf": _exclude_adk_live_agent_runtime,
+    "deployment/terraform/single-project/service_outputs.tf": _exclude_adk_live_agent_runtime,
+    # Data ingestion conditional (only for agent_platform_vector_search)
+    "data_ingestion": lambda c: c.get("datastore_type") == "agent_platform_vector_search",
+    # Datastore-specific terraform files (agent_platform_search vs agent_platform_vector_search)
+    "deployment/terraform/cicd/agent_platform_search.tf": (
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
-    "deployment/terraform/cicd/vertex_ai_search_variables.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+    "deployment/terraform/cicd/agent_platform_search_variables.tf": (
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
-    "deployment/terraform/cicd/vertex_ai_search_github.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+    "deployment/terraform/cicd/agent_platform_search_github.tf": (
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
-    "deployment/terraform/single-project/vertex_ai_search.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+    "deployment/terraform/single-project/agent_platform_search.tf": (
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
-    "deployment/terraform/single-project/vertex_ai_search_variables.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+    "deployment/terraform/single-project/agent_platform_search_variables.tf": (
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
     "deployment/terraform/cicd/vector_search.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/cicd/vector_search_variables.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/cicd/vector_search_github.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/cicd/vector_search_iam.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/cicd/vector_search_service_accounts.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/single-project/vector_search.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/single-project/vector_search_variables.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/single-project/vector_search_iam.tf": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
-    # Datastore-specific terraform scripts (vertex_ai_search vs vertex_ai_vector_search)
+    # Datastore-specific terraform scripts (agent_platform_search vs agent_platform_vector_search)
     "deployment/terraform/scripts/delete_data_connector.py": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
     "deployment/terraform/scripts/get_data_store_id.py": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
     "deployment/terraform/scripts/setup_data_connector.py": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
     "deployment/terraform/scripts/start_connector_run.py": (
-        lambda c: c.get("datastore_type") == "vertex_ai_search"
+        lambda c: c.get("datastore_type") == "agent_platform_search"
     ),
     "deployment/terraform/scripts/delete_vector_search_collection.py": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
     "deployment/terraform/scripts/setup_vector_search_collection.py": (
-        lambda c: c.get("datastore_type") == "vertex_ai_vector_search"
+        lambda c: c.get("datastore_type") == "agent_platform_vector_search"
     ),
 }
 
@@ -439,7 +440,7 @@ def get_overwrite_folders(agent_directory: str) -> list[str]:
 
 
 TEMPLATE_CONFIG_FILE = "templateconfig.yaml"
-DEPLOYMENT_TARGETS = ["cloud_run", "gke", "agent_engine", "none"]
+DEPLOYMENT_TARGETS = ["cloud_run", "gke", "agent_runtime", "none"]
 SUPPORTED_LANGUAGES = ["python", "go", "java", "typescript"]
 DEFAULT_FRONTEND = "None"
 
@@ -642,8 +643,8 @@ def prompt_deployment_target(
 
     # Define deployment target friendly names and descriptions
     TARGET_INFO = {
-        "agent_engine": {
-            "display_name": "agent_engine",
+        "agent_platform_sessions": {
+            "display_name": "agent_platform_sessions",
             "description": "Vertex AI managed platform",
         },
         "cloud_run": {
@@ -707,8 +708,8 @@ def prompt_session_type_selection(default_value: str | None = None) -> str:
             "display_name": "cloud_sql",
             "description": "PostgreSQL persistence",
         },
-        "agent_engine": {
-            "display_name": "agent_engine",
+        "agent_platform_sessions": {
+            "display_name": "agent_platform_sessions",
             "description": "Managed session service",
         },
     }
@@ -1086,7 +1087,7 @@ def process_template(
         agent_name: Name of the agent template to use
         template_dir: Directory containing the template files
         project_name: Name of the project to create
-        deployment_target: Optional deployment target (agent_engine or cloud_run)
+        deployment_target: Optional deployment target (agent_runtime or cloud_run)
         cicd_runner: Optional CI/CD runner to use
         include_data_ingestion: Whether to include data pipeline components
         datastore: Optional datastore type for data ingestion
@@ -1288,9 +1289,9 @@ def process_template(
                         f"2b. Copied {language} deployment files from {language_deployment_path}"
                     )
 
-            # 3. Copy sample data files for vertex_ai_search
-            if include_data_ingestion and datastore == "vertex_ai_search":
-                logging.debug("3. Including sample data files for vertex_ai_search")
+            # 3. Copy sample data files for agent_platform_search
+            if include_data_ingestion and datastore == "agent_platform_search":
+                logging.debug("3. Including sample data files for agent_platform_search")
                 copy_sample_data_files(project_template)
 
             # 4. Skip remote template files during cookiecutter processing
@@ -1643,8 +1644,8 @@ def process_template(
                         include_data_ingestion
                         and datastore
                         in (
-                            "vertex_ai_search",
-                            "vertex_ai_vector_search",
+                            "agent_platform_search",
+                            "agent_platform_vector_search",
                         )
                     ) or deployment_target == "gke"
                     if keep_deployment_dev:

@@ -288,8 +288,8 @@ def start_server() -> subprocess.Popen[str]:
     ]
     env = os.environ.copy()
     env["INTEGRATION_TEST"] = "TRUE"
-{%- if cookiecutter.session_type == "agent_engine" %}
-    # Use in-memory session for local E2E tests instead of creating Agent Engine
+{%- if cookiecutter.session_type == "agent_platform_sessions" %}
+    # Use in-memory session for local E2E tests instead of creating Agent Runtime
     env["USE_IN_MEMORY_SESSION"] = "true"
 {%- endif %}
     process = subprocess.Popen(
@@ -679,11 +679,11 @@ def test_a2a_agent_json_generation(server_fixture: subprocess.Popen[str]) -> Non
 
 
 {%- endif %}
-{%- if cookiecutter.session_type == "agent_engine" %}
+{%- if cookiecutter.session_type == "agent_platform_sessions" %}
 
 
 @pytest.fixture(scope="session", autouse=True)
-def cleanup_agent_engine_sessions() -> None:
+def cleanup_agent_runtime_sessions() -> None:
     """Cleanup agent engine sessions created during tests."""
     yield  # Run tests first
 
@@ -698,13 +698,13 @@ def cleanup_agent_engine_sessions() -> None:
         # Find and delete agent engines with this name
         existing_agents = list(agent_engines.list(filter=f"display_name={agent_name}"))
 
-        for agent_engine in existing_agents:
+        for agent_runtime in existing_agents:
             try:
-                agent_engines.delete(resource_name=agent_engine.name)
-                logger.info(f"Cleaned up agent engine: {agent_engine.name}")
+                agent_engines.delete(resource_name=agent_runtime.name)
+                logger.info(f"Cleaned up agent engine: {agent_runtime.name}")
             except Exception as e:
                 logger.warning(
-                    f"Failed to cleanup agent engine {agent_engine.name}: {e}"
+                    f"Failed to cleanup agent engine {agent_runtime.name}: {e}"
                 )
     except Exception as e:
         logger.warning(f"Failed to cleanup agent engine sessions: {e}")

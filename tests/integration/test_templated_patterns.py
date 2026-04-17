@@ -173,7 +173,7 @@ def _run_agent_test(
 @pytest.mark.parametrize(
     "agent,deployment_target,extra_params",
     get_test_combinations_to_run(),
-    # Edit here to manually force a specific combination e.g [("custom_a2a", "agent_engine", None)]
+    # Edit here to manually force a specific combination e.g [("custom_a2a", "agent_runtime", None)]
 )
 def test_agent_deployment(
     agent: str, deployment_target: str, extra_params: list[str] | None

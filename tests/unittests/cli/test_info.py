@@ -76,7 +76,7 @@ class TestInfoCommand:
                 "[tool.agents-cli]\n"
                 'agent_directory = "my_agent"\n'
                 "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_engine"\n'
+                'deployment_target = "agent_runtime"\n'
                 "is_a2a = true\n"
             ),
         )
@@ -85,7 +85,7 @@ class TestInfoCommand:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert data["project_name"] == "test-agent"
-        assert data["deployment_target"] == "agent_engine"
+        assert data["deployment_target"] == "agent_runtime"
         assert data["agent_directory"] == "my_agent"
         assert data["is_a2a"] is True
         assert "cli_version" in data

@@ -1,4 +1,4 @@
-{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "vertex_ai_vector_search" %}
+{% if cookiecutter.data_ingestion and cookiecutter.datastore_type == "agent_platform_vector_search" %}
 
 variable "pipelines_roles" {
   description = "List of roles to assign to the Vertex AI runner service account"
