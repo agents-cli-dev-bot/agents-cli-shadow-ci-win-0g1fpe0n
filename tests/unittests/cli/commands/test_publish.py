@@ -38,15 +38,12 @@ class TestPublishGeminiEnterpriseCommand:
 
     @patch("google.agents.cli.publish.cmd_publish.list_gemini_enterprise_apps")
     @patch("google.agents.cli.publish.cmd_publish.get_project_number")
-    @patch("google.agents.cli.publish.cmd_publish.get_current_project_id")
     def test_publish_list_apps_success(
         self,
-        mock_get_project_id: MagicMock,
         mock_get_project_number: MagicMock,
         mock_list_apps: MagicMock,
     ) -> None:
         """Test that --list flag lists apps and prints a table."""
-        mock_get_project_id.return_value = "test-project"
         mock_get_project_number.return_value = "12345"
         mock_list_apps.return_value = [
             {
@@ -58,7 +55,7 @@ class TestPublishGeminiEnterpriseCommand:
 
         result = runner.invoke(
             register_gemini_enterprise,
-            ["--list"],
+            ["--list", "--project-id", "test-project"],
             catch_exceptions=False,
         )
 
@@ -69,22 +66,19 @@ class TestPublishGeminiEnterpriseCommand:
 
     @patch("google.agents.cli.publish.cmd_publish.list_gemini_enterprise_apps")
     @patch("google.agents.cli.publish.cmd_publish.get_project_number")
-    @patch("google.agents.cli.publish.cmd_publish.get_current_project_id")
     def test_publish_list_apps_no_apps(
         self,
-        mock_get_project_id: MagicMock,
         mock_get_project_number: MagicMock,
         mock_list_apps: MagicMock,
     ) -> None:
         """Test that --list flag handles case with no apps."""
-        mock_get_project_id.return_value = "test-project"
         mock_get_project_number.return_value = "12345"
         mock_list_apps.return_value = []
         runner = CliRunner()
 
         result = runner.invoke(
             register_gemini_enterprise,
-            ["--list"],
+            ["--list", "--project-id", "test-project"],
             catch_exceptions=False,
         )
 
@@ -93,18 +87,16 @@ class TestPublishGeminiEnterpriseCommand:
         assert mock_list_apps.call_count == 3
 
     @patch("google.agents.cli.publish.cmd_publish.get_project_number")
-    @patch("google.agents.cli.publish.cmd_publish.get_current_project_id")
     def test_publish_list_apps_no_project_number(
-        self, mock_get_project_id: MagicMock, mock_get_project_number: MagicMock
+        self, mock_get_project_number: MagicMock
     ) -> None:
         """Test that --list flag fails when project number lookup fails."""
-        mock_get_project_id.return_value = "test-project"
         mock_get_project_number.return_value = None
         runner = CliRunner()
 
         result = runner.invoke(
             register_gemini_enterprise,
-            ["--list"],
+            ["--list", "--project-id", "test-project"],
         )
 
         assert result.exit_code != 0
