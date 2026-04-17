@@ -1,115 +1,201 @@
 # Use Cases
 
-Inspiration for what you can build with agents-cli. These examples show patterns that go beyond traditional automation: agents that reason, adapt, and collaborate. Not an exhaustive list, but a starting point for your own ideas.
+Agents CLI scaffolds, evaluates, and deploys agents from the descriptions you provide to your coding agent. Use it to build:
+
+- **Scheduled bots.** Fetch data from RSS feeds, summarize the results with an LLM, and publish to Google Chat or email on a Cloud Scheduler trigger.
+- **Investigation agents.** Read logs, trace deployments, and correlate findings with past incidents to produce a root-cause analysis.
+- **Knowledge agents.** Index conversations, email, and design documents so that prior decisions are retrievable when topics recur.
+- **A2A multi-agent systems.** Coordinate specialist agents across incident response, code migrations, or audits.
 
 ---
 
-## Research & Synthesis
+## Pick a Pattern
 
-Agents that investigate, analyze, and synthesize information across multiple sources.
+<table class="use-case-grid">
+<tr>
+<td align="center" width="33%"><h3><a href="#daily-news-bot">Daily News Bot</a></h3></td>
+<td align="center" width="33%"><h3><a href="#industry-watch">Industry Watch</a></h3></td>
+<td align="center" width="33%"><h3><a href="#self-tuning-support">Self-Tuning Support</a></h3></td>
+</tr>
+<tr>
+<td align="center"><h3><a href="#technical-investigation">Technical Investigation</a></h3></td>
+<td align="center"><h3><a href="#regression-detector">Regression Detector</a></h3></td>
+<td align="center"><h3><a href="#organizational-memory">Organizational Memory</a></h3></td>
+</tr>
+<tr>
+<td align="center"><h3><a href="#institutional-memory-navigator">Institutional Memory</a></h3></td>
+<td align="center"><h3><a href="#due-diligence">Due Diligence</a></h3></td>
+<td align="center"><h3><a href="#security-audit">Security Audit</a></h3></td>
+</tr>
+<tr>
+<td align="center"><h3><a href="#rfp-response-generator">RFP Generator</a></h3></td>
+<td align="center"><h3><a href="#incident-response-coordination">Incident Response</a></h3></td>
+<td align="center"><h3><a href="#distributed-code-migration">Code Migration</a></h3></td>
+</tr>
+</table>
 
-### Technical Investigation Agent
+!!! note "Not yet supported"
 
-Give it a question like "Why did latency spike in the payments service last month?" and let it investigate asynchronously. Reads logs, traces code changes, correlates with deployment history, searches past incidents, interviews relevant engineers via Slack. Produces a complete report with timeline, root cause analysis, and prevention recommendations.
-
-### Competitive Analysis Agent
-
-Tracks competitor products, documentation changes, job postings, GitHub activity, and conference talks over time. Builds a knowledge graph of their technical direction. Flags when they ship features you are planning, or when their public roadmap reveals strategic shifts.
-
----
-
-## Adaptive & Learning Systems
-
-Agents that improve their performance by learning from their own outputs and outcomes.
-
-### Self-Tuning Support Agent
-
-Starts with baseline responses. After each interaction, runs eval and identifies gaps in its knowledge. Drafts new eval cases, flags ambiguous documentation, requests clarification on policies. Over time, builds comprehensive coverage of real questions customers ask: not generic ones you would have guessed.
-
-### Self-Improving Sales Agent
-
-Handles technical sales calls and learns from outcomes. Analyzes which capability questions lead to closed deals versus stalls, which objections are real versus negotiating tactics. Refines its responses based on what actually worked. Flags high-quality leads and surfaces winning talking points to the sales team.
-
----
-
-## Multi-Agent Collaboration
-
-Multiple specialized agents working together via the A2A protocol to solve complex problems.
-
-### Distributed Code Migration (A2A)
-
-Large-scale framework migration across thousands of files. Deploy specialist agents: one analyzes data models, one handles API contracts, one updates tests, one validates migrations. They coordinate via A2A protocol, share findings about breaking changes, negotiate conflict resolution. Parallelizes work that would otherwise require sequential team effort.
-
-### Incident Response Coordination
-
-During outages, multiple agents collaborate in real-time. One bisects recent changes, another correlates error patterns across services, a third checks for similar past incidents, one more analyzes customer impact and drafts communications. Parallel investigation surfaces root cause faster than sequential troubleshooting.
+    - **Real-time voice and video**
+    - **Non-Python agents** (Go, Java, TypeScript)
+    - **Multi-cloud deployments** — focused on Google Cloud; interaction with other clouds may require custom infrastructure and skills
 
 ---
 
-## Ambient Intelligence
+## Beginner
 
-Scheduled agents that run in the background via Cloud Scheduler or Pub/Sub, monitoring and analyzing without manual triggers.
+Single-agent patterns with no inter-agent coordination. Suitable as first projects.
 
-### Personalized Daily News Bot
+### Daily News Bot
 
-A simple scheduled agent that runs every morning. You give it a static list of specific topics, RSS feeds, or companies you care about. It fetches the latest headlines, uses the LLM to filter out the noise and summarize the top 5 most important updates into bullet points, and sends you a clean, simple email or Slack message to start your day.
+*Beginner · `adk`*
 
-### Organizational Memory 
+Fetch headlines from a configured set of RSS feeds, select the most relevant items with an LLM, and publish to Google Chat or email. Schedule with Cloud Scheduler.
 
-Runs nightly via Cloud Scheduler. Scans Slack, email, design docs, and meeting notes for decisions. Builds searchable index of "what was decided, when, why". When someone proposes "let's use Redis for sessions", surfaces the thread from six months ago where the team chose Postgres instead and explains why.
+```
+Build me a daily news bot that pulls these RSS feeds, summarizes the top 5 stories, and posts to Google Chat every morning.
+```
 
-### Regression Pattern Detector 
+For scheduling and rollout, see [Deployment](deployment.md) and [CI/CD](cicd.md).
 
-Analyzes metrics, logs, and error rates every night. Learns which gradual degradations historically preceded outages. Detects when current patterns match pre-incident signatures: "API latency is creeping up the same way it did before the Q3 outage". Files preventive bugs before customers notice.
+### Industry Watch
+
+*Beginner · `adk`*
+
+Track public release notes, documentation updates, job postings, and conference talks across your industry. Surface shipped features and hiring trends. Persist findings to a queryable store for week-over-week review.
+
+```
+Track these companies' public docs, releases, and job postings daily. Surface shipped features and hiring trends.
+```
 
 ---
 
-## Enterprise Knowledge (Gemini Enterprise)
+## Intermediate
 
-Agents deployed in Gemini Enterprise with secure access to company data across Drive, Slack, email, and other systems.
+A single agent paired with a feedback loop, retrieval-augmented generation, or substantial tool integration.
+
+### Self-Tuning Support
+
+*Intermediate · `adk`*
+
+Run evaluation after each conversation, identify gaps in knowledge or behavior, and draft new evaluation cases for weak responses. Coverage adapts to the questions customers actually ask.
+
+```
+Build a support agent that runs eval after each conversation, drafts new eval cases for weak answers, and surfaces documentation gaps.
+```
+
+The [Evaluation Guide](evaluation.md) describes the eval-and-fix loop. Pair with [observability](observability/index.md) to replay production traces.
+
+### Technical Investigation
+
+*Intermediate · `adk`*
+
+Accept a question such as "Why did latency increase in the payments service last month?" Read logs, trace deployments, and correlate with past incidents. Produce a timeline and root-cause analysis.
+
+```
+Build an investigation agent. I ask questions like "why did X break last week" and it pulls from logs, deploy history, and past incidents to produce a writeup.
+```
+
+### Regression Detector
+
+*Intermediate · `adk`*
+
+Compare current metrics and log patterns against historical pre-incident signatures. File preventive issues when current behavior matches a known regression pattern. Run on a nightly schedule.
+
+```
+Build an agent that runs nightly, looks for metric/log patterns that match historical pre-incident signatures, and files preventive bugs.
+```
+
+### Organizational Memory
+
+*Intermediate · `agentic_rag`*
+
+Index Google Chat, email, design documents, and meeting notes for decision records. When a proposal recurs (for example, "use Redis for sessions"), surface the original thread and the decision the team reached.
+
+```
+Build a RAG agent that indexes Google Chat, email, and design docs nightly. Surface past decisions when someone proposes something we've already discussed.
+```
+
+The [`agentic_rag` template](templates.md) provides retrieval out of the box. See [Project Structure](project-structure.md) for ingestion code locations.
 
 ### Institutional Memory Navigator
 
-Deployed in Gemini Enterprise with permissioned access to Drive, Slack, email, Confluence. New engineer asks "How do I get production database access?" Agent provides both official documentation and actual practice: "Process says file a ticket, but ops team prefers Slack #db-access since the ticket system broke in March".
+*Intermediate · `agentic_rag` · Gemini Enterprise*
 
-### Due Diligence Agent
+Deploy in Gemini Enterprise with permissioned access to Drive, Google Chat, and email. Respond to questions such as "How do I get production database access?" with both the documented process and the current operational reality.
 
-M&A target has 500K lines of code to evaluate. Agent analyzes technical debt, identifies security vulnerabilities, checks license compliance, rates deployment complexity, estimates maintenance burden. Produces risk assessment with specific evidence: line numbers, dependency graphs, security findings with CVE references.
+```
+Build a RAG agent for new-hire questions that knows both official docs and how things actually work. Publish it to Gemini Enterprise.
+```
+
+See the [`google-agents-cli-publish`](../reference/skills.md) skill for registration details.
 
 ---
 
-## Long-Running Autonomous Tasks
+## Advanced
 
-Agents that execute complex workflows over extended periods (days to months) with checkpointing and recovery.
+Long-running workflows or multi-agent coordination. Requires dedicated infrastructure and extended development.
 
-### Security Audit Agent
+### Due Diligence
 
-Autonomously analyzes your entire codebase to verify compliance with GDPR, HIPAA, or SOC2 requirements. Maps data flows, traces sensitive data from ingestion through processing to storage and deletion. Identifies gaps like "User data in analytics logs persists beyond retention policy" and builds complete audit trail automatically.
+*Advanced · `agentic_rag`*
+
+Index a target codebase of approximately 500,000 lines. Analyze technical debt, security vulnerabilities, license compliance, and deployment complexity. Produce a risk report with line numbers, dependency graphs, and CVE references. Multi-day analysis benefits from Agent Engine's extended sessions and checkpointing.
+
+```
+Build a due-diligence agent that indexes a target codebase, runs security and license scans, and produces a risk report with citations.
+```
+
+### Security Audit
+
+*Advanced · `adk`*
+
+Map data flows across the codebase to verify GDPR, HIPAA, or SOC2 compliance. Trace sensitive data from ingestion through deletion. Flag gaps such as analytics logs that retain user data beyond the configured retention policy.
+
+```
+Build a compliance-audit agent that traces sensitive data flows across our codebase and flags retention/policy gaps with file:line citations.
+```
+
+Use [BigQuery agent analytics](observability/bq-agent-analytics.md) to track audit trail completeness.
 
 ### RFP Response Generator
 
-Receives engineering proposal requests and assembles comprehensive responses asynchronously. Analyzes project scope, pulls relevant past project data, identifies team availability, estimates timeline and budget, drafts technical approach. Produces complete proposal package with risk assessment and resource allocation for review.
+*Advanced · `agentic_rag`*
 
-### Silicon Design Automation
+Pull from past project records, current resource availability, and pricing models. Estimate timelines and budgets. Draft a technical approach. Produce a proposal package for human review.
 
-Handles multi-day electronic design automation workflows. Runs synthesis, place-and-route, timing analysis, and verification tasks that span consecutive days. Monitors progress, checkpoints intermediate results, recovers from failures, produces final design files with complete provenance trail.
+```
+Build a RAG agent that drafts RFP responses by pulling from past proposals, current resourcing, and pricing models.
+```
 
-### Multi-Month Regulatory Workflow
+### Incident Response Coordination
 
-Orchestrates pharmaceutical compliance workflows spanning four to six months. Manages document preparation, regulatory submission, approval tracking, and response cycles. Pauses at FDA review stages, resumes when feedback arrives, maintains full audit trail of all decisions and changes.
+*Advanced (A2A) · `adk_a2a`*
+
+Run specialist agents in parallel during an outage: one bisects recent changes, one correlates errors across services, one searches past incidents, and one drafts customer communications. Parallel investigation reduces time-to-cause compared to sequential troubleshooting.
+
+```
+Build an A2A multi-agent system for incident response. Specialists for bisection, error correlation, past-incident lookup, and customer comms — coordinated in parallel.
+```
+
+The [`adk_a2a` template](templates.md) wires up the A2A protocol. Each specialist runs as a service, and the coordinator orchestrates execution.
+
+### Distributed Code Migration
+
+*Advanced (A2A) · `adk_a2a`*
+
+Run specialist agents for a large framework migration: one handles data models, one handles API contracts, one handles tests, and one handles validation. Specialists coordinate over A2A to share findings about breaking changes. GKE is the recommended runtime when running many concurrent specialist instances.
+
+```
+Build A2A specialist agents for a large framework migration: data models, API contracts, tests, validation.
+```
 
 ---
 
-## What's Not Ready Yet
+## Next Steps
 
-**Real-time voice/video**: Requires the Live API. Build manually using ADK's live agent guide.
-
-**Non-Python agents**: Go, Java, and TypeScript support exists in ADK but not exposed through `agents-cli create`.
-
-**Multi-cloud deployments**: Built for Google Cloud. Other cloud providers require custom infrastructure.
-
----
-
-## Getting Started
-
-Pick a pattern that solves a real problem for your team. Scaffold with `agents-cli create`, add domain-specific tools and data, run eval to validate behavior. The ambitious ones will need iteration: start simple and expand as you learn what works.
+- [Tutorial: Build Your First Agent](quickstart-tutorial.md) — build, evaluate, and deploy with your coding agent
+- [Project Structure](project-structure.md) — understand what each generated file does
+- [Agent Templates](templates.md) — choose the right template (`adk`, `adk_a2a`, `agentic_rag`)
+- [Development Guide](development.md) — full development workflow
+- [CLI Reference](../cli/index.md) — all commands and flags
