@@ -358,7 +358,7 @@ def require_apis_enabled(project_id: str, apis: list[str]) -> None:
     max_tries=3,
     max_time=60,
     on_backoff=lambda details: click.echo(
-        f"⚠️ Command failed, retrying in {details:.1f}s (attempt {details})"
+        f"⚠️ Command failed, retrying in {details['wait']:.1f}s (attempt {details['tries']})"
     ),
 )
 def run_command(
