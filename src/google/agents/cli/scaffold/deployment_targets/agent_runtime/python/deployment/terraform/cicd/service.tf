@@ -17,7 +17,7 @@
 # Note: The file is already base64-encoded to avoid binary corruption when reading via Terraform
 data "google_storage_bucket_object_content" "dummy_source_b64" {
   name   = "dummy/source-b64.txt"
-  bucket = "agent-starter-pack"
+  bucket = "agents-cli-assets"
 }
 {%- if cookiecutter.data_ingestion %}
 {%- if cookiecutter.datastore_type == "agent_platform_search" %}
