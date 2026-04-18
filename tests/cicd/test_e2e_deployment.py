@@ -1111,6 +1111,20 @@ class TestE2EDeployment:
                 logger.error("Failed to fetch GitHub username. Using empty string.")
                 github_username = ""
             try:
+                # Check if the GitHub repo already exists (e.g. from a
+                # previous retry) and only pass --create when needed.
+                repo_check = run_command(
+                    [
+                        "gh",
+                        "repo",
+                        "view",
+                        f"{github_username}/{project_name}",
+                    ],
+                    capture_output=True,
+                    check=False,
+                )
+                repo_exists = repo_check.returncode == 0
+
                 setup_cmd = [
                     "agents-cli",
                     "infra",
@@ -1127,8 +1141,10 @@ class TestE2EDeployment:
                     project_name,
                     "--repository-owner",
                     github_username,
-                    "--create",
                 ]
+
+                if not repo_exists:
+                    setup_cmd.append("--create")
 
                 if actual_cicd_runner == "google_cloud_build":
                     setup_cmd.extend(
