@@ -53,6 +53,28 @@ from tests.integration.utils import run_query
 DEFAULT_REGION = "europe-west1"
 
 
+def _run_query_with_retry(
+    cwd: Path,
+    message: str,
+    extra_args: list[str],
+    max_attempts: int = 3,
+    initial_delay: float = 10.0,
+) -> subprocess.CompletedProcess:
+    """Run a query with exponential backoff for cold-start resilience."""
+    result = None
+    for attempt in range(1, max_attempts + 1):
+        result = run_query(cwd, message, extra_args=extra_args)
+        if result.returncode == 0 or attempt == max_attempts:
+            return result
+        delay = initial_delay * (2 ** (attempt - 1))
+        logger.info(
+            f"⏳ Query failed (attempt {attempt}/{max_attempts}), "
+            f"retrying in {delay:.0f}s..."
+        )
+        time.sleep(delay)
+    return result
+
+
 @dataclass
 class CICDTestConfig:
     """Configuration for CICD test cases"""
@@ -1333,8 +1355,8 @@ class TestE2EDeployment:
             run_mode = "a2a" if config.agent == "adk_a2a" else "adk"
             base_args = ["--url", service_url, "--mode", run_mode]
 
-            # 1) Basic query
-            result = run_query(
+            # 1) Basic query (retry with backoff for cold-start resilience)
+            result = _run_query_with_retry(
                 new_project_dir,
                 "What can you help me with?",
                 extra_args=base_args,
@@ -1349,7 +1371,7 @@ class TestE2EDeployment:
             if session_match:
                 sid = session_match.group(1)
                 logger.info(f"Session ID: {sid}")
-                result2 = run_query(
+                result2 = _run_query_with_retry(
                     new_project_dir,
                     "What did I just ask you?",
                     extra_args=[*base_args, "--session-id", sid],
@@ -1369,7 +1391,7 @@ class TestE2EDeployment:
                 f.write("The secret word is: pineapple")
                 tmp_path = f.name
             try:
-                result3 = run_query(
+                result3 = _run_query_with_retry(
                     new_project_dir,
                     "What is the secret word in the attached file?",
                     extra_args=[*base_args, "--file", tmp_path],
