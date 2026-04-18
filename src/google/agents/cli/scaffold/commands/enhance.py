@@ -820,7 +820,6 @@ def _run_smart_merge(
     new_args = _build_enhance_create_args(project_config, cli_overrides)
 
     same_config = old_args == new_args
-    config_changed = not same_config
 
     # Create temp directories
     temp_base = pathlib.Path(tempfile.mkdtemp(prefix="acli_enhance_"))
@@ -938,7 +937,7 @@ def _run_smart_merge(
             new_template_project,
             auto_approve,
             dry_run,
-            prefer_new=prefer_new or config_changed,
+            prefer_new=prefer_new,
             interactive=interactive,
         )
 

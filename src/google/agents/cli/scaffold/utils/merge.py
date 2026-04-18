@@ -186,7 +186,10 @@ def handle_conflict(
         if prefer_new:
             console.print(f"  [green]Using new version: {result.path}[/green]")
             return "updated"
-        console.print(f"  [dim]Keeping your version: {result.path}[/dim]")
+        logging.warning(
+            "Conflict: %s — keeping your version (use --prefer-new to override)",
+            result.path,
+        )
         return "kept"
 
     console.print(f"\n[bold yellow]Conflict: {result.path}[/bold yellow]")

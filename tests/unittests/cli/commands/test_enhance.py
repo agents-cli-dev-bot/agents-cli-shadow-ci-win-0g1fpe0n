@@ -1453,8 +1453,9 @@ class TestSmartMerge:
             output = strip_ansi(result.output)
             assert result.exit_code == 0, f"Failed with output:\n{result.output}"
             assert "Conflict" in output
-            # With auto-approve and config change, new template version is preferred
-            assert "New template README" in pathlib.Path("README.md").read_text(
+            # On conflict, user's edits win — the deployment-target switch
+            # must not silently overwrite their changes.
+            assert "User modified README" in pathlib.Path("README.md").read_text(
                 encoding="utf-8"
             )
 
