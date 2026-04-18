@@ -181,10 +181,15 @@ def cmd_deploy(
     if confirm_project:
         if not interactive:
             raise click.ClickException(
-                f"Project '{project}' was resolved automatically but cannot prompt for confirmation in non-interactive mode.\n"
-                "  Pass --project or use --no-confirm-project to proceed."
+                f"About to deploy to Google Cloud project '{project}' (resolved from `gcloud config`) — confirmation required.\n"
+                "  To proceed, either:\n"
+                f"    • Pass it explicitly:    --project {project}\n"
+                "    • Skip the prompt:       --no-confirm-project\n"
+                "    • Run interactively:     -i"
             )
-        if not click.confirm(f"Deploying to project '{project}'. Proceed?", default=True):
+        if not click.confirm(
+            f"Deploying to Google Cloud project '{project}'. Proceed?", default=True
+        ):
             raise click.ClickException("Aborted by user.")
 
     if cfg.deployment_target == "agent_runtime":

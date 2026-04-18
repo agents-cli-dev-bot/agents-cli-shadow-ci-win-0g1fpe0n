@@ -1298,9 +1298,8 @@ class TestDeployInteractivePrompt:
             runner = CliRunner()
             result = runner.invoke(main, ["deploy"])
             assert result.exit_code != 0
-            assert (
-                "cannot prompt for confirmation in non-interactive mode" in result.output
-            )
+            assert "About to deploy to Google Cloud project" in result.output
+            assert "--no-confirm-project" in result.output
 
     def test_non_interactive_explicit_project_succeeds(self):
         """Verifies success in non-interactive mode with explicit project."""
