@@ -216,3 +216,6 @@ For a full walkthrough, see the [Manual Workflow Tutorial](hands-on-tutorial.md)
 
 !!! tip "Coming from Agent Starter Pack?"
     See the [migration guide](../reference/from-agent-starter-pack.md).
+
+!!! note "Share what you build"
+    Built something interesting with Agents CLI? We'd love to hear about it! Share your project at [agents-cli@google.com](mailto:agents-cli@google.com).
