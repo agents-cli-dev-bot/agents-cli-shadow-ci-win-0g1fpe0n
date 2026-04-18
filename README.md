@@ -115,7 +115,9 @@ See the [full tutorial](https://google.github.io/agents-cli/guide/quickstart-tut
 ## How it works
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/google/agents-cli/assets/agents-cli-demo.gif" alt="agents-cli demo" width="100%" />
+  <a href="https://youtu.be/ECYKo70pPNc">
+    <img src="https://img.youtube.com/vi/ECYKo70pPNc/maxresdefault.jpg" alt="agents-cli demo video" width="100%" />
+  </a>
 </div>
 
 ---

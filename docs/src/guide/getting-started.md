@@ -194,6 +194,14 @@ For a full walkthrough, see the [Manual Workflow Tutorial](hands-on-tutorial.md)
 
 ---
 
+## Demo
+
+<div align="center">
+  <iframe width="100%" height="450" src="https://www.youtube.com/embed/ECYKo70pPNc" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</div>
+
+---
+
 ## Next Steps
 
 - [Tutorial: Build Your First Agent](quickstart-tutorial.md) — build, evaluate, and deploy with your coding agent
