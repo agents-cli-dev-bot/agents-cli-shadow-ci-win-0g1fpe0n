@@ -15,7 +15,7 @@ hide:
 <div class="hero-grid">
   <div class="hero-content">
     <p class="headline"><strong><code>agents-cli</code></strong><br><span class="headline-sub">in Agent Platform</span></p>
-    <p class="tagline">Skills and CLI for building agents on Google Cloud.</p>
+    <p class="tagline">CLI and skills for building agents on Google Cloud.</p>
     <div class="home-cta">
       <a href="guide/getting-started/" class="cta-primary">Get Started &rarr;</a>
       <a href="https://github.com/google/agents-cli" class="cta-secondary" target="_blank" rel="noopener noreferrer">View on GitHub</a>
