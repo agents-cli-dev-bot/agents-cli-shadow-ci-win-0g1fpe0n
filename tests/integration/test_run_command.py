@@ -24,20 +24,27 @@ from __future__ import annotations
 import os
 import pathlib
 import re
+import signal
+import socket
 import subprocess
 import tempfile
+import time
 from datetime import datetime
 
 import backoff
 import pytest
 from rich.console import Console
 
+from google.agents.cli.run._local_server import get_server_port
 from tests.integration.utils import run_command, run_query
 
 console = Console()
 
 _CMD_PREFIX = ["python", "-m", "google.agents.cli.main"]
 _SESSION_RE = re.compile(r"Session:\s+(\S+)")
+# Use a non-default agent directory so URL-mode tests would catch any
+# regression that hardcodes ``app_name`` to ``"app"``.
+_AGENT_DIRECTORY = "my_agent"
 
 
 @backoff.on_exception(backoff.expo, subprocess.CalledProcessError, max_tries=5, factor=6)
@@ -73,6 +80,47 @@ def create_test_file(
     f.write(content)
     f.close()
     return pathlib.Path(f.name)
+
+
+def read_local_server_port(project_dir: pathlib.Path) -> int:
+    """Return the port of the background ``adk api_server``."""
+    port = get_server_port(project_dir)
+    assert port is not None, "Local server is not running"
+    return port
+
+
+def find_free_port() -> int:
+    """Best-effort free port lookup (TOCTOU race possible under xdist)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def wait_for_http(url: str, timeout: int = 60) -> None:
+    """Poll *url* with HTTP GET until any response (or timeout).
+
+    Stronger than a TCP connect: FastAPI's ``lifespan`` mounts routes
+    (e.g. A2A endpoints) *after* the port opens.  Polling with HTTP
+    ensures the route table is ready before we hand off to the test.
+    """
+    import urllib.error
+    import urllib.request
+
+    deadline = time.monotonic() + timeout
+    last_exc: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            urllib.request.urlopen(url, timeout=2)
+            return
+        except urllib.error.HTTPError:
+            # Any HTTP response (404, 405, etc.) means routing is up.
+            return
+        except (urllib.error.URLError, OSError) as exc:
+            last_exc = exc
+            time.sleep(0.5)
+    raise RuntimeError(
+        f"Server at {url} not ready within {timeout}s (last error: {last_exc})"
+    )
 
 
 TARGET_DIR = "target"
@@ -126,6 +174,11 @@ def project_path() -> pathlib.Path:
     ]
     if extra_params:
         cmd.extend(extra_params)
+    # Default to a non-default agent directory so the URL-mode tests
+    # exercise the ``app_name != "app"`` code path.  Skip when the
+    # caller already supplied one via ``_TEST_AGENT_COMBINATION``.
+    if not extra_params or "--agent-directory" not in extra_params:
+        cmd.extend(["--agent-directory", _AGENT_DIRECTORY])
 
     run_command(cmd, pathlib.Path(TARGET_DIR), "Scaffolding project")
 
@@ -201,3 +254,135 @@ class TestRunWithFile:
             assert len(result.stdout.strip()) > 0
         finally:
             test_file.unlink(missing_ok=True)
+
+
+class TestRunUrlMode:
+    """Tests for the ``--url --mode adk`` remote-dispatch flow.
+
+    Points the CLI at the same local ``adk api_server`` started by the
+    fixture, but exercises the remote code path (``_dispatch_query``
+    with a URL).  Combined with the fixture's non-default
+    ``--agent-directory``, this catches regressions where ``app_name``
+    is hardcoded to ``"app"`` instead of being read from project
+    config.
+    """
+
+    def test_run_url_adk_mode(self, project_path: pathlib.Path) -> None:
+        port = read_local_server_port(project_path)
+        result = run_query(
+            project_path,
+            "Hello over URL",
+            extra_args=[
+                "--url",
+                f"http://localhost:{port}",
+                "--mode",
+                "adk",
+            ],
+        )
+        assert result.returncode == 0, (
+            f"--url --mode adk query failed (rc={result.returncode}):\n"
+            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+        )
+        assert len(result.stdout.strip()) > 0, "Expected non-empty agent response"
+
+
+def _read_agent_directory(project_dir: pathlib.Path) -> str:
+    """Read ``[tool.agents-cli].agent_directory`` from a project's pyproject.toml."""
+    import tomllib
+
+    pyproject = project_dir / "pyproject.toml"
+    data = tomllib.loads(pyproject.read_text())
+    return data["tool"]["agents-cli"].get("agent_directory", "app")
+
+
+@pytest.fixture(scope="module")
+def a2a_server_url(project_path: pathlib.Path):
+    """Start uvicorn for the project's ``fast_api_app`` and yield its URL.
+
+    Skips when the agent flavor doesn't expose A2A endpoints (only
+    ``adk_a2a`` does).  The project's ``fast_api_app.py`` mounts
+    ``/a2a/{agent_directory}`` routes that the bare ``adk api_server``
+    used by the local fixture does not expose.
+
+    Note: with the default ``_TEST_AGENT_COMBINATION`` (``adk``), this
+    test is skipped — make sure your CI matrix schedules an
+    ``adk_a2a`` combination so the A2A URL flow is actually exercised.
+    """
+    agent, _, _ = _get_combination()
+    if agent != "adk_a2a":
+        msg = (
+            "A2A URL test requires _TEST_AGENT_COMBINATION='adk_a2a,...'. "
+            "Skipping — schedule an adk_a2a combo in CI to cover this path."
+        )
+        console.print(f"[yellow]⚠ {msg}[/]")
+        pytest.skip(msg)
+
+    agent_directory = _read_agent_directory(project_path)
+    # Agent Runtime targets ship ``agent_runtime_app.py`` instead of
+    # ``fast_api_app.py``; the A2A endpoints only exist on the latter.
+    if not (project_path / agent_directory / "fast_api_app.py").exists():
+        pytest.skip("Project has no fast_api_app.py (likely agent_runtime target)")
+    port = find_free_port()
+    log_path = project_path / ".google-agents-cli" / "a2a_server.log"
+    log_path.parent.mkdir(exist_ok=True)
+    env = os.environ.copy()
+    env["APP_URL"] = f"http://127.0.0.1:{port}"
+    env.setdefault("USE_IN_MEMORY_SESSION", "true")
+
+    cmd = [
+        "uv",
+        "run",
+        "uvicorn",
+        f"{agent_directory}.fast_api_app:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(port),
+    ]
+
+    with open(log_path, "a", encoding="utf-8") as log_file:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(project_path),
+            stdout=log_file,
+            stderr=log_file,
+            env=env,
+            start_new_session=True,
+        )
+
+    try:
+        # Poll the agent-card endpoint to confirm A2A routes are mounted
+        # (FastAPI's lifespan registers them after the port opens).
+        wait_for_http(
+            f"http://127.0.0.1:{port}/a2a/{agent_directory}/.well-known/agent-card.json"
+        )
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        except (OSError, ProcessLookupError):
+            pass
+
+
+class TestRunUrlA2aMode:
+    """Tests for the ``--url --mode a2a`` remote-dispatch flow.
+
+    Spins up the project's ``fast_api_app`` (which mounts
+    ``/a2a/{agent_directory}`` routes) and queries it via the CLI.
+    Catches regressions where ``app_name`` is hardcoded to ``"app"``
+    in the A2A endpoint path.
+    """
+
+    def test_run_url_a2a_mode(
+        self, project_path: pathlib.Path, a2a_server_url: str
+    ) -> None:
+        result = run_query(
+            project_path,
+            "Hello over A2A",
+            extra_args=["--url", a2a_server_url, "--mode", "a2a"],
+        )
+        assert result.returncode == 0, (
+            f"--url --mode a2a query failed (rc={result.returncode}):\n"
+            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+        )
+        assert len(result.stdout.strip()) > 0, "Expected non-empty agent response"

@@ -93,6 +93,20 @@ def stop_server(project_root: Path) -> bool:
     return True
 
 
+def get_server_port(project_root: Path) -> int | None:
+    """Return the port of the running local server, or ``None`` if absent.
+
+    Returns ``None`` when no server has been started for *project_root*,
+    or when the recorded process is no longer alive.
+    """
+    info = _read_pid_file(project_root)
+    if not info:
+        return None
+    if not _is_server_alive(info["pid"], info["port"]):
+        return None
+    return info["port"]
+
+
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------

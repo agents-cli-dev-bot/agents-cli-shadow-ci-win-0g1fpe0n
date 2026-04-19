@@ -23,6 +23,7 @@ import mimetypes
 import tempfile
 import uuid
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlparse
 
 import click
@@ -44,7 +45,6 @@ from a2a.types import (
 from a2a.utils.constants import AGENT_CARD_WELL_KNOWN_PATH
 
 from google.agents.cli._project import (
-    ProjectConfig,
     chdir_project_root,
     read_project_config,
     require_agent_directory,
@@ -59,6 +59,59 @@ from google.agents.cli.run._multimodal import (
 
 _AGENT_ENGINE_URL_FRAGMENT = "aiplatform.googleapis.com"
 _REASONING_ENGINE_PATH = "reasoningEngines"
+
+
+class _DispatchTarget(NamedTuple):
+    service_url: str
+    headers: dict
+    mode: str
+    app_name: str
+
+
+def _resolve_dispatch_target(
+    url: str | None,
+    mode: str | None,
+    app_name: str | None,
+    custom_headers: tuple[str, ...],
+) -> _DispatchTarget:
+    """Resolve where and how to dispatch a query.
+
+    Remote (``--url``): validates ``--mode`` first so missing flags don't
+    surface as "no pyproject.toml". Reads the local project for
+    ``app_name`` only when ``--app-name`` was not provided.
+
+    Local: starts (or reuses) a background server and points at it.
+    Always uses ADK SSE.
+    """
+    if url:
+        if not mode:
+            raise click.UsageError(
+                "--mode is required when using --url. Choose from: a2a, adk"
+            )
+        if app_name:
+            resolved = app_name
+        else:
+            chdir_project_root()
+            cfg = read_project_config()
+            require_agent_directory(cfg)
+            resolved = cfg.agent_directory
+        return _DispatchTarget(
+            service_url=url,
+            headers=_build_remote_headers(custom_headers, url),
+            mode=mode,
+            app_name=resolved,
+        )
+
+    chdir_project_root()
+    cfg = read_project_config()
+    require_agent_directory(cfg)
+    port = ensure_server(Path.cwd(), cfg.agent_directory)
+    return _DispatchTarget(
+        service_url=f"http://localhost:{port}",
+        headers={},
+        mode="adk",
+        app_name=app_name or cfg.agent_directory,
+    )
 
 
 def _handle_stop_server(ctx: click.Context, _param: click.Parameter, value: bool) -> None:
@@ -128,7 +181,16 @@ def _build_remote_headers(
     default=None,
     help=(
         "Protocol for --url queries: 'a2a' or 'adk'. "
-        "Required when using --url. Ignored for local runs."
+        "Required when using --url. Local runs always use ADK SSE."
+    ),
+)
+@click.option(
+    "--app-name",
+    default=None,
+    help=(
+        "Agent name for remote ADK SSE / A2A endpoints. "
+        "Defaults to the local project's agent_directory; "
+        "specify to query a different agent or to run from outside a project."
     ),
 )
 @click.option(
@@ -172,6 +234,7 @@ def cmd_run(
     message: str,
     url: str | None,
     mode: str | None,
+    app_name: str | None,
     files: tuple[str, ...],
     session_id: str | None,
     custom_headers: tuple[str, ...],
@@ -198,35 +261,38 @@ def cmd_run(
     Supports --file for multimodal input and --session-id for
     conversation continuity.
     """
+    target = _resolve_dispatch_target(
+        url=url,
+        mode=mode,
+        app_name=app_name,
+        custom_headers=custom_headers,
+    )
     if url:
-        if not mode:
-            raise click.UsageError(
-                "--mode is required when using --url. Choose from: a2a, adk"
-            )
-        headers = _build_remote_headers(custom_headers, url)
-        click.echo(f"Querying remote agent: {url} (mode: {mode})")
-        try:
-            _run_remote(
-                url,
-                message,
-                files,
-                headers,
-                mode=mode,
-                session_id=session_id,
-                verbose=verbose,
-            )
-        except click.ClickException:
+        click.echo(f"Querying remote agent: {url} (mode: {target.mode})")
+
+    try:
+        _dispatch_query(
+            service_url=target.service_url,
+            message=message,
+            files=files,
+            headers=target.headers,
+            mode=target.mode,
+            app_name=target.app_name,
+            session_id=session_id,
+            verbose=verbose,
+        )
+    except (
+        requests.ConnectionError,
+        requests.Timeout,
+        httpx.TransportError,
+    ) as exc:
+        if not url:
             raise
-        except Exception as exc:
-            raise click.ClickException(
-                f"Could not reach remote agent at: {url}\n"
-                f"  {exc}\n"
-                "  Check that the URL is correct and the service is running."
-            ) from exc
-    else:
-        chdir_project_root()
-        cfg = read_project_config()
-        _run_local(message, cfg, files, session_id, verbose=verbose)
+        raise click.ClickException(
+            f"Could not reach remote agent at: {url}\n"
+            f"  {exc}\n"
+            "  Check that the URL is correct and the service is running."
+        ) from exc
 
 
 def _is_agent_runtime_url(url: str) -> bool:
@@ -234,21 +300,27 @@ def _is_agent_runtime_url(url: str) -> bool:
     return _AGENT_ENGINE_URL_FRAGMENT in url and _REASONING_ENGINE_PATH in url
 
 
-def _run_remote(
+def _dispatch_query(
     service_url: str,
     message: str,
     files: tuple[str, ...],
     headers: dict,
     *,
     mode: str,
+    app_name: str,
     session_id: str | None = None,
     verbose: bool = False,
 ) -> None:
-    """Route a remote query based on the explicit ``--mode`` flag.
+    """Route a query to the right protocol handler.
+
+    Used by both local (``mode='adk'``, localhost ``service_url``,
+    empty ``headers``) and remote (``mode`` from ``--mode``, deployed
+    URL, auth headers) flows so the two paths can't drift.
 
     Modes:
       - ``a2a``: A2A protocol.  If the URL points to Agent Runtime,
-        automatically constructs the ``/a2a`` sub-path.
+        automatically constructs the ``/a2a`` sub-path; otherwise
+        appends ``/a2a/{app_name}``.
       - ``adk``: ADK SSE.  Uses ``:streamQuery`` for Agent Runtime
         URLs, ``/run_sse`` for everything else.
     """
@@ -257,62 +329,34 @@ def _run_remote(
             a2a_base = service_url.replace("/v1/", "/v1beta1/") + "/a2a"
             card_url = f"{a2a_base}/v1/card"
         else:
-            a2a_base = f"{service_url}/a2a/app"
+            a2a_base = f"{service_url}/a2a/{app_name}"
             card_url = f"{a2a_base}{AGENT_CARD_WELL_KNOWN_PATH}"
-        a2a_parts = build_a2a_parts(message, files)
         _query_a2a(
-            card_url,
-            a2a_parts,
-            headers,
+            card_url=card_url,
+            parts=build_a2a_parts(message, files),
+            headers=headers,
             url=a2a_base,
             session_id=session_id,
             verbose=verbose,
         )
     elif mode == "adk":
         if _is_agent_runtime_url(service_url):
-            ae_message = build_agent_runtime_message(message, files)
             _query_agent_runtime_sse(
-                service_url,
-                ae_message,
-                headers,
+                service_url=service_url,
+                message=build_agent_runtime_message(message, files),
+                headers=headers,
                 session_id=session_id,
                 verbose=verbose,
             )
         else:
-            sse_parts = build_adk_sse_parts(message, files)
             _query_adk_sse(
-                service_url,
-                sse_parts,
-                headers,
+                service_url=service_url,
+                parts=build_adk_sse_parts(message, files),
+                headers=headers,
+                app_name=app_name,
                 session_id=session_id,
                 verbose=verbose,
             )
-
-
-def _run_local(
-    message: str,
-    cfg: ProjectConfig,
-    files: tuple[str, ...] = (),
-    session_id: str | None = None,
-    *,
-    verbose: bool = False,
-) -> None:
-    """Run the agent locally via a background server."""
-    require_agent_directory(cfg)
-
-    project_root = Path.cwd()
-    port = ensure_server(project_root, cfg.agent_directory)
-
-    service_url = f"http://localhost:{port}"
-    sse_parts = build_adk_sse_parts(message, files)
-    _query_adk_sse(
-        service_url,
-        sse_parts,
-        {},
-        app_name=cfg.agent_directory,
-        session_id=session_id,
-        verbose=verbose,
-    )
 
 
 def _print_session_id(session_id: str | None) -> None:
@@ -351,7 +395,8 @@ def _query_adk_sse(
     service_url: str,
     parts: list[dict],
     headers: dict,
-    app_name: str = "app",
+    *,
+    app_name: str,
     session_id: str | None = None,
     verbose: bool = False,
 ) -> None:
