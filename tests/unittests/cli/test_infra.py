@@ -72,8 +72,8 @@ class TestInfraProjectCommand:
             )
             assert init_idx < apply_idx
 
-    def test_infra_project_auto_approve(self):
-        """--auto-approve passes -auto-approve to terraform apply."""
+    def test_infra_project_always_auto_approve(self):
+        """terraform apply always runs with -auto-approve (never interactive)."""
         mock_result = MagicMock(returncode=0)
         with (
             patch(
@@ -82,7 +82,7 @@ class TestInfraProjectCommand:
             patch("google.agents.cli.infra.cmd_infra.require_tool"),
         ):
             runner = CliRunner()
-            runner.invoke(main, ["infra", "single-project", "--auto-approve"])
+            runner.invoke(main, ["infra", "single-project"])
             calls = [c[0][0] for c in mock_run.call_args_list]
             assert any(
                 "terraform" in cmd and "apply" in cmd and "-auto-approve" in cmd

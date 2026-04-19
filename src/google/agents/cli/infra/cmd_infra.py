@@ -37,22 +37,7 @@ def infra_group():
 
 @infra_group.command("single-project")
 @click.option("--project", default=None, help="GCP project ID.")
-@click.option(
-    "--auto-approve",
-    "--yes",
-    "-y",
-    is_flag=True,
-    default=False,
-    help="Skip Terraform plan confirmation.",
-)
-@click.option(
-    "--interactive",
-    "-i",
-    is_flag=True,
-    default=False,
-    help="Enable interactive confirmation prompt.",
-)
-def cmd_infra_single_project(project, auto_approve, interactive):
+def cmd_infra_single_project(project):
     """Provision single-project infrastructure (optional).
 
     Not required for basic deployments — `agents-cli deploy` works out of the
@@ -85,14 +70,7 @@ def cmd_infra_single_project(project, auto_approve, interactive):
         check_err_msg="Terraform init failed for single-project",
     )
 
-    if interactive:
-        if not click.confirm("Apply Terraform changes?", default=False):
-            click.echo("Aborted.")
-            return
-
-    apply_args = ["terraform", f"-chdir={tf_dir}", "apply"]
-    if auto_approve:
-        apply_args.append("-auto-approve")
+    apply_args = ["terraform", f"-chdir={tf_dir}", "apply", "-auto-approve"]
     if project:
         apply_args.extend(["-var", f"project_id={project}"])
 
