@@ -12,12 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Read base64-encoded dummy source tarball from GCS for initial Agent Runtime creation
-# CI/CD pipelines will update with actual source code after creation
-# Note: The file is already base64-encoded to avoid binary corruption when reading via Terraform
-data "google_storage_bucket_object_content" "dummy_source_b64" {
-  name   = "dummy/source-b64.txt"
-  bucket = "agents-cli-assets"
+# Base64-encoded dummy source tarball for initial Agent Runtime creation.
+# CI/CD pipelines will update with actual source code after creation.
+# The file is pre-encoded to avoid binary corruption when read via Terraform.
+locals {
+  dummy_source_b64 = trimspace(file("${path.module}/../shared/dummy_source.b64"))
 }
 
 resource "google_vertex_ai_reasoning_engine" "app" {
@@ -97,7 +96,7 @@ resource "google_vertex_ai_reasoning_engine" "app" {
 
     source_code_spec {
       inline_source {
-        source_archive = trimspace(data.google_storage_bucket_object_content.dummy_source_b64.content)
+        source_archive = local.dummy_source_b64
       }
 
       python_spec {
