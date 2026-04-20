@@ -149,8 +149,7 @@ Yes. The CLI works standalone — you can run `agents-cli scaffold`, `eval`, `de
 
 We value your input — it helps us improve `agents-cli` for the community.
 
-- **Feature requests:** [tell us what's missing](https://github.com/google/agents-cli/issues/1)
-- **Bugs:** [open an issue](https://github.com/google/agents-cli/issues)
+- **Bugs & feature requests:** [open an issue](https://github.com/google/agents-cli/issues/new) — 👍 the ones you want prioritized
 - **Share what you built:** we'd love to hear about your projects! Reach out at <a href="mailto:agents-cli@google.com">agents-cli@google.com</a> to share your agent or provide feedback
 
 ## Contributing
