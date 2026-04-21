@@ -430,9 +430,9 @@ def deploy_agent_runtime(
         "identity_type": IdentityType.AGENT_IDENTITY if agent_identity else None,
     }
 
-    # Standard ADK (not a2a) gets framework label
-    if not cfg.is_a2a:
-        config_kwargs["agent_framework"] = "google-adk"
+    # The Console uses agent_framework to decide which playground to render.
+    # Set explicitly — the unset default does not map to "custom".
+    config_kwargs["agent_framework"] = "custom" if cfg.is_a2a else "google-adk"
 
     config = AgentEngineConfig(**config_kwargs)
 
