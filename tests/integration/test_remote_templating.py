@@ -113,7 +113,6 @@ def _run_remote_templating_test(
             ["uv", "sync", "--dev"],
             project_path,
             "Installing dependencies",
-            stream_output=False,
         )
 
         # Run tests
