@@ -111,6 +111,7 @@ class TestRunAuthStep:
             result = runner.invoke(main, ["login", "--interactive"])
             assert "Authenticated as" in result.output
 
+    @patch.dict(os.environ, {}, clear=True)
     def test_adc_flow(self):
         import google.auth.exceptions
 
@@ -139,6 +140,7 @@ class TestRunAuthStep:
             assert "Authenticated as user@example.com" in result.output
             mock_run.assert_called_once()
 
+    @patch.dict(os.environ, {}, clear=True)
     def test_gemini_api_key_flow(self):
         with (
             patch(
