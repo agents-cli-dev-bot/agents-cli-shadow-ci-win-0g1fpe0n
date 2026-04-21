@@ -15,12 +15,12 @@
 """agents-cli setup command — install skills via npx skills CLI."""
 
 import random
-import shutil
 import subprocess
 from pathlib import Path
 
 import click
 
+from google.agents.cli._project import get_npx_path
 from google.agents.cli._runner import run
 from google.agents.cli._skills_check import SKILLS_NPX_PACKAGE
 
@@ -98,6 +98,8 @@ def _run_npx_skills(args, spinner_msg):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
     # Read stdout line-by-line
@@ -212,7 +214,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
             source = str(source_path.resolve())
         else:
             source = skills_source
-    args = ["npx", "-y", SKILLS_NPX_PACKAGE, "add", source, "-y", "--all"]
+    args = [get_npx_path(), "-y", SKILLS_NPX_PACKAGE, "add", source, "-y", "--all"]
     if not workspace:
         args.append("-g")
 
@@ -341,10 +343,6 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
     _print_section(step, "Skills Installation")
     step += 1
     click.echo()
-    if not shutil.which("npx"):
-        raise click.ClickException(
-            "npx not found. Install Node.js (https://nodejs.org/en/download) and try again."
-        )
     summary_lines = _run_npx_skills(args, "Installing skills")
 
     # ── Summary ──

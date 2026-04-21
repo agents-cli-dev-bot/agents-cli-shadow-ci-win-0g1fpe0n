@@ -115,13 +115,19 @@ class TestFindInstalledSkills:
                 {"name": "other-skill", "path": "/ignored"},
             ]
         )
-        with patch(
-            "subprocess.run",
-            return_value=subprocess.CompletedProcess(
-                args=[],
-                returncode=0,
-                stdout=npx_output,
-                stderr="",
+        with (
+            patch(
+                "google.agents.cli._project.get_npx_path",
+                return_value="npx",
+            ),
+            patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess(
+                    args=[],
+                    returncode=0,
+                    stdout=npx_output,
+                    stderr="",
+                ),
             ),
         ):
             result = _find_installed_skills()

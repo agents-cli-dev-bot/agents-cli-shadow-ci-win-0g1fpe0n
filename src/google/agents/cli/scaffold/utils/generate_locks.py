@@ -24,6 +24,8 @@ import tempfile
 import click
 from jinja2 import StrictUndefined, Template
 
+from google.agents.cli._project import get_npm_path
+
 from .lock_utils import _scaffold_root, get_agent_configs, get_lock_filename
 
 # Path to Go base template
@@ -247,7 +249,7 @@ def generate_typescript_lock_file() -> None:
 
         # Run npm install to generate lock file
         subprocess.run(
-            ["npm", "install", "--package-lock-only"],
+            [get_npm_path(), "install", "--package-lock-only"],
             cwd=project_dir,
             check=True,
         )

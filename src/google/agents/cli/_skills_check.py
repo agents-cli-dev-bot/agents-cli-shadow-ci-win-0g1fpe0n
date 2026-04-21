@@ -88,10 +88,15 @@ def _find_installed_skills() -> dict[str, str]:
 
     # Slow path: ask npx skills for actual install locations
     try:
+        from google.agents.cli._project import get_npx_path
+
+        npx_path = get_npx_path()
         proc = subprocess.run(
-            ["npx", "-y", "skills", "list", "--json"],
+            [npx_path, "-y", "skills", "list", "--json"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=15,
         )
         if proc.returncode != 0:
@@ -119,8 +124,11 @@ def get_installed_skills() -> list[dict] | None:
     import subprocess
 
     try:
+        from google.agents.cli._project import get_npx_path
+
+        npx_path = get_npx_path()
         result = subprocess.run(
-            ["npx", "-y", SKILLS_NPX_PACKAGE, "list", "--json"],
+            [npx_path, "-y", SKILLS_NPX_PACKAGE, "list", "--json"],
             capture_output=True,
             text=True,
             timeout=15,

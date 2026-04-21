@@ -18,6 +18,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import click
 import yaml
 from click.testing import CliRunner
 
@@ -108,13 +109,24 @@ class TestSetupCallsNpxSkills:
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert result.exit_code == 0
         call_args = mock_popen.call_args[0][0]
-        assert "npx" in call_args
+        assert "npx" in call_args[0]
         assert SKILLS_NPX_PACKAGE in call_args
         assert "add" in call_args
         assert _DEFAULT_SKILLS_SOURCE in call_args
         assert "-g" in call_args
         assert "-y" in call_args
         assert "--all" in call_args
+
+    @patch("google.agents.cli.setup.cmd_setup.get_npx_path")
+    def test_setup_fails_when_npx_missing(self, mock_get_npx):
+        """Test that setup fails when npx is not found."""
+        mock_get_npx.side_effect = click.ClickException(
+            "npx is not installed or not on PATH."
+        )
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+        assert result.exit_code != 0
+        assert "npx is not installed or not on PATH." in result.output
 
     @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
@@ -466,7 +478,7 @@ class TestUpdateCallsNpxSkills:
         result = runner.invoke(main, ["update"])
         assert result.exit_code == 0
         call_args = mock_popen.call_args[0][0]
-        assert "npx" in call_args
+        assert "npx" in call_args[0]
         assert SKILLS_NPX_PACKAGE in call_args
         assert "update" in call_args
         assert "-g" in call_args

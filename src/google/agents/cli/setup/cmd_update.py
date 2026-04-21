@@ -37,7 +37,10 @@ def cmd_update(workspace, yes, interactive):
     """
     click.echo()
 
-    args = ["npx", "-y", SKILLS_NPX_PACKAGE, "update"]
+    from google.agents.cli._project import get_npx_path
+
+    npx_path = get_npx_path()
+    args = [npx_path, "-y", SKILLS_NPX_PACKAGE, "update"]
     if not workspace:
         args.append("-g")
 
