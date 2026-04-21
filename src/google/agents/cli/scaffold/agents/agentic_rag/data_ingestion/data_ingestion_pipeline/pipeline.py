@@ -29,7 +29,7 @@ def pipeline(
     max_rows: int = 100,
     destination_table: str = "incremental_questions_embeddings",
     deduped_table: str = "questions_embeddings",
-    destination_dataset: str = "{{cookiecutter.project_name | replace('-', '_')}}_stackoverflow_data",
+    destination_dataset: str = "{{cookiecutter.project_name | replace('-', '_')}}_qa_data",
     collection_id: str = "",
     ingestion_batch_size: int = 250,
 ) -> None:

@@ -13,11 +13,22 @@
 # limitations under the License.
 # ruff: noqa
 
-"""
-This component is derived from the notebook:
-https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retrieval-augmented-generation/scalable_rag_with_bigframes.ipynb
+"""Example RAG data ingestion component — customize for your data source.
 
-It leverages BigQuery for data processing. We also suggest looking at remote functions for enhanced scalability.
+Out of the box, generates a synthetic Q&A dataset inline in BigQuery
+and chunks it for Vector Search 2.0, so the pipeline runs end-to-end
+without external setup.
+
+To use your own data, replace the CTE in `fetch_sample_data` with a
+query against your source table and adjust the downstream processing
+(HTML→markdown, chunking, dedup) to match its schema.
+
+Helpful references:
+- Query Cloud Storage data directly from BigQuery (no load step):
+  https://docs.cloud.google.com/bigquery/docs/query-cloud-storage-data
+- BigQuery Python UDFs to push markdown conversion and chunking into
+  BigQuery for parallel execution on large datasets:
+  https://docs.cloud.google.com/bigquery/docs/user-defined-functions-python
 """
 
 from google_cloud_pipeline_components.types.artifact_types import BQTable
@@ -48,12 +59,12 @@ def process_data(
     chunk_size: int = 1500,
     chunk_overlap: int = 20,
     max_rows: int = 100,
-    destination_dataset: str = "stackoverflow_data",
+    destination_dataset: str = "qa_data",
     destination_table: str = "incremental_questions_embeddings",
     deduped_table: str = "questions_embeddings",
     location: str = "us-central1",
 ) -> None:
-    """Process StackOverflow questions and answers by:
+    """Process Q&A data by:
     1. Fetching data from BigQuery
     2. Converting HTML to markdown
     3. Splitting text into chunks
@@ -103,10 +114,6 @@ def process_data(
         )
         schedule_time_dt = datetime.now()
 
-    # Note: The following line sets the schedule time 5 years back to allow sample data to be present.
-    # For your use case, please comment out the following line to use the actual schedule time.
-    schedule_time_dt = schedule_time_dt - timedelta(days=5 * 365)
-
     START_DATE: datetime = schedule_time_dt - timedelta(
         days=look_back_days
     )  # Start date for data processing window
@@ -114,25 +121,66 @@ def process_data(
 
     logging.info(f"Date range set: START_DATE={START_DATE}, END_DATE={END_DATE}")
 
-    def fetch_stackoverflow_data(
-        dataset_suffix: str, start_date: str, end_date: str
-    ) -> bpd.DataFrame:
-        """Fetch StackOverflow data from BigQuery."""
+    def fetch_sample_data(start_date: str, end_date: str) -> bpd.DataFrame:
+        """Fetch synthetic Q&A from an inline BigQuery CTE — replace for real data."""
         limit_clause = f"LIMIT {max_rows}" if max_rows > 0 else ""
         query = f"""
-            SELECT
-                creation_date,
-                last_edit_date,
-                question_id,
-                question_title,
-                question_body AS question_text,
-                answers
-            FROM `production-ai-template.stackoverflow_qa_{dataset_suffix}.stackoverflow_python_questions_and_answers`
+            WITH questions AS (
+                SELECT 1001 AS question_id,
+                       "How do I reverse a list in Python?" AS question_title,
+                       "<p>I have a list of integers and want to reverse it in place. What is the most idiomatic way?</p><pre><code>nums = [1, 2, 3, 4, 5]</code></pre>" AS question_body,
+                       ["<p>Use the in-place <code>list.reverse()</code> method:</p><pre><code>nums.reverse()</code></pre>",
+                        "<p>Or get a reversed copy with slicing:</p><pre><code>reversed_nums = nums[::-1]</code></pre>"] AS answers
+                UNION ALL SELECT 1002, "What is the difference between a list and a tuple?",
+                    "<p>Both look similar but I am not sure when to use one over the other. When should I prefer a tuple?</p>",
+                    ["<p>Lists are mutable and tuples are immutable. Use a tuple when the collection should not change after creation, e.g. dictionary keys or function return values that bundle multiple results.</p>"]
+                UNION ALL SELECT 1003, "How do I merge two dictionaries in Python 3.9+?",
+                    "<p>I have two dicts and want a single dict containing keys from both, with values from the second overriding the first.</p>",
+                    ["<p>Use the merge operator <code>|</code>:</p><pre><code>merged = a | b</code></pre><p>For older Python versions, copy <code>a</code> and call <code>update</code> with <code>b</code>.</p>"]
+                UNION ALL SELECT 1004, "How does a list comprehension work?",
+                    "<p>I keep seeing one-liners like <code>[x*2 for x in nums]</code>. How does this compare to a regular for loop?</p>",
+                    ["<p>List comprehensions build a new list by evaluating an expression for each item in an iterable. They are equivalent to:</p><pre><code>result = []\\nfor x in nums:\\n    result.append(x*2)</code></pre><p>but more concise and slightly faster because the loop runs in C.</p>"]
+                UNION ALL SELECT 1005, "What is the purpose of __init__.py?",
+                    "<p>Some packages have an empty <code>__init__.py</code>, others have code inside. What is it for?</p>",
+                    ["<p>It marks a directory as a regular Python package. Code inside runs when the package is first imported and is a good place for re-exports.</p><p>Since 3.3, namespace packages can omit it, but most projects keep one for explicitness.</p>"]
+                UNION ALL SELECT 1006, "How do I read a JSON file in Python?",
+                    "<p>What is the standard library way to load a JSON file from disk into a dict?</p>",
+                    ["<p>Use <code>json.load</code> with a file handle:</p><pre><code>import json\\nwith open(\\"data.json\\") as f:\\n    data = json.load(f)</code></pre>"]
+                UNION ALL SELECT 1007, "What is the difference between == and is?",
+                    "<p>I sometimes see <code>x is None</code> and other times <code>x == None</code>. Which should I use?</p>",
+                    ["<p><code>==</code> compares values via <code>__eq__</code>; <code>is</code> compares object identity. Use <code>is None</code> because <code>None</code> is a singleton — comparing identity is faster and unambiguous.</p>"]
+                UNION ALL SELECT 1008, "How do I run an asyncio coroutine from sync code?",
+                    "<p>I have an <code>async def</code> function and want to call it from a regular script entry point.</p>",
+                    ["<p>Use <code>asyncio.run</code>:</p><pre><code>import asyncio\\nasyncio.run(my_coro())</code></pre><p>It creates a fresh event loop, runs the coroutine, and closes the loop on exit.</p>"]
+                UNION ALL SELECT 1009, "How do I create a dataclass?",
+                    "<p>I want a simple immutable record type with auto-generated <code>__init__</code> and <code>__repr__</code>.</p>",
+                    ["<p>Decorate a class with <code>@dataclass(frozen=True)</code>:</p><pre><code>from dataclasses import dataclass\\n\\n@dataclass(frozen=True)\\nclass Point:\\n    x: float\\n    y: float</code></pre>"]
+                UNION ALL SELECT 1010, "What is a generator and when should I use one?",
+                    "<p>I keep seeing <code>yield</code> in functions instead of <code>return</code>. What does it do?</p>",
+                    ["<p>A generator produces values lazily — each <code>yield</code> pauses the function until the next value is requested. Use generators for streaming large or infinite sequences without loading everything into memory.</p>"]
+                UNION ALL SELECT 1011, "How do I iterate a dict in insertion order?",
+                    "<p>Are dicts ordered in modern Python?</p>",
+                    ["<p>Yes — since CPython 3.7, dicts preserve insertion order as a language guarantee. Just iterate with <code>for key, value in d.items()</code>.</p>"]
+                UNION ALL SELECT 1012, "How do I catch multiple exception types in one except clause?",
+                    "<p>I want a single block to handle both <code>ValueError</code> and <code>TypeError</code>.</p>",
+                    ["<p>Pass a tuple to <code>except</code>:</p><pre><code>try:\\n    parse(value)\\nexcept (ValueError, TypeError) as exc:\\n    log.warning(\\"bad input: %s\\", exc)</code></pre>"]
+            ),
+            dated_questions AS (
+                SELECT
+                    TIMESTAMP("{end_date}") AS creation_date,
+                    TIMESTAMP("{end_date}") AS last_edit_date,
+                    question_id,
+                    question_title,
+                    question_body AS question_text,
+                    answers
+                FROM questions
+            )
+            SELECT * FROM dated_questions
             WHERE TRUE
                 {f'AND TIMESTAMP_TRUNC(creation_date, DAY) BETWEEN TIMESTAMP("{start_date}") AND TIMESTAMP("{end_date}")' if is_incremental else ""}
             {limit_clause}
         """
-        logging.info("Fetching StackOverflow data from BigQuery...")
+        logging.info("Fetching synthetic Q&A data from BigQuery...")
         return bpd.read_gbq(query)
 
     def convert_html_to_markdown(html: str) -> str:
@@ -142,11 +190,11 @@ def process_data(
     def create_answers_markdown(answers: list) -> str:
         """Convert each answer's HTML to markdown and concatenate into a single markdown text."""
         answers_md = ""
-        for index, answer_record in enumerate(answers):
+        for index, answer_html in enumerate(answers):
             answers_md += (
                 f"\n\n## Answer {index + 1}:\n"  # Answer number is H2 heading size
             )
-            answers_md += convert_html_to_markdown(answer_record["body"])
+            answers_md += convert_html_to_markdown(answer_html)
         return answers_md
 
     def create_table_if_not_exist(
@@ -173,10 +221,9 @@ def process_data(
 
     # Fetch and preprocess data
     logging.info("Fetching and preprocessing data...")
-    df = fetch_stackoverflow_data(
+    df = fetch_sample_data(
         start_date=START_DATE.strftime("%Y-%m-%d"),
         end_date=END_DATE.strftime("%Y-%m-%d"),
-        dataset_suffix=location.lower().replace("-", "_"),
     )
     df = (
         df.sort_values("last_edit_date", ascending=False)
