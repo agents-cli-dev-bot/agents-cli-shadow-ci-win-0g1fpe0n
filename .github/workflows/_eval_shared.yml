@@ -113,9 +113,13 @@ jobs:
 
       - name: 'Install bubblewrap (case isolation)'
         run: |
-          for i in {1..3}; do
+          for _ in {1..3}; do
             sudo apt-get update || echo "apt-get update failed, retrying..."
-            sudo apt-get install -y bubblewrap && break || sleep 10
+            if sudo apt-get install -y bubblewrap; then
+              break
+            else
+              sleep 10
+            fi
           done
 
       - name: 'Set up Node.js'
