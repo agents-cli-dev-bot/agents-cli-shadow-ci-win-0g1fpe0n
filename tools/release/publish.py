@@ -82,7 +82,8 @@ DOCS_SYNC_PATHS = [
     "CONTRIBUTING.md",
     "LICENSE",
     ".github/workflows/docs.yml",
-    ".github/ISSUE_TEMPLATE",
+    ".github/ISSUE_TEMPLATE/bug_report.yml",
+    ".github/ISSUE_TEMPLATE/feature_request.yml",
 ]
 
 SKILLS_SYNC_PATHS = [
