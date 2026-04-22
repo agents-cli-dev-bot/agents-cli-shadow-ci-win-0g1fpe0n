@@ -17,7 +17,8 @@ name: 'Shared E2E Deployment Test'
 on:
   workflow_call:
     inputs:
-      is_release:
+      run_all:
+        description: 'If true, run every combination instead of filtering by changed files.'
         required: false
         type: boolean
         default: false
@@ -65,7 +66,7 @@ jobs:
         env:
           SINGLE_COMBO: ${{ inputs.combination }}
           CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
-          RUN_ALL: ${{ inputs.is_release }}
+          RUN_ALL: ${{ inputs.run_all }}
           GLOBAL_TRIGGER_PATTERNS: "[]"
           # Baseline combinations (adk-agent_runtime, adk-cloud_run, adk-gke) use
           # broad trigger paths (src/google/agents/cli/**) so they run on any

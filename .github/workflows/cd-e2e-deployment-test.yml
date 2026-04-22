@@ -30,14 +30,14 @@ on:
 
 jobs:
   run-e2e:
-    if: >-
-      !startsWith(github.event.head_commit.message, 'build(deps)')
-      && !contains(github.event.head_commit.message, 'chore: release v')
+    if: "!startsWith(github.event.head_commit.message, 'build(deps)')"
     permissions:
       contents: 'read'
       id-token: 'write'
     uses: ./.github/workflows/_e2e_shared.yml
     with:
-      is_release: false
+      # Manual dispatch with no combination → run the full suite (matches
+      # the "Leave empty to run all" hint on the input).
+      run_all: ${{ github.event_name == 'workflow_dispatch' && inputs.combination == '' }}
       combination: ${{ inputs.combination }}
     secrets: inherit

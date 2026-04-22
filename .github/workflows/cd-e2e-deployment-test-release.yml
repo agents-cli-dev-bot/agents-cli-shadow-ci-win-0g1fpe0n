@@ -17,15 +17,14 @@ name: 'E2E Deployment Test (Release)'
 on:
   push:
     branches:
-      - 'main'
+      - 'chore/release-v**'
 
 jobs:
   run-e2e:
-    if: "contains(github.event.head_commit.message, 'chore: release v')"
     permissions:
       contents: 'read'
       id-token: 'write'
     uses: ./.github/workflows/_e2e_shared.yml
     with:
-      is_release: true
+      run_all: true
     secrets: inherit
