@@ -161,3 +161,12 @@ See the [contributing guide](CONTRIBUTING.md) for details.
 ## Terms of Service
 
 `agents-cli` leverages Google Cloud APIs. When you deploy agents, you'll be deploying resources in your own Google Cloud project and will be responsible for those resources. Please review the [Google Cloud Service Terms](https://cloud.google.com/terms/service-terms) for details.
+
+## Preview
+
+This feature is subject to the "Pre-GA Offerings Terms" in the General Service
+Terms section of the
+[Service Specific Terms](https://cloud.google.com/terms/service-terms#1).
+Pre-GA features are available "as is" and might have limited support. For more
+information, see the
+[launch stage descriptions](https://cloud.google.com/products?hl=en#product-launch-stages).
