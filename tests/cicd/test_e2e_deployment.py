@@ -75,6 +75,52 @@ def _run_query_with_retry(
     return result
 
 
+def _wait_for_cb_repo_visibility(
+    project: str,
+    region: str,
+    connection_name: str,
+    repo_name: str,
+    timeout: int = 300,
+    poll_interval: int = 10,
+) -> None:
+    """Poll until the Cloud Build host connection sees the GitHub repo.
+
+    Why: terraform creates the `google_cloudbuildv2_repository` binding
+    during `agents-cli infra cicd`, but the GitHub App's repo visibility
+    can lag — without this poll, the first build triggered by a push
+    can fail with `error fetching git source: Repository not found`.
+    """
+    deadline = time.monotonic() + timeout
+    last_err = ""
+    while time.monotonic() < deadline:
+        result = subprocess.run(
+            [
+                "gcloud",
+                "builds",
+                "repositories",
+                "list",
+                f"--connection={connection_name}",
+                f"--project={project}",
+                f"--region={region}",
+                "--format=value(name)",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0 and repo_name in (result.stdout or ""):
+            logger.info(
+                f"✅ Cloud Build connection '{connection_name}' sees repo '{repo_name}'"
+            )
+            return
+        last_err = (result.stderr or result.stdout or "").strip()
+        time.sleep(poll_interval)
+    raise RuntimeError(
+        f"Cloud Build connection '{connection_name}' never saw repo "
+        f"'{repo_name}' within {timeout}s. Last gcloud output: {last_err}"
+    )
+
+
 @dataclass
 class CICDTestConfig:
     """Configuration for CICD test cases"""
@@ -1133,9 +1179,13 @@ class TestE2EDeployment:
                 logger.error("Failed to fetch GitHub username. Using empty string.")
                 github_username = ""
             try:
-                # Check if the GitHub repo already exists (e.g. from a
-                # previous retry) and only pass --create when needed.
-                repo_check = run_command(
+                # Pre-delete any leftover GitHub repo from a previous
+                # attempt so we always start `agents-cli infra cicd`
+                # with a consistent `--create=true` and never trigger
+                # terraform's `create_repository: true → false` flip
+                # (which destroys the repo mid-run, causing the later
+                # `git push` to fail with "Repository not found").
+                gh_repo_check = run_command(
                     [
                         "gh",
                         "repo",
@@ -1145,7 +1195,22 @@ class TestE2EDeployment:
                     capture_output=True,
                     check=False,
                 )
-                repo_exists = repo_check.returncode == 0
+                if gh_repo_check.returncode == 0:
+                    logger.info(
+                        f"🗑️ Deleting leftover GitHub repo "
+                        f"{github_username}/{project_name} from previous attempt"
+                    )
+                    run_command(
+                        [
+                            "gh",
+                            "repo",
+                            "delete",
+                            f"{github_username}/{project_name}",
+                            "--yes",
+                        ],
+                        capture_output=True,
+                        check=False,
+                    )
 
                 setup_cmd = [
                     "agents-cli",
@@ -1163,10 +1228,8 @@ class TestE2EDeployment:
                     project_name,
                     "--repository-owner",
                     github_username,
+                    "--create",
                 ]
-
-                if not repo_exists:
-                    setup_cmd.append("--create")
 
                 if actual_cicd_runner == "google_cloud_build":
                     setup_cmd.extend(
@@ -1195,7 +1258,15 @@ class TestE2EDeployment:
                 logger.error(f"Standard output:\n{e.output}")
                 raise
 
-            time.sleep(60)
+            if actual_cicd_runner == "google_cloud_build":
+                _wait_for_cb_repo_visibility(
+                    project=cicd_project,
+                    region=region,
+                    connection_name=f"git-{project_name}",
+                    repo_name=project_name,
+                )
+            else:
+                time.sleep(60)
 
             logger.info("\n🔄 Setting up git remote with authentication...")
             github_repo_url = f"https://{github_username}:{github_pat}@github.com/{github_username}/{project_name}.git"
