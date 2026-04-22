@@ -24,6 +24,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
 # ── ANSI Styling ──
 
+
 class Colors:
     BOLD = "\033[1m"
     CYAN = "\033[96m"
@@ -32,23 +33,29 @@ class Colors:
     YELLOW = "\033[93m"
     RESET = "\033[0m"
 
+
 def log_step(msg: str):
     logging.info(f"{Colors.BOLD}{Colors.CYAN}{msg}{Colors.RESET}")
+
 
 def log_info(msg: str):
     logging.info(msg)
 
+
 def log_success(msg: str):
     logging.info(f"{Colors.BOLD}{Colors.GREEN}{msg}{Colors.RESET}")
 
+
 def log_warn(msg: str):
     logging.info(f"{Colors.BOLD}{Colors.YELLOW}{msg}{Colors.RESET}")
+
 
 def log_error(msg: str):
     logging.error(f"{Colors.BOLD}{Colors.RED}{msg}{Colors.RESET}")
 
 
 # ── Shell helpers ──
+
 
 def run_cmd(*args, cwd=None, capture=False):
     """Executes a command securely with error bubbling."""
@@ -67,7 +74,7 @@ def run_cmd(*args, cwd=None, capture=False):
         raise e
 
 
-# ── Docs sync constants ──
+# ── Sync constants ──
 
 DOCS_SYNC_PATHS = [
     "docs",
@@ -75,9 +82,15 @@ DOCS_SYNC_PATHS = [
     "CONTRIBUTING.md",
     "LICENSE",
     ".github/workflows/docs.yml",
+    ".github/ISSUE_TEMPLATE",
 ]
 
-ALL_SYNC_PATHS = ["skills"] + DOCS_SYNC_PATHS
+SKILLS_SYNC_PATHS = [
+    "skills",
+]
+
+ALL_SYNC_PATHS = SKILLS_SYNC_PATHS + DOCS_SYNC_PATHS
+
 
 def _sync_path(src_root: Path, dst_root: Path, rel_path: str):
     src = src_root / rel_path
@@ -99,13 +112,22 @@ def _sync_path(src_root: Path, dst_root: Path, rel_path: str):
 
 # ── Verify tools & auth ──
 
+
 def verify_tools(need_twine: bool = False):
     log_step(">>> Verifying local tools...")
     run_cmd("gh", "--version")
     run_cmd("ggh", "--version")
     run_cmd("git", "--version")
     if need_twine:
-        run_cmd("uv", "pip", "install", "-U", "keyring", "keyrings.google-artifactregistry-auth", "twine")
+        run_cmd(
+            "uv",
+            "pip",
+            "install",
+            "-U",
+            "keyring",
+            "keyrings.google-artifactregistry-auth",
+            "twine",
+        )
         run_cmd("uv", "run", "twine", "--version")
 
 
@@ -120,11 +142,14 @@ def verify_auth(need_gcloud: bool = False):
             capture_output=True,
         )
         if res.returncode != 0:
-            log_error("gcloud auth failed. Run: `gcloud auth application-default login` and try again.")
+            log_error(
+                "gcloud auth failed. Run: `gcloud auth application-default login` and try again."
+            )
             sys.exit(res.returncode)
 
 
 # ── Workspace setup ──
+
 
 def setup_workspace(prefix: str = "agents-cli-release-"):
     log_step(">>> Setting up temporary workspace...")
@@ -139,6 +164,7 @@ def setup_workspace(prefix: str = "agents-cli-release-"):
 
 
 # ── Full release (wheel + skills + docs) ──
+
 
 def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun):
     tag_name = f"v{version}"
@@ -166,16 +192,35 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
     for rel in ALL_SYNC_PATHS:
         run_cmd("git", "add", rel, cwd=external_dir)
     timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
-    run_cmd("git", "commit", "-m", f"release v{version} at {timestamp}", "--allow-empty", cwd=external_dir)
-    run_cmd("git", "tag", "-a", "-f", "-m", f"Release v{version}", tag_name, cwd=external_dir)
+    run_cmd(
+        "git",
+        "commit",
+        "-m",
+        f"release v{version} at {timestamp}",
+        "--allow-empty",
+        cwd=external_dir,
+    )
+    run_cmd(
+        "git", "tag", "-a", "-f", "-m", f"Release v{version}", tag_name, cwd=external_dir
+    )
 
     log_step(f">>> Fetching wheel artifact for {tag_name}...")
     wheel_dir = workspace / "wheel"
     wheel_dir.mkdir(parents=True, exist_ok=True)
     try:
-        run_cmd("ggh", "release", "download", tag_name, "--repo", "agent-platform/agents-cli", cwd=wheel_dir)
+        run_cmd(
+            "ggh",
+            "release",
+            "download",
+            tag_name,
+            "--repo",
+            "agent-platform/agents-cli",
+            cwd=wheel_dir,
+        )
     except subprocess.CalledProcessError:
-        log_error(f"Failed to download release wheel for {tag_name}. Ensure Release workflow completed successfully.")
+        log_error(
+            f"Failed to download release wheel for {tag_name}. Ensure Release workflow completed successfully."
+        )
         sys.exit(1)
 
     wheel_files = list(wheel_dir.glob("*.whl"))
@@ -185,7 +230,9 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
     wheel_file = wheel_files[0]
 
     if dryrun:
-        log_success(f">>> Full release v{version} staged successfully. Re-run with --confirm after reviewing.")
+        log_success(
+            f">>> Full release v{version} staged successfully. Re-run with --confirm after reviewing."
+        )
         log_info(f"External Git path: {external_dir}")
         log_info(f"Wheel path: {wheel_file}")
         return
@@ -209,25 +256,43 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
     manifest_dest = "gs://oss-exit-gate-prod-projects-bucket/agents-cli/pypi/manifests"
     if testpypi:
         ar_repo = "https://us-python.pkg.dev/oss-exit-gate-prod/agents-cli--testpypi"
-        manifest_dest = "gs://oss-exit-gate-prod-projects-bucket/agents-cli/testpypi/manifests"
+        manifest_dest = (
+            "gs://oss-exit-gate-prod-projects-bucket/agents-cli/testpypi/manifests"
+        )
 
     log_info("Uploading to Artifact Registry...")
-    run_cmd("uv", "run", "twine", "upload", "--verbose", "--repository-url", ar_repo, str(wheel_file))
+    run_cmd(
+        "uv",
+        "run",
+        "twine",
+        "upload",
+        "--verbose",
+        "--repository-url",
+        ar_repo,
+        str(wheel_file),
+    )
 
     log_info("Uploading Gate Manifest...")
     manifest_file = "exit_gate_publish_manifest.txtpb"
     manifest_src = internal_dir / manifest_file
-    run_cmd("gcloud", "storage", "cp", str(manifest_src), f"{manifest_dest}/{manifest_file}")
+    run_cmd(
+        "gcloud", "storage", "cp", str(manifest_src), f"{manifest_dest}/{manifest_file}"
+    )
 
-    log_success(f">>> Full release v{version} published to external github and OSS Exit Gate request submitted. Check email for Exit Gate status notifications.")
+    log_success(
+        f">>> Full release v{version} published to external github and OSS Exit Gate request submitted. Check email for Exit Gate status notifications."
+    )
 
 
 # ── Docs sync ──
 
+
 def release_docs(internal_dir, external_dir, ref, dryrun):
     log_step(f">>> Checking out internal ref {ref}...")
     run_cmd("git", "checkout", ref, cwd=internal_dir)
-    sha_res = run_cmd("git", "rev-parse", "--short", "HEAD", cwd=internal_dir, capture=True)
+    sha_res = run_cmd(
+        "git", "rev-parse", "--short", "HEAD", cwd=internal_dir, capture=True
+    )
     internal_sha = sha_res.stdout.strip()
     log_info(f"Internal HEAD: {internal_sha}")
 
@@ -244,9 +309,7 @@ def release_docs(internal_dir, external_dir, ref, dryrun):
     for rel in DOCS_SYNC_PATHS:
         run_cmd("git", "add", rel, cwd=external_dir)
 
-    diff_check = subprocess.run(
-        ["git", "diff", "--cached", "--quiet"], cwd=external_dir
-    )
+    diff_check = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=external_dir)
     if diff_check.returncode == 0:
         log_success(">>> No docs changes to sync.")
         return
@@ -255,7 +318,9 @@ def release_docs(internal_dir, external_dir, ref, dryrun):
     run_cmd("git", "commit", "-m", commit_msg, cwd=external_dir)
 
     if dryrun:
-        log_success(">>> Docs sync staged successfully. Re-run with --confirm after reviewing.")
+        log_success(
+            ">>> Docs sync staged successfully. Re-run with --confirm after reviewing."
+        )
         log_info(f"External Git path: {external_dir}")
         return
 
@@ -266,18 +331,39 @@ def release_docs(internal_dir, external_dir, ref, dryrun):
 
 # ── Main ──
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="Release agents-cli to OSS GitHub. Default is dry run.",
     )
-    parser.add_argument("--version", help="Version string (e.g., 0.1.0). Required for --publish-all.")
-    parser.add_argument("--ref", default=None, help="Internal git ref for docs (default: v<version> if --version given, else main).")
-    parser.add_argument("--testpypi", action="store_true", help="Target test PyPI endpoint.")
+    parser.add_argument(
+        "--version", help="Version string (e.g., 0.1.0). Required for --publish-all."
+    )
+    parser.add_argument(
+        "--ref",
+        default=None,
+        help="Internal git ref for docs (default: v<version> if --version given, else main).",
+    )
+    parser.add_argument(
+        "--testpypi", action="store_true", help="Target test PyPI endpoint."
+    )
 
     scope = parser.add_mutually_exclusive_group(required=True)
-    scope.add_argument("--publish-all", action="store_true", help="Scope: wheel + skills + docs (requires --version).")
-    scope.add_argument("--publish-docs", action="store_true", help="Scope: docs-only sync to external repo.")
-    parser.add_argument("--confirm", action="store_true", help="Actually push. Without this flag, everything is a dry run.")
+    scope.add_argument(
+        "--publish-all",
+        action="store_true",
+        help="Scope: wheel + skills + docs (requires --version).",
+    )
+    scope.add_argument(
+        "--publish-docs",
+        action="store_true",
+        help="Scope: docs-only sync to external repo.",
+    )
+    parser.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Actually push. Without this flag, everything is a dry run.",
+    )
     args = parser.parse_args()
 
     if args.publish_all and not args.version:
@@ -287,14 +373,23 @@ def main():
     docs_ref = args.ref or (f"v{args.version}" if args.version else "main")
 
     if dryrun:
-        log_warn(">>> DRY RUN — nothing will be pushed. Add --confirm to publish for real.")
+        log_warn(
+            ">>> DRY RUN — nothing will be pushed. Add --confirm to publish for real."
+        )
 
     verify_tools(need_twine=args.publish_all)
     verify_auth(need_gcloud=args.publish_all)
     workspace, internal_dir, external_dir = setup_workspace()
 
     if args.publish_all:
-        release_all(internal_dir, external_dir, workspace, args.version, args.testpypi, dryrun=dryrun)
+        release_all(
+            internal_dir,
+            external_dir,
+            workspace,
+            args.version,
+            args.testpypi,
+            dryrun=dryrun,
+        )
     else:
         release_docs(internal_dir, external_dir, docs_ref, dryrun=dryrun)
 
