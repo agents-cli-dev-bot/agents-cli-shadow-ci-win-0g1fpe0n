@@ -11,12 +11,15 @@
 
 import argparse
 import datetime
+import json
 import logging
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -112,6 +115,32 @@ def _sync_path(src_root: Path, dst_root: Path, rel_path: str):
 
 
 # ── Verify tools & auth ──
+
+
+def poll_pypi(project_name, version, timeout_seconds=3600, interval_seconds=60):
+    """Polls PyPI JSON API for version availability."""
+    url = f"https://pypi.org/pypi/{project_name}/json"
+    start_time = time.time()
+    log_info(f"Polling {url} for version {version}...")
+    while time.time() - start_time < timeout_seconds:
+        try:
+            with urllib.request.urlopen(url) as response:
+                if response.status == 200:
+                    data = json.loads(response.read().decode())
+                    if version in data.get("releases", {}):
+                        log_success(f"Version {version} found on PyPI!")
+                        return True
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                pass  # Project not found yet
+            else:
+                log_warn(f"HTTP error checking PyPI: {e}")
+        except Exception as e:
+            log_warn(f"Error checking PyPI: {e}")
+        time.sleep(interval_seconds)
+        log_info("Still waiting for PyPI update...")
+    log_error("Polling timed out after 1 hour.")
+    return False
 
 
 def verify_tools(need_twine: bool = False):
@@ -238,20 +267,6 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
         log_info(f"Wheel path: {wheel_file}")
         return
 
-    log_step(">>> Pushing external release branch and tag to remote...")
-    run_cmd("git", "push", "origin", branch_name, cwd=external_dir)
-    run_cmd("git", "push", "-f", "origin", tag_name, cwd=external_dir)
-
-    log_step(">>> Advancing 'main' alias branch on external...")
-    run_cmd("git", "checkout", "main", cwd=external_dir)
-    run_cmd("git", "pull", "origin", "main", cwd=external_dir)
-    try:
-        run_cmd("git", "merge", "--ff-only", branch_name, cwd=external_dir)
-    except subprocess.CalledProcessError:
-        log_info("Fast-forward merge failed, resetting to release branch.")
-        run_cmd("git", "reset", "--hard", branch_name, cwd=external_dir)
-    run_cmd("git", "push", "origin", "main", cwd=external_dir)
-
     log_step(">>> Pushing wheel via OSS Exit Gate...")
     ar_repo = "https://us-python.pkg.dev/oss-exit-gate-prod/agents-cli--pypi"
     manifest_dest = "gs://oss-exit-gate-prod-projects-bucket/agents-cli/pypi/manifests"
@@ -279,10 +294,28 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
     run_cmd(
         "gcloud", "storage", "cp", str(manifest_src), f"{manifest_dest}/{manifest_file}"
     )
+    log_info("OSS Exit Gate request submitted. Check email for status notifications.")
 
-    log_success(
-        f">>> Full release v{version} published to external github and OSS Exit Gate request submitted. Check email for Exit Gate status notifications."
-    )
+    log_step(">>> Polling PyPI for version availability...")
+    if not poll_pypi("agents-cli", version):
+        log_error("Polling timed out or failed. Aborting external GitHub push.")
+        sys.exit(1)
+
+    log_step(">>> Pushing external release branch and tag to remote...")
+    run_cmd("git", "push", "origin", branch_name, cwd=external_dir)
+    run_cmd("git", "push", "-f", "origin", tag_name, cwd=external_dir)
+
+    log_step(">>> Advancing 'main' alias branch on external...")
+    run_cmd("git", "checkout", "main", cwd=external_dir)
+    run_cmd("git", "pull", "origin", "main", cwd=external_dir)
+    try:
+        run_cmd("git", "merge", "--ff-only", branch_name, cwd=external_dir)
+    except subprocess.CalledProcessError:
+        log_info("Fast-forward merge failed, resetting to release branch.")
+        run_cmd("git", "reset", "--hard", branch_name, cwd=external_dir)
+    run_cmd("git", "push", "origin", "main", cwd=external_dir)
+
+    log_success(f">>> Full release v{version} published to external GitHub and PyPI.")
 
 
 # ── Docs sync ──
