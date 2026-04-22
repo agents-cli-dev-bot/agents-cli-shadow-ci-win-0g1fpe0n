@@ -15,12 +15,13 @@
 name: 'E2E Deployment Test (Release)'
 
 on:
-  push:
+  pull_request_target:
     branches:
-      - 'chore/release-v**'
+      - main
 
 jobs:
   run-e2e:
+    if: startsWith(github.head_ref, 'chore/release-v')
     permissions:
       contents: 'read'
       id-token: 'write'

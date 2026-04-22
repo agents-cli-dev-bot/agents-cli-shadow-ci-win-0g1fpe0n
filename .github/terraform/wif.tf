@@ -117,6 +117,12 @@ resource "google_service_account_iam_binding" "cd" {
 
   role    = "roles/iam.workloadIdentityUser"
   members = [
+    # Pull requests against the main branch can use this service account.
+    "${local.wif_base_principal}:pull_request_target:refs/heads/main",
+    # Merges to the main branch can use this service account.
+    "${local.wif_base_principal}:push:refs/heads/chore/release-v**",
+    # Merges to release-cut branches can use this service account.
+    "${local.wif_base_principal}:push:refs/heads/main",
     # Merges to the main branch can use this service account.
     "${local.wif_base_principal}:push:refs/heads/main",
     # Manual runs for workflows already merged to main can use this service account.
