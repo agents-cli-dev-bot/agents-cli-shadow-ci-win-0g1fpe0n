@@ -103,7 +103,7 @@ agents-cli infra single-project
 | `--service-account` | Service account email for the deployed agent | All |
 | `--secrets` | Comma-separated `ENV=SECRET` or `ENV=SECRET:VERSION` pairs | Agent Runtime |
 | `--update-env-vars` | Comma-separated `KEY=VALUE` environment variables | Agent Runtime, Cloud Run |
-| `--agent-identity` | Enable [agent identity](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/agent-identity) (Preview) | Agent Runtime |
+| `--agent-identity` | Enable [agent identity](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity) (Preview) | Agent Runtime |
 | `--memory` | Memory limit (default: `4Gi`) | Cloud Run |
 | `--port` | Container port | Cloud Run |
 | `--iap` | Enable Identity-Aware Proxy | Cloud Run |
