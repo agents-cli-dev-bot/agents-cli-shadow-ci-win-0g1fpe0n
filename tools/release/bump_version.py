@@ -234,7 +234,7 @@ def main() -> int:
 
     # Update all locations
     if not update_pyproject_toml(new_version):
-        print(f"ERROR: failed to update pyproject.toml")
+        print("ERROR: failed to update pyproject.toml")
         return 1
 
     for skill_md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
@@ -243,11 +243,11 @@ def main() -> int:
             return 1
 
     if not update_workflow_body(new_version):
-        print(f"ERROR: failed to update workflow skill body")
+        print("ERROR: failed to update workflow skill body")
         return 1
 
     if not update_release_notes(new_version):
-        print(f"ERROR: failed to update release notes")
+        print("ERROR: failed to update release notes")
         return 1
 
     # Verify

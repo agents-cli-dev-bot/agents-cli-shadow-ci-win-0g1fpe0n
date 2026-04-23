@@ -80,7 +80,7 @@ dev = [
 [tool.ruff]
 line-length = 90
 target-version = "py311"
-include = ["src/google/agents/cli/**/*.py", "tests/**/*.py"]
+include = ["src/google/agents/cli/**/*.py", "tests/**/*.py", "tools/**/*.py"]
 exclude = [
     "src/google/agents/cli/scaffold/agents",
     "src/google/agents/cli/scaffold/base_templates",

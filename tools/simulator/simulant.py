@@ -106,13 +106,9 @@ class Simulant:
                 content = turn.content
                 if turn.role == "target" and len(content) > 1000:
                     content = content[:1000] + "\n... [truncated]"
-                history_lines.append(
-                    f"[Turn {turn.turn_number}] {role_label}: {content}"
-                )
+                history_lines.append(f"[Turn {turn.turn_number}] {role_label}: {content}")
             history_block = (
-                "Conversation so far:\n\n"
-                + "\n\n".join(history_lines)
-                + "\n\n---\n\n"
+                "Conversation so far:\n\n" + "\n\n".join(history_lines) + "\n\n---\n\n"
             )
 
         user_prompt = (
@@ -128,8 +124,11 @@ class Simulant:
             env["CLAUDE_CODE_USE_VERTEX"] = "1"
             env["ANTHROPIC_VERTEX_PROJECT_ID"] = self.vertex_project
             env["CLOUD_ML_REGION"] = self.vertex_region
-            log.info("Simulant using Vertex AI (project=%s, region=%s)",
-                     self.vertex_project, self.vertex_region)
+            log.info(
+                "Simulant using Vertex AI (project=%s, region=%s)",
+                self.vertex_project,
+                self.vertex_region,
+            )
 
         cmd = [
             "claude",

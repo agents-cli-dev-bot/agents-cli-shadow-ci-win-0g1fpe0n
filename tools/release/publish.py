@@ -13,10 +13,10 @@ import argparse
 import datetime
 import json
 import logging
+import re
 import shlex
 import shutil
 import subprocess
-import re
 import sys
 import tempfile
 import time

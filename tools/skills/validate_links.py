@@ -69,7 +69,7 @@ def extract_urls(filepath: str) -> list[tuple[str, int]]:
     """
     urls: list[tuple[str, int]] = []
     in_code_block = False
-    with open(filepath) as f:
+    with open(filepath, encoding="utf-8") as f:
         for line_num, line in enumerate(f, start=1):
             if line.startswith("```"):
                 in_code_block = not in_code_block

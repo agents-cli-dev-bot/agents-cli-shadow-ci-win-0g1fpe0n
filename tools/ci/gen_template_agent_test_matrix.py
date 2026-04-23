@@ -20,17 +20,25 @@ import os
 import sys
 from fnmatch import fnmatch
 
+
 def matches_any(file, patterns):
     return any(fnmatch(file, p) for p in patterns)
 
+
 def main():
     # Load inputs from environment variables
-    configs_json = os.environ.get('CONFIGS')
-    global_patterns_json = os.environ.get('GLOBAL_TRIGGER_PATTERNS')
-    all_changed_files_json = os.environ.get('CHANGED_FILES')
+    configs_json = os.environ.get("CONFIGS")
+    global_patterns_json = os.environ.get("GLOBAL_TRIGGER_PATTERNS")
+    all_changed_files_json = os.environ.get("CHANGED_FILES")
 
-    if configs_json is None or global_patterns_json is None or all_changed_files_json is None:
-        print("Error: CONFIGS, GLOBAL_TRIGGER_PATTERNS, and CHANGED_FILES environment variables are required.")
+    if (
+        configs_json is None
+        or global_patterns_json is None
+        or all_changed_files_json is None
+    ):
+        print(
+            "Error: CONFIGS, GLOBAL_TRIGGER_PATTERNS, and CHANGED_FILES environment variables are required."
+        )
         sys.exit(1)
 
     try:
@@ -46,7 +54,7 @@ def main():
     matrix_keys = ["name", "value"]
 
     # If RUN_ALL is set (e.g., release commits), return all configurations
-    if os.environ.get('RUN_ALL', '').lower() == 'true':
+    if os.environ.get("RUN_ALL", "").lower() == "true":
         print(json.dumps([{k: c[k] for k in matrix_keys if k in c} for c in configs]))
         return
 
@@ -64,6 +72,7 @@ def main():
 
     # Print the matrix to stdout for the workflow to capture
     print(json.dumps(matched_matrix))
+
 
 if __name__ == "__main__":
     main()

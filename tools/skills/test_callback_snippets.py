@@ -24,18 +24,18 @@ Usage:
   python test_callback_snippets.py
 """
 
-import sys
 import asyncio
-from typing import Optional, Dict, Any
+import sys
+from typing import Any
 
 try:
     from google.adk.agents import Agent
     from google.adk.agents.callback_context import CallbackContext
-    from google.adk.models import LlmResponse, LlmRequest
-    from google.adk.tools.tool_context import ToolContext
-    from google.adk.tools.base_tool import BaseTool
+    from google.adk.models import LlmRequest, LlmResponse
     from google.adk.runners import Runner
     from google.adk.sessions import InMemorySessionService
+    from google.adk.tools.base_tool import BaseTool
+    from google.adk.tools.tool_context import ToolContext
     from google.genai import types as genai_types
 
     ADK_AVAILABLE = True
@@ -52,7 +52,7 @@ def before_agent_callback_test(callback_context: CallbackContext) -> None:
 
 def after_agent_callback_test(
     callback_context: CallbackContext,
-) -> Optional[genai_types.Content]:
+) -> genai_types.Content | None:
     """Test after_agent_callback with correct signature."""
     callback_context.state["after_agent_called"] = True
     return None
@@ -60,7 +60,7 @@ def after_agent_callback_test(
 
 def before_model_callback_test(
     callback_context: CallbackContext, llm_request: LlmRequest
-) -> Optional[LlmResponse]:
+) -> LlmResponse | None:
     """Test before_model_callback with correct signature."""
     callback_context.state["before_model_called"] = True
     # Return None to proceed with the request
@@ -69,15 +69,15 @@ def before_model_callback_test(
 
 def after_model_callback_test(
     callback_context: CallbackContext, llm_response: LlmResponse
-) -> Optional[LlmResponse]:
+) -> LlmResponse | None:
     """Test after_model_callback with correct signature."""
     callback_context.state["after_model_called"] = True
     return None
 
 
 def before_tool_callback_test(
-    tool: BaseTool, args: Dict[str, Any], tool_context: ToolContext
-) -> Optional[Dict]:
+    tool: BaseTool, args: dict[str, Any], tool_context: ToolContext
+) -> dict | None:
     """Test before_tool_callback with correct signature."""
     tool_context.state["before_tool_called"] = True
     tool_context.state["tool_name"] = tool.name
@@ -85,8 +85,8 @@ def before_tool_callback_test(
 
 
 def after_tool_callback_test(
-    tool: BaseTool, args: Dict[str, Any], tool_context: ToolContext, tool_response: Dict
-) -> Optional[Dict]:
+    tool: BaseTool, args: dict[str, Any], tool_context: ToolContext, tool_response: dict
+) -> dict | None:
     """Test after_tool_callback with correct signature."""
     tool_context.state["after_tool_called"] = True
     tool_context.state["tool_name"] = tool.name
@@ -120,7 +120,7 @@ async def test_callbacks():
 
         # Set up session
         session_service = InMemorySessionService()
-        session = await session_service.create_session(
+        await session_service.create_session(
             app_name="test_app", user_id="test_user", session_id="test_session"
         )
 

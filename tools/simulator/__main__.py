@@ -27,9 +27,7 @@ from tools.simulator.orchestrator import run_scenario
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Run an agent simulation scenario"
-    )
+    parser = argparse.ArgumentParser(description="Run an agent simulation scenario")
     parser.add_argument(
         "scenario",
         type=Path,
@@ -85,7 +83,7 @@ def main() -> None:
     print(f"{'=' * 60}")
     print(f"  Goal: {scenario.goal.strip()}")
     if scenario.considerations:
-        print(f"  Considerations:")
+        print("  Considerations:")
         for c in scenario.considerations:
             print(f"    - {c}")
     print(f"{'=' * 60}")
@@ -93,12 +91,16 @@ def main() -> None:
     print(f"  Simulant model: {scenario.config.simulant_model}")
     print(f"  Max turns:      {scenario.config.max_turns}")
     print(f"  Timeout:        {scenario.config.timeout_seconds}s")
-    print(f"  GCP projects:   dev={scenario.config.gcp_projects.dev}"
-          f"{f', cicd={scenario.config.gcp_projects.cicd}' if scenario.config.gcp_projects.cicd else ''}"
-          f"{f', stg={scenario.config.gcp_projects.stg}' if scenario.config.gcp_projects.stg else ''}"
-          f"{f', prd={scenario.config.gcp_projects.prd}' if scenario.config.gcp_projects.prd else ''}")
+    print(
+        f"  GCP projects:   dev={scenario.config.gcp_projects.dev}"
+        f"{f', cicd={scenario.config.gcp_projects.cicd}' if scenario.config.gcp_projects.cicd else ''}"
+        f"{f', stg={scenario.config.gcp_projects.stg}' if scenario.config.gcp_projects.stg else ''}"
+        f"{f', prd={scenario.config.gcp_projects.prd}' if scenario.config.gcp_projects.prd else ''}"
+    )
     if scenario.config.vertex_project:
-        print(f"  Vertex AI:      project={scenario.config.vertex_project}, region={scenario.config.vertex_region}")
+        print(
+            f"  Vertex AI:      project={scenario.config.vertex_project}, region={scenario.config.vertex_region}"
+        )
     print(f"{'=' * 60}\n")
 
     result = run_scenario(scenario, args.base_dir)

@@ -30,6 +30,7 @@ import os
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -39,20 +40,21 @@ _REAL_GEMINI_DIR = Path.home() / ".gemini"
 _AUTH_FILE = "google_accounts.json"
 
 # Env vars whose values must be scrubbed from all output to prevent leaks.
-_SECRET_ENV_KEYS = frozenset({
-    "GH_TOKEN",
-    "GITHUB_TOKEN",
-    "GITHUB_PAT",
-    "ANTHROPIC_API_KEY",
-    "GOOGLE_API_KEY",
-})
+_SECRET_ENV_KEYS = frozenset(
+    {
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "GITHUB_PAT",
+        "ANTHROPIC_API_KEY",
+        "GOOGLE_API_KEY",
+    }
+)
 
 
 def _collect_secrets() -> list[str]:
     """Collect current secret values from the environment for redaction."""
     return [
-        v for k, v in os.environ.items()
-        if k in _SECRET_ENV_KEYS and v and len(v) > 4
+        v for k, v in os.environ.items() if k in _SECRET_ENV_KEYS and v and len(v) > 4
     ]
 
 
@@ -63,17 +65,15 @@ def _redact(text: str, secrets: list[str]) -> str:
     return text
 
 
+@dataclass
 class HarnessResult:
     """Holds both the text response and raw JSONL events from a Gemini turn."""
 
-    def __init__(self, text: str, events: list[dict[str, Any]]) -> None:
-        self.text = text
-        self.events = events
+    text: str
+    events: list[dict[str, Any]]
 
 
-def _parse_and_stream(
-    process: subprocess.Popen, secrets: list[str]
-) -> HarnessResult:
+def _parse_and_stream(process: subprocess.Popen, secrets: list[str]) -> HarnessResult:
     """Read JSONL lines from the process stdout, stream to stderr, collect."""
     if not process.stdout:
         raise ValueError("process.stdout is None")
@@ -114,9 +114,7 @@ def _parse_and_stream(
     return HarnessResult(text=text, events=events)
 
 
-def _setup_clean_gemini_home(
-    base_dir: Path, skills_dir: Path, workdir: Path
-) -> Path:
+def _setup_clean_gemini_home(base_dir: Path, skills_dir: Path, workdir: Path) -> Path:
     """Create an isolated GEMINI_CLI_HOME with only auth + our skills.
 
     Directory layout:
@@ -151,9 +149,7 @@ def _setup_clean_gemini_home(
     # Copy settings but strip MCP servers and extensions
     real_settings = _REAL_GEMINI_DIR / "settings.json"
     if real_settings.exists():
-        settings_data = json.loads(
-            real_settings.read_text(encoding="utf-8")
-        )
+        settings_data = json.loads(real_settings.read_text(encoding="utf-8"))
         # Remove things we don't want in the clean environment
         settings_data.pop("mcpServers", None)
         settings_data.pop("extensions", None)
@@ -211,16 +207,22 @@ class Harness:
             shutil.rmtree(git_dir)
             log.info("Removed stale .git from workdir")
         subprocess.run(
-            ["git", "init"], cwd=self.workdir,
-            capture_output=True, check=False,
+            ["git", "init"],
+            cwd=self.workdir,
+            capture_output=True,
+            check=False,
         )
         subprocess.run(
             ["git", "config", "user.email", "simulator@test.example.com"],
-            cwd=self.workdir, capture_output=True, check=False,
+            cwd=self.workdir,
+            capture_output=True,
+            check=False,
         )
         subprocess.run(
             ["git", "config", "user.name", "Simulator"],
-            cwd=self.workdir, capture_output=True, check=False,
+            cwd=self.workdir,
+            capture_output=True,
+            check=False,
         )
 
         # Resolve skills directory (default: repo root skills/)
@@ -263,8 +265,7 @@ class Harness:
     def _run(self, cmd: list[str], timeout: int) -> HarnessResult:
         log.info("Harness running: %s", " ".join(cmd[:6]) + " ...")
         env = {
-            k: v for k, v in os.environ.items()
-            if k not in ("CLAUDECODE", "VIRTUAL_ENV")
+            k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "VIRTUAL_ENV")
         }
         env["GEMINI_CLI_HOME"] = str(self.gemini_home)
         # Ensure Vertex AI auth is set (works with ADC in Cloud Build)

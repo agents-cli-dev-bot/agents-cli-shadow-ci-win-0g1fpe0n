@@ -33,7 +33,6 @@ IGNORE_PATTERNS = [
     "src/google/agents/cli/scaffold/frontends/**",
     "src/google/agents/cli/scaffold/resources/**",
     "src/google/agents/cli/scaffold/sample_data/**",
-
     # pyproject.toml has a license field, no need for header text
     "pyproject.toml",
 ]
@@ -51,7 +50,7 @@ def main():
     files_to_check = []
     for f in files:
         path = pathlib.Path(f)
-        
+
         # We might have files in the git tree that were deleted locally
         if path.is_file():
             files_to_check.append(str(path))
@@ -62,10 +61,15 @@ def main():
 
     # Build the addlicense command.
     cmd = [
-        "go", "run", "github.com/google/addlicense@latest",
-        "-c", "Google LLC",
-        "-l", "apache",
-        "-y", "2026",
+        "go",
+        "run",
+        "github.com/google/addlicense@latest",
+        "-c",
+        "Google LLC",
+        "-l",
+        "apache",
+        "-y",
+        "2026",
     ]
     for pattern in IGNORE_PATTERNS:
         cmd.extend(["-ignore", pattern])
@@ -73,7 +77,7 @@ def main():
     if not args.fix:
         cmd.append("-check")
 
-    # Pass the filtered files (safe to do since OS limit is usually huge, 
+    # Pass the filtered files (safe to do since OS limit is usually huge,
     # but we can do chunks if there were 10,000s of files. For a few hundred, it's fine).
     cmd.extend(files_to_check)
 
@@ -82,22 +86,25 @@ def main():
             print("Checking license headers using addlicense...")
         else:
             print("Applying license headers using addlicense...")
-            
+
         subprocess.run(cmd, check=True)
-        
+
         if not args.fix:
             print("All files have license headers.")
         else:
             print("License headers applied successfully.")
     except subprocess.CalledProcessError as e:
         if e.returncode == 1 and not args.fix:
-            print("\nSome files are missing license headers. Run with --fix to automatically add them.")
+            print(
+                "\nSome files are missing license headers. Run with --fix to automatically add them."
+            )
         else:
             print(f"\nCommand failed with exit code: {e.returncode}", file=sys.stderr)
         sys.exit(e.returncode)
     except FileNotFoundError:
         print("Error: 'go' command is required to run addlicense.", file=sys.stderr)
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

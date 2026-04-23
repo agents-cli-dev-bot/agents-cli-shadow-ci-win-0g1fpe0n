@@ -36,9 +36,7 @@ def _find_project_root(workdir: Path) -> Path:
     return workdir
 
 
-def validate_files_exist(
-    workdir: Path, paths: list[str]
-) -> list[ValidationCheck]:
+def validate_files_exist(workdir: Path, paths: list[str]) -> list[ValidationCheck]:
     root = _find_project_root(workdir)
     checks = []
     for rel in paths:

@@ -90,9 +90,7 @@ def run_scenario(scenario: Scenario, base_dir: Path) -> SimulationResult:
     # Append a short unique ID so concurrent runs don't clash on
     # GCP resources (repos, terraform state, service accounts, etc.).
     run_id = uuid.uuid4().hex[:6]
-    scenario.considerations.append(
-        f"Use '{scenario.name}-{run_id}' as the project name"
-    )
+    scenario.considerations.append(f"Use '{scenario.name}-{run_id}' as the project name")
 
     workdir = base_dir / scenario.name
 
@@ -198,9 +196,7 @@ def run_scenario(scenario: Scenario, base_dir: Path) -> SimulationResult:
         total = time.monotonic() - start_time
         result = SimulationResult(
             scenario=scenario.name,
-            success=any(
-                _is_done(t.content) for t in turns if t.role == "simulant"
-            ),
+            success=any(_is_done(t.content) for t in turns if t.role == "simulant"),
             turns=turns,
             total_seconds=total,
         )
@@ -230,7 +226,6 @@ def run_scenario(scenario: Scenario, base_dir: Path) -> SimulationResult:
     return result
 
 
-
 def _write_transcript_md(
     workdir: Path, result: SimulationResult, scenario: Scenario
 ) -> None:
@@ -258,8 +253,7 @@ def _write_transcript_md(
             else "User Simulator (Claude)"
         )
         lines.append(
-            f"## Turn {turn.turn_number} — {role_label} "
-            f"[{turn.elapsed_seconds:.0f}s]"
+            f"## Turn {turn.turn_number} — {role_label} [{turn.elapsed_seconds:.0f}s]"
         )
         lines.append("")
 

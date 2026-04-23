@@ -95,7 +95,7 @@ _FENCE_RE = re.compile(r"^```(\w+)\s*$")
 def extract_snippets(filepath: str) -> list[Snippet]:
     """Parse fenced code blocks from a markdown file."""
     snippets: list[Snippet] = []
-    with open(filepath) as f:
+    with open(filepath, encoding="utf-8") as f:
         lines = f.readlines()
 
     in_block = False
@@ -187,7 +187,7 @@ def validate_imports(
             module = parts[1].split(".")[0]
 
         try:
-            exec(stmt, {})  # noqa: S102
+            exec(stmt, {})
             imported_names = _extract_imported_names(stmt)
             report.add("PASS", loc, f"import: {', '.join(imported_names)}")
         except ImportError as e:

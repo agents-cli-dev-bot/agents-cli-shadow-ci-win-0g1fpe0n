@@ -29,14 +29,14 @@ import ast
 import re
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 try:
-    from google.adk.agents.callback_context import CallbackContext
-    from google.adk.models import LlmResponse, LlmRequest
-    from google.adk.tools.tool_context import ToolContext
-    from google.adk.tools.base_tool import BaseTool
-    from google.genai import types as genai_types
+    from google.adk.agents.callback_context import CallbackContext  # noqa: F401
+    from google.adk.models import LlmRequest, LlmResponse  # noqa: F401
+    from google.adk.tools.base_tool import BaseTool  # noqa: F401
+    from google.adk.tools.tool_context import ToolContext  # noqa: F401
+    from google.genai import types as genai_types  # noqa: F401
 
     ADK_AVAILABLE = True
 except ImportError:
@@ -87,7 +87,7 @@ EXPECTED_SIGNATURES = {
 }
 
 
-def extract_function_signature(code: str) -> Optional[dict[str, Any]]:
+def extract_function_signature(code: str) -> dict[str, Any] | None:
     """Extract function name, parameters, and return type from Python code."""
     try:
         tree = ast.parse(code)
@@ -136,7 +136,7 @@ def validate_callback_signature(
 
     # Check parameters
     if actual_params_normalized != expected_params_normalized:
-        errors.append(f"Parameter mismatch:")
+        errors.append("Parameter mismatch:")
         errors.append(f"  Expected: ({', '.join(expected_params_normalized)})")
         errors.append(f"  Actual:   ({', '.join(actual_params_normalized)})")
 
@@ -148,7 +148,7 @@ def validate_callback_signature(
     )
 
     if actual_return_norm != expected_return_norm:
-        errors.append(f"Return type mismatch:")
+        errors.append("Return type mismatch:")
         errors.append(f"  Expected: {expected_return}")
         errors.append(f"  Actual:   {actual_return}")
 
@@ -160,7 +160,7 @@ def validate_callback_signature(
 def extract_code_blocks(filepath: Path) -> list[tuple[int, str]]:
     """Extract Python code blocks from markdown file."""
     code_blocks = []
-    with open(filepath) as f:
+    with open(filepath, encoding="utf-8") as f:
         lines = f.readlines()
 
     in_block = False
