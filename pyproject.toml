@@ -25,7 +25,10 @@ dependencies = [
 ]
 
 [project.urls]
-"releasenotes" = "https://github.com/google/agents-cli/blob/main/RELEASE_NOTES.md"
+homepage = "https://github.com/google/agents-cli"
+issues = "https://github.com/google/agents-cli/issues"
+documentation = "https://google.github.io/agents-cli/"
+releasenotes = "https://github.com/google/agents-cli/blob/main/RELEASE_NOTES.md"
 
 [project.scripts]
 agents-cli = "google.agents.cli.main:main"
