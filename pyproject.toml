@@ -24,6 +24,9 @@ dependencies = [
   "a2a-sdk~=0.3.22",
 ]
 
+[project.urls]
+"releasenotes" = "https://github.com/google/agents-cli/blob/main/RELEASE_NOTES.md"
+
 [project.scripts]
 agents-cli = "google.agents.cli.main:main"
 google-agents-cli = "google.agents.cli.main:main"

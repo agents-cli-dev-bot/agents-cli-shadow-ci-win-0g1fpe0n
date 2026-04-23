@@ -95,6 +95,10 @@ jobs:
             - Updated skill versions in all \`SKILL.md\` frontmatter
             - Updated version constraint in workflow skill body
             - Regenerated \`uv.lock\`
+            - Updated \`RELEASE_NOTES.md\` with raw commit messages
+
+            > [!IMPORTANT]
+            > Please review and edit the \`RELEASE_NOTES.md\` in this PR before merging. We want a high-level user-facing summary of changes and improvements made, rather than just raw commit messages.
 
             Once the PR is approved and merged, a release tag and release wheel will be created by an automatically triggered workflow.
             Once that completes, the release will be ready for publishing by running tools/release/publish.py from a dev cloudtop.

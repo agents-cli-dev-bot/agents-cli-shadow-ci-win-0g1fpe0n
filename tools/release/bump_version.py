@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -69,8 +70,8 @@ def compute_new_version(current: str, bump_type: str) -> str:
 
 def update_pyproject_toml(new_version: str) -> bool:
     """
-    Update version in pyproject.toml. 
-    Note that tomllib is read-only, so we use more primitive replacement 
+    Update version in pyproject.toml.
+    Note that tomllib is read-only, so we use more primitive replacement
     rather than a typed field update.
     """
     text = PYPROJECT_TOML.read_text(encoding="utf-8")
@@ -128,6 +129,63 @@ def update_workflow_body(new_version: str) -> bool:
     return errors == 0
 
 
+def update_release_notes(new_version: str) -> bool:
+    """Update RELEASE_NOTES.md with commits since last tag."""
+    notes_path = REPO_ROOT / "RELEASE_NOTES.md"
+    if not notes_path.exists():
+        print(f"WARNING: RELEASE_NOTES.md not found at {notes_path}")
+        return False
+
+    try:
+        tag = subprocess.check_output(
+            ["git", "describe", "--tags", "--abbrev=0"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        log_range = f"{tag}..HEAD"
+    except subprocess.CalledProcessError:
+        log_range = "HEAD"
+
+    try:
+        commits = subprocess.check_output(
+            ["git", "log", "--pretty=format:%s", log_range],
+            text=True,
+        ).splitlines()
+    except subprocess.CalledProcessError as e:
+        print(f"ERROR: failed to get git log: {e}")
+        return False
+
+    text = notes_path.read_text(encoding="utf-8")
+
+    if f"## [{new_version}]" in text:
+        print(f"Release notes already contain a section for {new_version}. Skipping.")
+        return True
+
+    from datetime import date
+
+    today = date.today().isoformat()
+    new_section = f"## [{new_version}] - {today}\n"
+
+    if commits:
+        for c in commits:
+            c_clean = re.sub(r"\s*\(#\d+\)$", "", c)
+            new_section += f"- {c_clean}\n"
+    else:
+        new_section += "- No changes listed.\n"
+    new_section += "\n"
+
+    match = re.search(r"(?m)^## ", text)
+    if match:
+        pos = match.start()
+        updated_text = text[:pos] + new_section + text[pos:]
+    else:
+        updated_text = text + "\n" + new_section
+
+    notes_path.write_text(updated_text, encoding="utf-8")
+    print(f"Updated RELEASE_NOTES.md with entries for {new_version}")
+    return True
+
+
 def verify(new_version: str) -> list[str]:
     """Verify all locations contain the new version. Returns list of errors."""
     errors = []
@@ -136,7 +194,9 @@ def verify(new_version: str) -> list[str]:
     with open(PYPROJECT_TOML, "rb") as f:
         data = tomllib.load(f)
     if data["project"]["version"] != new_version:
-        errors.append(f"{PYPROJECT_TOML}: version is {data['project']['version']}, expected {new_version}")
+        errors.append(
+            f"{PYPROJECT_TOML}: version is {data['project']['version']}, expected {new_version}"
+        )
 
     # Check every SKILL.md frontmatter
     for skill_md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
@@ -149,7 +209,9 @@ def verify(new_version: str) -> list[str]:
     if f"google-agents-cli ~= {new_version}" not in text:
         errors.append(f"{WORKFLOW_SKILL}: missing ~= {new_version} constraint")
     if f"google-agents-cli~={new_version}" not in text:
-        errors.append(f"{WORKFLOW_SKILL}: missing google-agents-cli~={new_version} install command")
+        errors.append(
+            f"{WORKFLOW_SKILL}: missing google-agents-cli~={new_version} install command"
+        )
 
     return errors
 
@@ -182,6 +244,10 @@ def main() -> int:
 
     if not update_workflow_body(new_version):
         print(f"ERROR: failed to update workflow skill body")
+        return 1
+
+    if not update_release_notes(new_version):
+        print(f"ERROR: failed to update release notes")
         return 1
 
     # Verify

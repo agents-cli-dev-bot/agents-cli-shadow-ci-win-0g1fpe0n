@@ -16,6 +16,7 @@ import logging
 import shlex
 import shutil
 import subprocess
+import re
 import sys
 import tempfile
 import time
@@ -84,6 +85,7 @@ DOCS_SYNC_PATHS = [
     "README.md",
     "CONTRIBUTING.md",
     "LICENSE",
+    "RELEASE_NOTES.md",
     ".github/workflows/docs.yml",
     ".github/ISSUE_TEMPLATE/bug_report.yml",
     ".github/ISSUE_TEMPLATE/feature_request.yml",
@@ -112,6 +114,25 @@ def _sync_path(src_root: Path, dst_root: Path, rel_path: str):
         shutil.copytree(src, dst)
     else:
         shutil.copy2(src, dst)
+
+
+def extract_release_notes(file_path: Path, version: str) -> str:
+    """Extract release notes for a specific version."""
+    if not file_path.exists():
+        return ""
+    text = file_path.read_text(encoding="utf-8")
+    pattern = rf"(?m)^## \[{re.escape(version)}\].*$"
+    match = re.search(pattern, text)
+    if not match:
+        return ""
+    start_pos = match.end()
+    next_match = re.search(r"(?m)^## ", text[start_pos:])
+    if next_match:
+        end_pos = start_pos + next_match.start()
+        notes = text[start_pos:end_pos].strip()
+    else:
+        notes = text[start_pos:].strip()
+    return notes
 
 
 # ── Verify tools & auth ──
@@ -222,6 +243,8 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
     for rel in ALL_SYNC_PATHS:
         run_cmd("git", "add", rel, cwd=external_dir)
     timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+    notes = extract_release_notes(internal_dir / "RELEASE_NOTES.md", version)
+
     run_cmd(
         "git",
         "commit",
@@ -230,9 +253,12 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
         "--allow-empty",
         cwd=external_dir,
     )
-    run_cmd(
-        "git", "tag", "-a", "-f", "-m", f"Release v{version}", tag_name, cwd=external_dir
-    )
+
+    tag_msg = f"Release v{version}"
+    if notes:
+        tag_msg += f"\n\n{notes}"
+
+    run_cmd("git", "tag", "-a", "-f", "-m", tag_msg, tag_name, cwd=external_dir)
 
     log_step(f">>> Fetching wheel artifact for {tag_name}...")
     wheel_dir = workspace / "wheel"
