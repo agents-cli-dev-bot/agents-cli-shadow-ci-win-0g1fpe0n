@@ -341,6 +341,19 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun
         run_cmd("git", "reset", "--hard", branch_name, cwd=external_dir)
     run_cmd("git", "push", "origin", "main", cwd=external_dir)
 
+    log_step(">>> Creating GitHub release on external repo...")
+    run_cmd(
+        "gh",
+        "release",
+        "create",
+        tag_name,
+        str(wheel_file),
+        "--title",
+        f"Release v{version}",
+        "--notes-from-tag",
+        cwd=external_dir,
+    )
+
     log_success(f">>> Full release v{version} published to external GitHub and PyPI.")
 
 
