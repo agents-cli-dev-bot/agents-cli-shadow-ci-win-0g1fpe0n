@@ -672,6 +672,77 @@ class TestE2EDeployment:
                 logger.error(f"Failed to get workflow run status: {e}")
                 time.sleep(10)
 
+    def validate_completions_view(
+        self,
+        project: str,
+        project_name: str,
+    ) -> None:
+        """Assert the BigQuery completions_view is healthy after deployment."""
+        dataset = f"{project_name.replace('-', '_').lower()}_telemetry"
+        view = f"{project}.{dataset}.completions_view"
+        logger.info(f"\n🔍 Validating completions_view at {view}...")
+
+        stats = self._query_completions_view(project, view)
+        logger.info(f"✅ completions_view stats: {stats}")
+
+        assert stats["row_count"] > 0, (
+            f"completions_view at {view} returned no rows "
+            "— telemetry never landed in BigQuery"
+        )
+        assert stats["null_conv_count"] == 0, (
+            f"conversation_id should always be populated, "
+            f"found {stats['null_conv_count']} NULL rows"
+        )
+        assert stats["input_count"] > 0 and stats["output_count"] > 0, (
+            f"expected both input and output rows, got "
+            f"input={stats['input_count']}, output={stats['output_count']}"
+        )
+        assert stats["echo_count"] == 0, (
+            f"assistant messages echoed back as input should be filtered, "
+            f"found {stats['echo_count']} rows"
+        )
+        assert stats["multi_hop_trace_count"] >= 1, (
+            "expected at least one trace with ≥2 distinct assistant span_ids "
+            "(tool call + final response). Either the weather query did not "
+            "trigger a tool call, or the completions_view SQL is collapsing "
+            "multi-hop traces (b/505507184)."
+        )
+
+    @backoff.on_exception(backoff.expo, Exception, max_tries=10, max_time=300)
+    def _query_completions_view(self, project: str, view: str) -> dict:
+        """Query completions_view with exponential backoff until rows appear."""
+        from google.cloud import bigquery
+
+        client = bigquery.Client(project=project)
+        result = client.query(f"""
+        SELECT
+          COUNT(*) AS row_count,
+          COUNTIF(conversation_id IS NULL) AS null_conv_count,
+          COUNTIF(message_type = 'input') AS input_count,
+          COUNTIF(message_type = 'output') AS output_count,
+          COUNTIF(message_type = 'input' AND role = 'assistant') AS echo_count,
+          (
+            SELECT COUNT(*) FROM (
+              SELECT trace
+              FROM `{view}`
+              WHERE role = 'assistant' AND message_type = 'output'
+              GROUP BY trace
+              HAVING COUNT(DISTINCT span_id) >= 2
+            )
+          ) AS multi_hop_trace_count
+        FROM `{view}`
+        """).result()
+        row = next(iter(result))
+        stats = {k: row[k] for k in row.keys()}
+        if stats["row_count"] == 0:
+            raise RuntimeError("completions_view returned 0 rows")
+        if stats["multi_hop_trace_count"] == 0:
+            raise RuntimeError(
+                f"multi_hop_trace_count is 0 (telemetry may still be propagating, "
+                f"current stats: {stats})"
+            )
+        return stats
+
     def cleanup_resources(
         self,
         new_project_dir: Path,
@@ -1473,6 +1544,28 @@ class TestE2EDeployment:
                 )
             finally:
                 os.unlink(tmp_path)
+
+            # 4) Validate the BigQuery completions_view end-to-end on
+            # adk + cloud_run / agent_runtime combos. Send a query that
+            # reliably triggers a tool call (multi-hop trace), then assert
+            # the view exposes both hops (b/505507184).
+            if config.agent == "adk" and config.deployment_target in (
+                "cloud_run",
+                "agent_runtime",
+            ):
+                tool_call_result = _run_query_with_retry(
+                    new_project_dir,
+                    "What is the weather in San Francisco?",
+                    extra_args=base_args,
+                )
+                assert tool_call_result.returncode == 0, (
+                    f"Tool-triggering query failed (rc={tool_call_result.returncode}):\n"
+                    f"{tool_call_result.stderr}"
+                )
+                self.validate_completions_view(
+                    project=os.environ["E2E_PROD_PROJECT"],
+                    project_name=project_name,
+                )
 
             test_succeeded = True
             logger.info("\n✅ E2E deployment test completed successfully!")
