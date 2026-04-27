@@ -36,6 +36,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -178,17 +179,15 @@ def run_command(
     capture_output: bool = False,
 ) -> subprocess.CompletedProcess:
     """Run a command and display it to the user with enhanced error handling and real-time streaming"""
-    cmd_str = " ".join(cmd)
-
     # Mask sensitive information in the displayed command
-    display_cmd = cmd_str
-    if "GITHUB_PAT" in display_cmd or "--github-pat" in display_cmd:
-        for i, arg in enumerate(cmd):
-            if arg == "--github-pat" and i + 1 < len(cmd):
-                cmd_str = cmd_str.replace(cmd[i + 1], "[REDACTED]")
-            elif "GITHUB_PAT" in arg:
-                cmd_str = cmd_str.replace(arg, "[REDACTED]")
+    redacted_cmd = list(cmd)
+    for i, arg in enumerate(cmd):
+        if arg == "--github-pat" and i + 1 < len(cmd):
+            redacted_cmd[i + 1] = "[REDACTED]"
+        elif "GITHUB_PAT" in arg:
+            redacted_cmd[i] = "[REDACTED]"
 
+    cmd_str = shlex.join(redacted_cmd)
     logger.info(f"\n🔄 Running command: {cmd_str}")
     if cwd:
         logger.info(f"📂 In directory: {cwd}")

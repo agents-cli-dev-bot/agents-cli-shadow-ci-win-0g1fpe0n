@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -263,7 +264,7 @@ class Harness:
         return self._run(cmd, timeout)
 
     def _run(self, cmd: list[str], timeout: int) -> HarnessResult:
-        log.info("Harness running: %s", " ".join(cmd[:6]) + " ...")
+        log.info("Harness running: %s", shlex.join(cmd[:6]) + " ...")
         env = {
             k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "VIRTUAL_ENV")
         }

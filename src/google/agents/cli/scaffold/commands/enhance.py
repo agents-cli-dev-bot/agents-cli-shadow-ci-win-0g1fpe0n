@@ -15,6 +15,7 @@
 import logging
 import os
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -344,7 +345,7 @@ def _execute_with_saved_config(
         console.print("✅ Using saved configuration", style="dim")
         cmd = ["agents-cli", *args]
 
-    logging.debug(f"Executing command: {' '.join(cmd)}")
+    logging.debug(f"Executing command: {shlex.join(cmd)}")
 
     # Set env var to prevent infinite loop in nested execution
     env = os.environ.copy()

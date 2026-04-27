@@ -38,6 +38,7 @@ Example usage:
 
 import json
 import logging
+import shlex
 import subprocess
 import sys
 import time
@@ -92,7 +93,7 @@ def list_resources(
     try:
         result = run_gcloud(args + ["--format=json"], timeout=timeout)
     except subprocess.TimeoutExpired:
-        cmd_hint = " ".join(args[:3])
+        cmd_hint = shlex.join(args[:3])
         logger.warning(f"{tag} Timed out listing resources ({cmd_hint}), skipping")
         return []
     if result.returncode != 0:

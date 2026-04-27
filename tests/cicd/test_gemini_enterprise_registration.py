@@ -37,6 +37,7 @@ Prerequisites:
 import json
 import logging
 import os
+import shlex
 import subprocess
 from collections.abc import Generator
 from datetime import datetime
@@ -72,7 +73,7 @@ def run_command(
     env: dict | None = None,
 ) -> subprocess.CompletedProcess:
     """Run a shell command with enhanced error handling"""
-    cmd_str = " ".join(cmd)
+    cmd_str = shlex.join(cmd)
     logger.info(f"\n▶ Running command: {cmd_str}")
 
     command_env = os.environ.copy()

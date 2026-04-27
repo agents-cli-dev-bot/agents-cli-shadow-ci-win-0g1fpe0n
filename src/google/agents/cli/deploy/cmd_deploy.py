@@ -14,6 +14,7 @@
 
 """agents-cli deploy command — deploy the agent."""
 
+import shlex
 import subprocess
 import sys
 
@@ -317,14 +318,13 @@ def cmd_deploy(
         if no_wait:
             args.append("--async")
 
+        cmd_str = shlex.join(str(a) for a in args)
         if dry_run:
-            click.echo(f"  Would run: {' '.join(str(a) for a in args)}")
+            click.echo(f"  Would run: {cmd_str}")
             return
-
-        # Stream stdout and stderr to terminal in real time, capturing stderr for error detection
-        cmd_str = " ".join(str(a) for a in args)
         click.secho(f"  ▸ {cmd_str}", fg="cyan", dim=True)
 
+        # Stream stdout and stderr to terminal in real time, capturing stderr for error detection
         process = subprocess.Popen(
             args, stdout=sys.stdout, stderr=subprocess.PIPE, text=True
         )

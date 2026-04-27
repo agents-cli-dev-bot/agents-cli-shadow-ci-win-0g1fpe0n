@@ -17,6 +17,7 @@
 import json
 import os
 import re
+import shlex
 import subprocess
 import time
 from dataclasses import dataclass
@@ -122,7 +123,7 @@ def create_github_connection(
         ]
 
         # Display the command being run
-        click.echo(f"\n🔄 Running command: {' '.join(cmd)}")
+        click.echo(f"\n🔄 Running command: {shlex.join(cmd)}")
 
         # Use Popen to get control over stdin
         # On Windows, gcloud.cmd requires shell=True
@@ -384,7 +385,7 @@ def run_command(
             shell = True
 
     # Format command for display
-    cmd_str = cmd if isinstance(cmd, str) else " ".join(cmd)
+    cmd_str = cmd if isinstance(cmd, str) else shlex.join(cmd)
     click.echo(f"\n🔄 Running command: {cmd_str}")
     if cwd:
         click.echo(f"📂 In directory: {cwd}")

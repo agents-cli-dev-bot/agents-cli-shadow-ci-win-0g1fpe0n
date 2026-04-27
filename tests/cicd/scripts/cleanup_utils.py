@@ -16,6 +16,7 @@
 
 import logging
 import os
+import shlex
 import subprocess
 import time
 
@@ -114,7 +115,7 @@ def run_gcloud_with_retry(
         RuntimeError: If all retries are exhausted
     """
     prefix = f"{tag} " if tag else ""
-    cmd_desc = " ".join(args[:4])  # e.g. "gcloud artifacts repositories delete"
+    cmd_desc = shlex.join(args[:4])  # e.g. "gcloud artifacts repositories delete"
 
     for attempt in range(max_retries + 1):
         try:

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -26,7 +27,7 @@ log = logging.getLogger(__name__)
 
 def _run(cmd: list[str], cwd: Path | None = None) -> None:
     """Run a command, log it, never raise."""
-    log.info("Running: %s (cwd=%s)", " ".join(cmd), cwd)
+    log.info("Running: %s (cwd=%s)", shlex.join(cmd), cwd)
     try:
         subprocess.run(cmd, cwd=cwd, check=False, text=True)
     except Exception as e:

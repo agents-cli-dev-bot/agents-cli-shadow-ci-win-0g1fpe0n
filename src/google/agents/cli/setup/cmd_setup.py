@@ -15,6 +15,7 @@
 """agents-cli setup command — install skills via npx skills CLI."""
 
 import random
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -89,8 +90,7 @@ def _run_npx_skills(args, spinner_msg):
     Raises:
         click.ClickException: If the npx process exits non-zero.
     """
-    cmd_str = " ".join(args)
-    click.secho(f"  \u25b8 {cmd_str}", fg="cyan", dim=True)
+    click.secho(f"  \u25b8 {shlex.join(args)}", fg="cyan", dim=True)
 
     summary_lines = []
     proc = subprocess.Popen(
@@ -243,7 +243,7 @@ def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
             )
         click.echo()
         click.echo("  Would install skills:")
-        click.secho(f"  \u25b8 {' '.join(args)}", fg="cyan", dim=True)
+        click.secho(f"  \u25b8 {shlex.join(args)}", fg="cyan", dim=True)
         click.echo(f"  Scope: {scope}")
         click.echo()
 
