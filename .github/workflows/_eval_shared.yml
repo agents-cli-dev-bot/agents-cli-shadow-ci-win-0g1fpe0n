@@ -130,10 +130,7 @@ jobs:
       # Version source of truth: agent-generator core/config.py
       - name: 'Install CLI tools (Gemini CLI, Claude Code, Codex)'
         run: |
-          npm install -g \
-            @google/gemini-cli@0.33.0 \
-            @anthropic-ai/claude-code@2.1.74 \
-            @openai/codex@0.114.0
+          npm install -g             @google/gemini-cli@0.33.0             @anthropic-ai/claude-code@2.1.74             @openai/codex@0.114.0
 
       - name: 'Install agent-benchmarks from Artifact Registry'
         run: |
@@ -170,7 +167,7 @@ jobs:
           echo "=== Filesystem: ~/.agents/skills (npx skills global store) ==="
           ls -la ~/.agents/skills 2>&1 || echo "(missing)"
           echo
-          echo "=== Gemini CLI: \`gemini skills list --all\` ==="
+          echo "=== Gemini CLI: $(gemini skills list --all) ==="
           gemini skills list --all 2>&1 || echo "(gemini skills list failed)"
 
       - name: 'Run benchmarks'

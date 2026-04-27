@@ -80,7 +80,7 @@ benchmark-runner \
 
 We use a hybrid model for tracking and reporting benchmark results:
 
-1.  **Full Reports (GitHub Issues)**: Detailed weekly reports are posted as **GitHub Issues** using the [Benchmark Report Template](../.github/ISSUE_TEMPLATE/benchmark_report.md).
+1.  **Full Reports (GitHub Issues)**: Detailed weekly reports are posted as **GitHub Issues** using the [Benchmark Report Template](./templates/benchmark_report.md).
 2.  **Trend Registry (Local JSONL)**: Metrics are appended to `benchmark_history.jsonl` for long-term trend analysis.
 
 ### Weekly Review Process

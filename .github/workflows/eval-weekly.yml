@@ -1,0 +1,148 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: 'Eval Weekly'
+
+on:
+  schedule:
+    # Thursdays at midnight UTC (Wednesday night/Thursday morning)
+    - cron: '0 0 * * 4'
+  workflow_dispatch:
+    inputs:
+      case_set:
+        description: "Case set to run"
+        type: string
+        default: "agents-cli-explicit"
+      generator_set:
+        description: "Generator set to run"
+        type: string
+        default: "agents-cli"
+
+jobs:
+  run-eval:
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    uses: ./.github/workflows/_eval_shared.yml
+    with:
+      case_set: ${{ github.event.inputs.case_set || 'agents-cli-explicit' }}
+      generator_set: ${{ github.event.inputs.generator_set || 'agents-cli' }}
+      concurrency: "5"
+      run_prefix: "weekly"
+      runner: "self-hosted"
+
+  analyze:
+    needs: run-eval
+    if: always()
+    runs-on: self-hosted
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+      issues: 'write'
+    env:
+      GOOGLE_CLOUD_PROJECT: 'agents-cli-test-cicd-u75kiv'
+    steps:
+      - uses: 'actions/checkout@v4'
+      
+      - name: 'Authenticate to GCP'
+        id: 'auth'
+        uses: 'google-github-actions/auth@v2'
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER || 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot' }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT || 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com' }}
+
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v2'
+
+      - name: 'Install uv'
+        uses: 'astral-sh/setup-uv@v6'
+
+      - name: 'Set up Python'
+        run: uv python install 3.11
+
+      - name: 'Install agents-cli from source'
+        run: |
+          set -euo pipefail
+          uv tool install --upgrade --prerelease allow .
+
+      - name: 'Install dependencies for Benchmark Analyst'
+        run: |
+          cd tools/benchmark_analyst
+          uv sync
+
+      - name: 'Download results from GCS'
+        env:
+          BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR || 'gs://adk-benchmark-runs' }}
+          CASE_SET: ${{ github.event.inputs.case_set || 'agents-cli-explicit' }}
+        run: |
+          # Re-calculate the run name using the same logic as _eval_shared.yml
+          RUN_NAME="weekly-pip-${GITHUB_RUN_NUMBER}-${CASE_SET}-$(echo "${GITHUB_SHA}" | cut -c1-7)"
+          
+          echo "Searching for results for ${RUN_NAME} in ${BENCHMARK_DATA_DIR}..."
+          
+          # The directory name has a timestamp prefix and case_set suffix.
+          # We use 'ls' to find the actual path on GCS.
+          FULL_PATH=$(gcloud storage ls "${BENCHMARK_DATA_DIR}/" | grep "${RUN_NAME}" | head -n 1)
+          
+          if [ -z "${FULL_PATH}" ]; then
+            echo "ERROR: Could not find results directory for ${RUN_NAME} in ${BENCHMARK_DATA_DIR}"
+            echo "Available directories (first 10):"
+            gcloud storage ls "${BENCHMARK_DATA_DIR}/" | head -n 10
+            exit 1
+          fi
+          
+          echo "Found directory: ${FULL_PATH}"
+          
+          # Download files, handling potential .gz compression
+          for file in "results_summary.json" "run_metadata.json"; do
+            if gcloud storage ls "${FULL_PATH}${file}.gz" >/dev/null 2>&1; then
+              echo "Downloading ${file}.gz..."
+              gcloud storage cp "${FULL_PATH}${file}.gz" .
+              gunzip -f "${file}.gz"
+            else
+              echo "Downloading ${file}..."
+              gcloud storage cp "${FULL_PATH}${file}" .
+            fi
+          done
+
+      - name: 'AI Analysis'
+        id: 'generate-report'
+        env:
+          GOOGLE_GENAI_USE_VERTEXAI: 'true'
+          GOOGLE_CLOUD_LOCATION: 'us-east1'
+        run: |
+          # Update registry (using the script directly for the machine-readable side)
+          uv run python evals/analyze_results.py results_summary.json run_metadata.json --registry
+          
+          # Use the Benchmark Analyst agent to generate the qualitative markdown report
+          cd tools/benchmark_analyst
+          agents-cli run "Generate the weekly report for run results in ../../results_summary.json and ../../run_metadata.json" > ../../report_body.md
+          
+          TITLE="[Benchmark] Weekly Report - $(date +'%Y-%m-%d')"
+          echo "REPORT_TITLE=${TITLE}" >> "$GITHUB_ENV"
+
+      - name: 'Set GH_HOST for GitHub CLI'
+        run: |
+          SERVER_URL="${{ github.server_url }}"
+          HOST_ONLY="${SERVER_URL#https://}"
+          echo "GH_HOST=${HOST_ONLY#http://}" >> "${GITHUB_ENV}"
+
+      - name: 'Create GitHub Issue'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ENTERPRISE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "${{ env.REPORT_TITLE }}" \
+            --body-file report_body.md

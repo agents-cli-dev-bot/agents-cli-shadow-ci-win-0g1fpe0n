@@ -36,8 +36,8 @@ def analyze(summary_path='results_summary.json', metadata_path='run_metadata.jso
     explicit_passes = [d for d in explicit_runs if d['status'] == 'pass']
     implicit_passes = [d for d in implicit_runs if d['status'] == 'pass']
 
-    explicit_pass_rate = (len(explicit_passes) / len(explicit_runs)) * 100 if explicit_runs else 0
-    implicit_pass_rate = (len(implicit_passes) / len(implicit_runs)) * 100 if implicit_runs else 0
+    explicit_pass_rate = f"{(len(explicit_passes) / len(explicit_runs)) * 100:.1f}%" if explicit_runs else "N/A"
+    implicit_pass_rate = f"{(len(implicit_passes) / len(implicit_runs)) * 100:.1f}%" if implicit_runs else "N/A"
 
     # Consistency
     case_ids = set(d['id'] for d in data)
@@ -138,8 +138,8 @@ def analyze(summary_path='results_summary.json', metadata_path='run_metadata.jso
     results = {
         'total_runs': total_runs,
         'pass_rate': f"{pass_rate:.1f}%",
-        'explicit_pass_rate': f"{explicit_pass_rate:.1f}%",
-        'implicit_pass_rate': f"{implicit_pass_rate:.1f}%",
+        'explicit_pass_rate': explicit_pass_rate,
+        'implicit_pass_rate': implicit_pass_rate,
         'consistently_passing': consistently_passing,
         'consistently_failing': consistently_failing,
         'generators': generators,
@@ -168,17 +168,114 @@ def update_registry(results, registry_path='evals/benchmark_history.jsonl'):
         f.write(json.dumps(entry) + '\n')
     print(f"Updated registry: {registry_path}")
 
+def generate_markdown(results, registry_path='evals/benchmark_history.jsonl', template_path='evals/templates/benchmark_report.md'):
+    if not os.path.exists(template_path):
+        return f"Error: Template {template_path} not found."
+
+    with open(template_path, 'r') as f:
+        template = f.read()
+
+    # Strip YAML frontmatter
+    if template.startswith('---'):
+        parts = template.split('---', 2)
+        if len(parts) > 2:
+            template = parts[2].strip()
+
+    history = []
+    if os.path.exists(registry_path):
+        with open(registry_path, 'r') as f:
+            for line in f:
+                history.append(json.loads(line))
+    
+    baseline = None
+    for entry in reversed(history):
+        if entry['case_set'] == results['case_set'] and entry['run_id'] != results['run_id']:
+            baseline = entry
+            break
+
+    def get_trend_arrow(current, prev):
+        try:
+            c = float(current.strip('%'))
+            p = float(prev.strip('%'))
+            if c > p: return "⬆️"
+            if c < p: return "🔻"
+            return "➡️"
+        except: return "➡️"
+
+    # Command status tables
+    rows1 = []
+    rows2 = []
+    all_cmds = sorted(results['commands_stats'].keys())
+    for cmd in all_cmds:
+        stats = results['commands_stats'][cmd]
+        def fmt_recall(key):
+            s = stats.get(key, {})
+            if not s.get('required'): return "N/A"
+            return f"{(s['executed']/s['required'])*100:.1f}%"
+        def fmt_effect(key):
+            s = stats.get(key, {})
+            if not s.get('executed'): return "N/A"
+            return f"{(s['judge_pass']/s['executed'])*100:.1f}%"
+        rows1.append(f"| `{cmd}` | {fmt_recall('Claude (Imp)')} | {fmt_recall('Claude (Exp)')} | {fmt_recall('Gemini (Imp)')} | {fmt_recall('Gemini (Exp)')} | N/A |")
+        rows2.append(f"| `{cmd}` | {fmt_effect('Claude (Imp)')} | {fmt_effect('Claude (Exp)')} | {fmt_effect('Gemini (Imp)')} | {fmt_effect('Gemini (Exp)')} | N/A |")
+
+    # Per-generator formatting
+    def fmt_gen(name_pattern):
+        for gen, stats in results['generators'].items():
+            if name_pattern.lower() in gen.lower():
+                return f"{stats['pass']}/{stats['total']} ({ (stats['pass']/stats['total'])*100:.1f}%) | {stats['explicit_pass']}/{stats['explicit_total']} ({ (stats['explicit_pass']/stats['explicit_total'])*100:.1f}%) | {stats['implicit_pass']}/{stats['implicit_total']} ({ (stats['implicit_pass']/stats['implicit_total'])*100:.1f}%)"
+        return "N/A | N/A | N/A"
+
+    replacements = {
+        "[[REPORT_DATE]]": results['date'],
+        "[[RUN_ID]]": results['run_id'],
+        "[[BASELINE_ID]]": baseline['run_id'] if baseline else "N/A",
+        "[[CASE_SET]]": results['case_set'],
+        "[[GENERATOR_SET]]": results['generator_set'],
+        "[[OVERALL_PASS_RATE]]": results['pass_rate'],
+        "[[EXPLICIT_PASS_RATE]]": results['explicit_pass_rate'],
+        "[[IMPLICIT_PASS_RATE]]": results['implicit_pass_rate'],
+        "[[CONSISTENTLY_PASSING_COUNT]]": str(results['consistently_passing']),
+        "[[CONSISTENTLY_FAILING_COUNT]]": str(results['consistently_failing']),
+        "[[BASELINE_PASS_RATE]]": baseline['overall_pass_rate'] if baseline else "N/A",
+        "[[OVERALL_TREND_ICON]]": get_trend_arrow(results['pass_rate'], baseline['overall_pass_rate']) if baseline else "➡️",
+        "[[TOTAL_EVALUATIONS]]": str(results['total_runs']),
+        "[[BASELINE_EXPLICIT_RATE]]": baseline['explicit_pass_rate'] if baseline else "N/A",
+        "[[EXPLICIT_TREND_ICON]]": get_trend_arrow(results['explicit_pass_rate'], baseline['explicit_pass_rate']) if baseline else "➡️",
+        "[[BASELINE_IMPLICIT_RATE]]": baseline['implicit_pass_rate'] if baseline else "N/A",
+        "[[IMPLICIT_TREND_ICON]]": get_trend_arrow(results['implicit_pass_rate'], baseline['implicit_pass_rate']) if baseline else "➡️",
+        "[[BASELINE_CONSISTENTLY_PASSING_COUNT]]": str(baseline['consistently_passing_count']) if baseline else "N/A",
+        "[[BASELINE_CONSISTENTLY_FAILING_COUNT]]": str(baseline['consistently_failing_count']) if baseline else "N/A",
+        "[[EXECUTIVE_SUMMARY]]": f"Automated data summary for run `{results['run_id']}`.",
+        "[[GEN_CLAUDE_OVERALL]]": fmt_gen('claude').split('|')[0].strip(),
+        "[[GEN_CLAUDE_EXPLICIT]]": fmt_gen('claude').split('|')[1].strip(),
+        "[[GEN_CLAUDE_IMPLICIT]]": fmt_gen('claude').split('|')[2].strip(),
+        "[[GEN_GEMINI_OVERALL]]": fmt_gen('gemini').split('|')[0].strip(),
+        "[[GEN_GEMINI_EXPLICIT]]": fmt_gen('gemini').split('|')[1].strip(),
+        "[[GEN_GEMINI_IMPLICIT]]": fmt_gen('gemini').split('|')[2].strip(),
+        "[[COMMAND_TABLE_1]]": "\n".join(rows1),
+        "[[COMMAND_TABLE_2]]": "\n".join(rows2),
+    }
+
+    for key, val in replacements.items():
+        template = template.replace(key, val)
+
+    return template
+
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument('summary', nargs='?', default='results_summary.json')
     parser.add_argument('metadata', nargs='?', default='run_metadata.json')
     parser.add_argument('--registry', action='store_true', help='Update benchmark_history.jsonl')
+    parser.add_argument('--markdown', action='store_true', help='Output filled-in markdown report')
     args = parser.parse_args()
 
     res = analyze(args.summary, args.metadata)
     if res:
         if args.registry:
             update_registry(res)
-        else:
+        if args.markdown:
+            print(generate_markdown(res))
+        if not args.registry and not args.markdown:
             print(json.dumps(res, indent=2))
