@@ -518,6 +518,7 @@ def create_or_update_secret(secret_id: str, secret_value: str, project_id: str) 
     jitter=backoff.full_jitter,
 )
 def setup_cicd(
+    *,
     dev_project: str | None,
     staging_project: str | None,
     prod_project: str | None,

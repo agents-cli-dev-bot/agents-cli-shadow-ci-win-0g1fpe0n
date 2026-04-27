@@ -89,6 +89,7 @@ class Simulant:
         goal: str,
         considerations: list[str],
         target_output: str,
+        *,
         timeout: int = 120,
         turn_number: int = 1,
         conversation_history: list | None = None,

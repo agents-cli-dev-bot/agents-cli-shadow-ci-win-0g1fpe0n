@@ -24,6 +24,7 @@ import click
 
 def run(
     args: list[str],
+    *,
     cwd: str | None = None,
     env: dict | None = None,
     capture: bool = False,

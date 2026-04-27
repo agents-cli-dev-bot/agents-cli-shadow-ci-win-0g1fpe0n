@@ -364,6 +364,7 @@ def require_apis_enabled(project_id: str, apis: list[str]) -> None:
 )
 def run_command(
     cmd: list[str] | str,
+    *,
     check: bool = True,
     cwd: Path | None = None,
     capture_output: bool = False,

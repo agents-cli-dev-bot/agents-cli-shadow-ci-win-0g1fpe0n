@@ -132,6 +132,7 @@ def check_agent_runtime_operation(*args, **kwargs):
 )
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
 def cmd_deploy(
+    *,
     project,
     region,
     secrets,
@@ -357,7 +358,14 @@ def cmd_deploy(
     elif cfg.deployment_target == "gke":
         if no_wait:
             raise click.ClickException("--no-wait is not supported for GKE deployments.")
-        _deploy_gke(cfg, project, region, image, cluster_name, dry_run)
+        _deploy_gke(
+            cfg=cfg,
+            project=project,
+            region=region,
+            image=image,
+            cluster_name=cluster_name,
+            dry_run=dry_run,
+        )
 
     else:
         raise click.ClickException(
@@ -486,7 +494,7 @@ def _try_resolve_gcp_project() -> str | None:
     return None
 
 
-def _deploy_gke(cfg, project, region, image, cluster_name, dry_run):
+def _deploy_gke(*, cfg, project, region, image, cluster_name, dry_run):
     """GKE deployment: single linear flow with conditional steps.
 
     When ``image`` is provided (CI/CD mode), skips terraform and docker build.

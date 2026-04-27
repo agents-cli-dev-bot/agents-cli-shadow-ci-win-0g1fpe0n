@@ -2368,7 +2368,7 @@ class TestCustomizeSmartMerge:
             mock_smart_merge.assert_called_once()
             # Verify smart-merge was called with the customize overrides
             call_args = mock_smart_merge.call_args
-            assert call_args[0][2] == {"deployment_target": "cloud_run"}
+            assert call_args.kwargs["cli_overrides"] == {"deployment_target": "cloud_run"}
 
     @patch("google.agents.cli.scaffold.commands.enhance._run_smart_merge")
     @patch("google.agents.cli.scaffold.commands.enhance._prompt_customize_overrides")
@@ -2412,7 +2412,7 @@ class TestCustomizeSmartMerge:
             mock_smart_merge.assert_called_once()
             # Smart-merge called with None overrides (no changes)
             call_args = mock_smart_merge.call_args
-            assert call_args[0][2] is None
+            assert call_args.kwargs["cli_overrides"] is None
 
     @patch("google.agents.cli.scaffold.commands.enhance._run_smart_merge")
     @patch("google.agents.cli.scaffold.commands.enhance._prompt_customize_overrides")
@@ -2602,7 +2602,7 @@ class TestCustomizeSmartMerge:
             mock_smart_merge.assert_called_once()
             # Verify dry_run was passed through to smart-merge
             call_args = mock_smart_merge.call_args
-            assert call_args[0][4] is True  # dry_run parameter
+            assert call_args.kwargs["dry_run"] is True  # dry_run parameter
 
     def test_dry_run_auto_approve_no_overrides_with_metadata_shows_error(
         self,

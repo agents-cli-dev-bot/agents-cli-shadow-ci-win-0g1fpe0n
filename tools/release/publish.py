@@ -217,7 +217,7 @@ def setup_workspace(prefix: str = "agents-cli-release-"):
 # ── Full release (wheel + skills + docs) ──
 
 
-def release_all(internal_dir, external_dir, workspace, version, testpypi, dryrun):
+def release_all(internal_dir, external_dir, workspace, version, testpypi, *, dryrun):
     tag_name = f"v{version}"
     branch_name = f"release/v{version}"
 

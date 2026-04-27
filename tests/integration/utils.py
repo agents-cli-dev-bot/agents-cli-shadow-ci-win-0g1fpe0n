@@ -28,6 +28,7 @@ def run_command(
     cmd: list[str],
     cwd: pathlib.Path | None,
     message: str,
+    *,
     stream_output: bool = True,
     env: dict | None = None,
     capture: bool = False,

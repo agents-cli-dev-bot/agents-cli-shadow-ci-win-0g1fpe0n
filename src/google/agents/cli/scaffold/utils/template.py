@@ -1062,6 +1062,7 @@ app = App(root_agent=root_agent, name="{agent_directory}")
 
 
 def process_template(
+    *,
     agent_name: str,
     template_dir: pathlib.Path,
     project_name: str,

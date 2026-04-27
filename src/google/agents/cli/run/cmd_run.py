@@ -232,6 +232,7 @@ def _build_remote_headers(
 )
 def cmd_run(
     message: str,
+    *,
     url: str | None,
     mode: str | None,
     app_name: str | None,
@@ -547,6 +548,7 @@ def _query_agent_runtime_sse(
 
 
 def _query_a2a(
+    *,
     card_url: str,
     parts: list[Part],
     headers: dict,

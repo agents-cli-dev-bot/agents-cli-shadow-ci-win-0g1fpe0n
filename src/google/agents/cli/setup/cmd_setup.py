@@ -184,7 +184,7 @@ def _run_npx_skills(args, spinner_msg):
     default=None,
     help="Skills source: local path, GitHub owner/repo, or URL. Overrides the bundled skills.",
 )
-def cmd_setup(workspace, skip_auth, dry_run, dev, interactive, skills_source):
+def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source):
     """Install agents-cli and skills to detected coding agents.
 
     Installs the agents-cli tool (via uv tool install) and detects

@@ -100,8 +100,16 @@ select = [
     "UP",  # pyupgrade
     "RUF", # ruff specific rules
     "PLW1514", # unspecified-encoding (require encoding in open calls)
+    "PLR0917", # too-many-positional-arguments
 ]
 ignore = ["E501", "C901", "RUF001", "UP036", "RUF067", "RUF069"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["PLR0917"]
+
+[tool.ruff.lint.pylint]
+max-positional-args = 5
+
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "frontend"]
