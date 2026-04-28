@@ -14,7 +14,10 @@
 
 """Tests for the ``agents-cli run`` command."""
 
+import base64
+import json
 import os
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -242,3 +245,99 @@ class TestRunCommand:
         assert result.exit_code != 0
         assert "--mode is required" in result.output
         assert "pyproject" not in result.output.lower()
+
+
+# A 1x1 transparent PNG, the smallest valid PNG payload. Used as the inline
+# artifact body in artifact-saving tests so we exercise the URL-safe base64
+# decode path with real bytes.
+_TINY_PNG_BYTES = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xfc\xff"
+    b"\xff?\x03\x00\x05\xfe\x02\xfe\xa3\xf6\x9b\x9b\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+
+def _sse_event(parts: list[dict], author: str = "root_agent") -> str:
+    """Build a single ``data: {...}`` SSE line for the given content parts."""
+    payload = {"content": {"parts": parts, "role": "model"}, "author": author}
+    return f"data: {json.dumps(payload)}"
+
+
+def _mock_run_sse(sse_lines: list[str]) -> MagicMock:
+    """Build a ``requests.post`` side effect that handles the two calls
+    ``_query_adk_sse`` makes: session-create (returns JSON) and run_sse
+    (returns a streaming response yielding *sse_lines*).
+    """
+    session_resp = MagicMock(ok=True, status_code=200)
+    session_resp.json.return_value = {"id": "test-session-id"}
+
+    stream_resp = MagicMock(ok=True, status_code=200)
+    stream_resp.iter_lines.return_value = iter(sse_lines)
+    stream_resp.__enter__ = lambda self: self
+    stream_resp.__exit__ = lambda self, *a: None
+
+    def post_side_effect(url, *args, **kwargs):
+        if url.endswith("/run_sse"):
+            return stream_resp
+        return session_resp
+
+    return MagicMock(side_effect=post_side_effect)
+
+
+class TestRunArtifactSaving:
+    """End-to-end tests for inline artifact handling in ``agents-cli run``.
+
+    These exercise the public ``run`` Click command — mocking only the HTTP
+    boundary (``requests.post``) so the real SSE parsing, base64 decoding,
+    and on-disk artifact writing run inside the test.
+    """
+
+    def _invoke_with_sse(self, sse_lines: list[str]):
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run.read_project_config",
+                return_value=_mock_project_config(),
+            ),
+            patch("google.agents.cli.run.cmd_run.ensure_server", return_value=18080),
+            patch(
+                "google.agents.cli.run.cmd_run.requests.post",
+                _mock_run_sse(sse_lines),
+            ),
+        ):
+            return CliRunner().invoke(main, ["run", "Generate an image"])
+
+    def test_inline_image_saves_to_project_artifacts_dir(self, fs):
+        """A single inline image should be saved under
+        ``.google-agents-cli/artifacts/`` and listed in the footer."""
+        b64 = base64.urlsafe_b64encode(_TINY_PNG_BYTES).decode()
+        result = self._invoke_with_sse(
+            [_sse_event([{"inlineData": {"mimeType": "image/png", "data": b64}}])]
+        )
+        assert result.exit_code == 0, result.output
+        assert "Artifacts:" in result.output
+
+        # Exactly one .png artifact, in the expected directory, with our bytes.
+        artifacts_dir = Path(".google-agents-cli/artifacts")
+        pngs = list(artifacts_dir.glob("*.png"))
+        assert len(pngs) == 1
+        assert pngs[0].read_bytes() == _TINY_PNG_BYTES
+        # Path printed in footer should match the file we found.
+        assert str(pngs[0]) in result.output
+
+    def test_corrupt_base64_warns_and_continues(self, fs):
+        """Undecodable inline data should print a warning, save no file, and
+        leave the CLI exit code at 0 (the run as a whole still succeeded)."""
+        result = self._invoke_with_sse(
+            [
+                _sse_event(
+                    [{"inlineData": {"mimeType": "image/png", "data": "not!base64@@"}}]
+                )
+            ]
+        )
+        assert result.exit_code == 0, result.output
+        assert "Warning: could not decode inline image/png artifact" in result.output
+        # No file written, no footer printed.
+        artifacts_dir = Path(".google-agents-cli/artifacts")
+        if artifacts_dir.exists():
+            assert list(artifacts_dir.iterdir()) == []
+        assert "Artifacts:" not in result.output
