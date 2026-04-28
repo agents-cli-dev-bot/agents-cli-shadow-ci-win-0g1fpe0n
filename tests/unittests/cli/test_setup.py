@@ -290,6 +290,64 @@ class TestSetupCallsNpxSkills:
         assert source_arg.endswith("my-skills")
 
 
+class TestSetupLegacySkillDetection:
+    """Tests for legacy ADK skill detection in setup."""
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.run")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_setup_warns_on_legacy_skills(self, mock_run, mock_popen, mock_sub_run):
+        """Test that setup warns when legacy ADK skills are found."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+
+        # Mock the raw subprocess.run call in cmd_setup for npx skills list
+        mock_sub_proc = MagicMock(returncode=0)
+        mock_sub_proc.stdout = """[
+            {"name": "adk-cheatsheet", "path": "/some/path"},
+            {"name": "google-agents-cli-workflow", "path": "/another/path"}
+        ]"""
+        mock_sub_run.return_value = mock_sub_proc
+
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+
+        assert result.exit_code == 0
+        assert (
+            "⚠️  Warning: Found legacy ADK skills installed: adk-cheatsheet"
+            in result.output
+        )
+        assert "These may conflict with the new `agents-cli` skills" in result.output
+        assert "npx skills remove adk-cheatsheet" in result.output
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.run")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_setup_no_warning_when_no_legacy_skills(
+        self, mock_run, mock_popen, mock_sub_run
+    ):
+        """Test that setup does not warn when no legacy skills are found."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+
+        # Mock to return no legacy skills
+        mock_sub_proc = MagicMock(returncode=0)
+        mock_sub_proc.stdout = """[
+            {"name": "google-agents-cli-workflow", "path": "/another/path"}
+        ]"""
+        mock_sub_run.return_value = mock_sub_proc
+
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth"])
+
+        assert result.exit_code == 0
+        assert "⚠️  Warning: Found legacy ADK skills" not in result.output
+
+
 class TestSetupDryRun:
     """Tests for --dry-run flag."""
 
@@ -351,11 +409,15 @@ class TestSetupDryRun:
 class TestSetupDev:
     """Tests for --dev flag."""
 
+    @patch("google.agents.cli._skills_check.get_installed_skills")
     @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
-    def test_dev_installs_editable_from_source(self, mock_run, mock_popen, mock_root):
+    def test_dev_installs_editable_from_source(
+        self, mock_run, mock_popen, mock_root, mock_get_skills
+    ):
         """--dev uses editable install when running from a source checkout."""
+        mock_get_skills.return_value = []  # Return empty list to avoid conflicts
         mock_root.return_value = Path("/fake/agents-cli")
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
@@ -364,15 +426,10 @@ class TestSetupDev:
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
-        call_args = mock_run.call_args[0][0]
-        assert call_args == [
-            "uv",
-            "tool",
-            "install",
-            "--force",
-            "--editable",
-            "/fake/agents-cli",
-        ]
+
+        calls = [c[0][0] for c in mock_run.call_args_list]
+        uv_cmd = ["uv", "tool", "install", "--force", "--editable", "/fake/agents-cli"]
+        assert uv_cmd in calls
 
     @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     def test_dev_errors_when_not_in_repo_root(self, mock_root):

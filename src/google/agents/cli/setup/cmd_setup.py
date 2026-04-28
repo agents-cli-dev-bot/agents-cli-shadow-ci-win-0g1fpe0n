@@ -144,6 +144,59 @@ def _run_npx_skills(args, spinner_msg):
     return summary_lines
 
 
+def _check_legacy_skills():
+    """Check for legacy ADK skills and warn the user if found."""
+    # ── Legacy Skills Detection ──
+    try:
+        import json
+        import logging
+        import subprocess
+
+        # Run raw command to get all skills without filtering
+        result = subprocess.run(
+            ["npx", "-y", "skills", "list", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if result.returncode == 0:
+            installed_skills = json.loads(result.stdout)
+            legacy_skills = {
+                "adk-cheatsheet",
+                "adk-deploy-guide",
+                "adk-dev-guide",
+                "adk-eval-guide",
+                "adk-observability-guide",
+                "adk-scaffold",
+            }
+
+            found_legacy = []
+            for skill in installed_skills:
+                name = skill.get("name")
+                if name in legacy_skills:
+                    found_legacy.append(name)
+
+            if found_legacy:
+                click.secho(
+                    f"\n⚠️  Warning: Found legacy ADK skills installed: {', '.join(found_legacy)}",
+                    fg="yellow",
+                )
+                click.secho(
+                    "     These may conflict with the new `agents-cli` skills.",
+                    fg="yellow",
+                )
+                click.secho(
+                    "     We suggest you uninstall them to avoid confusion, e.g.:",
+                    dim=True,
+                )
+                for name in found_legacy:
+                    click.secho(f"     npx skills remove {name}", dim=True)
+                click.echo()
+    except Exception as e:
+        # Don't fail the setup if the check fails
+        logging.warning("Could not check for legacy skills: %s", e)
+
+
 @click.command("setup")
 @click.option(
     "--workspace",
@@ -343,6 +396,10 @@ def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source)
     _print_section(step, "Skills Installation")
     step += 1
     click.echo()
+
+    # ── Legacy Skills Detection ──
+    _check_legacy_skills()
+
     summary_lines = _run_npx_skills(args, "Installing skills")
 
     # ── Summary ──
