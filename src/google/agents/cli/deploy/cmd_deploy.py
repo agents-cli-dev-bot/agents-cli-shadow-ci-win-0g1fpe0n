@@ -26,9 +26,9 @@ from google.agents.cli._project import (
     check_cli_version,
     read_project_config,
     require_deployment_target,
-    require_tool,
 )
 from google.agents.cli._runner import run
+from google.agents.cli._tools import require_tool
 from google.agents.cli.deploy._utils import parse_key_value_pairs
 
 

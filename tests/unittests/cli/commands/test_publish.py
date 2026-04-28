@@ -407,7 +407,8 @@ class TestGetProjectNumber:
             capture_output=True,
             text=True,
             timeout=None,
-            shell=False,
+            encoding="utf-8",
+            errors="replace",
         )
 
     @patch("google.agents.cli.scaffold.utils.command.subprocess.run")

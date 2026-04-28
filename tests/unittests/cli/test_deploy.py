@@ -41,6 +41,18 @@ from google.agents.cli.main import main
 
 
 @pytest.fixture(autouse=True)
+def mock_console_width():
+    """Force Rich console to have a large width in tests to avoid truncation."""
+    from rich.console import Console
+
+    with patch(
+        "rich.console.Console",
+        return_value=Console(width=200),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
 def setup_project_root(fs):
     fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
     fs.create_dir("app")

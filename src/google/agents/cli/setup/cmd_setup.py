@@ -21,9 +21,9 @@ from pathlib import Path
 
 import click
 
-from google.agents.cli._project import get_npx_path
 from google.agents.cli._runner import run
 from google.agents.cli._skills_check import SKILLS_NPX_PACKAGE
+from google.agents.cli._tools import get_npx_path
 
 _MOTTOS = [
     "Give your coding agent the power to build ADK projects.",

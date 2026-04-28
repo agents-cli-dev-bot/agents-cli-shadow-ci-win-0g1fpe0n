@@ -232,7 +232,7 @@ class TestCreateCommand:
         assert result.exit_code == 0
         # The error message should be in the output
         assert "Error: Project directory" in result.output
-        assert "already exists" in result.output
+        assert "already exists" in " ".join(result.output.split())
 
     @pytest.mark.usefixtures(
         "mock_verify_credentials_and_vertex",
@@ -282,7 +282,8 @@ class TestCreateCommand:
             capture_output=False,
             text=True,
             timeout=None,
-            shell=False,
+            encoding="utf-8",
+            errors="replace",
         )
 
     def test_create_with_missing_agent_name(self) -> None:

@@ -117,7 +117,7 @@ class TestFindInstalledSkills:
         )
         with (
             patch(
-                "google.agents.cli._project.get_npx_path",
+                "google.agents.cli._tools.get_npx_path",
                 return_value="npx",
             ),
             patch(

@@ -19,6 +19,7 @@ from unittest.mock import MagicMock, patch
 
 from click.testing import CliRunner
 
+from google.agents.cli._tools import ToolNotFoundError
 from google.agents.cli.auth import (
     is_authenticated,
 )
@@ -125,7 +126,9 @@ class TestRunAuthStep:
                     (mock_creds, "my-project"),
                 ],
             ),
-            patch("shutil.which", return_value="/usr/bin/gcloud"),
+            patch(
+                "google.agents.cli.auth.get_gcloud_path", return_value="/usr/bin/gcloud"
+            ),
             patch("subprocess.run") as mock_run,
             patch(
                 "google.agents.cli.auth._get_gcloud_account",
@@ -165,6 +168,47 @@ class TestRunAuthStep:
             runner = CliRunner()
             result = runner.invoke(main, ["login", "--interactive"], input="3\n")
             assert "Skipped" in result.output
+
+    def test_adc_flow_timeout(self):
+        import subprocess
+
+        import google.auth.exceptions
+
+        with (
+            patch(
+                "google.auth.default",
+                side_effect=google.auth.exceptions.DefaultCredentialsError,
+            ),
+            patch(
+                "google.agents.cli.auth.get_gcloud_path", return_value="/usr/bin/gcloud"
+            ),
+            patch(
+                "subprocess.run",
+                side_effect=subprocess.TimeoutExpired(cmd=["gcloud"], timeout=120),
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["login", "--interactive"], input="1\ny\n")
+            assert result.exit_code == 0
+            assert "Authentication timed out" in result.output
+
+    def test_adc_flow_click_exception(self):
+        import google.auth.exceptions
+
+        with (
+            patch(
+                "google.auth.default",
+                side_effect=google.auth.exceptions.DefaultCredentialsError,
+            ),
+            patch(
+                "google.agents.cli.auth.get_gcloud_path",
+                side_effect=ToolNotFoundError("gcloud not found"),
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["login", "--interactive"], input="1\n")
+            assert result.exit_code == 0
+            assert "The Google Cloud CLI (gcloud) is not installed." in result.output
 
 
 class TestCommandRegistration:

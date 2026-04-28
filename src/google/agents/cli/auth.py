@@ -26,11 +26,12 @@ export and persist the environment variable themselves.
 
 import enum
 import os
-import shutil
 import subprocess
 import webbrowser
 
 import click
+
+from google.agents.cli._tools import ToolNotFoundError, get_gcloud_path
 
 
 class AuthType(enum.Enum):
@@ -100,7 +101,9 @@ def _setup_google_cloud_adc():
     click.echo()
 
     # Check if gcloud is installed
-    if not shutil.which("gcloud"):
+    try:
+        gcloud_path = get_gcloud_path()
+    except ToolNotFoundError:
         click.echo("  The Google Cloud CLI (gcloud) is not installed.")
         click.echo()
         click.echo("  To install it:")
@@ -145,7 +148,7 @@ def _setup_google_cloud_adc():
 
     try:
         result = subprocess.run(
-            ["gcloud", "auth", "application-default", "login"],
+            [gcloud_path, "auth", "application-default", "login"],
             timeout=120,
         )
         if result.returncode != 0:

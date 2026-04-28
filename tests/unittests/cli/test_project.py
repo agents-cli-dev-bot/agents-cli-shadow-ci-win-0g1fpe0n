@@ -30,7 +30,6 @@ from google.agents.cli._project import (
     require_a2a_project,
     require_agent_directory,
     require_deployment_target,
-    require_tool,
 )
 
 
@@ -181,89 +180,6 @@ class TestRequireA2aProject:
         cfg = ProjectConfig(is_a2a=False)
         with pytest.raises(click.ClickException):
             require_a2a_project(cfg)
-
-
-class TestRequireTool:
-    def test_passes_for_installed_tool(self):
-        require_tool("python3")  # should not raise
-
-    def test_fails_for_missing_tool(self):
-        with pytest.raises(click.ClickException):
-            require_tool("definitely_not_a_real_tool_12345")
-
-    def test_caches_resolved_path(self):
-        from unittest.mock import patch
-
-        from google.agents.cli._project import _tool_paths
-
-        # Clear cache to ensure clean state for this test
-        _tool_paths.clear()
-
-        # Mock shutil.which to return a fake path
-        with patch(
-            "google.agents.cli._project.shutil.which", return_value="/path/to/mock_tool"
-        ) as mock_which:
-            # First call should call shutil.which
-            path1 = require_tool("mock_tool")
-            assert path1 == "/path/to/mock_tool"
-            assert mock_which.call_count == 1
-
-            # Second call should use cache and NOT call shutil.which
-            path2 = require_tool("mock_tool")
-            assert path2 == "/path/to/mock_tool"
-            assert mock_which.call_count == 1
-
-
-class TestGetNpxPath:
-    def test_get_npx_path(self):
-        from unittest.mock import patch
-
-        from google.agents.cli._project import _tool_paths, get_npx_path
-
-        _tool_paths.clear()
-        with patch(
-            "google.agents.cli._project.shutil.which", return_value="/path/to/npx"
-        ):
-            assert get_npx_path() == "/path/to/npx"
-
-    def test_get_npx_path_fails_when_missing(self):
-        from unittest.mock import patch
-
-        import click
-
-        from google.agents.cli._project import _tool_paths, get_npx_path
-
-        _tool_paths.clear()
-        with patch("google.agents.cli._project.shutil.which", return_value=None):
-            with pytest.raises(click.ClickException) as exc_info:
-                get_npx_path()
-            assert "Install Node.js" in str(exc_info.value)
-
-
-class TestGetNpmPath:
-    def test_get_npm_path(self):
-        from unittest.mock import patch
-
-        from google.agents.cli._project import _tool_paths, get_npm_path
-
-        _tool_paths.clear()
-        with patch(
-            "google.agents.cli._project.shutil.which", return_value="/path/to/npm"
-        ):
-            assert get_npm_path() == "/path/to/npm"
-
-    def test_get_npm_path_fails_when_missing(self):
-        from unittest.mock import patch
-
-        import click
-
-        from google.agents.cli._project import _tool_paths, get_npm_path
-
-        _tool_paths.clear()
-        with patch("google.agents.cli._project.shutil.which", return_value=None):
-            with pytest.raises(click.ClickException) as exc_info:
-                get_npm_path()
-            assert "Install Node.js" in str(exc_info.value)
 
 
 class TestFindProjectRoot:
