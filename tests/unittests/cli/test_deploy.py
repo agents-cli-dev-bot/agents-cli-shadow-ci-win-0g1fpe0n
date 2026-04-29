@@ -33,10 +33,6 @@ from google.agents.cli.deploy.agent_runtime import (
     _generate_requirements_file,
     _introspect_agent_via_subprocess,
 )
-from google.agents.cli.deploy.cmd_deploy import (
-    _extract_labels,
-    _validate_gcloud_extra_args,
-)
 from google.agents.cli.main import main
 
 
@@ -293,84 +289,6 @@ class TestDeployCommand:
         assert result.exit_code != 0
         assert "No such command" in result.output
 
-    def test_deploy_cloud_run_extra_args_passthrough(self):
-        """Verify unknown gcloud args are appended to the command."""
-        cfg = ProjectConfig(
-            deployment_target="cloud_run",
-            project_name="test-agent",
-        )
-        mock_result = MagicMock(returncode=0)
-        mock_result.stderr.read.return_value = ""
-        with (
-            patch(
-                "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
-                return_value=mock_result,
-            ) as mock_run,
-            patch(
-                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
-                side_effect=subprocess.CalledProcessError(1, "gcloud"),
-            ),
-            patch(
-                "google.agents.cli.deploy.cmd_deploy.read_project_config",
-                return_value=cfg,
-            ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
-        ):
-            runner = CliRunner()
-            runner.invoke(
-                main,
-                [
-                    "deploy",
-                    "--no-confirm-project",
-                    "--",
-                    "--no-cpu-boost",
-                    "--timeout=600",
-                ],
-            )
-            call_args = mock_run.call_args[0][0]
-            assert "--no-cpu-boost" in call_args
-            assert "--timeout=600" in call_args
-
-    def test_deploy_cloud_run_conflict_raises(self):
-        """Verify --source in extra args raises ClickException."""
-        with pytest.raises(click.ClickException, match="'--source'"):
-            _validate_gcloud_extra_args(
-                ["--source=.", "--foo"], {"--source", "--project"}
-            )
-
-    def test_deploy_cloud_run_labels_merge(self):
-        """Verify --labels= in extra args merges with created-by=adk."""
-        cfg = ProjectConfig(
-            deployment_target="cloud_run",
-            project_name="test-agent",
-        )
-        mock_result = MagicMock(returncode=0)
-        mock_result.stderr.read.return_value = ""
-        with (
-            patch(
-                "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
-                return_value=mock_result,
-            ) as mock_run,
-            patch(
-                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
-                side_effect=subprocess.CalledProcessError(1, "gcloud"),
-            ),
-            patch(
-                "google.agents.cli.deploy.cmd_deploy.read_project_config",
-                return_value=cfg,
-            ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
-        ):
-            runner = CliRunner()
-            runner.invoke(
-                main, ["deploy", "--no-confirm-project", "--", "--labels=foo=bar"]
-            )
-            call_args = mock_run.call_args[0][0]
-            labels_idx = call_args.index("--labels")
-            labels_value = call_args[labels_idx + 1]
-            assert "created-by=adk" in labels_value
-            assert "foo=bar" in labels_value
-
     def test_deploy_cloud_run_with_service_account(self):
         """Verify --service-account is appended to gcloud command."""
         cfg = ProjectConfig(
@@ -437,32 +355,6 @@ class TestDeployCommand:
             assert mock_deploy.called
             call_kwargs = mock_deploy.call_args[1]
             assert call_kwargs["service_account"] == "sa@proj.iam.gserviceaccount.com"
-
-
-class TestExtraArgsHelpers:
-    """Tests for _validate_gcloud_extra_args and _extract_labels."""
-
-    def test_validate_no_conflict(self):
-        """No exception when args don't conflict."""
-        _validate_gcloud_extra_args(
-            ["--no-cpu-boost", "--timeout=600"], {"--source", "--project"}
-        )
-
-    def test_validate_empty_args(self):
-        """No exception with empty extra args."""
-        _validate_gcloud_extra_args((), {"--source"})
-
-    def test_extract_labels_with_labels(self):
-        """Labels are extracted, remaining args preserved."""
-        labels, remaining = _extract_labels(["--labels=foo=bar", "--no-cpu-boost"])
-        assert labels == ["foo=bar"]
-        assert remaining == ["--no-cpu-boost"]
-
-    def test_extract_labels_no_labels(self):
-        """No labels returns empty list and all args as remaining."""
-        labels, remaining = _extract_labels(["--no-cpu-boost", "--timeout=600"])
-        assert labels == []
-        assert remaining == ["--no-cpu-boost", "--timeout=600"]
 
 
 class TestIntrospectAgentViaSubprocess:
@@ -1109,27 +1001,6 @@ class TestDeployEnvVars:
             env_str = call_args[idx + 1]
             assert "AGENT_VERSION=custom" in env_str
             assert "AGENT_VERSION=2.0.0" not in env_str
-
-    def test_cloud_run_update_env_vars_conflict_detected(self):
-        """Passing --update-env-vars in extra args raises conflict error."""
-        cfg = ProjectConfig(
-            deployment_target="cloud_run",
-            project_name="test-agent",
-        )
-        with (
-            patch(
-                "google.agents.cli.deploy.cmd_deploy.read_project_config",
-                return_value=cfg,
-            ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
-        ):
-            runner = CliRunner()
-            result = runner.invoke(
-                main,
-                ["deploy", "--no-confirm-project", "--", "--update-env-vars=FOO=bar"],
-            )
-            assert result.exit_code != 0
-            assert "conflict" in result.output.lower()
 
 
 class TestDeployList:

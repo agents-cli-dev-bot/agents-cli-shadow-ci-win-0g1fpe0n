@@ -95,11 +95,10 @@ Builds a container from source and deploys as a Cloud Run service:
 agents-cli deploy --project my-gcp-project --region us-east1
 ```
 
-Override resource limits or pass extra `gcloud` flags:
+Override resource limits:
 
 ```bash
 agents-cli deploy --memory 8Gi --port 8080
-agents-cli deploy -- --min-instances=1 --max-instances=10
 ```
 
 Deploy a pre-built image instead of building from source:
@@ -107,6 +106,9 @@ Deploy a pre-built image instead of building from source:
 ```bash
 agents-cli deploy --image gcr.io/my-project/my-agent:v1
 ```
+
+!!! tip
+    If you need more advanced Cloud Run deployment features not exposed via `agents-cli` flags, use `--dry-run` (or `-n`) to print the full `gcloud` command. You can then copy it and add additional arguments as needed.
 
 ### GKE
 

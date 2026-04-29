@@ -60,7 +60,7 @@ def check_agent_runtime_operation(*args, **kwargs):
     return _check_agent_runtime_operation(*args, **kwargs)
 
 
-@click.command("deploy", context_settings={"ignore_unknown_options": True})
+@click.command("deploy")
 @click.option("--project", default=None, help="GCP project ID.")
 @click.option("--region", default=None, help="GCP region.")
 @click.option("--secrets", default=None, help="Comma-separated ENV=SECRET pairs.")
@@ -130,7 +130,6 @@ def check_agent_runtime_operation(*args, **kwargs):
     default=False,
     help="Skip project confirmation prompt.",
 )
-@click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
 def cmd_deploy(
     *,
     project,
@@ -150,7 +149,6 @@ def cmd_deploy(
     status,
     interactive,
     no_confirm_project,
-    extra_args,
 ):
     """Deploy the agent.
 
@@ -161,8 +159,6 @@ def cmd_deploy(
       gke          → terraform + docker build + kubectl apply
 
     \b
-    Cloud Run accepts extra arguments, forwarded to gcloud run deploy.
-    Run 'gcloud run deploy --help' for all available options.
 
     \b
     Use --list to show existing deployments:
@@ -242,23 +238,6 @@ def cmd_deploy(
         )
         service_name = cfg.project_name or "agent"
 
-        # Build set of CLI-managed args for conflict detection
-        managed_args = {
-            "--source",
-            "--image",
-            "--project",
-            "--memory",
-            "--update-env-vars",
-        }
-        if region:
-            managed_args.add("--region")
-        if port:
-            managed_args.add("--port")
-        if service_account:
-            managed_args.add("--service-account")
-
-        _validate_gcloud_extra_args(extra_args, managed_args)
-
         args = ["gcloud", "beta", "run", "deploy", service_name]
         if project:
             args.extend(["--project", project])
@@ -308,13 +287,8 @@ def cmd_deploy(
         env_var_str = ",".join(f"{k}={v}" for k, v in env_var_map.items())
         args.extend(["--update-env-vars", env_var_str])
 
-        # Merge labels: combine user --labels= with created-by=adk
-        user_labels, remaining_args = _extract_labels(extra_args)
-        all_labels = ["created-by=adk", *user_labels]
-        args.extend(["--labels", ",".join(all_labels)])
-
-        # Passthrough remaining args
-        args.extend(remaining_args)
+        # Add default labels
+        args.extend(["--labels", "created-by=adk"])
 
         if no_wait:
             args.append("--async")
@@ -372,31 +346,6 @@ def cmd_deploy(
             f"Unknown deployment target: {cfg.deployment_target}. "
             "Set [tool.agents-cli] deployment_target in pyproject.toml."
         )
-
-
-def _validate_gcloud_extra_args(extra_args, managed_args):
-    """Reject extra args that conflict with CLI-managed args."""
-    if not extra_args:
-        return
-    user_arg_names = {arg.split("=")[0] for arg in extra_args if arg.startswith("--")}
-    conflicts = user_arg_names.intersection(managed_args)
-    if conflicts:
-        conflict_list = ", ".join(f"'{a}'" for a in sorted(conflicts))
-        raise click.ClickException(
-            f"The argument(s) {conflict_list} conflict with automatic configuration. "
-            "These are set automatically — remove them from your command."
-        )
-
-
-def _extract_labels(extra_args):
-    """Separate --labels= from other args, return (label_values, remaining_args)."""
-    labels, remaining = [], []
-    for arg in extra_args:
-        if arg.startswith("--labels="):
-            labels.append(arg[len("--labels=") :])
-        else:
-            remaining.append(arg)
-    return labels, remaining
 
 
 def _enable_cloud_run_apis(project: str | None) -> None:
