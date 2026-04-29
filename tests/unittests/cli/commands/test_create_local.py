@@ -38,7 +38,7 @@ requires_session = false
 
 
 @patch("google.agents.cli.scaffold.commands.create.setup_gcp_environment")
-@patch("google.agents.cli.scaffold.commands.create.process_template")
+@patch("google.agents.cli.scaffold.commands.create.template.process_template")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
 def test_create_with_local_path(
     mock_replace_region: Mock,

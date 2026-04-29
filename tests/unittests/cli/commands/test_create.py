@@ -44,7 +44,9 @@ def spy_console() -> Generator[MagicMock, None, None]:
 
 @pytest.fixture
 def mock_process_template() -> Generator[MagicMock, None, None]:
-    with patch("google.agents.cli.scaffold.commands.create.process_template") as mock:
+    with patch(
+        "google.agents.cli.scaffold.commands.create.template.process_template"
+    ) as mock:
         yield mock
 
 
@@ -57,7 +59,9 @@ def mock_subprocess() -> Generator[MagicMock, None, None]:
 
 @pytest.fixture
 def mock_get_available_agents() -> Generator[MagicMock, None, None]:
-    with patch("google.agents.cli.scaffold.commands.create.get_available_agents") as mock:
+    with patch(
+        "google.agents.cli.scaffold.commands.create.template.get_available_agents"
+    ) as mock:
         mock.return_value = {
             1: {
                 "name": "custom_a2a",
@@ -431,7 +435,7 @@ class TestCreateCommand:
             patch("rich.prompt.IntPrompt.ask") as mock_int_prompt,
             patch("rich.prompt.Prompt.ask") as mock_prompt,
             patch(
-                "google.agents.cli.scaffold.commands.create.parse_agent_spec"
+                "google.agents.cli.scaffold.commands.create.remote_template.parse_agent_spec"
             ) as mock_parse,
         ):
             mock_int_prompt.return_value = 3
@@ -448,7 +452,7 @@ class TestCreateCommand:
             patch("rich.prompt.IntPrompt.ask") as mock_int_prompt,
             patch("rich.prompt.Prompt.ask") as mock_prompt,
             patch(
-                "google.agents.cli.scaffold.commands.create.parse_agent_spec"
+                "google.agents.cli.scaffold.commands.create.remote_template.parse_agent_spec"
             ) as mock_parse,
         ):
             # First call: select custom URL (3), second call: select back (4)
@@ -605,7 +609,7 @@ class TestCreateCommand:
         fs.create_dir("/mock/cwd")
 
         with patch(
-            "google.agents.cli.scaffold.commands.create.get_available_agents"
+            "google.agents.cli.scaffold.commands.create.template.get_available_agents"
         ) as mock_agents:
             # Include adk in available agents
             mock_agents.return_value = {
