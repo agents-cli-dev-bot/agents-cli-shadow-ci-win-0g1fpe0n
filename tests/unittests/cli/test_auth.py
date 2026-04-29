@@ -15,6 +15,7 @@
 """Tests for auth module and login/status commands."""
 
 import os
+import subprocess
 from unittest.mock import MagicMock, patch
 
 from click.testing import CliRunner
@@ -31,7 +32,7 @@ class TestIsAuthenticated:
 
     def test_gemini_api_key_set(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
-            authed, display = is_authenticated(check_adc=False)
+            authed, display = is_authenticated()
             assert authed is True
             assert "GEMINI_API_KEY" in display
 
@@ -42,7 +43,7 @@ class TestIsAuthenticated:
             env.pop("GEMINI_API_KEY", None)
             env["GOOGLE_API_KEY"] = "test-key"
             with patch.dict(os.environ, env, clear=True):
-                authed, display = is_authenticated(check_adc=False)
+                authed, display = is_authenticated()
                 assert authed is True
                 assert "GOOGLE_API_KEY" in display
 
@@ -52,10 +53,15 @@ class TestIsAuthenticated:
             for k, v in os.environ.items()
             if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")
         }
+
         with patch.dict(os.environ, env, clear=True):
-            authed, display = is_authenticated(check_adc=False)
-            assert authed is False
-            assert display is None
+            with patch("subprocess.run") as mock_run:
+                mock_run.side_effect = subprocess.CalledProcessError(
+                    1, ["gcloud", "auth", "application-default", "print-access-token"]
+                )
+                authed, display = is_authenticated()
+                assert authed is False
+                assert display is None
 
     def test_gemini_takes_priority_over_google(self):
         with patch.dict(
@@ -65,7 +71,7 @@ class TestIsAuthenticated:
                 "GOOGLE_API_KEY": "key2",
             },
         ):
-            authed, display = is_authenticated(check_adc=False)
+            authed, display = is_authenticated()
             assert authed is True
             assert "GEMINI_API_KEY" in display
 
@@ -77,27 +83,27 @@ class TestIsAuthenticated:
         }
         with patch.dict(os.environ, env, clear=True):
             mock_creds = MagicMock()
-            with patch(
-                "google.auth.default",
-                return_value=(mock_creds, "my-project"),
-            ):
+
+            def mock_run(args, **kwargs):
+                if args[:4] == [
+                    "gcloud",
+                    "auth",
+                    "application-default",
+                    "print-access-token",
+                ]:
+                    return MagicMock(returncode=0)
+                elif args[:3] == ["gcloud", "config", "get-value"]:
+                    return MagicMock(returncode=0, stdout="user@example.com")
+                return MagicMock(returncode=0)
+
+            with patch("subprocess.run", side_effect=mock_run):
                 with patch(
-                    "google.agents.cli.auth._get_gcloud_account",
-                    return_value="user@example.com",
+                    "google.auth.default",
+                    return_value=(mock_creds, "my-project"),
                 ):
-                    authed, display = is_authenticated(check_adc=True)
+                    authed, display = is_authenticated()
                     assert authed is True
                     assert "user@example.com" in display
-
-    def test_adc_check_disabled(self):
-        env = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")
-        }
-        with patch.dict(os.environ, env, clear=True):
-            authed, _display = is_authenticated(check_adc=False)
-            assert authed is False
 
 
 class TestRunAuthStep:
@@ -114,34 +120,44 @@ class TestRunAuthStep:
 
     @patch.dict(os.environ, {}, clear=True)
     def test_adc_flow(self):
-        import google.auth.exceptions
-
         mock_creds = MagicMock()
+
+        class MockSubprocess:
+            def __init__(self):
+                self.print_token_calls = 0
+
+            def __call__(self, args, **kwargs):
+                if args[:4] == [
+                    "gcloud",
+                    "auth",
+                    "application-default",
+                    "print-access-token",
+                ]:
+                    self.print_token_calls += 1
+                    if self.print_token_calls == 1:
+                        raise subprocess.CalledProcessError(1, args)
+                    return MagicMock(returncode=0)
+                elif args[:4] == ["gcloud", "auth", "application-default", "login"]:
+                    return MagicMock(returncode=0)
+                elif args[:3] == ["gcloud", "config", "get-value"]:
+                    return MagicMock(returncode=0, stdout="user@example.com")
+                return MagicMock(returncode=0)
+
+        mock_subprocess = MockSubprocess()
+
         with (
+            patch("subprocess.run", side_effect=mock_subprocess),
+            patch("shutil.which", return_value="/usr/bin/gcloud"),
             patch(
                 "google.auth.default",
-                side_effect=[
-                    google.auth.exceptions.DefaultCredentialsError,
-                    (mock_creds, "my-project"),
-                    (mock_creds, "my-project"),
-                ],
-            ),
-            patch(
-                "google.agents.cli.auth.get_gcloud_path", return_value="/usr/bin/gcloud"
-            ),
-            patch("subprocess.run") as mock_run,
-            patch(
-                "google.agents.cli.auth._get_gcloud_account",
-                return_value="user@example.com",
+                return_value=(mock_creds, "my-project"),
             ),
         ):
-            mock_run.return_value.returncode = 0
             runner = CliRunner()
             result = runner.invoke(main, ["login", "--interactive"], input="1\ny\n")
             assert result.exit_code == 0
             assert "Opening browser for authentication" in result.output
             assert "Authenticated as user@example.com" in result.output
-            mock_run.assert_called_once()
 
     @patch.dict(os.environ, {}, clear=True)
     def test_gemini_api_key_flow(self):
@@ -170,35 +186,43 @@ class TestRunAuthStep:
             assert "Skipped" in result.output
 
     def test_adc_flow_timeout(self):
-        import subprocess
 
-        import google.auth.exceptions
+        class MockSubprocess:
+            def __init__(self):
+                self.print_token_calls = 0
 
+            def __call__(self, args, **kwargs):
+                if args[:4] == [
+                    "gcloud",
+                    "auth",
+                    "application-default",
+                    "print-access-token",
+                ]:
+                    self.print_token_calls += 1
+                    if self.print_token_calls == 1:
+                        raise subprocess.CalledProcessError(1, args)
+                    return MagicMock(returncode=0)
+                elif args[:4] == ["gcloud", "auth", "application-default", "login"]:
+                    raise subprocess.TimeoutExpired(cmd=args, timeout=120)
+                return MagicMock(returncode=0)
+
+        mock_subprocess = MockSubprocess()
         with (
-            patch(
-                "google.auth.default",
-                side_effect=google.auth.exceptions.DefaultCredentialsError,
-            ),
-            patch(
-                "google.agents.cli.auth.get_gcloud_path", return_value="/usr/bin/gcloud"
-            ),
-            patch(
-                "subprocess.run",
-                side_effect=subprocess.TimeoutExpired(cmd=["gcloud"], timeout=120),
-            ),
+            patch("google.agents.cli.auth.get_gcloud_path", return_value="gcloud"),
+            patch("subprocess.run", side_effect=mock_subprocess),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["login", "--interactive"], input="1\ny\n")
             assert result.exit_code == 0
             assert "Authentication timed out" in result.output
 
-    def test_adc_flow_click_exception(self):
-        import google.auth.exceptions
-
+    def test_adc_flow_gcloud_not_found(self):
         with (
             patch(
-                "google.auth.default",
-                side_effect=google.auth.exceptions.DefaultCredentialsError,
+                "subprocess.run",
+                side_effect=subprocess.CalledProcessError(
+                    1, ["gcloud", "auth", "application-default", "print-access-token"]
+                ),
             ),
             patch(
                 "google.agents.cli.auth.get_gcloud_path",
