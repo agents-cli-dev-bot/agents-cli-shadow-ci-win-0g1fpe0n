@@ -278,28 +278,36 @@ def cmd_run(
         click.echo(f"Querying remote agent: {url} (mode: {target.mode})")
 
     try:
-        _dispatch_query(
-            service_url=target.service_url,
-            message=message,
-            files=files,
-            headers=target.headers,
-            mode=target.mode,
-            app_name=target.app_name,
-            session_id=session_id,
-            verbose=verbose,
-        )
-    except (
-        requests.ConnectionError,
-        requests.Timeout,
-        httpx.TransportError,
-    ) as exc:
+        try:
+            _dispatch_query(
+                service_url=target.service_url,
+                message=message,
+                files=files,
+                headers=target.headers,
+                mode=target.mode,
+                app_name=target.app_name,
+                session_id=session_id,
+                verbose=verbose,
+            )
+        except (
+            requests.ConnectionError,
+            requests.Timeout,
+            httpx.TransportError,
+        ) as exc:
+            if not url:
+                raise
+            raise click.ClickException(
+                f"Could not reach remote agent at: {url}\n"
+                f"  {exc}\n"
+                "  Check that the URL is correct and the service is running."
+            ) from exc
+    except Exception:
         if not url:
-            raise
-        raise click.ClickException(
-            f"Could not reach remote agent at: {url}\n"
-            f"  {exc}\n"
-            "  Check that the URL is correct and the service is running."
-        ) from exc
+            # If we got an error for the local server,
+            # stop it so that a later retry will start a fresh one.
+            chdir_project_root()
+            stop_server(Path.cwd())
+        raise
 
 
 def _is_agent_runtime_url(url: str) -> bool:

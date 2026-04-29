@@ -68,11 +68,33 @@ class TestRunCommand:
             # Verify it queried localhost on the port returned by ensure_server
             assert mock_query.call_args.kwargs["service_url"] == "http://localhost:18080"
 
+    def test_run_local_stops_server_on_exception(self):
+        """Local run should stop the server if a connection error occurs."""
+        import requests
+
+        mock_ensure = MagicMock(return_value=18080)
+        mock_query = MagicMock(side_effect=requests.ConnectionError("Connection refused"))
+        mock_stop = MagicMock()
+
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run.read_project_config",
+                return_value=_mock_project_config(),
+            ),
+            patch("google.agents.cli.run.cmd_run.ensure_server", mock_ensure),
+            patch("google.agents.cli.run.cmd_run._query_adk_sse", mock_query),
+            patch("google.agents.cli.run.cmd_run.stop_server", mock_stop),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "Hello agent"])
+            # The exception is raised, so result.exit_code should be non-zero
+            assert result.exit_code != 0
+            mock_stop.assert_called_once()
+
     def test_run_stop_server(self):
         """--stop-server should call stop_server and exit."""
         mock_stop = MagicMock(return_value=True)
         with (
-            patch("google.agents.cli.run.cmd_run.chdir_project_root"),
             patch("google.agents.cli.run.cmd_run.stop_server", mock_stop),
         ):
             runner = CliRunner()
