@@ -293,23 +293,23 @@ class TestSetupCallsNpxSkills:
 class TestSetupLegacySkillDetection:
     """Tests for legacy ADK skill detection in setup."""
 
-    @patch("google.agents.cli.setup.cmd_setup.subprocess.run")
     @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
-    def test_setup_warns_on_legacy_skills(self, mock_run, mock_popen, mock_sub_run):
+    def test_setup_warns_on_legacy_skills(self, mock_run, mock_popen):
         """Test that setup warns when legacy ADK skills are found."""
-        mock_run.return_value = MagicMock(
-            returncode=0, stdout="Installed agents-cli\n", stderr=""
-        )
         mock_popen.return_value = _mock_popen()
 
-        # Mock the raw subprocess.run call in cmd_setup for npx skills list
-        mock_sub_proc = MagicMock(returncode=0)
-        mock_sub_proc.stdout = """[
-            {"name": "adk-cheatsheet", "path": "/some/path"},
-            {"name": "google-agents-cli-workflow", "path": "/another/path"}
-        ]"""
-        mock_sub_run.return_value = mock_sub_proc
+        def sub_run_side_effect(args, **kwargs):
+            if len(args) >= 4 and args[:4] == ["npx", "-y", "skills", "list"]:
+                mock_proc = MagicMock(returncode=0)
+                mock_proc.stdout = """[
+                    {"name": "adk-cheatsheet", "path": "/some/path"},
+                    {"name": "google-agents-cli-workflow", "path": "/another/path"}
+                ]"""
+                return mock_proc
+            return MagicMock(returncode=0, stdout="Default success\n")
+
+        mock_run.side_effect = sub_run_side_effect
 
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
@@ -322,24 +322,22 @@ class TestSetupLegacySkillDetection:
         assert "These may conflict with the new `agents-cli` skills" in result.output
         assert "npx skills remove adk-cheatsheet" in result.output
 
-    @patch("google.agents.cli.setup.cmd_setup.subprocess.run")
     @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
-    def test_setup_no_warning_when_no_legacy_skills(
-        self, mock_run, mock_popen, mock_sub_run
-    ):
+    def test_setup_no_warning_when_no_legacy_skills(self, mock_run, mock_popen):
         """Test that setup does not warn when no legacy skills are found."""
-        mock_run.return_value = MagicMock(
-            returncode=0, stdout="Installed agents-cli\n", stderr=""
-        )
         mock_popen.return_value = _mock_popen()
 
-        # Mock to return no legacy skills
-        mock_sub_proc = MagicMock(returncode=0)
-        mock_sub_proc.stdout = """[
-            {"name": "google-agents-cli-workflow", "path": "/another/path"}
-        ]"""
-        mock_sub_run.return_value = mock_sub_proc
+        def sub_run_side_effect(args, **kwargs):
+            if len(args) >= 4 and args[:4] == ["npx", "-y", "skills", "list"]:
+                mock_proc = MagicMock(returncode=0)
+                mock_proc.stdout = """[
+                    {"name": "google-agents-cli-workflow", "path": "/another/path"}
+                ]"""
+                return mock_proc
+            return MagicMock(returncode=0, stdout="Default success\n")
+
+        mock_run.side_effect = sub_run_side_effect
 
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])

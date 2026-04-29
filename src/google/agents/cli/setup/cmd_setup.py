@@ -150,13 +150,12 @@ def _check_legacy_skills():
     try:
         import json
         import logging
-        import subprocess
 
         # Run raw command to get all skills without filtering
-        result = subprocess.run(
+        result = run(
             ["npx", "-y", "skills", "list", "--json"],
-            capture_output=True,
-            text=True,
+            capture=True,
+            check=False,
             timeout=15,
         )
         if result.returncode == 0:
