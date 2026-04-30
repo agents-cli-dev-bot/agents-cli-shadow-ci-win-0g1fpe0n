@@ -25,6 +25,9 @@ lint-check:
 lint-templated-agents:
 	uv run tests/integration/test_template_linting.py
 
+link-check:
+	git ls-files | grep "\.md$$" | xargs uv run python tools/ci/link_check.py
+
 .PHONY: docs docs-build
 docs:
 	uv run mkdocs serve -f docs/mkdocs.yml
