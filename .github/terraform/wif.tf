@@ -43,6 +43,7 @@ resource "google_service_account_iam_binding" "ci" {
     # of the docs preview service) rather than broad project admin.
     "${local.wif_base_principal}:pull_request",
     "${local.wif_base_principal}:workflow_dispatch",
+    "${local.wif_base_principal}:schedule",
   ]
 }
 

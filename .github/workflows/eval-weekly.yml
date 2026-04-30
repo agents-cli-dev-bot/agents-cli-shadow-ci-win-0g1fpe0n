@@ -29,6 +29,10 @@ on:
         type: string
         default: "agents-cli"
 
+concurrency:
+  group: benchmark-weekly-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   run-eval:
     permissions:
@@ -40,7 +44,7 @@ jobs:
       generator_set: ${{ github.event.inputs.generator_set || 'agents-cli' }}
       concurrency: "5"
       run_prefix: "weekly"
-      runner: "self-hosted"
+      runner: "ubuntu-24-04-n2d-standard-32"
 
   analyze:
     needs: run-eval
