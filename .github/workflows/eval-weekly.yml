@@ -16,8 +16,8 @@ name: 'Eval Weekly'
 
 on:
   schedule:
-    # Thursdays at midnight UTC (Wednesday night/Thursday morning)
-    - cron: '0 0 * * 4'
+    # Thursdays at 8:50 PM UTC (1:50 PM PDT) for testing
+    - cron: '50 20 * * 4'
   workflow_dispatch:
     inputs:
       case_set:
