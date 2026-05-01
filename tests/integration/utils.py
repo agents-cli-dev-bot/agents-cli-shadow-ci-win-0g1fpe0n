@@ -105,7 +105,9 @@ def run_query(
     extra_args: list[str] | None = None,
 ) -> subprocess.CompletedProcess:
     """Run ``agents-cli run <message>`` and capture the output."""
-    cmd = [*_CMD_PREFIX, "run", message]
+    # Add --start-server by default so integration test queries can leverage
+    # the same shared background server rather than creating a new one each time.
+    cmd = [*_CMD_PREFIX, "run", "--start-server", message]
     if extra_args:
         cmd.extend(extra_args)
 

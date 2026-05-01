@@ -68,6 +68,44 @@ class TestRunCommand:
             # Verify it queried localhost on the port returned by ensure_server
             assert mock_query.call_args.kwargs["service_url"] == "http://localhost:18080"
 
+    def test_run_local_stops_server_by_default(self):
+        """Local run without --start-server should stop the server at the end."""
+        mock_ensure = MagicMock(return_value=18080)
+        mock_query = MagicMock()
+        mock_stop = MagicMock()
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run.read_project_config",
+                return_value=_mock_project_config(),
+            ),
+            patch("google.agents.cli.run.cmd_run.ensure_server", mock_ensure),
+            patch("google.agents.cli.run.cmd_run._query_adk_sse", mock_query),
+            patch("google.agents.cli.run.cmd_run.stop_server", mock_stop),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "Hello"])
+            assert result.exit_code == 0
+            mock_stop.assert_called_once()
+
+    def test_run_local_persists_server_with_start_server_flag(self):
+        """Local run with --start-server should NOT stop the server at the end."""
+        mock_ensure = MagicMock(return_value=18080)
+        mock_query = MagicMock()
+        mock_stop = MagicMock()
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run.read_project_config",
+                return_value=_mock_project_config(),
+            ),
+            patch("google.agents.cli.run.cmd_run.ensure_server", mock_ensure),
+            patch("google.agents.cli.run.cmd_run._query_adk_sse", mock_query),
+            patch("google.agents.cli.run.cmd_run.stop_server", mock_stop),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "--start-server", "Hello"])
+            assert result.exit_code == 0
+            mock_stop.assert_not_called()
+
     def test_run_local_stops_server_on_exception(self):
         """Local run should stop the server if a connection error occurs."""
         import requests

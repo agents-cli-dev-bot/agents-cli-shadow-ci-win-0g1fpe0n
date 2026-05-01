@@ -55,7 +55,7 @@ def start_local_server(cwd: pathlib.Path) -> None:
     before their routes are fully registered.
     """
     run_command(
-        [*_CMD_PREFIX, "run", "What can you help me with?"],
+        [*_CMD_PREFIX, "run", "--start-server", "What can you help me with?"],
         cwd,
         "Starting local server",
     )
