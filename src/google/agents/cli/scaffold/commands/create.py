@@ -907,7 +907,7 @@ def create(
     if not skip_checks and not google_api_key:
         # Set up GCP environment
         try:
-            creds_info = setup_gcp_environment(
+            creds_info = _setup_gcp_environment(
                 auto_approve=auto_approve,
                 interactive=interactive,
                 skip_checks=skip_checks,
@@ -1338,7 +1338,7 @@ def set_gcp_project(project_id: str, set_quota_project: bool = True) -> None:
     console.print(f"> Successfully configured project: {project_id}")
 
 
-def setup_gcp_environment(
+def _setup_gcp_environment(
     *,
     auto_approve: bool,
     skip_checks: bool,

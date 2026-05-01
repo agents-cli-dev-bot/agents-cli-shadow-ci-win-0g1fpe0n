@@ -37,7 +37,7 @@ requires_session = false
     return template_dir
 
 
-@patch("google.agents.cli.scaffold.commands.create.setup_gcp_environment")
+@patch("google.agents.cli.scaffold.commands.create._setup_gcp_environment")
 @patch("google.agents.cli.scaffold.commands.create.template.process_template")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
 def test_create_with_local_path(
@@ -144,7 +144,7 @@ def test_readme_and_pyproject_overwrite_in_folder_mode(
     assert (final_destination / "other_file.py").read_text() == "# Other file content"
 
 
-@patch("google.agents.cli.scaffold.commands.create.setup_gcp_environment")
+@patch("google.agents.cli.scaffold.commands.create._setup_gcp_environment")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
 def test_create_with_google_api_key(
     mock_replace_region: Mock,
