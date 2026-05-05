@@ -1286,6 +1286,7 @@ class TestE2EDeployment:
                     "agents-cli",
                     "infra",
                     "cicd",
+                    "--apply",
                     "--staging-project",
                     staging_project,
                     "--prod-project",

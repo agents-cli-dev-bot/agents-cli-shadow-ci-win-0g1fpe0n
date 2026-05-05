@@ -30,6 +30,28 @@ def setup_project(fs):
     fs.create_dir("deployment/terraform/single-project")
 
 
+_SUBPROCESS_RUN = "google.agents.cli.infra._cicd_utils.subprocess.run"
+_GET_TERRAFORM_PATH = "google.agents.cli.infra._cicd_utils.get_terraform_path"
+
+
+def _invoke_single_project(*extra_args):
+    """Helper to invoke ``infra single-project`` with mocked terraform."""
+    mock_result = MagicMock(returncode=0, stdout="", stderr="")
+    with (
+        patch(_SUBPROCESS_RUN, return_value=mock_result) as mock_run,
+        patch(_GET_TERRAFORM_PATH, return_value="terraform"),
+        # Also imported directly in cmd_infra for the early availability check.
+        patch(
+            "google.agents.cli.infra.cmd_infra.get_terraform_path",
+            return_value="terraform",
+        ),
+    ):
+        runner = CliRunner()
+        result = runner.invoke(main, ["infra", "single-project", *extra_args])
+        calls = [c[0][0] for c in mock_run.call_args_list]
+    return result, calls
+
+
 class TestInfraProjectCommand:
     def test_infra_help(self):
         runner = CliRunner()
@@ -46,84 +68,57 @@ class TestInfraProjectCommand:
 
     def test_infra_project_calls_terraform(self):
         """Runs terraform init + apply in deployment/terraform/single-project/."""
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch("google.agents.cli.infra.cmd_infra.require_tool"),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["infra", "single-project"])
-            calls = [c[0][0] for c in mock_run.call_args_list]
-            # Should have terraform init and terraform apply calls
-            assert any(
-                "terraform" in cmd
-                and "-chdir=deployment/terraform/single-project" in cmd
-                and "init" in cmd
-                for cmd in calls
-            )
-            assert any("terraform" in cmd and "apply" in cmd for cmd in calls)
-            init_idx = next(
-                i for i, c in enumerate(calls) if "terraform" in c and "init" in c
-            )
-            apply_idx = next(
-                i for i, c in enumerate(calls) if "terraform" in c and "apply" in c
-            )
-            assert init_idx < apply_idx
+        _result, calls = _invoke_single_project("--apply")
+        # Should have terraform init and terraform apply calls
+        assert any("terraform" in cmd and "init" in cmd for cmd in calls)
+        assert any("terraform" in cmd and "apply" in cmd for cmd in calls)
+        init_idx = next(
+            i for i, c in enumerate(calls) if "terraform" in c and "init" in c
+        )
+        apply_idx = next(
+            i for i, c in enumerate(calls) if "terraform" in c and "apply" in c
+        )
+        assert init_idx < apply_idx
 
     def test_infra_project_always_auto_approve(self):
         """terraform apply always runs with -auto-approve (never interactive)."""
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch("google.agents.cli.infra.cmd_infra.require_tool"),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["infra", "single-project"])
-            calls = [c[0][0] for c in mock_run.call_args_list]
-            assert any(
-                "terraform" in cmd and "apply" in cmd and "-auto-approve" in cmd
-                for cmd in calls
-            )
+        _result, calls = _invoke_single_project("--apply")
+        assert any(
+            "terraform" in cmd and "apply" in cmd and "-auto-approve" in cmd
+            for cmd in calls
+        )
 
     def test_infra_project_project_flag(self):
         """--project passes -var project_id=X to terraform apply."""
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch("google.agents.cli.infra.cmd_infra.require_tool"),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["infra", "single-project", "--project", "my-proj"])
-            calls = [c[0][0] for c in mock_run.call_args_list]
-            assert any(
-                "terraform" in cmd
-                and "apply" in cmd
-                and "-var" in cmd
-                and "project_id=my-proj" in cmd
-                for cmd in calls
-            )
+        _result, calls = _invoke_single_project("--apply", "--project", "my-proj")
+        assert any(
+            "terraform" in cmd
+            and "apply" in cmd
+            and "-var" in cmd
+            and "project_id=my-proj" in cmd
+            for cmd in calls
+        )
 
     def test_infra_project_no_project_flag(self):
         """Without --project, no -var is passed to terraform apply."""
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch("google.agents.cli.infra.cmd_infra.require_tool"),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["infra", "single-project"])
-            calls = [c[0][0] for c in mock_run.call_args_list]
-            apply_calls = [cmd for cmd in calls if "terraform" in cmd and "apply" in cmd]
-            assert len(apply_calls) > 0
-            assert all("-var" not in cmd for cmd in apply_calls)
+        _result, calls = _invoke_single_project("--apply")
+        apply_calls = [cmd for cmd in calls if "terraform" in cmd and "apply" in cmd]
+        assert len(apply_calls) > 0
+        assert all("-var" not in cmd for cmd in apply_calls)
+
+    def test_infra_project_default_runs_plan(self):
+        """Default (no --apply) runs terraform plan, not apply."""
+        result, calls = _invoke_single_project()
+        assert any("terraform" in cmd and "plan" in cmd for cmd in calls)
+        assert not any("terraform" in cmd and "apply" in cmd for cmd in calls)
+        assert "To apply these changes, run:" in result.output
+        assert "--apply" in result.output
+
+    def test_infra_project_default_plan_includes_project_in_followup(self):
+        """Plan follow-up command includes --project when it was passed."""
+        result, _calls = _invoke_single_project("--project", "my-proj")
+        assert "--apply" in result.output
+        assert "--project my-proj" in result.output
 
 
 class TestInfraCicdCommand:

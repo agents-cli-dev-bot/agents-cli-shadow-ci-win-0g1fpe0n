@@ -18,7 +18,7 @@ import json
 import subprocess
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, mock_open, patch
+from unittest.mock import MagicMock, patch
 
 import click
 import pytest
@@ -40,71 +40,6 @@ def mock_cwd() -> MagicMock:
     """Mock for current working directory"""
     with patch("pathlib.Path.cwd") as mock:
         mock.return_value = Path("/mock/cwd")
-        yield mock
-
-
-@pytest.fixture
-def mock_verify_credentials_and_vertex() -> MagicMock:
-    """Mock credentials verification"""
-    with patch("google.agents.cli.infra.cmd_cicd.verify_credentials_and_vertex") as mock:
-        mock.return_value = {"account": "test@example.com", "project": "test-project"}
-        yield mock
-
-
-@pytest.fixture
-def mock_terraform_files() -> None:
-    """Mock terraform file operations"""
-    with (
-        patch("pathlib.Path.exists") as mock_exists,
-        patch("pathlib.Path.glob") as mock_glob,
-        patch("builtins.open", mock_open()),
-        patch("shutil.copy2"),
-    ):
-        mock_exists.return_value = True
-        mock_glob.return_value = [Path("mock_file.tf")]
-        yield
-
-
-@pytest.fixture
-def mock_path() -> MagicMock:
-    """Mock Path operations"""
-    with patch("pathlib.Path") as mock:
-        mock_path = MagicMock()
-        mock_path.exists.return_value = True
-        mock_path.is_dir.return_value = True
-        mock_path.open = MagicMock()
-        mock.return_value = mock_path
-        yield mock
-
-
-@pytest.fixture
-def mock_template_files() -> None:
-    """Mock template files existence and copying"""
-    with (
-        patch("pathlib.Path.exists") as mock_exists,
-        patch("pathlib.Path.is_file") as mock_is_file,
-        patch("pathlib.Path.open", mock_open()),
-        patch("shutil.copy2"),
-        patch("pathlib.Path.parent", return_value=Path("/mock/parent")),
-        patch("pathlib.Path.glob", return_value=[Path("mock_file.tf")]),
-    ):
-        mock_exists.return_value = True
-        mock_is_file.return_value = True
-        yield
-
-
-@pytest.fixture
-def tmp_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Provide a temporary directory path"""
-    return tmp_path_factory.mktemp("test")
-
-
-@pytest.fixture
-def mock_tempfile(tmp_path: Path) -> MagicMock:
-    """Mock tempfile for testing"""
-    with patch("tempfile.NamedTemporaryFile") as mock:
-        temp_file = tmp_path / "temp_file"
-        mock.return_value.__enter__.return_value.name = str(temp_file)
         yield mock
 
 
@@ -143,10 +78,6 @@ def mock_tool_paths():
     """Mock tool paths to avoid system checks failing tests."""
     with (
         patch("google.agents.cli.infra.cmd_cicd.get_gh_path", return_value="gh"),
-        patch(
-            "google.agents.cli.infra.cmd_cicd.get_terraform_path",
-            return_value="terraform",
-        ),
         patch("google.agents.cli.infra.cmd_cicd.get_git_path", return_value="git"),
         patch("google.agents.cli.infra.cmd_cicd.get_gcloud_path", return_value="gcloud"),
         patch("google.agents.cli.infra._cicd_utils.get_gh_path", return_value="gh"),
@@ -159,6 +90,61 @@ def mock_tool_paths():
         ),
     ):
         yield
+
+
+# -- Shared mock helpers -------------------------------------------------------
+
+_CommandResponse = str | tuple[str, int]  # stdout, or (stdout, returncode)
+_REPO_NOT_FOUND: _CommandResponse = ("", 1)
+
+# First matching entry wins — put more specific keys before less specific ones.
+_DEFAULT_COMMAND_RESPONSES: dict[tuple[str, ...], _CommandResponse] = {
+    ("gcloud", "services", "list"): "[]",
+    ("gh", "auth", "status"): "- Token scopes: 'repo', 'workflow'\n",
+    ("gh", "api", "user"): "test-user",
+    ("git", "remote", "get-url"): "git@github.com:test-user/test-repo.git",
+    ("gh", "repo", "view"): '{"isEmpty": true}',
+    ("gcloud", "builds"): json.dumps(
+        {
+            "installationState": {"stage": "COMPLETE"},
+            "githubConfig": {
+                "authorizerCredential": {
+                    "oauthTokenSecretVersion": "projects/test-project/secrets/oauth-token/versions/1"
+                },
+                "appInstallationId": "test-installation-id",
+            },
+        }
+    ),
+    ("gcloud", "projects"): "123456789",
+}
+
+
+def _make_run_command_side_effect(
+    overrides: dict[tuple[str, ...], _CommandResponse] | None = None,
+) -> Any:
+    """Return a side_effect callable for mocking ``run_command``."""
+    responses = {**_DEFAULT_COMMAND_RESPONSES, **(overrides or {})}
+
+    def side_effect(*args: Any, **kwargs: Any) -> MagicMock:
+        command = args[0]
+        mock_response = MagicMock()
+        mock_response.stderr = ""
+
+        for keywords, value in responses.items():
+            if all(kw in command for kw in keywords):
+                if isinstance(value, tuple):
+                    mock_response.stdout, mock_response.returncode = value
+                else:
+                    mock_response.stdout = value
+                    mock_response.returncode = 0
+                return mock_response
+
+        # Default: empty stdout, success exit code
+        mock_response.stdout = ""
+        mock_response.returncode = 0
+        return mock_response
+
+    return side_effect
 
 
 class TestSetupCICD:
@@ -269,107 +255,32 @@ class TestSetupCICD:
 
     def test_setup_cicd_basic(
         self,
-        mock_cwd: MagicMock,
         mock_console: MagicMock,
         mock_run_command: MagicMock,
         mock_setup_terraform_backend: MagicMock,
         mock_create_github_connection: MagicMock,
-        mock_template_files: None,
+        fs,
     ) -> None:
         """Test basic setup with minimal required arguments"""
+        # Set up fake filesystem with required project structure
+        fs.create_file("pyproject.toml", contents="[project]\nname = 'test'\n")
+        fs.create_file("deployment/terraform/cicd/variables.tf")
+        fs.create_dir("deployment/terraform/cicd/vars")
+
         runner = CliRunner()
 
-        # Set up mock responses for different command calls
-        def run_command_side_effect(*args: Any, **kwargs: Any) -> MagicMock:
-            command = args[0]
-            mock_response = MagicMock()
-
-            print(f"\nMocked command: {command}")
-
-            # Mock gcloud services list
-            if "gcloud" in command and "services" in command and "list" in command:
-                mock_response.stdout = "[]"
-                mock_response.returncode = 0
-                print("Mocking gcloud services list")
-            # Mock GitHub auth status with scopes
-            elif "gh" in command and "auth" in command and "status" in command:
-                mock_response.stdout = "- Token scopes: 'repo', 'workflow'\n"
-                mock_response.returncode = 0
-                print("Mocking GitHub auth status")
-            # Mock GitHub username API call
-            elif "gh" in command and "api" in command and "user" in command:
-                mock_response.stdout = "test-user"
-                mock_response.returncode = 0
-                print("Mocking GitHub username API call")
-            # Mock git remote get-url
-            elif "git" in command and "remote" in command and "get-url" in command:
-                mock_response.stdout = "git@github.com:test-user/test-repo.git"
-                mock_response.returncode = 0
-                print("Mocking git remote get-url")
-            # Mock terraform commands
-            elif "terraform" in command:
-                mock_response.stdout = ""
-                mock_response.returncode = 0
-                print("Mocking terraform command")
-            # Mock repository view command
-            elif "gh" in command and "repo" in command and "view" in command:
-                mock_response.stdout = '{"isEmpty": true}'
-                mock_response.returncode = 0
-                print("Mocking repository view command")
-            # Mock gcloud storage commands
-            elif "gcloud" in command and "storage" in command:
-                mock_response.stdout = ""
-                mock_response.returncode = 0
-                print("Mocking gcloud storage command")
-            # Mock git init
-            elif "git" in command and "init" in command:
-                mock_response.stdout = ""
-                mock_response.returncode = 0
-                print("Mocking git init")
-            # Mock gcloud builds commands
-            elif "gcloud" in command and "builds" in command:
-                mock_response.stdout = json.dumps(
-                    {
-                        "installationState": {"stage": "COMPLETE"},
-                        "githubConfig": {
-                            "authorizerCredential": {
-                                "oauthTokenSecretVersion": "projects/test-project/secrets/oauth-token/versions/1"
-                            },
-                            "appInstallationId": "test-installation-id",
-                        },
-                    }
-                )
-                mock_response.returncode = 0
-                print("Mocking gcloud builds command")
-            # Mock gcloud projects commands
-            elif "gcloud" in command and "projects" in command:
-                mock_response.stdout = "123456789"  # Mock project number
-                mock_response.returncode = 0
-                print("Mocking gcloud projects command")
-            # Default response for any other command
-            else:
-                mock_response.stdout = ""
-                mock_response.returncode = 0
-                print(f"Default mock for command: {command}")
-
-            return mock_response
-
-        mock_run_command.side_effect = run_command_side_effect
+        mock_run_command.side_effect = _make_run_command_side_effect()
         mock_create_github_connection.return_value = (
             "oauth-token",
             "test-installation-id",
         )
 
-        # Mock required dependencies
         with (
             patch("google.agents.cli.infra.cmd_cicd.chdir_project_root"),
-            patch("pathlib.Path.exists", return_value=True),
-            patch("shutil.copy2"),
-            patch("builtins.open", mock_open()),
             patch("google.agents.cli.infra._cicd_utils.require_apis_enabled"),
             patch(
                 "google.agents.cli.infra._cicd_utils.run_command",
-                side_effect=run_command_side_effect,
+                side_effect=mock_run_command.side_effect,
             ),
             patch(
                 "click.prompt",
@@ -379,15 +290,11 @@ class TestSetupCICD:
                 ],
             ),
             patch("click.confirm", return_value=True),
-            patch("pathlib.Path.glob") as mock_glob,
             patch(
                 "google.agents.cli.scaffold.utils.gcp.verify_credentials_and_vertex",
                 return_value={"account": "test@example.com", "project": "test-project"},
             ),
         ):
-            mock_glob.return_value = [Path("mock.tf")]
-
-            print("\nInvoking setup_cicd command...")
             result = runner.invoke(
                 setup_cicd,
                 [
@@ -398,13 +305,9 @@ class TestSetupCICD:
                     "--cicd-project",
                     "test-cicd",
                     "--interactive",
+                    "--apply",
                 ],
             )
-
-            if result.exception:
-                print(f"Exception: {result.exception}")
-                print(f"Output: {result.output}")
-                print(f"\nCommand exit code: {result.exit_code}")
 
             assert result.exit_code == 0
             mock_setup_terraform_backend.assert_called()
@@ -485,35 +388,10 @@ class TestSetupCICD:
 
         runner = CliRunner()
 
-        # Set up mock responses for different command calls
-        def run_command_side_effect(*args: Any, **kwargs: Any) -> MagicMock:
-            command = args[0]
-            mock_response = MagicMock()
-
-            # Mock gcloud services list
-            if "gcloud" in command and "services" in command and "list" in command:
-                mock_response.stdout = "[]"
-                mock_response.returncode = 0
-            # Mock GitHub auth status with scopes
-            elif "gh" in command and "auth" in command and "status" in command:
-                mock_response.stdout = "- Token scopes: 'repo', 'workflow'\n"
-                mock_response.returncode = 0
-            # Mock GitHub username API call
-            elif "gh" in command and "api" in command and "user" in command:
-                mock_response.stdout = "test-user"
-                mock_response.returncode = 0
-            # Mock terraform commands
-            elif "terraform" in command:
-                mock_response.stdout = ""
-                mock_response.returncode = 0
-            # Mock gcloud secrets commands
-            elif "gcloud" in command and "secrets" in command:
-                mock_response.stdout = ""
-                mock_response.returncode = 0
-
-            return mock_response
-
-        mock_run_command.side_effect = run_command_side_effect
+        # This test uses --create, so the repo must NOT exist yet.
+        mock_run_command.side_effect = _make_run_command_side_effect(
+            overrides={("gh", "repo", "view"): _REPO_NOT_FOUND},
+        )
 
         # Mock required dependencies
         with (
@@ -521,7 +399,7 @@ class TestSetupCICD:
             patch("google.agents.cli.infra._cicd_utils.require_apis_enabled"),
             patch(
                 "google.agents.cli.infra._cicd_utils.run_command",
-                side_effect=run_command_side_effect,
+                side_effect=mock_run_command.side_effect,
             ),
         ):
             result = runner.invoke(
@@ -540,17 +418,90 @@ class TestSetupCICD:
                     "--repository-name",
                     "test-repo",
                     "--create",
+                    "--apply",
                 ],
             )
 
         assert result.exit_code == 0
 
+    def test_setup_cicd_default_runs_plan(
+        self,
+        mock_console: MagicMock,
+        mock_run_command: MagicMock,
+        mock_setup_terraform_backend: MagicMock,
+        mock_create_github_connection: MagicMock,
+        fs,
+    ) -> None:
+        """Test that default (no --apply) runs terraform plan, not apply."""
+        # Set up fake filesystem with required project structure
+        fs.create_file("pyproject.toml", contents="[project]\nname = 'test'\n")
+        fs.create_file("deployment/terraform/cicd/variables.tf")
+        fs.create_dir("deployment/terraform/cicd/vars")
 
-@pytest.fixture
-def mock_path_exists() -> MagicMock:
-    """Mock Path.exists() to simulate pyproject.toml presence"""
-    with patch("pathlib.Path.exists", return_value=True):
-        yield
+        runner = CliRunner()
+
+        mock_run_command.side_effect = _make_run_command_side_effect()
+        mock_create_github_connection.return_value = (
+            "oauth-token",
+            "test-installation-id",
+        )
+
+        with (
+            patch("google.agents.cli.infra.cmd_cicd.chdir_project_root"),
+            patch("google.agents.cli.infra._cicd_utils.require_apis_enabled"),
+            patch(
+                "google.agents.cli.infra._cicd_utils.run_command",
+                side_effect=mock_run_command.side_effect,
+            ) as mock_cicd_run_command,
+            patch(
+                "click.prompt",
+                side_effect=[
+                    "test-repo",
+                    "test-user",
+                ],
+            ),
+            patch("click.confirm", return_value=True),
+            patch(
+                "google.agents.cli.scaffold.utils.gcp.verify_credentials_and_vertex",
+                return_value={"account": "test@example.com", "project": "test-project"},
+            ),
+            patch(
+                "google.agents.cli.infra.cmd_cicd.setup_git_repository"
+            ) as mock_git_setup,
+        ):
+            # Invoke without --apply (default plan mode)
+            result = runner.invoke(
+                setup_cicd,
+                [
+                    "--staging-project",
+                    "test-staging",
+                    "--prod-project",
+                    "test-prod",
+                    "--cicd-project",
+                    "test-cicd",
+                    "--interactive",
+                ],
+            )
+
+            assert result.exit_code == 0
+
+            # Verify terraform plan was called (not apply)
+            all_cmds = [
+                call[0][0]
+                for call in mock_cicd_run_command.call_args_list
+                if call[0] and isinstance(call[0][0], list)
+            ]
+            assert any("plan" in cmd for cmd in all_cmds)
+            assert not any("apply" in cmd for cmd in all_cmds)
+
+            # Verify git setup was NOT called in plan mode
+            mock_git_setup.assert_not_called()
+
+            # Verify follow-up message was printed via console
+            console_output = " ".join(
+                str(call) for call in mock_console.print.call_args_list
+            )
+            assert "--apply" in console_output
 
 
 class TestPromptForRepositoryDetails:
