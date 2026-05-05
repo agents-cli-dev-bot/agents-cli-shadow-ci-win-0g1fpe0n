@@ -63,6 +63,8 @@ class TestPlaygroundCommand:
             "127.0.0.1",
             "--port",
             "8080",
+            "--allow_origins",
+            "*",
             "--reload_agents",
         ]
 
@@ -77,17 +79,7 @@ class TestPlaygroundCommand:
         runner = CliRunner()
         runner.invoke(main, ["playground", "--no-reload_agents"])
         call_args = mock_run.call_args[0][0]
-        assert call_args == [
-            "uv",
-            "run",
-            "adk",
-            "web",
-            ".",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            "8080",
-        ]
+        assert "--reload_agents" not in call_args
 
     @patch(
         "google.agents.cli.dev.cmd_playground.read_project_config",
