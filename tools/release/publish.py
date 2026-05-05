@@ -323,7 +323,7 @@ def release_all(internal_dir, external_dir, workspace, version, testpypi, *, dry
     log_info("OSS Exit Gate request submitted. Check email for status notifications.")
 
     log_step(">>> Polling PyPI for version availability...")
-    if not poll_pypi("agents-cli", version):
+    if not poll_pypi("google-agents-cli", version):
         log_error("Polling timed out or failed. Aborting external GitHub push.")
         sys.exit(1)
 
