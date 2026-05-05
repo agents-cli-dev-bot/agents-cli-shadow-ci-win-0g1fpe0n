@@ -36,6 +36,7 @@ class TestInfoCommand:
         result = runner.invoke(main, ["info"])
         assert result.exit_code == 0
         assert "No agent project found" in result.output
+        assert "OS info" in result.output
 
     def test_info_no_project_json(self, fs):
         """JSON output when no project found."""
@@ -45,6 +46,7 @@ class TestInfoCommand:
         data = json.loads(result.output)
         assert "cli_version" in data
         assert "cli_install_path" in data
+        assert "os_info" in data
         assert data["project"] is None
 
     def test_info_with_project(self, fs):
@@ -66,6 +68,7 @@ class TestInfoCommand:
         assert "test-agent" in result.output
         assert "cloud_run" in result.output
         assert "CLI version" in result.output
+        assert "OS info" in result.output
 
     def test_info_with_project_json(self, fs):
         """JSON output with project config."""
@@ -90,6 +93,7 @@ class TestInfoCommand:
         assert data["is_a2a"] is True
         assert "cli_version" in data
         assert "project_root" in data
+        assert "os_info" in data
 
     def test_info_installed_skills_displayed(self, fs):
         """Installed skills appear in output grouped by scope."""
