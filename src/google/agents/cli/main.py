@@ -32,6 +32,7 @@ from google.agents.cli.dev.cmd_lint import cmd_lint
 from google.agents.cli.dev.cmd_playground import cmd_playground
 from google.agents.cli.eval.cmd_compare import cmd_compare
 from google.agents.cli.eval.cmd_eval import cmd_eval
+from google.agents.cli.eval.cmd_optimize import cmd_optimize
 from google.agents.cli.info.cmd_info import cmd_info
 from google.agents.cli.infra.cmd_cicd import setup_cicd
 from google.agents.cli.infra.cmd_datastore import cmd_infra_datastore
@@ -163,6 +164,9 @@ def eval_group():
 eval_group.add_command(cmd_eval, "run")
 eval_group.add_command(cmd_compare, "compare")
 main.add_command(eval_group)
+
+# Optimization commands
+main.add_command(cmd_optimize, "optimize")
 
 # Deploy commands
 main.add_command(cmd_deploy, "deploy")
