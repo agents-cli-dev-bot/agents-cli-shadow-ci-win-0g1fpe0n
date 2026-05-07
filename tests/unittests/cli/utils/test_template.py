@@ -17,8 +17,10 @@ import pathlib
 import pytest
 
 from google.agents.cli.scaffold.utils.template import (
+    apply_prototype_deployment_cleanup,
     copy_flat_structure_agent_files,
     generate_java_package_vars,
+    should_keep_single_project_terraform,
     validate_agent_directory_name,
 )
 
@@ -276,6 +278,152 @@ class TestCopyFlatStructureAgentFiles:
         # Verify agent directory was created
         assert (dst / "new_agent").is_dir()
         assert (dst / "new_agent" / "agent.py").exists()
+
+
+class TestShouldKeepSingleProjectTerraform:
+    """Tests for the should_keep_single_project_terraform decision used during
+    `agents-cli scaffold create` when `cicd_runner == "skip"`."""
+
+    def test_no_deployment_target_no_datastore_drops_terraform(self) -> None:
+        # `--prototype` with no deployment target: nothing to keep.
+        assert (
+            should_keep_single_project_terraform(
+                deployment_target="none",
+                datastore=None,
+                include_data_ingestion=False,
+            )
+            is False
+        )
+
+    def test_no_deployment_target_with_search_datastore_keeps_terraform(self) -> None:
+        # agentic_rag supports deployment_target="none" together with a datastore;
+        # the datastore terraform must survive even without a deployment target.
+        assert (
+            should_keep_single_project_terraform(
+                deployment_target="none",
+                datastore="agent_platform_search",
+                include_data_ingestion=True,
+            )
+            is True
+        )
+        assert (
+            should_keep_single_project_terraform(
+                deployment_target="none",
+                datastore="agent_platform_vector_search",
+                include_data_ingestion=True,
+            )
+            is True
+        )
+
+    def test_datastore_without_ingestion_drops_terraform(self) -> None:
+        # The datastore carve-out only kicks in when data ingestion is enabled.
+        assert (
+            should_keep_single_project_terraform(
+                deployment_target="none",
+                datastore="agent_platform_search",
+                include_data_ingestion=False,
+            )
+            is False
+        )
+
+    @pytest.mark.parametrize("deployment_target", ["agent_runtime", "cloud_run", "gke"])
+    def test_real_deployment_target_keeps_terraform(self, deployment_target: str) -> None:
+        # b/508193263: previously only `gke` was preserved. Now every real
+        # deployment target keeps `single-project/` + `shared/` so users can
+        # reach `telemetry.tf` and BigQuery schemas without running CI/CD.
+        assert (
+            should_keep_single_project_terraform(
+                deployment_target=deployment_target,
+                datastore=None,
+                include_data_ingestion=False,
+            )
+            is True
+        )
+
+
+class TestApplyPrototypeDeploymentCleanup:
+    """End-state tests for the prototype-mode `deployment/` cleanup invoked from
+    `process_template`. Builds a fake `deployment/` tree on the filesystem and
+    asserts on what survives after the cleanup runs."""
+
+    def _make_deployment_tree(self, fs, root: str = "/p") -> pathlib.Path:
+        """Set up a representative `deployment/` tree matching what scaffolding
+        produces before the prototype cleanup runs."""
+        fs.create_file(f"{root}/deployment/README.md", contents="docs")
+        fs.create_file(f"{root}/deployment/cd/staging.yaml", contents="cd")
+        fs.create_dir(f"{root}/deployment/k8s")
+        fs.create_file(f"{root}/deployment/k8s/manifest.yaml", contents="k8s")
+        fs.create_file(f"{root}/deployment/terraform/cicd/main.tf", contents="cicd")
+        fs.create_file(
+            f"{root}/deployment/terraform/single-project/main.tf",
+            contents="single",
+        )
+        fs.create_file(
+            f"{root}/deployment/terraform/shared/telemetry.tf", contents="shared"
+        )
+        fs.create_file(
+            f"{root}/deployment/terraform/scripts/setup.sh", contents="scripts"
+        )
+        return pathlib.Path(f"{root}/deployment")
+
+    def test_no_deployment_target_removes_whole_deployment_dir(self, fs) -> None:
+        deployment_dir = self._make_deployment_tree(fs)
+
+        apply_prototype_deployment_cleanup(
+            deployment_dir=deployment_dir,
+            deployment_target="none",
+            datastore=None,
+            include_data_ingestion=False,
+        )
+
+        assert not deployment_dir.exists()
+
+    @pytest.mark.parametrize("deployment_target", ["agent_runtime", "cloud_run", "gke"])
+    def test_real_deployment_target_preserves_single_project_drops_cicd(
+        self, fs, deployment_target: str
+    ) -> None:
+        deployment_dir = self._make_deployment_tree(fs)
+
+        apply_prototype_deployment_cleanup(
+            deployment_dir=deployment_dir,
+            deployment_target=deployment_target,
+            datastore=None,
+            include_data_ingestion=False,
+        )
+
+        # terraform/{single-project, shared, scripts} survive; cicd is dropped
+        assert (deployment_dir / "terraform" / "single-project" / "main.tf").exists()
+        assert (deployment_dir / "terraform" / "shared" / "telemetry.tf").exists()
+        assert (deployment_dir / "terraform" / "scripts" / "setup.sh").exists()
+        assert not (deployment_dir / "terraform" / "cicd").exists()
+        # k8s/ survives at the deployment/ level; non-terraform/non-k8s siblings dropped
+        assert (deployment_dir / "k8s" / "manifest.yaml").exists()
+        assert not (deployment_dir / "cd").exists()
+        assert not (deployment_dir / "README.md").exists()
+
+    def test_search_datastore_with_no_target_preserves_terraform(self, fs) -> None:
+        # agentic_rag with deployment_target="none" still needs the datastore terraform.
+        deployment_dir = self._make_deployment_tree(fs)
+
+        apply_prototype_deployment_cleanup(
+            deployment_dir=deployment_dir,
+            deployment_target="none",
+            datastore="agent_platform_search",
+            include_data_ingestion=True,
+        )
+
+        assert (deployment_dir / "terraform" / "single-project" / "main.tf").exists()
+        assert (deployment_dir / "terraform" / "shared" / "telemetry.tf").exists()
+        assert not (deployment_dir / "terraform" / "cicd").exists()
+
+    def test_missing_deployment_dir_is_noop(self, fs) -> None:
+        # Some scaffold paths never produce deployment/ at all; cleanup must not crash.
+        apply_prototype_deployment_cleanup(
+            deployment_dir=pathlib.Path("/nonexistent/deployment"),
+            deployment_target="cloud_run",
+            datastore=None,
+            include_data_ingestion=False,
+        )
 
 
 if __name__ == "__main__":

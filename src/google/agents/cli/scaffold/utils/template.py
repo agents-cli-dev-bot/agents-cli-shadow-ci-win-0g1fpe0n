@@ -1057,6 +1057,74 @@ app = App(root_agent=root_agent, name="{agent_directory}")
         )
 
 
+def should_keep_single_project_terraform(
+    deployment_target: str | None,
+    datastore: str | None,
+    include_data_ingestion: bool,
+) -> bool:
+    """Decide whether to preserve `deployment/terraform/single-project/` (and `shared/`)
+    when scaffolding without CI/CD.
+
+    Kept when either:
+      - data ingestion needs the search-datastore terraform (works even with no deployment target), or
+      - a real deployment target was selected (anything but `none`).
+    """
+    has_search_datastore = include_data_ingestion and datastore in (
+        "agent_platform_search",
+        "agent_platform_vector_search",
+    )
+    return has_search_datastore or deployment_target != "none"
+
+
+def apply_prototype_deployment_cleanup(
+    deployment_dir: pathlib.Path,
+    deployment_target: str | None,
+    datastore: str | None,
+    include_data_ingestion: bool,
+) -> None:
+    """Prune `deployment/` after scaffolding in prototype/minimal mode (`cicd_runner == "skip"`).
+
+    Either preserves `terraform/{single-project,shared,scripts}` plus `k8s/`
+    (and removes everything else under `deployment/`), or removes the whole
+    `deployment/` dir — based on `should_keep_single_project_terraform`.
+    No-op if `deployment_dir` does not exist.
+    """
+    if not deployment_dir.exists():
+        return
+
+    keep = should_keep_single_project_terraform(
+        deployment_target=deployment_target,
+        datastore=datastore,
+        include_data_ingestion=include_data_ingestion,
+    )
+    if not keep:
+        shutil.rmtree(deployment_dir)
+        logging.debug(f"Prototype mode: deleted {deployment_dir}")
+        return
+
+    # Keep single-project/ + shared/ (observability: telemetry.tf, BigQuery schemas); drop cicd/
+    terraform_dir = deployment_dir / "terraform"
+    terraform_dirs_to_keep = {"single-project", "shared", "scripts"}
+    if terraform_dir.exists():
+        for item in terraform_dir.iterdir():
+            if item.name not in terraform_dirs_to_keep:
+                if item.is_dir():
+                    shutil.rmtree(item)
+                else:
+                    item.unlink()
+    # Remove non-terraform, non-k8s deployment files
+    deployment_dirs_to_keep = {"terraform", "k8s"}
+    for item in deployment_dir.iterdir():
+        if item.name not in deployment_dirs_to_keep:
+            if item.is_dir():
+                shutil.rmtree(item)
+            else:
+                item.unlink()
+    logging.debug(
+        f"Prototype mode: preserved deployment/terraform/single-project/ and shared/, removed cicd/ in {deployment_dir}"
+    )
+
+
 def process_template(
     *,
     agent_name: str,
@@ -1628,43 +1696,12 @@ def process_template(
 
             # Clean up additional files for prototype/minimal mode (cicd_runner == "skip")
             if cicd_runner == "skip":
-                # Remove deployment folder
-                deployment_dir = final_destination / "deployment"
-                if deployment_dir.exists():
-                    keep_deployment_dev = (
-                        include_data_ingestion
-                        and datastore
-                        in (
-                            "agent_platform_search",
-                            "agent_platform_vector_search",
-                        )
-                    ) or deployment_target == "gke"
-                    if keep_deployment_dev:
-                        # Keep dev terraform for datastore/GKE setup, remove staging/prod
-                        # Also keep shared/ since dev/telemetry.tf references ../shared/
-                        terraform_dir = deployment_dir / "terraform"
-                        dirs_to_keep = {"single-project", "shared", "scripts"}
-                        if terraform_dir.exists():
-                            for item in terraform_dir.iterdir():
-                                if item.name not in dirs_to_keep:
-                                    if item.is_dir():
-                                        shutil.rmtree(item)
-                                    else:
-                                        item.unlink()
-                        # Remove non-terraform, non-k8s deployment files
-                        deployment_dirs_to_keep = {"terraform", "k8s"}
-                        for item in deployment_dir.iterdir():
-                            if item.name not in deployment_dirs_to_keep:
-                                if item.is_dir():
-                                    shutil.rmtree(item)
-                                else:
-                                    item.unlink()
-                        logging.debug(
-                            f"Prototype mode: preserved deployment/terraform/single-project/, cleaned rest of {deployment_dir}"
-                        )
-                    else:
-                        shutil.rmtree(deployment_dir)
-                        logging.debug(f"Prototype mode: deleted {deployment_dir}")
+                apply_prototype_deployment_cleanup(
+                    deployment_dir=final_destination / "deployment",
+                    deployment_target=deployment_target,
+                    datastore=datastore,
+                    include_data_ingestion=include_data_ingestion,
+                )
 
                 # Remove load_test folder
                 load_test_dir = final_destination / "tests" / "load_test"
