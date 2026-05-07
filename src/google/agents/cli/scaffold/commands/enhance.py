@@ -571,25 +571,15 @@ def display_agent_directory_selection(
     current_dir: pathlib.Path, detected_directory: str, base_template: str | None = None
 ) -> str:
     """Display available directories and prompt for agent directory selection."""
-    # Determine the required object name based on base template
-    is_adk = base_template and "adk" in base_template.lower()
-    required_object = "root_agent" if is_adk else "agent"
-
     while True:
         console.print()
         console.print("📁 [bold]Agent Directory Selection[/bold]")
         console.print()
         console.print("Your project needs an agent directory containing:")
-        if is_adk:
-            console.print(
-                "  • [cyan]agent.py[/cyan] with [cyan]root_agent[/cyan] variable, or"
-            )
-            console.print("  • [cyan]root_agent.yaml[/cyan] (YAML config agent)")
-        else:
-            console.print("  • [cyan]agent.py[/cyan] file with your agent logic")
-            console.print(
-                f"  • [cyan]{required_object}[/cyan] variable defined in agent.py"
-            )
+        console.print(
+            "  • [cyan]agent.py[/cyan] with [cyan]root_agent[/cyan] variable, or"
+        )
+        console.print("  • [cyan]root_agent.yaml[/cyan] (YAML config agent)")
         console.print()
         console.print("Choose where your agent code is located:")
 
@@ -1508,7 +1498,6 @@ def enhance(
                 language = "typescript"
 
             lang_config = get_language_config(language)
-            is_adk = base_template and "adk" in base_template.lower()
             required_var = lang_config.get("agent_variable", "root_agent")
 
             # Find agent file using shared utility
@@ -1522,10 +1511,9 @@ def enhance(
                 console.print(
                     "   An agent.py shim will be generated automatically for deployment compatibility."
                 )
-                if is_adk:
-                    console.print(
-                        "   📖 Learn more: [cyan][link=https://google.github.io/adk-docs/agents/agent-config/]ADK Agent Config guide[/link][/cyan]"
-                    )
+                console.print(
+                    "   📖 Learn more: [cyan][link=https://google.github.io/adk-docs/agents/agent-config/]ADK Agent Config guide[/link][/cyan]"
+                )
             elif agent_file:
                 # Agent file found
                 console.print(
@@ -1546,11 +1534,9 @@ def enhance(
                     console.print(
                         f"   Example: [cyan]{required_var} = YourAgentClass()[/cyan]"
                     )
-                    # Show ADK docs link for ADK templates
-                    if is_adk:
-                        console.print(
-                            "   📖 Learn more: [cyan][link=https://google.github.io/adk-docs/get-started/quickstart/#agentpy]ADK agent.py guide[/link][/cyan]"
-                        )
+                    console.print(
+                        "   📖 Learn more: [cyan][link=https://google.github.io/adk-docs/get-started/quickstart/#agentpy]ADK agent.py guide[/link][/cyan]"
+                    )
                     console.print()
                     if interactive:
                         if not click.confirm(

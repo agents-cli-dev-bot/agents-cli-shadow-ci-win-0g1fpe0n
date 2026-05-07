@@ -1179,37 +1179,6 @@ app = App(root_agent=root_agent, name="my_agent")
                 "agent.py should not be modified when app already exists"
             )
 
-    def test_is_adk_derived_from_base_template_name_not_tags(self) -> None:
-        """Verify is_adk is derived from base_template_name, not tags.
-
-        This is the core fix: remote templates using adk_a2a may not
-        have explicit tags, but should still get app injection based on
-        the base_template_name containing 'adk'.
-        """
-        test_cases = [
-            ("adk", True),
-            ("adk_a2a", True),
-            ("ADK_BASE", True),  # Case insensitive
-            ("agentic_rag", False),
-        ]
-
-        for base_template_name, expected_is_adk in test_cases:
-            is_adk_enhance = (
-                base_template_name is not None and "adk" in base_template_name.lower()
-            )
-
-            is_adk_template = "adk" in base_template_name.lower()
-
-            assert is_adk_enhance == expected_is_adk, (
-                f"enhance.py pattern failed for {base_template_name}"
-            )
-            assert is_adk_template == expected_is_adk, (
-                f"template.py pattern failed for {base_template_name}"
-            )
-            assert is_adk_enhance == is_adk_template, (
-                f"Patterns don't match for {base_template_name}"
-            )
-
 
 class TestBuildEnhanceCreateArgs:
     """Test the _build_enhance_create_args helper function."""

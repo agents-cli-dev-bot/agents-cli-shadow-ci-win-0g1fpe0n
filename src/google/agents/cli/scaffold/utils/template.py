@@ -75,7 +75,7 @@ def resolve_agent_alias(name: str | None) -> str | None:
 # This replaces Jinja2 conditionals in filenames for Windows compatibility.
 #
 # Format: "relative/path/to/file_or_dir": lambda config: bool_condition
-# The config dict contains: agent_name, cicd_runner, is_adk, is_adk_live, is_a2a
+# The config dict contains: agent_name, cicd_runner, is_adk_live, is_a2a
 # =============================================================================
 
 
@@ -100,8 +100,6 @@ CONDITIONAL_FILES = {
     # Agent-specific conditional files
     "{agent_directory}/app_utils/gcs.py": (lambda c: c.get("agent_name") == "adk_live"),
     "{agent_directory}/app_utils/expose_app.py": lambda c: c.get("is_adk_live"),
-    "{agent_directory}/app_utils/converters": lambda c: c.get("is_a2a"),
-    "{agent_directory}/app_utils/executor": lambda c: c.get("is_a2a"),
     "tests/helpers.py": lambda c: c.get("is_a2a"),
     # Agent Runtime deployment target conditionals
     "deployment/terraform/cicd/service.tf": _exclude_adk_live_agent_runtime,
@@ -186,7 +184,7 @@ def apply_conditional_files(
     Args:
         project_path: Path to the generated project directory
         config: Configuration dict with keys: agent_name, cicd_runner,
-                is_adk, is_adk_live, is_a2a
+                is_adk_live, is_a2a
         agent_directory: Name of the agent directory (replaces {agent_directory} placeholder)
     """
     for rel_path_template, condition_fn in CONDITIONAL_FILES.items():
@@ -1411,7 +1409,6 @@ def process_template(
                 "example_question": template_config.get("example_question", "").ljust(61),
                 "settings": settings,
                 "tags": tags,
-                "is_adk": "adk" in tags,
                 "is_adk_live": "adk_live" in tags,
                 "is_a2a": "a2a" in tags,
                 "requires_data_ingestion": settings.get("requires_data_ingestion", False),
@@ -1516,22 +1513,17 @@ def process_template(
                     )
                 logging.debug("Remote template files copied successfully")
 
-                # Handle ADK agent compatibility
-                is_adk = "adk" in base_template_name.lower()
+                # ADK agent compatibility: prefer YAML shim, otherwise inject
+                # the app object into agent.py if missing.
                 agent_py_path = generated_project_dir / agent_directory / "agent.py"
                 root_agent_yaml = (
                     generated_project_dir / agent_directory / "root_agent.yaml"
                 )
 
-                if is_adk:
-                    # Check for YAML config agent first
-                    if root_agent_yaml.exists():
-                        _generate_yaml_agent_shim(agent_py_path, agent_directory, console)
-                    elif agent_py_path.exists():
-                        # Inject app object if missing (backward compatibility)
-                        _inject_app_object_if_missing(
-                            agent_py_path, agent_directory, console
-                        )
+                if root_agent_yaml.exists():
+                    _generate_yaml_agent_shim(agent_py_path, agent_directory, console)
+                elif agent_py_path.exists():
+                    _inject_app_object_if_missing(agent_py_path, agent_directory, console)
 
             # Move the generated project to the final destination
             generated_project_dir = temp_path / project_name
@@ -1607,7 +1599,6 @@ def process_template(
                 "agent_name": agent_name,
                 "deployment_target": deployment_target,
                 "cicd_runner": cicd_runner or "google_cloud_build",
-                "is_adk": "adk" in tags,
                 "is_adk_live": "adk_live" in tags,
                 "is_a2a": "a2a" in tags,
                 "datastore_type": datastore if datastore else "",

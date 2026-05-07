@@ -76,7 +76,6 @@ def generate_pyproject(
             "deployment_target": deployment_target,
             "extra_dependencies": list(config.get("extra_dependencies", [])),
             "tags": tags,
-            "is_adk": "adk" in tags,
             "is_adk_live": "adk_live" in tags,
             "is_a2a": "a2a" in tags,
             "agent_directory": config.get("agent_directory", "app"),
