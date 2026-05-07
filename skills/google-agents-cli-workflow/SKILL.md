@@ -36,7 +36,7 @@ Re-read the relevant skill **before** each phase — not after you've already st
 
 | Phase | Skill | When to load |
 |-------|-------|--------------|
-| 0 — Understand | — | No skill needed — read `DESIGN_SPEC.md` or clarify goals with the user |
+| 0 — Understand | — | No skill needed — read `.agents-cli-spec.md` if present, else clarify goals with the user |
 | 1 — Study samples | — | Check Notable Samples table below — clone and study matching samples before scaffolding |
 | 2 — Scaffold | `/google-agents-cli-scaffold` | Before creating or enhancing a project |
 | 3 — Build | `/google-agents-cli-adk-code` | Before writing agent code — API patterns, tools, callbacks, state |
@@ -77,7 +77,7 @@ The `vertexai` Python SDK package name is unchanged.
 
 Before writing or scaffolding anything, understand what you're building.
 
-If `DESIGN_SPEC.md` already exists, read it — it is your primary source of truth. Otherwise:
+If `.agents-cli-spec.md` exists in the current directory, read it — it is your primary source of truth. Otherwise:
 
 Do NOT proceed to planning, scaffolding, or coding. Ask the user the questions below and wait for their answers. You MUST have the user's answers before moving on. Do not assume, research, or fill in the blanks yourself. The user's intent drives everything — skipping this step leads to wasted work.
 
@@ -97,10 +97,10 @@ Do NOT proceed to planning, scaffolding, or coding. Ask the user the questions b
 - If **Cloud Run** or **GKE** chosen → **Session storage?** In-memory (default), Cloud SQL (persistent), or Agent Platform Sessions (managed).
 - If **deployment with CI/CD** chosen → **Git repository?** Does one already exist, or should one be created? If creating, public or private?
 
-Once you have the user's answers, write a `DESIGN_SPEC.md` with the user's approval. See `/google-agents-cli-scaffold` for how these choices map to CLI flags. At minimum include these sections — expand with more detail if the user wants a thorough spec:
+Once you have the user's answers, write the spec to `.agents-cli-spec.md` in the current directory and get the user's approval. See `/google-agents-cli-scaffold` for how these choices map to CLI flags. At minimum include these sections — expand with more detail if the user wants a thorough spec:
 
 ```markdown
-# DESIGN_SPEC.md
+# Agent Spec
 
 ## Overview
 Describe the agent's purpose and how it works.
