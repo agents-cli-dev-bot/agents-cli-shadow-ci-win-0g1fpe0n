@@ -18,15 +18,19 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def mock_uv_present():
-    """Global fixture to mock require_tool('uv') and update checks for all tests in this directory.
+def mock_global_check():
+    """Global fixture to mock all preflight checks for all tests in this directory.
 
     This is needed because require_tool('uv'), display_update_message(),
     and check_skills_version() are now global preflight checks in main.py,
     causing interference with test execution paths and unmocked system interactions.
+    By default, it mocks require_tool to always succeed, and skips update and skills checks.
     """
     with (
-        patch("google.agents.cli.main.require_tool"),
+        patch(
+            "google.agents.cli._tools.require_tool",
+            side_effect=lambda name, *args, **kwargs: name,
+        ),
         patch("google.agents.cli.scaffold.utils.version.display_update_message"),
         patch("google.agents.cli._skills_check.check_skills_version"),
     ):

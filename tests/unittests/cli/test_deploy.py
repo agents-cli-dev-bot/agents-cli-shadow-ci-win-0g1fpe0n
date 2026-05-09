@@ -259,7 +259,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy", "--no-confirm-project"])
@@ -310,7 +309,6 @@ class TestDeployCommand:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(
@@ -519,7 +517,6 @@ class TestDeployNoWait:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy", "--no-confirm-project", "--no-wait"])
@@ -537,7 +534,6 @@ class TestDeployNoWait:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy", "--no-confirm-project", "--no-wait"])
@@ -611,7 +607,6 @@ class TestDeployStatus:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy", "--no-confirm-project", "--status"])
@@ -653,7 +648,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(
@@ -686,7 +680,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy", "--no-confirm-project"])
@@ -710,7 +703,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(
@@ -745,7 +737,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(
@@ -780,7 +771,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(
@@ -822,7 +812,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy", "--no-confirm-project"])
@@ -852,7 +841,6 @@ class TestDeployImageFlag:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy", "--no-confirm-project"])
@@ -919,7 +907,6 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(main, ["deploy", "--no-confirm-project"])
@@ -950,7 +937,6 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(
@@ -984,7 +970,6 @@ class TestDeployEnvVars:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             runner.invoke(
@@ -1029,7 +1014,6 @@ class TestDeployList:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy", "--list"])
@@ -1071,7 +1055,6 @@ class TestDeployList:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy", "--list"])
@@ -1107,7 +1090,6 @@ class TestDeployList:
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
             ),
-            patch("google.agents.cli.deploy.cmd_deploy.require_tool"),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["deploy", "--list"])

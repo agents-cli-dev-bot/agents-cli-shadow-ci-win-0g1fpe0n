@@ -63,9 +63,6 @@ class TestSetupDatastoreCommand:
                 "google.agents.cli.infra.cmd_datastore.require_project_id",
                 return_value="auto-proj",
             ),
-            patch(
-                "google.agents.cli.infra.cmd_datastore.require_tool",
-            ),
         ):
             runner = CliRunner()
             result = runner.invoke(main, ["infra", "datastore"])
@@ -95,9 +92,6 @@ class TestSetupDatastoreCommand:
             patch(
                 "google.agents.cli.infra.cmd_datastore.require_project_id",
                 return_value="explicit-proj",
-            ),
-            patch(
-                "google.agents.cli.infra.cmd_datastore.require_tool",
             ),
         ):
             runner = CliRunner()

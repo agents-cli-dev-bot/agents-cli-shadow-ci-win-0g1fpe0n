@@ -14,10 +14,13 @@
 
 """Tests for agents CLI runner utilities."""
 
+import subprocess
+from unittest.mock import patch
+
 import click
 import pytest
 
-from google.agents.cli._runner import run
+from google.agents.cli._runner import run, run_resolved
 
 
 class TestRun:
@@ -92,3 +95,35 @@ class TestRun:
 
         # Check error message
         assert "ls 'does not exist'" in str(exc_info.value)
+
+
+class TestRunResolved:
+    """Tests for run_resolved()."""
+
+    @pytest.fixture(autouse=True)
+    def _setup_mocks(self):
+        with (
+            patch("subprocess.run") as mock_run,
+            patch("google.agents.cli._tools.require_tool") as mock_require,
+        ):
+            self.mock_sub_run = mock_run
+            self.mock_sub_run.return_value = subprocess.CompletedProcess(
+                args=[], returncode=0
+            )
+
+            self.mock_require = mock_require
+            self.mock_require.return_value = "/usr/bin/echo"
+
+            yield
+
+    def test_resolve_executable_default(self):
+        run_resolved(["echo", "hello"], capture_output=True)
+
+        self.mock_sub_run.assert_called_once_with(
+            ["/usr/bin/echo", "hello"], capture_output=True
+        )
+
+    def test_resolve_executable_false(self):
+        run_resolved(["./my_script.sh", "hello"], resolve_executable=False)
+
+        self.mock_sub_run.assert_called_once_with(["./my_script.sh", "hello"])

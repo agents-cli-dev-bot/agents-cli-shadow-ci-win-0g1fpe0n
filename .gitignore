@@ -224,3 +224,6 @@ CLAUDE.md
 # Git worktrees
 .worktrees/
 worktrees/
+
+#Jetski cli
+.jetskicli

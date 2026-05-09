@@ -20,6 +20,7 @@ import sys
 
 import click
 
+from google.agents.cli import _tools
 from google.agents.cli._project import (
     ProjectConfig,
     chdir_project_root,
@@ -28,7 +29,6 @@ from google.agents.cli._project import (
     require_deployment_target,
 )
 from google.agents.cli._runner import run
-from google.agents.cli._tools import require_tool
 from google.agents.cli.deploy._utils import parse_key_value_pairs
 
 
@@ -232,7 +232,7 @@ def cmd_deploy(
         )
 
     elif cfg.deployment_target == "cloud_run":
-        require_tool(
+        _tools.require_tool(
             "gcloud",
             "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
         )
@@ -376,7 +376,7 @@ def _check_deploy_status(cfg: ProjectConfig, project: str, region: str) -> None:
 
 def _check_cloud_run_status(cfg: ProjectConfig, project: str | None, region: str) -> None:
     """Check the status of the Cloud Run service."""
-    require_tool(
+    _tools.require_tool(
         "gcloud",
         "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
     )
@@ -467,16 +467,18 @@ def _deploy_gke(*, cfg, project, region, image, cluster_name, dry_run):
         "kubernetes_horizontal_pod_autoscaler_v2.app",
         "kubernetes_pod_disruption_budget_v1.app",
     ]
-    require_tool(
+    _tools.require_tool(
         "gcloud",
         "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
     )
-    require_tool("kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/")
+    _tools.require_tool(
+        "kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/"
+    )
     service_name = cfg.project_name or "agent"
     cluster_name = cluster_name or service_name
 
     if not image:
-        require_tool(
+        _tools.require_tool(
             "terraform",
             "Install Terraform: https://developer.hashicorp.com/terraform/install",
         )
@@ -677,7 +679,7 @@ def _list_agent_runtime_deployments(project: str | None, location: str) -> None:
 
 def _list_cloud_run_deployments(project: str | None, region: str | None) -> None:
     """List Cloud Run services via gcloud."""
-    require_tool(
+    _tools.require_tool(
         "gcloud",
         "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
     )
@@ -745,7 +747,9 @@ def _list_cloud_run_deployments(project: str | None, region: str | None) -> None
 
 def _list_gke_deployments() -> None:
     """List GKE deployments via kubectl."""
-    require_tool("kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/")
+    _tools.require_tool(
+        "kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/"
+    )
 
     result = run(
         ["kubectl", "get", "deployments", "-o", "json"],

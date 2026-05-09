@@ -51,7 +51,7 @@ class TestErrorHandling:
 
 
 class TestPreflightChecks:
-    @patch("google.agents.cli.main.require_tool")
+    @patch("google.agents.cli._tools.require_tool")
     def test_main_requires_uv(self, mock_require_tool):
         """main() should call require_tool('uv')."""
         runner = CliRunner()
@@ -61,9 +61,9 @@ class TestPreflightChecks:
         ):
             runner.invoke(main, ["info"])
 
-        mock_require_tool.assert_called_once_with("uv")
+        mock_require_tool.assert_any_call("uv")
 
-    @patch("google.agents.cli.main.require_tool")
+    @patch("google.agents.cli._tools.require_tool")
     def test_main_fails_when_uv_missing(self, mock_require_tool):
         """main() should fail if uv is missing."""
         import click

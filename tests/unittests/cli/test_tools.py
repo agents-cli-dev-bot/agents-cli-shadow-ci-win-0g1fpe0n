@@ -37,6 +37,12 @@ MOCK_TOOL_PATH = "/path/to/mock_tool"
 MOCK_USR_BIN = "/usr/bin"
 
 
+@pytest.fixture(autouse=True)
+def mock_global_check():
+    """Disable the global mock_global_check fixture for this file."""
+    yield
+
+
 class TestRequireTool:
     @pytest.fixture(autouse=True)
     def _clear_state(self):

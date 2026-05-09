@@ -18,12 +18,12 @@ from pathlib import Path
 
 import click
 
+from google.agents.cli import _tools
 from google.agents.cli._project import (
     chdir_project_root,
     read_project_config,
 )
 from google.agents.cli._runner import run
-from google.agents.cli._tools import require_tool
 from google.agents.cli.data._helpers import (
     get_datastore_type,
     require_project_id,
@@ -78,7 +78,7 @@ def cmd_infra_datastore(project, region):
     project_id = require_project_id(project)
     var_args = ["-var", f"project_id={project_id}"]
 
-    require_tool(
+    _tools.require_tool(
         "terraform",
         "Install Terraform: https://developer.hashicorp.com/terraform/install",
     )
