@@ -317,7 +317,7 @@ Before finalizing any code replacement, verify the following:
 When something breaks, follow this sequence — don't skip steps or shotgun fixes:
 
 1. **Reproduce** — Run the exact command that failed. Save the full error output. If you can't reproduce it, you can't fix it.
-2. **Localize** — Narrow the cause: is it the agent code, a tool, the config, or the environment? Use `agents-cli run "prompt"` to isolate agent behavior from deployment issues.
+2. **Localize** — Narrow the cause: is it the agent code, a tool, the config, or the environment? Use `agents-cli run "prompt"` to isolate agent behavior from deployment issues. Add `-v` (`--verbose`) to print the full JSON event payloads — useful for inspecting tool calls, intermediate steps, and silent failures.
 3. **Fix one thing** — Change one variable at a time. If you change the instruction AND the tool AND the config simultaneously, you won't know what fixed it (or what broke something else).
 4. **Verify** — Rerun the exact reproduction command. Don't assume the fix worked.
 5. **Guard** — If it was a non-obvious bug, add an eval case to catch regressions.
@@ -367,7 +367,7 @@ When you need specific infrastructure files (Terraform, CI/CD, Dockerfile) but d
 | Command | Purpose |
 |---|---|
 | `agents-cli playground` | Interactive local testing (ADK web playground) |
-| `agents-cli run "prompt"` | Run agent with a single prompt (non-interactive) |
+| `agents-cli run "prompt"` | Run agent with a single prompt (non-interactive). Add `-v` for full JSON event payloads. |
 | `agents-cli lint` | Check code quality |
 | `agents-cli lint --fix` | Auto-fix linting issues |
 | `agents-cli lint --mypy` | Also run mypy type checking |
