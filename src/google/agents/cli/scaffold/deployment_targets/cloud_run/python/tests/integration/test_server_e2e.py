@@ -254,14 +254,14 @@ from requests.exceptions import RequestException
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-BASE_URL = "http://127.0.0.1:8000/"
+BASE_URL = "http://127.0.0.1:8000"
 {%- if cookiecutter.is_a2a %}
-A2A_RPC_URL = BASE_URL + "a2a/{{cookiecutter.agent_directory}}/"
+A2A_RPC_URL = BASE_URL + "/a2a/{{cookiecutter.agent_directory}}/"
 AGENT_CARD_URL = A2A_RPC_URL + ".well-known/agent-card.json"
 {%- else %}
-STREAM_URL = BASE_URL + "run_sse"
+STREAM_URL = BASE_URL + "/run_sse"
 {%- endif %}
-FEEDBACK_URL = BASE_URL + "feedback"
+FEEDBACK_URL = BASE_URL + "/feedback"
 
 HEADERS = {"Content-Type": "application/json"}
 
