@@ -50,6 +50,12 @@ Before you begin, ensure you have:
 
 ## Quick Start
 
+Install `agents-cli` and its skills if not already installed:
+
+```bash
+uvx google-agents-cli setup
+```
+
 Install required packages:
 
 ```bash
