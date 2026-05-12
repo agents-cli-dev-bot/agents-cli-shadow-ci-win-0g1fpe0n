@@ -24,6 +24,7 @@ from google.agents.cli._skills_check import (
     _skills_check_is_due,
     check_skills_version,
 )
+from google.agents.cli._tools import ToolNotFoundError
 
 _SKILL_MD_TEMPLATE = "---\nname: google-agents-cli-workflow\nmetadata:\n  version: {version}\n---\n# Body\n"
 
@@ -92,7 +93,8 @@ class TestFindInstalledSkills:
         assert _find_installed_skills() == {"google-agents-cli-workflow": "1.0.0"}
 
     def test_returns_empty_when_no_skills_dir(self, fs):
-        with patch("subprocess.run", side_effect=FileNotFoundError):
+        with patch("google.agents.cli._tools.require_tool") as mock_require_tool:
+            mock_require_tool.side_effect = ToolNotFoundError("npx not found")
             assert _find_installed_skills() == {}
 
     def test_npx_fallback_when_fast_path_empty(self, fs):
@@ -117,11 +119,7 @@ class TestFindInstalledSkills:
         )
         with (
             patch(
-                "google.agents.cli._tools.get_npx_path",
-                return_value="npx",
-            ),
-            patch(
-                "subprocess.run",
+                "google.agents.cli._runner.subprocess.run",
                 return_value=subprocess.CompletedProcess(
                     args=[],
                     returncode=0,
@@ -137,7 +135,7 @@ class TestFindInstalledSkills:
         """Does NOT call npx when the fast path already found skills."""
         home = self._home()
         _create_skill(fs, f"{home}/.agents/skills/google-agents-cli-workflow", "1.0.0")
-        with patch("subprocess.run") as mock_run:
+        with patch("google.agents.cli._runner.subprocess.run") as mock_run:
             result = _find_installed_skills()
         mock_run.assert_not_called()
         assert result == {"google-agents-cli-workflow": "1.0.0"}

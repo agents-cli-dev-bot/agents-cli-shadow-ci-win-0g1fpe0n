@@ -568,7 +568,7 @@ dependencies = [{deps_str}]
 class TestWriteMergedDependencies:
     """Tests for writing merged dependencies via uv CLI."""
 
-    @patch("google.agents.cli.scaffold.utils.upgrade.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     def test_calls_uv_add_with_merged_deps(
         self, mock_run: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -596,7 +596,7 @@ class TestWriteMergedDependencies:
         assert "google-adk>=0.3.0" in add_call[0][0]
         assert "my-custom-lib>=1.0.0" in add_call[0][0]
 
-    @patch("google.agents.cli.scaffold.utils.upgrade.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     def test_skips_remove_when_no_removals(
         self, mock_run: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -616,7 +616,7 @@ class TestWriteMergedDependencies:
         add_call = mock_run.call_args_list[0]
         assert add_call[0][0][:3] == ["uv", "add", "--frozen"]
 
-    @patch("google.agents.cli.scaffold.utils.upgrade.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     def test_handles_empty_merged_deps(
         self, mock_run: MagicMock, tmp_path: pathlib.Path
     ) -> None:

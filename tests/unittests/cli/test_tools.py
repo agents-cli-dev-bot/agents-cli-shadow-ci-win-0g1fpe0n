@@ -26,7 +26,6 @@ from google.agents.cli._tools import (
     get_gcloud_path,
     get_gh_path,
     get_git_path,
-    get_npm_path,
     get_npx_path,
     get_terraform_path,
     require_tool,
@@ -67,6 +66,12 @@ class TestRequireTool:
     def test_fails_for_missing_tool(self):
         with pytest.raises(ToolNotFoundError):
             require_tool("not_a_real_tool")
+
+    def test_uses_default_hint(self):
+        with patch("google.agents.cli._tools.shutil.which", return_value=None):
+            with pytest.raises(ToolNotFoundError) as exc_info:
+                require_tool("npm")
+            assert "Install Node.js" in str(exc_info.value)
 
     def test_caches_resolved_path(self):
         # Mock shutil.which to return a fake path
@@ -136,7 +141,6 @@ class TestRequireTool:
     "getter_func, tool_name",
     [
         (get_npx_path, "npx"),
-        (get_npm_path, "npm"),
         (get_gcloud_path, "gcloud"),
         (get_terraform_path, "terraform"),
         (get_gh_path, "gh"),

@@ -18,13 +18,12 @@
 import logging
 import pathlib
 import shutil
-import subprocess
 import tempfile
 
 import click
 from jinja2 import StrictUndefined, Template
 
-from google.agents.cli._project import get_npm_path
+from google.agents.cli._runner import run_resolved
 
 from .lock_utils import _scaffold_root, get_agent_configs, get_lock_filename
 
@@ -111,7 +110,7 @@ def generate_lock_file(pyproject_content: str, output_path: pathlib.Path) -> Non
 
         # Run uv pip compile to generate lock file
         # Explicitly use PyPI to ensure consistent lock files
-        subprocess.run(
+        run_resolved(
             ["uv", "lock", "--no-config", "--default-index", "https://pypi.org/simple"],
             cwd=tmp_dir,
             check=True,
@@ -151,7 +150,7 @@ def generate_go_lock_file() -> None:
         project_name = "go-lock-gen"
 
         # Generate a Go project using the CLI
-        subprocess.run(
+        run_resolved(
             [
                 "uv",
                 "run",
@@ -176,7 +175,7 @@ def generate_go_lock_file() -> None:
         project_dir = tmp_dir / project_name
 
         # Run go mod tidy in the generated project
-        subprocess.run(
+        run_resolved(
             ["go", "mod", "tidy"],
             cwd=project_dir,
             check=True,
@@ -222,7 +221,7 @@ def generate_typescript_lock_file() -> None:
         project_name = "ts-lock-gen"
 
         # Generate a TypeScript project using the CLI
-        subprocess.run(
+        run_resolved(
             [
                 "uv",
                 "run",
@@ -247,8 +246,8 @@ def generate_typescript_lock_file() -> None:
         project_dir = tmp_dir / project_name
 
         # Run npm install to generate lock file
-        subprocess.run(
-            [get_npm_path(), "install", "--package-lock-only"],
+        run_resolved(
+            ["npm", "install", "--package-lock-only"],
             cwd=project_dir,
             check=True,
         )

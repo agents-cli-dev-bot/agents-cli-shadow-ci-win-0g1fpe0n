@@ -19,6 +19,7 @@ from unittest.mock import MagicMock, mock_open, patch
 
 import pytest
 
+from google.agents.cli._tools import ToolNotFoundError
 from google.agents.cli.scaffold.utils.remote_template import (
     RemoteTemplateSpec,
     _detect_flat_structure,
@@ -125,7 +126,7 @@ class TestParseAgentSpec:
 
 
 class TestFetchRemoteTemplate:
-    @patch("subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("tempfile.mkdtemp")
     @patch("shutil.rmtree")
     def test_fetch_remote_template_git_failure(
@@ -153,7 +154,7 @@ class TestFetchRemoteTemplate:
             pathlib.Path("/tmp/test_dir"), ignore_errors=True
         )
 
-    @patch("subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("tempfile.mkdtemp")
     @patch("pathlib.Path.exists")
     @patch("shutil.rmtree")
@@ -339,7 +340,7 @@ class TestMergeTemplateConfigs:
 class TestRemoteTemplateIntegration:
     """Integration tests for remote template functionality"""
 
-    @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("google.agents.cli.scaffold.utils.remote_template.tempfile.mkdtemp")
     def test_end_to_end_adk_samples(
         self, mock_mkdtemp: MagicMock, mock_subprocess: MagicMock
@@ -614,7 +615,7 @@ class TestCheckAndExecuteWithVersionLock:
         assert result is False
         mock_parse_version.assert_not_called()
 
-    @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch(
         "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
@@ -627,7 +628,7 @@ class TestCheckAndExecuteWithVersionLock:
     ) -> None:
         """Test when version lock is found but uvx is not available."""
         mock_parse_version.return_value = "0.14.1"
-        mock_subprocess.side_effect = FileNotFoundError("uvx not found")
+        mock_subprocess.side_effect = ToolNotFoundError("uvx not found")
 
         template_dir = pathlib.Path("/mock/template")
 
@@ -644,7 +645,7 @@ class TestCheckAndExecuteWithVersionLock:
         "sys.argv",
         ["agents-cli", "create", "test-project", "-a", "remote/template"],
     )
-    @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch(
         "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
@@ -688,7 +689,7 @@ class TestCheckAndExecuteWithVersionLock:
         "sys.argv",
         ["agents-cli", "create", "test-project", "-a", "remote/template"],
     )
-    @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch(
         "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
@@ -726,7 +727,7 @@ class TestCheckAndExecuteWithVersionLock:
         assert any("Continuing with current version" in call for call in print_calls)
 
     @patch("sys.argv", ["agents-cli", "create", "test-project"])
-    @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch(
         "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )
@@ -767,7 +768,7 @@ class TestCheckAndExecuteWithVersionLock:
         "sys.argv",
         ["agents-cli", "create", "test-project", "-a", "remote/template"],
     )
-    @patch("google.agents.cli.scaffold.utils.remote_template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch(
         "google.agents.cli.scaffold.utils.remote_template.parse_acli_version_from_lock"
     )

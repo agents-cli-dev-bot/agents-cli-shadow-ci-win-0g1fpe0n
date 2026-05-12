@@ -198,11 +198,13 @@ def fetch_remote_template(
             str(repo_path),
         ]
 
+        from google.agents.cli._runner import run_resolved
+
         logging.debug(
             f"Attempting to clone remote template with Git: {shlex.join(clone_cmd)}"
         )
         # GIT_TERMINAL_PROMPT=0 prevents git from prompting for credentials
-        result = subprocess.run(
+        result = run_resolved(
             clone_cmd,
             capture_output=True,
             text=True,
@@ -227,7 +229,7 @@ def fetch_remote_template(
                     clone_url,
                     str(repo_path),
                 ]
-                subprocess.run(
+                run_resolved(
                     clone_cmd_without_single_branch,
                     capture_output=True,
                     text=True,

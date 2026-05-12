@@ -18,6 +18,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from google.agents.cli._tools import ToolNotFoundError
 from google.agents.cli.scaffold.utils.template import (
     add_base_template_dependencies,
 )
@@ -26,13 +27,13 @@ from google.agents.cli.scaffold.utils.template import (
 class TestAddBaseTemplateDependencies:
     """Tests for interactive base template dependency addition."""
 
-    @patch("google.agents.cli.scaffold.utils.template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("google.agents.cli.scaffold.utils.template.Console")
     def test_auto_approve_adds_dependencies(
-        self, _mock_console: MagicMock, mock_subprocess: MagicMock
+        self, _mock_console: MagicMock, mock_subprocess_run: MagicMock
     ) -> None:
         """Test that auto-approve mode automatically adds dependencies."""
-        mock_subprocess.return_value = MagicMock(
+        mock_subprocess_run.return_value = MagicMock(
             returncode=0, stderr="Resolved 111 packages in 1.2s"
         )
 
@@ -44,7 +45,7 @@ class TestAddBaseTemplateDependencies:
         )
 
         assert result is True
-        mock_subprocess.assert_called_once_with(
+        mock_subprocess_run.assert_called_once_with(
             ["uv", "add", "google-adk>=1.16.0,<2.0.0", "a2a-sdk~=0.3.22"],
             cwd=project_path,
             capture_output=True,
@@ -52,18 +53,18 @@ class TestAddBaseTemplateDependencies:
             check=True,
         )
 
-    @patch("google.agents.cli.scaffold.utils.template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("google.agents.cli.scaffold.utils.template.Console")
     @patch("rich.prompt.Confirm.ask")
     def test_interactive_confirm_yes(
         self,
         mock_confirm: MagicMock,
         _mock_console: MagicMock,
-        mock_subprocess: MagicMock,
+        mock_subprocess_run: MagicMock,
     ) -> None:
         """Test interactive mode when user confirms."""
         mock_confirm.return_value = True
-        mock_subprocess.return_value = MagicMock(
+        mock_subprocess_run.return_value = MagicMock(
             returncode=0, stderr="Resolved 111 packages in 1.2s"
         )
 
@@ -76,7 +77,7 @@ class TestAddBaseTemplateDependencies:
 
         assert result is True
         mock_confirm.assert_called_once()
-        mock_subprocess.assert_called_once()
+        mock_subprocess_run.assert_called_once()
 
     @patch("google.agents.cli.scaffold.utils.template.Console")
     @patch("rich.prompt.Confirm.ask")
@@ -98,13 +99,13 @@ class TestAddBaseTemplateDependencies:
         console_instance = mock_console.return_value
         assert console_instance.print.call_count >= 3  # Warning + instructions
 
-    @patch("google.agents.cli.scaffold.utils.template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("google.agents.cli.scaffold.utils.template.Console")
-    def test_subprocess_failure(
-        self, mock_console: MagicMock, mock_subprocess: MagicMock
+    def test_command_failure(
+        self, mock_console: MagicMock, mock_subprocess_run: MagicMock
     ) -> None:
         """Test handling of subprocess failure."""
-        mock_subprocess.side_effect = subprocess.CalledProcessError(
+        mock_subprocess_run.side_effect = subprocess.CalledProcessError(
             1, "uv add", stderr="Network error"
         )
 
@@ -127,10 +128,8 @@ class TestAddBaseTemplateDependencies:
         project_path = pathlib.Path("/test/project")
         base_deps = ["a2a-sdk~=0.3.22"]
 
-        with patch(
-            "google.agents.cli.scaffold.utils.template.subprocess.run"
-        ) as mock_subprocess:
-            mock_subprocess.side_effect = FileNotFoundError("uv not found")
+        with patch("google.agents.cli._tools.require_tool") as mock_require_tool:
+            mock_require_tool.side_effect = ToolNotFoundError("uv not found")
 
             result = add_base_template_dependencies(
                 project_path, base_deps, "adk_a2a", auto_approve=True
@@ -156,17 +155,17 @@ class TestAddBaseTemplateDependencies:
 class TestAddBqAnalyticsDependencies:
     """Tests for interactive request addition of BQ Analytics dependencies."""
 
-    @patch("google.agents.cli.scaffold.utils.template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("google.agents.cli.scaffold.utils.template.Console")
     def test_bq_auto_approve(
-        self, _mock_console: MagicMock, mock_subprocess: MagicMock
+        self, _mock_console: MagicMock, mock_subprocess_run: MagicMock
     ) -> None:
         """Test that auto-approve mode automatically adds BQ dependencies."""
         from google.agents.cli.scaffold.utils.template import (
             add_bq_analytics_dependencies,
         )
 
-        mock_subprocess.return_value = MagicMock(
+        mock_subprocess_run.return_value = MagicMock(
             returncode=0, stderr="Resolved 111 packages in 1.2s"
         )
 
@@ -175,7 +174,7 @@ class TestAddBqAnalyticsDependencies:
         result = add_bq_analytics_dependencies(project_path, auto_approve=True)
 
         assert result is True
-        mock_subprocess.assert_called_once_with(
+        mock_subprocess_run.assert_called_once_with(
             ["uv", "add", "google-adk[bigquery-analytics]>=1.21.0"],
             cwd=project_path,
             capture_output=True,
@@ -183,14 +182,14 @@ class TestAddBqAnalyticsDependencies:
             check=True,
         )
 
-    @patch("google.agents.cli.scaffold.utils.template.subprocess.run")
+    @patch("google.agents.cli._runner.subprocess.run")
     @patch("google.agents.cli.scaffold.utils.template.Console")
     @patch("rich.prompt.Confirm.ask")
     def test_bq_interactive_confirm_yes(
         self,
         mock_confirm: MagicMock,
         _mock_console: MagicMock,
-        mock_subprocess: MagicMock,
+        mock_subprocess_run: MagicMock,
     ) -> None:
         """Test interactive mode when user confirms BQ dependency addition."""
         from google.agents.cli.scaffold.utils.template import (
@@ -198,7 +197,7 @@ class TestAddBqAnalyticsDependencies:
         )
 
         mock_confirm.return_value = True
-        mock_subprocess.return_value = MagicMock(
+        mock_subprocess_run.return_value = MagicMock(
             returncode=0, stderr="Resolved 111 packages in 1.2s"
         )
 
@@ -210,7 +209,7 @@ class TestAddBqAnalyticsDependencies:
 
         assert result is True
         mock_confirm.assert_called_once()
-        mock_subprocess.assert_called_once()
+        mock_subprocess_run.assert_called_once()
 
     @patch("google.agents.cli.scaffold.utils.template.Console")
     @patch("rich.prompt.Confirm.ask")

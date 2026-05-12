@@ -267,9 +267,12 @@ def _add_dependencies(
         else:
             console.print(f"\n✓ Running: uv add {deps_str}", style="bold cyan")
 
+        from google.agents.cli._runner import run_resolved
+        from google.agents.cli._tools import ToolNotFoundError
+
         # Run uv add in the project directory
         cmd = ["uv", "add", *dependencies]
-        result = subprocess.run(
+        result = run_resolved(
             cmd,
             cwd=project_path,
             capture_output=True,
@@ -297,7 +300,7 @@ def _add_dependencies(
         console.print(f"      cd {project_path.name}", style="dim")
         console.print(f"      uv add {deps_str}\n", style="dim")
         return False
-    except FileNotFoundError:
+    except ToolNotFoundError:
         console.print(
             "\n✗ uv command not found. Please install uv first.", style="bold red"
         )

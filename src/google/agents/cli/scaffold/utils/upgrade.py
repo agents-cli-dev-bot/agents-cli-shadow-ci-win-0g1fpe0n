@@ -19,7 +19,6 @@ import hashlib
 import logging
 import pathlib
 import re
-import subprocess
 import tomllib
 from dataclasses import dataclass, field
 from typing import Literal
@@ -484,6 +483,9 @@ def write_merged_dependencies(
     project_dir = pyproject_path.parent
 
     try:
+        from google.agents.cli._runner import run_resolved
+        from google.agents.cli._tools import ToolNotFoundError
+
         # Determine which deps to remove (in current but not in merged)
         current_deps = _load_dependencies_from_pyproject(pyproject_path)
         merged_names: set[str] = set()
@@ -494,7 +496,7 @@ def write_merged_dependencies(
         to_remove = [n for n in current_deps if n not in merged_names]
 
         if to_remove:
-            result = subprocess.run(
+            result = run_resolved(
                 ["uv", "remove", "--frozen", *to_remove],
                 cwd=project_dir,
                 capture_output=True,
@@ -505,7 +507,7 @@ def write_merged_dependencies(
 
         # Add / update all merged deps
         if merged_deps:
-            result = subprocess.run(
+            result = run_resolved(
                 ["uv", "add", "--frozen", *merged_deps],
                 cwd=project_dir,
                 capture_output=True,
@@ -516,7 +518,8 @@ def write_merged_dependencies(
                 return False
 
         return True
-    except FileNotFoundError:
+    # run_resolved raises ToolNotFoundError if the executable is not found
+    except ToolNotFoundError:
         logging.warning("uv not found — cannot write merged dependencies")
         return False
     except Exception as e:
