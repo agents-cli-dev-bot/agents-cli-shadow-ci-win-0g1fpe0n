@@ -208,7 +208,6 @@ class TestRunAuthStep:
 
         mock_subprocess = MockSubprocess()
         with (
-            patch("google.agents.cli.auth.get_gcloud_path", return_value="gcloud"),
             patch("subprocess.run", side_effect=mock_subprocess),
         ):
             runner = CliRunner()
@@ -225,7 +224,7 @@ class TestRunAuthStep:
                 ),
             ),
             patch(
-                "google.agents.cli.auth.get_gcloud_path",
+                "google.agents.cli.auth.require_tool",
                 side_effect=ToolNotFoundError("gcloud not found"),
             ),
         ):
