@@ -40,9 +40,10 @@ def _invoke_single_project(*extra_args):
     with (
         patch(_SUBPROCESS_RUN, return_value=mock_result) as mock_run,
         patch(_GET_TERRAFORM_PATH, return_value="terraform"),
-        # Also imported directly in cmd_infra for the early availability check.
+        # Also imported directly in cmd_infra_single_project for the early
+        # availability check.
         patch(
-            "google.agents.cli.infra.cmd_infra.get_terraform_path",
+            "google.agents.cli.infra.cmd_infra_single_project.get_terraform_path",
             return_value="terraform",
         ),
     ):

@@ -133,6 +133,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 
 ## Architecture
 
+- **Lazy command loading**: Every CLI command is registered via `LazyGroup.add_lazy_command(name, "module:obj", short_help)` in `main.py`. Command modules are imported only when invoked. New commands must follow this pattern — `tests/unittests/cli/test_click.py` enforces it (no eager `add_command` at root or in any lazy group, and `short_help` strings must match each command's docstring summary).
 - **Thin wrappers**: Most commands (`playground`, `run`, `lint`, `install`) are thin wrappers that call underlying tools (`adk`, `ruff`, `uv`) via `run()`, which prints the command before executing.
 - **Dependency sync**: `lint` and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
 - **Scaffolding**: The `scaffold create`, `scaffold enhance`, `scaffold upgrade`, and `infra cicd` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`.

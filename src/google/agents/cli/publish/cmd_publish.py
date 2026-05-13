@@ -1212,18 +1212,7 @@ def _list_gemini_enterprise_apps(project_id: str | None) -> None:
     console.print(table)
 
 
-@click.group("publish")
-def publish_group():
-    """Publish agents to various targets.
-
-    \b
-    Subcommands:
-      gemini-enterprise  Register an Agent Runtime to Gemini Enterprise
-    """
-    pass
-
-
-@publish_group.command("gemini-enterprise")
+@click.command("gemini-enterprise")
 @click.option(
     "--agent-runtime-id",
     envvar="AGENT_RUNTIME_ID",
