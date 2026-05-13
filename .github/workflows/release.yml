@@ -94,6 +94,7 @@ jobs:
             - Bumped \`__version__\` to \`${{ env.NEW_VERSION }}\`
             - Updated skill versions in all \`SKILL.md\` frontmatter
             - Updated version constraint in workflow skill body
+            - Updated plugin/extension manifest versions (\`.claude-plugin/plugin.json\`, \`gemini-extension.json\`)
             - Regenerated \`uv.lock\`
             - Updated \`RELEASE_NOTES.md\` with raw commit messages
 

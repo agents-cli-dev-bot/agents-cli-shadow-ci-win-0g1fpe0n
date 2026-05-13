@@ -15,8 +15,9 @@
 
 """Bump version across all version locations and verify consistency.
 
-Updates __init__.py, all SKILL.md frontmatter, and the workflow skill
-body constraint. Exits non-zero if any location was not updated.
+Updates pyproject.toml, all SKILL.md frontmatter, the workflow skill
+body constraint, and every JSON plugin/extension manifest in
+JSON_MANIFESTS. Exits non-zero if any location was not updated.
 
 Usage:
   python bump_version.py <patch|minor|major>
@@ -38,6 +39,14 @@ INIT_PY = REPO_ROOT / "src" / "google" / "agents" / "cli" / "__init__.py"
 PYPROJECT_TOML = REPO_ROOT / "pyproject.toml"
 SKILLS_DIR = REPO_ROOT / "skills"
 WORKFLOW_SKILL = SKILLS_DIR / "google-agents-cli-workflow" / "SKILL.md"
+
+# JSON manifests with a top-level "version" field that mark this repository
+# as installable in third-party agent galleries (Claude Code marketplace,
+# Gemini CLI gallery). Kept in sync with the wheel version on every release.
+JSON_MANIFESTS = [
+    REPO_ROOT / ".claude-plugin" / "plugin.json",
+    REPO_ROOT / "gemini-extension.json",
+]
 
 
 def get_current_version() -> str:
@@ -129,6 +138,20 @@ def update_workflow_body(new_version: str) -> bool:
     return errors == 0
 
 
+def update_json_manifest_version(manifest: Path, new_version: str) -> bool:
+    """Update the top-level "version" field of a JSON manifest in place."""
+    text = manifest.read_text(encoding="utf-8")
+    updated, count = re.subn(
+        r'(?m)^(\s*"version"\s*:\s*")[^"]+(")',
+        rf"\g<1>{new_version}\g<2>",
+        text,
+    )
+    if count == 0:
+        return False
+    manifest.write_text(updated, encoding="utf-8")
+    return True
+
+
 def update_release_notes(new_version: str) -> bool:
     """Update RELEASE_NOTES.md with commits since last tag."""
     notes_path = REPO_ROOT / "RELEASE_NOTES.md"
@@ -213,6 +236,12 @@ def verify(new_version: str) -> list[str]:
             f"{WORKFLOW_SKILL}: missing google-agents-cli~={new_version} install command"
         )
 
+    # Check JSON plugin/extension manifests
+    for manifest in JSON_MANIFESTS:
+        text = manifest.read_text(encoding="utf-8")
+        if f'"version": "{new_version}"' not in text:
+            errors.append(f"{manifest}: missing version: {new_version}")
+
     return errors
 
 
@@ -245,6 +274,11 @@ def main() -> int:
     if not update_workflow_body(new_version):
         print("ERROR: failed to update workflow skill body")
         return 1
+
+    for manifest in JSON_MANIFESTS:
+        if not update_json_manifest_version(manifest, new_version):
+            print(f"ERROR: failed to update {manifest}")
+            return 1
 
     if not update_release_notes(new_version):
         print("ERROR: failed to update release notes")

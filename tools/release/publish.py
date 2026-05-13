@@ -95,7 +95,15 @@ SKILLS_SYNC_PATHS = [
     "skills",
 ]
 
-ALL_SYNC_PATHS = SKILLS_SYNC_PATHS + DOCS_SYNC_PATHS
+# Plugin/extension manifests at the repo root that mark this repository as
+# installable in third-party agent galleries. Synced on full releases only
+# so the public repo's manifest version matches the released wheel.
+MANIFEST_SYNC_PATHS = [
+    ".claude-plugin/plugin.json",
+    "gemini-extension.json",
+]
+
+ALL_SYNC_PATHS = SKILLS_SYNC_PATHS + MANIFEST_SYNC_PATHS + DOCS_SYNC_PATHS
 
 
 def _sync_path(src_root: Path, dst_root: Path, rel_path: str):
