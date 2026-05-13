@@ -188,7 +188,7 @@ def build_args_from_config(
     """
     # --skip-deps is added because dependencies were already installed on first run
     # --skip-welcome avoids showing the banner twice
-    args = ["enhance", "--skip-deps", "--skip-welcome"]
+    args = ["scaffold", "enhance", "--skip-deps", "--skip-welcome"]
 
     # Pass through auto-approve if it was set on the original command
     if auto_approve:
