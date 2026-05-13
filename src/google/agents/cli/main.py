@@ -14,6 +14,7 @@
 
 """Root Click group for the 'agents-cli' CLI."""
 
+import io
 import os
 import sys
 import traceback
@@ -45,6 +46,12 @@ from google.agents.cli.scaffold.commands.upgrade import upgrade as cmd_upgrade
 from google.agents.cli.setup.cmd_auth import cmd_login
 from google.agents.cli.setup.cmd_setup import cmd_setup
 from google.agents.cli.setup.cmd_update import cmd_update
+
+# Force utf-8 encoding and non-exception fallback for printing
+if isinstance(sys.stdout, io.TextIOWrapper):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if isinstance(sys.stderr, io.TextIOWrapper):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 
 def _print_is_project_moved_tip() -> None:
