@@ -48,7 +48,7 @@ def setup_project_root(fs):
 class TestOptimizeCommand:
     def test_optimize_help(self):
         runner = CliRunner()
-        result = runner.invoke(main, ["optimize", "--help"])
+        result = runner.invoke(main, ["eval", "optimize", "--help"])
         assert result.exit_code == 0
         assert "optimize" in result.output.lower()
 
@@ -66,7 +66,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.require_agent_directory"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize"])
+            result = runner.invoke(main, ["eval", "optimize"])
             assert result.exit_code != 0
             assert "No dataset provided" in result.output
 
@@ -100,7 +100,8 @@ class TestOptimizeCommand:
         ):
             runner = CliRunner()
             result = runner.invoke(
-                main, ["optimize", "--dataset", dataset_path, "--config", config_path]
+                main,
+                ["eval", "optimize", "--dataset", dataset_path, "--config", config_path],
             )
 
             assert result.exit_code == 0
@@ -139,7 +140,14 @@ class TestOptimizeCommand:
             runner = CliRunner()
             result = runner.invoke(
                 main,
-                ["optimize", "--dataset", dataset_path, "--target-metric", "my_metric"],
+                [
+                    "eval",
+                    "optimize",
+                    "--dataset",
+                    dataset_path,
+                    "--target-metric",
+                    "my_metric",
+                ],
             )
 
             assert result.exit_code == 0
@@ -189,6 +197,7 @@ class TestOptimizeCommand:
             result = runner.invoke(
                 main,
                 [
+                    "eval",
                     "optimize",
                     "--dataset",
                     dataset_path,
@@ -247,7 +256,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize"])
+            result = runner.invoke(main, ["eval", "optimize"])
 
             assert result.exit_code == 0
 
@@ -303,7 +312,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize"])
+            result = runner.invoke(main, ["eval", "optimize"])
 
             assert result.exit_code == 0
 
@@ -344,7 +353,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize"])
+            result = runner.invoke(main, ["eval", "optimize"])
 
             assert result.exit_code != 0
             assert "No target metric provided" in result.output
@@ -381,7 +390,15 @@ class TestOptimizeCommand:
         ):
             runner = CliRunner()
             result = runner.invoke(
-                main, ["optimize", "--config", config_path, "--dataset", dataset_cli_path]
+                main,
+                [
+                    "eval",
+                    "optimize",
+                    "--config",
+                    config_path,
+                    "--dataset",
+                    dataset_cli_path,
+                ],
             )
 
             assert result.exit_code == 0
@@ -435,7 +452,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize", "--config", config_path])
+            result = runner.invoke(main, ["eval", "optimize", "--config", config_path])
 
             assert result.exit_code == 0
 
@@ -487,6 +504,7 @@ class TestOptimizeCommand:
             result = runner.invoke(
                 main,
                 [
+                    "eval",
                     "optimize",
                     "--dataset",
                     dataset_path,
@@ -523,6 +541,7 @@ class TestOptimizeCommand:
             result = runner.invoke(
                 main,
                 [
+                    "eval",
                     "optimize",
                     "--dataset",
                     dataset_path,
@@ -571,7 +590,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize", "--config", config_path])
+            result = runner.invoke(main, ["eval", "optimize", "--config", config_path])
 
             assert result.exit_code == 0
 
@@ -614,7 +633,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize", "--config", config_path])
+            result = runner.invoke(main, ["eval", "optimize", "--config", config_path])
 
             assert result.exit_code != 0
             assert "TypeError" in result.output
@@ -654,7 +673,7 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["optimize", "--dataset", dataset_path])
+            result = runner.invoke(main, ["eval", "optimize", "--dataset", dataset_path])
 
             assert result.exit_code == 0
 

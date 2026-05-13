@@ -168,13 +168,6 @@ main.add_lazy_command(
     "Evaluate agents and compare results.",
 )
 
-# Optimization commands
-main.add_lazy_command(
-    "optimize",
-    "google.agents.cli.eval.cmd_optimize:cmd_optimize",
-    "Optimize agent prompts using the GEPA framework.",
-)
-
 # Deploy + publish commands
 main.add_lazy_command(
     "deploy",

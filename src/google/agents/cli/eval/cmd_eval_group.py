@@ -27,6 +27,7 @@ def eval_group():
     Subcommands:
       run      Run agent evaluations
       compare  Compare two eval result JSON files
+      optimize Optimize agent prompts using the GEPA framework.
     """
 
 
@@ -39,4 +40,9 @@ eval_group.add_lazy_command(
     "compare",
     "google.agents.cli.eval.cmd_compare:cmd_compare",
     "Compare two eval result JSON files.",
+)
+eval_group.add_lazy_command(
+    "optimize",
+    "google.agents.cli.eval.cmd_optimize:cmd_optimize",
+    "Optimize agent prompts using the GEPA framework.",
 )
