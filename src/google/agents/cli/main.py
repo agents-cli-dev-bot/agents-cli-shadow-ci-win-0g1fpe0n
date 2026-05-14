@@ -25,7 +25,6 @@ import sys
 import traceback
 
 import click
-from rich.console import Console
 
 from google.agents.cli import _tools
 from google.agents.cli.__init__ import __version__
@@ -46,6 +45,8 @@ def _print_is_project_moved_tip() -> None:
         " re-run your original command"
     )
     if is_project_moved():
+        from rich.console import Console
+
         Console().print(message, style="cyan")
 
 
@@ -62,6 +63,8 @@ class _MainGroup(LazyGroup):
             _print_is_project_moved_tip()
             raise
         except KeyboardInterrupt:
+            from rich.console import Console
+
             Console().print(f"\nagents-cli v{__version__}", style="dim")
             Console().print("Operation cancelled by user", style="yellow")
             ctx.exit(130)

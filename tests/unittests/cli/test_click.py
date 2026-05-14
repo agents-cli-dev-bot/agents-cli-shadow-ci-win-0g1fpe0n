@@ -145,6 +145,38 @@ class TestRootGroupAllLazy:
         )
 
 
+class TestEagerStartupBudget:
+    """`import google.agents.cli.main` runs on every CLI invocation. Heavy
+    deps imported here (or transitively from its other top-level imports)
+    show up in the latency of every command, including `--help`.
+    """
+
+    def test_rich_not_loaded_by_main_import(self):
+        # Subprocess: a previous test in the same process may have imported
+        # rich already (e.g. via a lazy command), polluting sys.modules.
+        import subprocess
+        import sys
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import google.agents.cli.main, sys; "
+                "print(','.join(sorted("
+                "m for m in sys.modules if m == 'rich' or m.startswith('rich.')"
+                ")))",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        loaded = [m for m in result.stdout.strip().split(",") if m]
+        assert not loaded, (
+            f"`rich` modules pulled in by `import google.agents.cli.main`: "
+            f"{loaded}. Move the offending import inside the function that uses it."
+        )
+
+
 class TestLazyShortHelpParity:
     """Lazy short_help strings must match the real command's docstring summary.
 
