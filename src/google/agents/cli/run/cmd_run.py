@@ -529,7 +529,7 @@ def _query_adk_sse(
                 f"Failed to run agent (HTTP {resp.status_code}):\n  {resp.text}"
             )
         for line in resp.iter_lines(decode_unicode=True):
-            if not line or not line.startswith("data: "):
+            if not isinstance(line, str) or not line.startswith("data: "):
                 continue
             data_str = line[len("data: ") :]
             try:

@@ -115,6 +115,14 @@ def generate_lock_file(pyproject_content: str, output_path: pathlib.Path) -> Non
             cwd=tmp_dir,
             check=True,
         )
+
+        # Also use audit to check / update vulnerabilities
+        run_resolved(
+            ["uv", "audit", "-U"],
+            cwd=tmp_dir,
+            check=True,
+        )
+
         # Replace locked-template with {{cookiecutter.project_name}} in generated lock file
         lock_file_path = tmp_dir / "uv.lock"
         with open(lock_file_path, "r+", encoding="utf-8") as f:
