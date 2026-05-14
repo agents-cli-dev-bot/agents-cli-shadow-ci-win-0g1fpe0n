@@ -304,6 +304,7 @@ def deploy_agent_runtime(
     num_workers: int = 1,
     agent_identity: bool = False,
     no_wait: bool = False,
+    psc_interface_config: dict | None = None,
 ) -> AgentEngine | None:
     """Deploy the agent to Vertex AI Agent Runtime.
 
@@ -329,6 +330,9 @@ def deploy_agent_runtime(
         num_workers: Number of worker processes.
         agent_identity: Enable agent identity.
         no_wait: If True, start the deployment and return immediately.
+        psc_interface_config: PSC interface configuration dict for private
+            VPC connectivity. Contains ``network_attachment`` and optionally
+            ``dns_peering_configs``.
 
     Returns:
         The deployed AgentEngine instance, or None when no_wait is True.
@@ -388,6 +392,17 @@ def deploy_agent_runtime(
         params.append(("Service Account", service_account))
     if agent_identity:
         params.append(("Agent Identity", "Enabled (Preview)"))
+    if psc_interface_config:
+        params.append(
+            ("Network Attachment", psc_interface_config.get("network_attachment", "—"))
+        )
+        for i, dc in enumerate(psc_interface_config.get("dns_peering_configs", [])):
+            params.append(
+                (
+                    f"DNS Peering [{i}]",
+                    f"{dc.get('domain', '')} → {dc.get('target_project', '')}/{dc.get('target_network', '')}",
+                )
+            )
     for name, value in params:
         click.echo(f"  {name}: {value}")
     if env_vars:
@@ -434,6 +449,9 @@ def deploy_agent_runtime(
     # The Console uses agent_framework to decide which playground to render.
     # Set explicitly — the unset default does not map to "custom".
     config_kwargs["agent_framework"] = "custom" if cfg.is_a2a else "google-adk"
+
+    if psc_interface_config is not None:
+        config_kwargs["psc_interface_config"] = psc_interface_config
 
     config = AgentEngineConfig(**config_kwargs)
 
@@ -563,6 +581,7 @@ def _start_deploy_operation(
         container_concurrency=config.container_concurrency,
         identity_type=config.identity_type,
         agent_framework=config.agent_framework,
+        psc_interface_config=config.psc_interface_config,
     )
 
     if matching_agents:

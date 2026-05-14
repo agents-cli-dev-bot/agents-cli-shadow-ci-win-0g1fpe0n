@@ -33,6 +33,7 @@ from google.agents.cli.deploy.agent_runtime import (
     _generate_requirements_file,
     _introspect_agent_via_subprocess,
 )
+from google.agents.cli.deploy.cmd_deploy import _build_psc_interface_config
 from google.agents.cli.main import main
 
 
@@ -1188,3 +1189,334 @@ class TestDeployInteractivePrompt:
             result = runner.invoke(main, ["deploy", "--project", "my-project"])
             assert result.exit_code == 0
             assert mock_deploy.called
+
+
+class TestDeployPscInterfaceConfig:
+    """Tests for PSC interface config (--network-attachment, --dns-peering-*)."""
+
+    def test_build_psc_config_none_when_no_flags(self):
+        """No networking flags returns None."""
+        result = _build_psc_interface_config(
+            network_attachment=None,
+            dns_peering_domain=None,
+            dns_peering_project=None,
+            dns_peering_network=None,
+        )
+        assert result is None
+
+    def test_build_psc_config_network_attachment_only(self):
+        """--network-attachment alone produces config with just network_attachment."""
+        result = _build_psc_interface_config(
+            network_attachment="projects/p/regions/r/networkAttachments/na",
+            dns_peering_domain=None,
+            dns_peering_project=None,
+            dns_peering_network=None,
+        )
+        assert result == {
+            "network_attachment": "projects/p/regions/r/networkAttachments/na",
+        }
+
+    def test_build_psc_config_with_dns_peering(self):
+        """--network-attachment + all DNS peering flags produces full config."""
+        result = _build_psc_interface_config(
+            network_attachment="projects/p/regions/r/networkAttachments/na",
+            dns_peering_domain="my.corp.",
+            dns_peering_project="my-project",
+            dns_peering_network="my-vpc",
+        )
+        assert result == {
+            "network_attachment": "projects/p/regions/r/networkAttachments/na",
+            "dns_peering_configs": [
+                {
+                    "domain": "my.corp.",
+                    "target_project": "my-project",
+                    "target_network": "my-vpc",
+                }
+            ],
+        }
+
+    def test_build_psc_config_dns_peering_without_network_attachment_errors(self):
+        """DNS peering flags without --network-attachment raises ClickException."""
+        with pytest.raises(click.ClickException, match="require --network-attachment"):
+            _build_psc_interface_config(
+                network_attachment=None,
+                dns_peering_domain="my.corp.",
+                dns_peering_project="my-project",
+                dns_peering_network="my-vpc",
+            )
+
+    def test_build_psc_config_incomplete_dns_peering_errors(self):
+        """Partial DNS peering flags raises ClickException listing missing flags."""
+        with pytest.raises(click.ClickException, match="--dns-peering-network") as exc:
+            _build_psc_interface_config(
+                network_attachment="projects/p/regions/r/networkAttachments/na",
+                dns_peering_domain="my.corp.",
+                dns_peering_project="my-project",
+                dns_peering_network=None,
+            )
+        assert "Incomplete DNS peering" in str(exc.value)
+
+    def test_build_psc_config_missing_multiple_dns_fields(self):
+        """Multiple missing DNS peering flags are all listed in the error."""
+        with pytest.raises(click.ClickException, match="--dns-peering-project") as exc:
+            _build_psc_interface_config(
+                network_attachment="projects/p/regions/r/networkAttachments/na",
+                dns_peering_domain="my.corp.",
+                dns_peering_project=None,
+                dns_peering_network=None,
+            )
+        assert "--dns-peering-network" in str(exc.value)
+
+    def test_network_attachment_flag_forwarded(self):
+        """--network-attachment value round-trips into deploy_agent_runtime kwargs."""
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--network-attachment",
+                    "projects/p/regions/r/networkAttachments/na",
+                ],
+            )
+            assert mock_deploy.called
+            call_kwargs = mock_deploy.call_args[1]
+            psc = call_kwargs["psc_interface_config"]
+            assert psc is not None
+            assert (
+                psc["network_attachment"] == "projects/p/regions/r/networkAttachments/na"
+            )
+
+    def test_network_attachment_with_dns_peering_forwarded(self):
+        """--network-attachment + DNS peering flags round-trip into deploy_agent_runtime."""
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--network-attachment",
+                    "projects/p/regions/r/networkAttachments/na",
+                    "--dns-peering-domain",
+                    "my.corp.",
+                    "--dns-peering-project",
+                    "my-project",
+                    "--dns-peering-network",
+                    "my-vpc",
+                ],
+            )
+            assert mock_deploy.called
+            call_kwargs = mock_deploy.call_args[1]
+            psc = call_kwargs["psc_interface_config"]
+            assert (
+                psc["network_attachment"] == "projects/p/regions/r/networkAttachments/na"
+            )
+            assert len(psc["dns_peering_configs"]) == 1
+            assert psc["dns_peering_configs"][0]["domain"] == "my.corp."
+            assert psc["dns_peering_configs"][0]["target_project"] == "my-project"
+            assert psc["dns_peering_configs"][0]["target_network"] == "my-vpc"
+
+    def test_no_network_attachment_sends_none(self):
+        """Without --network-attachment, psc_interface_config is None."""
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            runner.invoke(main, ["deploy", "--no-confirm-project"])
+            assert mock_deploy.called
+            call_kwargs = mock_deploy.call_args[1]
+            assert call_kwargs["psc_interface_config"] is None
+
+    def test_network_attachment_in_dry_run(self):
+        """--network-attachment + --dry-run includes PSC info in output."""
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--dry-run",
+                    "--network-attachment",
+                    "projects/p/regions/r/networkAttachments/na",
+                ],
+            )
+            assert result.exit_code == 0
+            assert "projects/p/regions/r/networkAttachments/na" in result.output
+
+    def test_dry_run_with_dns_peering(self):
+        """--dry-run with DNS peering shows peering config in output."""
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--dry-run",
+                    "--network-attachment",
+                    "projects/p/regions/r/networkAttachments/na",
+                    "--dns-peering-domain",
+                    "my.corp.",
+                    "--dns-peering-project",
+                    "my-project",
+                    "--dns-peering-network",
+                    "my-vpc",
+                ],
+            )
+            assert result.exit_code == 0
+            assert "my.corp." in result.output
+            assert "my-project/my-vpc" in result.output
+
+    def test_psc_config_round_trips_to_sdk(self):
+        """deploy_agent_runtime passes psc_interface_config to _create_config."""
+        import google.agents.cli.deploy.agent_runtime as _ae_module
+
+        with (
+            patch("google.agents.cli.deploy.agent_runtime._generate_requirements_file"),
+            patch("google.agents.cli.deploy.agent_runtime.vertexai"),
+            patch(
+                "google.agents.cli.deploy.agent_runtime._introspect_agent_via_subprocess",
+                return_value=[],
+            ),
+            patch.object(_ae_module, "write_deployment_metadata"),
+            patch.object(_ae_module, "write_operation"),
+            patch.object(_ae_module, "clear_operation"),
+            patch(
+                "google.agents.cli.deploy.agent_runtime._agent_engines_utils._await_operation"
+            ),
+            patch("google.agents.cli.deploy.agent_runtime.AgentEngine"),
+        ):
+            mock_client = MagicMock()
+            mock_client.agent_engines.list.return_value = []
+            mock_operation = MagicMock()
+            mock_operation.name = "projects/123/locations/us-east1/operations/789"
+            mock_client.agent_engines._create.return_value = mock_operation
+            with patch(
+                "google.agents.cli.deploy.agent_runtime.vertexai.Client",
+                return_value=mock_client,
+            ):
+                from google.agents.cli.deploy.agent_runtime import deploy_agent_runtime
+
+                cfg = ProjectConfig(
+                    deployment_target="agent_runtime",
+                    agent_directory="app",
+                    project_name="test-agent",
+                )
+                psc_config = {
+                    "network_attachment": "projects/p/regions/r/networkAttachments/na",
+                    "dns_peering_configs": [
+                        {
+                            "domain": "my.corp.",
+                            "target_project": "my-proj",
+                            "target_network": "my-vpc",
+                        }
+                    ],
+                }
+                deploy_agent_runtime(
+                    cfg=cfg,
+                    project="test-project",
+                    psc_interface_config=psc_config,
+                )
+                # Verify _create_config was called with psc_interface_config
+                create_config_call = mock_client.agent_engines._create_config
+                assert create_config_call.called
+                call_kwargs = create_config_call.call_args[1]
+                # The PSC config should be on the AgentEngineConfig object
+                # passed through config.psc_interface_config
+                assert call_kwargs.get("psc_interface_config") is not None
+
+    @pytest.mark.parametrize("target", ["cloud_run", "gke"])
+    def test_network_attachment_rejected_for_non_agent_runtime(self, target):
+        """--network-attachment raises an error for non-Agent Runtime targets."""
+        cfg = ProjectConfig(
+            deployment_target=target,
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--project",
+                    "my-project",
+                    "--network-attachment",
+                    "projects/p/regions/r/networkAttachments/na",
+                ],
+            )
+            assert result.exit_code != 0
+            assert "only supported for Agent Runtime" in result.output
+
+    def test_deploy_help_shows_network_attachment(self):
+        """--help output includes --network-attachment."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["deploy", "--no-confirm-project", "--help"])
+        assert "--network-attachment" in result.output
+        assert "--dns-peering-domain" in result.output
+        assert "--dns-peering-project" in result.output
+        assert "--dns-peering-network" in result.output
