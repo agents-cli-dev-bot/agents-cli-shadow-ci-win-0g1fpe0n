@@ -249,6 +249,7 @@ def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source)
     Use --dev to install agents-cli as editable from the local repo (for contributors).
     Use --interactive / -i to enable interactive authentication if not already logged in.
     """
+    click.echo("Setting up...")
     click.echo()
     _print_logo()
 
