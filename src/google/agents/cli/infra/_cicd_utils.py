@@ -28,7 +28,7 @@ import backoff
 import click
 from rich.prompt import IntPrompt, Prompt
 
-from google.agents.cli._runner import run_resolved
+from google.agents.cli._runner import popen_resolved, run_resolved
 
 
 def setup_git_provider(non_interactive: bool = False) -> str:
@@ -126,7 +126,7 @@ def create_github_connection(
         click.echo(f"\n🔄 Running command: {shlex.join(cmd)}")
 
         # Use Popen to get control over stdin
-        process = subprocess.Popen(
+        process = popen_resolved(
             cmd,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -486,7 +486,7 @@ def handle_github_authentication(interactive: bool = True) -> None:
                 "Enter your GitHub Personal Access Token", hide_input=True
             )
             # Use a subprocess with pipe to avoid showing the token in process list
-            process = subprocess.Popen(
+            process = popen_resolved(
                 ["gh", "auth", "login", "--with-token"],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,

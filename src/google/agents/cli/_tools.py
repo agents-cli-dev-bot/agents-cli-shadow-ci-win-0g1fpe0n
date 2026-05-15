@@ -131,13 +131,3 @@ def require_tool(name: str, install_hint: str = "") -> str:
 
     _tool_paths[name] = path
     return path
-
-
-# TODO(b/510786319): These helper functions can be removed once a Popen wrapper
-# that handles resolution is written and used.
-def get_npx_path() -> str:
-    """Get the path to npx, raising an exception if not found."""
-    return require_tool(
-        "npx",
-        install_hint="Install Node.js (https://nodejs.org/en/download) and try again.",
-    )

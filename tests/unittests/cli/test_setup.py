@@ -117,10 +117,10 @@ class TestSetupCallsNpxSkills:
         assert "-y" in call_args
         assert "--all" in call_args
 
-    @patch("google.agents.cli.setup.cmd_setup.get_npx_path")
-    def test_setup_fails_when_npx_missing(self, mock_get_npx):
+    @patch("google.agents.cli._tools.require_tool")
+    def test_setup_fails_when_npx_missing(self, mock_require):
         """Test that setup fails when npx is not found."""
-        mock_get_npx.side_effect = click.ClickException(
+        mock_require.side_effect = click.ClickException(
             "npx is not installed or not on PATH."
         )
         runner = CliRunner()

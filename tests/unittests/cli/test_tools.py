@@ -23,7 +23,6 @@ from google.agents.cli._tools import (
     ToolNotFoundError,
     _get_cleaned_path,
     _tool_paths,
-    get_npx_path,
     require_tool,
 )
 
@@ -131,19 +130,3 @@ class TestRequireTool:
             mock_which.side_effect = [None, None]
             with pytest.raises(ToolNotFoundError):
                 require_tool("gcloud")
-
-
-@pytest.mark.parametrize(
-    "getter_func, tool_name",
-    [
-        (get_npx_path, "npx"),
-    ],
-)
-def test_get_tool_path_success(getter_func, tool_name):
-    _tool_paths.clear()
-    expected_path = f"/path/to/{tool_name}"
-    with patch(
-        "google.agents.cli._tools.shutil.which",
-        return_value=expected_path,
-    ):
-        assert getter_func() == expected_path

@@ -123,3 +123,32 @@ def run_resolved(
         args[0] = _tools.require_tool(executable)
 
     return subprocess.run(args, **kwargs)
+
+
+def popen_resolved(
+    args: list[str], *, resolve_executable: bool = True, **kwargs
+) -> subprocess.Popen:
+    """Wrapper around subprocess.Popen with optional executable resolution.
+
+    Args:
+        args: Command and arguments as a list of strings.
+        resolve_executable: If True, resolve the executable path using require_tool.
+            Defaults to True.
+        **kwargs: Additional keyword arguments passed to subprocess.Popen.
+
+    Raises:
+        ToolNotFoundError: If resolve_executable is True and the tool cannot be found.
+
+    Returns:
+        Popen instance.
+    """
+    if isinstance(args, str):
+        raise ValueError("args must be a list of strings, not a single string.")
+
+    if resolve_executable and args:
+        executable = args[0]
+        # Create a shallow copy to avoid modifying the original list passed by reference
+        args = args.copy()
+        args[0] = _tools.require_tool(executable)
+
+    return subprocess.Popen(args, **kwargs)

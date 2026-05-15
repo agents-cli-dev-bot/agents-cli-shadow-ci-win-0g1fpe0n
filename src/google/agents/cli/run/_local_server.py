@@ -20,12 +20,13 @@ import json
 import os
 import signal
 import socket
-import subprocess
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 import click
+
+from google.agents.cli._runner import popen_resolved
 
 _PID_DIR = ".google-agents-cli"
 _PID_FILENAME = "run_server.json"
@@ -163,7 +164,7 @@ def _start_server(
 
     log_file = open(log_path, "a", encoding="utf-8")
     try:
-        proc = subprocess.Popen(
+        proc = popen_resolved(
             cmd,
             cwd=str(project_root),
             stdout=log_file,

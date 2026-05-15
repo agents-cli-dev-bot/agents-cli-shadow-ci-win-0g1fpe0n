@@ -29,7 +29,7 @@ from google.agents.cli._project import (
     read_project_config,
     require_deployment_target,
 )
-from google.agents.cli._runner import run, run_resolved
+from google.agents.cli._runner import popen_resolved, run, run_resolved
 from google.agents.cli.deploy._utils import parse_key_value_pairs
 from google.agents.cli.deploy.agent_runtime import (
     check_agent_runtime_operation,
@@ -377,7 +377,7 @@ def cmd_deploy(
         click.secho(f"  ▸ {cmd_str}", fg="cyan", dim=True)
 
         # Stream stdout and stderr to terminal in real time, capturing stderr for error detection
-        process = subprocess.Popen(
+        process = popen_resolved(
             args, stdout=sys.stdout, stderr=subprocess.PIPE, text=True
         )
 

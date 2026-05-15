@@ -15,13 +15,12 @@
 """Tests for agents CLI runner utilities."""
 
 import subprocess
-from typing import ClassVar
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import click
 import pytest
 
-from google.agents.cli._runner import run, run_resolved
+from google.agents.cli._runner import popen_resolved, run, run_resolved
 
 
 class TestRun:
@@ -130,31 +129,47 @@ class TestRunResolved:
         self.mock_sub_run.assert_called_once_with(["./my_script.sh", "hello"])
 
 
+class TestPopenResolved:
+    """Tests for popen_resolved()."""
+
+    @pytest.fixture(autouse=True)
+    def _setup_mocks(self):
+        with (
+            patch("subprocess.Popen") as mock_popen,
+            patch("google.agents.cli._tools.require_tool") as mock_require,
+        ):
+            self.mock_sub_popen = mock_popen
+            self.mock_sub_popen.return_value = MagicMock()
+
+            self.mock_require = mock_require
+            self.mock_require.return_value = "/usr/bin/echo"
+
+            yield
+
+    def test_resolve_executable_default(self):
+        popen_resolved(["echo", "hello"], stdout=subprocess.PIPE)
+
+        self.mock_sub_popen.assert_called_once_with(
+            ["/usr/bin/echo", "hello"], stdout=subprocess.PIPE
+        )
+
+    def test_resolve_executable_false(self):
+        popen_resolved(["./my_script.sh", "hello"], resolve_executable=False)
+
+        self.mock_sub_popen.assert_called_once_with(["./my_script.sh", "hello"])
+
+
 class TestConventions:
     """Enforce project conventions."""
 
-    # Files allowed to use subprocess.run directly
-    # Format: { "relative/path.py": "Reason why this exception is allowed" }
-    EXCEPTIONS_RUN: ClassVar[dict[str, str]] = {}
-
-    # TODO(b/510786319): Enable this once raw Popen usages are refactored to use _runner
-    # Files allowed to use subprocess.Popen directly
-    # Format: { "relative/path.py": "Reason why this exception is allowed" }
-    # EXCEPTIONS_POPEN: ClassVar[dict[str, str]] = {
-    #     "infra/_cicd_utils.py": "Uses Popen for streaming output or async execution",
-    #     "run/_local_server.py": "Starts a background server process",
-    #     "setup/cmd_setup.py": "Requires low-level Popen control for interactive prompts",
-    #     "deploy/cmd_deploy.py": "Uses Popen for deployment monitoring or async tasks",
-    # }
-
     @pytest.mark.parametrize(
-        "search_string, exceptions",
+        "search_string, recommended_func",
         [
-            ("subprocess.run", EXCEPTIONS_RUN),
-            # ("subprocess.Popen", EXCEPTIONS_POPEN),
+            ("subprocess.run", "run_resolved"),
+            ("subprocess.Popen", "popen_resolved"),
         ],
     )
-    def test_enforce_runner_wrappers(self, search_string, exceptions):
+    def test_enforce_runner_wrappers(self, search_string, recommended_func):
         """Enforce that developers use _runner wrappers instead of raw subprocess.
         Note: This test skips files in 'tests' directories to allow integration
         """
@@ -176,21 +191,9 @@ class TestConventions:
             if "tests" in path.parts:
                 continue
 
-            rel_path = str(path.relative_to(src_dir))
-            if rel_path in exceptions:
-                continue
-
             content = path.read_text(encoding="utf-8")
             if search_string in content:
-                offending_files.append(rel_path)
-
-        # TODO(b/510786319): Update this to recommend the correct wrapper for Popen once implemented in _runner.py
-        # Recommend run_resolved for subprocess.run
-        recommended_func = (
-            "run_resolved"
-            if search_string == "subprocess.run"
-            else search_string.split(".")[-1].lower()
-        )
+                offending_files.append(path)
 
         assert not offending_files, (
             f"Found direct usages of {search_string} in: {offending_files}. "
