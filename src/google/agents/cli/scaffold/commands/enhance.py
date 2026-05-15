@@ -725,6 +725,25 @@ def _build_enhance_create_args(
     return args
 
 
+def _stale_manifest_keys_for_target(
+    cli_overrides: dict[str, Any],
+    project_config: dict[str, Any],
+) -> list[str]:
+    """Return manifest keys that should be removed for the resolved target.
+
+    agent_runtime handles sessions through Agent Platform internally, so any
+    stored session_type is meaningless there. cloud_run and gke both consume
+    session_type in their templates, so the value must carry through for them.
+    """
+    effective_deployment = cli_overrides.get(
+        "deployment_target",
+        project_config.get("create_params", {}).get("deployment_target"),
+    )
+    if effective_deployment == "agent_runtime":
+        return ["session_type"]
+    return []
+
+
 def _backfill_create_params_from_config(
     current_dir: pathlib.Path,
     cli_params: dict[str, Any],
@@ -934,15 +953,7 @@ def _run_smart_merge(
                 for k, v in cli_overrides.items()
                 if isinstance(v, str) and not _should_skip_config_value(v)
             }
-
-            # Determine stale keys to remove
-            stale_keys: list[str] = []
-            effective_deployment = cli_overrides.get(
-                "deployment_target",
-                project_config.get("create_params", {}).get("deployment_target"),
-            )
-            if effective_deployment and effective_deployment != "cloud_run":
-                stale_keys.append("session_type")
+            stale_keys = _stale_manifest_keys_for_target(cli_overrides, project_config)
 
             if metadata_updates or stale_keys:
                 update_acli_metadata(

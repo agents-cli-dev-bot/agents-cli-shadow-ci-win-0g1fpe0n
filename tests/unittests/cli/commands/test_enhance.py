@@ -18,6 +18,7 @@ from unittest.mock import MagicMock, patch
 
 import click
 import pytest
+import yaml
 from click.testing import CliRunner
 
 from google.agents.cli.scaffold.commands.enhance import (
@@ -2052,6 +2053,82 @@ class TestSmartMergePrototypeToDeployment:
         args = _build_enhance_create_args(config, None)
         assert "--deployment-target" in args
         assert "none" in args
+
+    @pytest.mark.parametrize(
+        "saved_target,expected_session_type",
+        [
+            ("agent_runtime", None),
+            ("gke", "cloud_sql"),
+            ("cloud_run", "cloud_sql"),
+        ],
+    )
+    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    def test_enhance_manifest_metadata_after_adding_cicd(
+        self,
+        mock_create: MagicMock,
+        saved_target: str,
+        expected_session_type: str | None,
+        tmp_path: pathlib.Path,
+    ) -> None:
+        """Manifest keeps session_type for cloud_run/gke, drops it for agent_runtime."""
+
+        # smart-merge calls run_create_command twice — first for the "old"
+        # template (saved args), then for the "new" enhanced template.
+        # Producing different trees gives smart-merge a diff to act on so it
+        # reaches the metadata update step.
+        old_files = {"pyproject.toml": '[project]\nname = "test"\ndependencies = []'}
+        new_files = {**old_files, ".github/workflows.yml": "runner: ci\n"}
+        templates = iter([old_files, new_files])
+
+        def create_template(args, output_dir, project_name, version=None):
+            template_dir = output_dir / project_name
+            template_dir.mkdir(parents=True)
+            for rel_path, content in next(templates).items():
+                path = template_dir / rel_path
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+            return True
+
+        mock_create.side_effect = create_template
+
+        runner = CliRunner()
+
+        with runner.isolated_filesystem(temp_dir=tmp_path):
+            pathlib.Path("pyproject.toml").write_text(
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                f'  deployment_target: "{saved_target}"\n'
+                '  session_type: "cloud_sql"\n',
+                encoding="utf-8",
+            )
+            pathlib.Path("app").mkdir()
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
+
+            result = runner.invoke(
+                enhance,
+                [
+                    ".",
+                    "--cicd-runner",
+                    "github_actions",
+                    "--auto-approve",
+                    "--skip-checks",
+                ],
+            )
+
+            assert result.exit_code == 0, f"Failed with output:\n{result.output}"
+
+            data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+            create_params = data["create_params"]
+            assert create_params["deployment_target"] == saved_target
+            assert create_params["cicd_runner"] == "github_actions"
+            assert create_params.get("session_type") == expected_session_type
 
 
 class TestSmartMergeFallback:
