@@ -761,3 +761,34 @@ class TestCreateCommand:
             text=True,
             check=True,
         )
+
+
+class TestCreateManifestGeneration:
+    """Tests for manifest generation during project creation."""
+
+    def test_create_adk_a2a_sets_is_a2a(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Test that scaffolding adk_a2a sets is_a2a=true in the manifest."""
+        monkeypatch.chdir(tmp_path)
+        runner = CliRunner()
+
+        result = runner.invoke(
+            create,
+            [
+                "my-a2a-project",
+                "--agent",
+                "adk_a2a",
+                "--deployment-target",
+                "cloud_run",
+                "--auto-approve",
+                "--skip-checks",
+            ],
+        )
+        assert result.exit_code == 0, f"Create failed:\n{result.output}"
+
+        # Verify manifest
+        from google.agents.cli._project import read_project_config
+
+        cfg = read_project_config("my-a2a-project")
+        assert cfg.is_a2a is True

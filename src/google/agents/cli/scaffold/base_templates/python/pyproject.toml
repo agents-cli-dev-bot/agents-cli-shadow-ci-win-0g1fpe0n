@@ -104,28 +104,4 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.hatch.build.targets.wheel]
 packages = ["{{cookiecutter.agent_directory}}","frontend"]
 
-[tool.agents-cli]
-# Generation metadata - enables CLI commands to understand project context
-# These fields allow any generated project to work as a remote template
-name = "{{cookiecutter.project_name}}"
-description = "{{cookiecutter.agent_description}}"
-base_template = "{{cookiecutter.agent_name}}"
-agent_directory = "{{cookiecutter.agent_directory}}"
 
-# Generation context
-generated_at = "{{cookiecutter.generated_at}}"
-acli_version = "{{cookiecutter.package_version}}"
-
-[tool.agents-cli.create_params]
-# Parameters used during project creation
-deployment_target = "{{cookiecutter.deployment_target}}"
-session_type = "{{cookiecutter.session_type or 'none'}}"
-cicd_runner = "{{cookiecutter.cicd_runner}}"
-include_data_ingestion = {{ cookiecutter.data_ingestion | lower }}
-{% if cookiecutter.is_a2a %}
-is_a2a = true
-{% endif %}
-datastore = "{{cookiecutter.datastore_type or 'none'}}"
-{% if cookiecutter.agent_guidance_filename != "GEMINI.md" %}
-agent_guidance_filename = "{{cookiecutter.agent_guidance_filename}}"
-{% endif %}

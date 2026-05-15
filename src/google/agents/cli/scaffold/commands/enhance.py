@@ -28,16 +28,14 @@ from packaging import version as pkg_version
 from rich.console import Console
 from rich.prompt import IntPrompt, Prompt
 
-from google.agents.cli._project import find_project_root
+from google.agents.cli._project import find_project_root, read_project_config
 from google.agents.cli._runner import run_resolved
 from google.agents.cli._tools import ToolNotFoundError, require_tool
 
 from ..utils.backup import create_project_backup
 from ..utils.generation_metadata import metadata_to_cli_args
 from ..utils.language import (
-    detect_language,
     find_agent_file,
-    get_acli_config_for_language,
     get_agent_file_hint,
     get_language_config,
     validate_agent_file,
@@ -93,22 +91,31 @@ _EXCLUDED_DIRS = {
 }
 
 
+def _has_legacy_config(project_dir: pathlib.Path) -> bool:
+    """Check if project has legacy config (pyproject.toml)."""
+    pyproj = project_dir / "pyproject.toml"
+    if pyproj.exists():
+        try:
+            with open(pyproj, "rb") as f:
+                pyproj_data = tomllib.load(f)
+            if "tool" in pyproj_data and "agents-cli" in pyproj_data["tool"]:
+                return True
+        except Exception:
+            logging.debug("Failed to read pyproject.toml", exc_info=True)
+            pass
+    return False
+
+
 def get_project_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
     """Read agents-cli config from project config files.
 
-    Uses shared language utilities for config detection.
-
-    For Python projects: config in pyproject.toml under [tool.agents-cli]
-    For Go projects: config in .acli.toml under [project]
-    For Java projects: config in pom.xml as acli.* Maven properties
+    Uses read_project_config for unified parsing.
 
     Args:
         project_dir: Path to the project directory
 
     Returns:
         Normalized config dict if found, None otherwise.
-        The returned dict has a consistent structure with keys:
-        - base_template, acli_version, agent_directory, create_params, language
     """
     # Handle the case where we're in a subdirectory under the project root.
     project_root_dir = find_project_root(project_dir)
@@ -116,56 +123,34 @@ def get_project_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
         project_dir = project_root_dir
         console.print(f"[dim]Resolved project root to: {project_dir}[/dim]")
 
-    # Detect language first
-    language = detect_language(project_dir)
+    # read_project_config handles both manifest yaml and legacy pyproject.toml config
+    cfg = read_project_config(str(project_dir))
 
-    # Get config using shared utility
-    config = get_acli_config_for_language(project_dir, language)
-    if not config:
+    # Return None if no agents-cli-manifest.yaml or legacy config is present
+    manifest_path = project_dir / "agents-cli-manifest.yaml"
+    if not manifest_path.exists() and not _has_legacy_config(project_dir):
         return None
 
-    # For Go projects, normalize the config structure
-    if language == "go":
-        return {
-            "base_template": config.get("base_template"),
-            "acli_version": config.get("version"),
-            "agent_directory": config.get("agent_directory", "agent"),
-            "language": config.get("language", "go"),
-            "create_params": {
-                "deployment_target": config.get("deployment_target"),
-                "cicd_runner": config.get("cicd_runner"),
-            },
-        }
+    create_params = cfg.extra.get("create_params", {})
 
-    # For Java projects, normalize the config structure (same as Go)
-    if language == "java":
-        return {
-            "base_template": config.get("base_template"),
-            "acli_version": config.get("version"),
-            "agent_directory": config.get("agent_directory", "src/main/java"),
-            "language": config.get("language", "java"),
-            "create_params": {
-                "deployment_target": config.get("deployment_target"),
-                "cicd_runner": config.get("cicd_runner"),
-            },
-        }
-
-    # For TypeScript projects, normalize the config structure (same as Go)
-    if language == "typescript":
-        return {
-            "base_template": config.get("base_template"),
-            "acli_version": config.get("version"),
-            "agent_directory": config.get("agent_directory", "app"),
-            "language": config.get("language", "typescript"),
-            "create_params": {
-                "deployment_target": config.get("deployment_target"),
-                "cicd_runner": config.get("cicd_runner"),
-            },
-        }
-
-    # For Python, add language key and return as-is
-    config["language"] = language
-    return config
+    return {
+        "name": cfg.project_name,
+        "base_template": cfg.extra.get("base_template", "adk"),
+        "acli_version": cfg.extra.get("acli_version"),
+        "agent_directory": cfg.agent_directory,
+        "language": cfg.extra.get("language", "python"),
+        "create_params": {
+            "deployment_target": cfg.deployment_target,
+            "session_type": create_params.get("session_type", "none"),
+            "cicd_runner": create_params.get("cicd_runner", "skip"),
+            "include_data_ingestion": cfg.requires_data_ingestion,
+            "is_a2a": cfg.is_a2a,
+            "datastore": create_params.get("datastore", "none"),
+            "agent_guidance_filename": create_params.get(
+                "agent_guidance_filename", "GEMINI.md"
+            ),
+        },
+    }
 
 
 def _should_skip_config_value(value: Any) -> bool:
@@ -181,7 +166,7 @@ def build_args_from_config(
     """Build CLI arguments from project config.
 
     Args:
-        project_config: The [tool.agents-cli] config dict
+        project_config: The config dict from the manifest
         auto_approve: If True, add --auto-approve to args
         cli_overrides: Additional CLI args to merge (e.g., from original command)
 
@@ -242,7 +227,7 @@ def get_display_params_from_config(project_config: dict[str, Any]) -> dict[str, 
     """Extract display-worthy parameters from project config.
 
     Args:
-        project_config: The [tool.agents-cli] config dict
+        project_config: The config dict from the manifest
 
     Returns:
         Dict of parameter names to values for display
@@ -814,7 +799,7 @@ def _run_smart_merge(
     # Build args for the "new" template (with enhance overrides merged)
     new_args = _build_enhance_create_args(project_config, cli_overrides)
 
-    same_config = old_args == new_args
+    same_config = sorted(old_args) == sorted(new_args)
 
     # Create temp directories
     temp_base = pathlib.Path(tempfile.mkdtemp(prefix="acli_enhance_"))
@@ -824,7 +809,6 @@ def _run_smart_merge(
     try:
         console.print()
         console.print("[dim]Generating templates for comparison...[/dim]")
-
         if same_config:
             # Only generate one template, use as both old and new
             console.print("[dim]  - Template...[/dim]")
@@ -1076,6 +1060,7 @@ def enhance(
     Run from inside your project directory (pass . as the path) or point to it
     explicitly. Use --dry-run to preview changes before applying them.
     """
+
     # Display welcome banner for enhance command (unless skipped by nested command)
     if not skip_welcome:
         display_welcome_banner(enhance_mode=True, quiet=auto_approve)
@@ -1183,7 +1168,7 @@ def enhance(
         elif dry_run:
             console.print(
                 "[bold red]Error:[/bold red] --dry-run requires saved project metadata "
-                "(pyproject.toml with [tool.agents-cli] section)."
+                "(agents-cli-manifest.yaml file)."
             )
             return
         elif has_cli_overrides:

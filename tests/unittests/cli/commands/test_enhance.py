@@ -26,6 +26,7 @@ from google.agents.cli.scaffold.commands.enhance import (
     _prompt_customize_overrides,
     display_base_template_selection,
     enhance,
+    get_project_acli_config,
 )
 
 
@@ -134,13 +135,19 @@ class TestEnhanceCommand:
                 # The interactive selection should not be called with --auto-approve
                 mock_display_selection.assert_not_called()
 
-    def test_enhance_in_subdirectory_finds_project_root(self) -> None:
+    @patch(
+        "google.agents.cli.scaffold.commands.enhance.check_and_execute_with_saved_config",
+        return_value=False,
+    )
+    def test_enhance_in_subdirectory_finds_project_root(
+        self, _mock_check: MagicMock
+    ) -> None:
         """Test that running enhance from a subdirectory successfully resolves the project root."""
         runner = CliRunner()
 
         with runner.isolated_filesystem():
             # Create app directory structure and pyproject.toml at the root
-            pathlib.Path("pyproject.toml").touch()
+            pathlib.Path("agents-cli-manifest.yaml").touch()
             pathlib.Path("app").mkdir()
             pathlib.Path("app/agent.py").touch()
 
@@ -161,6 +168,7 @@ class TestEnhanceCommand:
                         "--auto-approve",
                         "--cicd-runner",
                         "skip",
+                        "--force",
                     ],
                 )
 
@@ -416,6 +424,73 @@ packages = ["detected_agent", "frontend"]
             # Should fail with an error about conflicting options
             assert result.exit_code != 0
             assert "Cannot use --adk with --base-template" in result.output
+
+    def test_enhance_preserves_non_default_params(
+        self,
+        tmp_path: pathlib.Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Start with create using non-default values, run enhance, verify manifest."""
+        monkeypatch.chdir(tmp_path)
+        runner = CliRunner()
+
+        # 1. Start with a create using non-default values
+        from google.agents.cli.scaffold.commands.create import create
+
+        result = runner.invoke(
+            create,
+            [
+                "my-project",
+                "--agent",
+                "agentic_rag",
+                "--deployment-target",
+                "cloud_run",
+                "--session-type",
+                "cloud_sql",
+                "--cicd-runner",
+                "github_actions",
+                "--datastore",
+                "agent_platform_vector_search",
+                "--agent-guidance-filename",
+                "CUSTOM_GUIDANCE.md",
+                "--auto-approve",
+                "--skip-checks",
+            ],
+        )
+        assert result.exit_code == 0, f"Create failed:\n{result.output}"
+
+        # Chdir into the created project directory
+        project_dir = pathlib.Path("my-project").resolve()
+        import os
+
+        os.chdir(project_dir)
+
+        # 2. Run enhance on the new project
+        result = runner.invoke(
+            enhance,
+            [
+                ".",
+                "--skip-checks",
+                "--force",
+            ],
+        )
+        assert result.exit_code == 0, f"Enhance failed:\n{result.output}"
+
+        # 3. Verify our manifest yaml still has the non-default values
+        from google.agents.cli._project import read_project_config
+
+        cfg = read_project_config(".")
+        assert cfg.deployment_target == "cloud_run"
+        assert cfg.requires_data_ingestion is True
+        assert cfg.is_a2a is False
+        assert cfg.extra.get("create_params") == {
+            "deployment_target": "cloud_run",
+            "session_type": "cloud_sql",
+            "cicd_runner": "github_actions",
+            "include_data_ingestion": True,
+            "datastore": "agent_platform_vector_search",
+            "agent_guidance_filename": "CUSTOM_GUIDANCE.md",
+        }
 
 
 class TestEnhanceAgentEngineAppGeneration:
@@ -1283,11 +1358,16 @@ class TestSmartMerge:
             # Create project with ACLI metadata
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
 
@@ -1334,11 +1414,16 @@ class TestSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             # User modified the README
@@ -1392,11 +1477,16 @@ class TestSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             # User modified (different from both templates)
@@ -1453,11 +1543,16 @@ class TestSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1504,11 +1599,16 @@ class TestSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1560,11 +1660,16 @@ class TestSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1626,11 +1731,16 @@ class TestSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1719,15 +1829,16 @@ dependencies = [
     "my-custom-library>=2.0.0",
     "another-user-lib>=1.0.0",
 ]
-
-[tool.agents-cli]
-name = "test"
-base_template = "adk"
-acli_version = "0.30.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "agent_runtime"
 """,
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1806,12 +1917,17 @@ class TestSmartMergePrototypeToDeployment:
             # Simulate a prototype project (deployment_target=none)
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "none"\n'
-                'session_type = "in_memory"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "none"\n'
+                '  session_type: "in_memory"\n',
                 encoding="utf-8",
             )
             pathlib.Path("README.md").write_text("# README", encoding="utf-8")
@@ -1873,12 +1989,17 @@ class TestSmartMergePrototypeToDeployment:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "none"\n'
-                'session_type = "in_memory"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "none"\n'
+                '  session_type: "in_memory"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1952,11 +2073,16 @@ class TestSmartMergeFallback:
             # Create project with metadata (smart-merge would normally activate)
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -1994,14 +2120,19 @@ class TestSmartMergeFallback:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "none"\n'
-                'datastore = "none"\n'
-                'session_type = "in_memory"\n'
-                'cicd_runner = "skip"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "none"\n'
+                '  datastore: "none"\n'
+                '  session_type: "in_memory"\n'
+                '  cicd_runner: "skip"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2123,9 +2254,12 @@ class TestSmartMergeFallback:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n',
+                '[project]\nname = "test"\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\nbase_template: "adk"\nacli_version: "0.30.0"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2166,11 +2300,16 @@ class TestSmartMergeFallback:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2218,11 +2357,16 @@ class TestSmartMergeFallback:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2262,11 +2406,17 @@ class TestSmartMergeFallback:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n'
+                '  cicd_runner: "skip"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2317,11 +2467,16 @@ class TestCustomizeSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2361,11 +2516,16 @@ class TestCustomizeSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2405,11 +2565,16 @@ class TestCustomizeSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2552,11 +2717,16 @@ class TestCustomizeSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2583,11 +2753,16 @@ class TestCustomizeSmartMerge:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2631,11 +2806,16 @@ class TestSmartMergeBackup:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2682,11 +2862,16 @@ class TestSmartMergeBackup:
         with runner.isolated_filesystem(temp_dir=tmp_path):
             pyproject = pathlib.Path("pyproject.toml")
             pyproject.write_text(
-                '[project]\nname = "test"\ndependencies = []\n\n'
-                '[tool.agents-cli]\nname = "test"\n'
-                'base_template = "adk"\nacli_version = "0.30.0"\n\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n',
+                '[project]\nname = "test"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            manifest.write_text(
+                'name: "test"\n'
+                'base_template: "adk"\n'
+                'acli_version: "0.30.0"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n',
                 encoding="utf-8",
             )
             pathlib.Path("app").mkdir()
@@ -2804,3 +2989,43 @@ class TestBackfillCreateParamsFromConfig:
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert cli_params["datastore"] is None
         assert result["datastore"] == "agent_platform_search"
+
+
+class TestGetProjectAcliConfig:
+    """Tests for get_project_acli_config."""
+
+    def test_reads_manifest_create_params(self, tmp_path: pathlib.Path) -> None:
+        """Test that get_project_acli_config correctly extracts nested create_params."""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test-agent"\n'
+            'base_template: "test-template"\n'
+            'acli_version: "0.30.0"\n'
+            'agent_directory: "agent-dir"\n'
+            "create_params:\n"
+            '  deployment_target: "cloud_run"\n'
+            '  session_type: "cloud_sql"\n'
+            '  cicd_runner: "github_actions"\n'
+            "  include_data_ingestion: true\n"
+            "  is_a2a: true\n"
+            '  datastore: "agent_platform_vector_search"\n'
+            '  agent_guidance_filename: "CUSTOM_GUIDANCE.md"\n',
+            encoding="utf-8",
+        )
+
+        config = get_project_acli_config(tmp_path)
+
+        assert config is not None
+        assert config["name"] == "test-agent"
+        assert config["base_template"] == "test-template"
+        assert config["acli_version"] == "0.30.0"
+        assert config["agent_directory"] == "agent-dir"
+        assert config["create_params"] == {
+            "deployment_target": "cloud_run",
+            "session_type": "cloud_sql",
+            "cicd_runner": "github_actions",
+            "include_data_ingestion": True,
+            "is_a2a": True,
+            "datastore": "agent_platform_vector_search",
+            "agent_guidance_filename": "CUSTOM_GUIDANCE.md",
+        }

@@ -29,7 +29,10 @@ console = Console()
 class TestAgentDirectoryFunctionality:
     """Integration tests for the configurable agent directory feature."""
 
-    def test_create_with_custom_agent_directory_via_remote_template(self) -> None:
+    @pytest.mark.parametrize("config_type", ["manifest", "legacy"])
+    def test_create_with_custom_agent_directory_via_remote_template(
+        self, config_type: str
+    ) -> None:
         """Test creating a project with custom agent directory from remote template."""
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = pathlib.Path(temp_dir)
@@ -41,12 +44,30 @@ class TestAgentDirectoryFunctionality:
             # Create template structure
             (remote_template / ".template").mkdir()
 
-            # Create pyproject.toml with custom agent directory
+            # Create base pyproject.toml
             pyproject_content = """[project]
 name = "test-remote-template"
 version = "0.1.0"
 description = "Test template with custom agent directory"
 dependencies = ["google-adk>=1.8.0"]
+"""
+
+            if config_type == "manifest":
+                (remote_template / "pyproject.toml").write_text(pyproject_content)
+                manifest_content = """name: Custom Agent Directory Test
+description: Test template with custom agent directory
+base_template: adk
+settings:
+  agent_directory: my_chatbot
+  deployment_targets: ["agent_runtime"]
+"""
+                (remote_template / "agents-cli-manifest.yaml").write_text(
+                    manifest_content
+                )
+            elif config_type == "legacy":
+                legacy_content = (
+                    pyproject_content
+                    + """
 
 [tool.agents-cli]
 base_template = "adk"
@@ -57,7 +78,12 @@ description = "Test template with custom agent directory"
 agent_directory = "my_chatbot"
 deployment_targets = ["agent_runtime"]
 """
-            (remote_template / "pyproject.toml").write_text(pyproject_content)
+                )
+                (remote_template / "pyproject.toml").write_text(legacy_content)
+            else:
+                raise ValueError(
+                    f"Invalid config_type in test parameterization: {config_type}"
+                )
 
             # Create agent files in custom directory
             agent_dir = remote_template / "my_chatbot"
@@ -136,17 +162,27 @@ root_agent = Agent(
                     "App name should match the custom agent directory"
                 )
 
-                # Verify pyproject.toml uses custom directory
-                pyproject_toml = project_path / "pyproject.toml"
-                assert pyproject_toml.exists(), "pyproject.toml not created"
+                # Verify configuration uses custom directory
+                if config_type == "manifest":
+                    manifest_generated = project_path / "agents-cli-manifest.yaml"
+                    assert manifest_generated.exists(), (
+                        "agents-cli-manifest.yaml not created"
+                    )
+                    manifest_content_generated = manifest_generated.read_text()
+                    assert "my_chatbot" in manifest_content_generated, (
+                        "agents-cli-manifest.yaml should reference custom agent directory"
+                    )
+                else:
+                    pyproject_toml = project_path / "pyproject.toml"
+                    assert pyproject_toml.exists(), "pyproject.toml not created"
 
-                pyproject_content_generated = pyproject_toml.read_text()
-                assert '"my_chatbot"' in pyproject_content_generated, (
-                    "pyproject.toml should reference custom agent directory"
-                )
-                assert '"app"' not in pyproject_content_generated, (
-                    "pyproject.toml should not reference default app directory"
-                )
+                    pyproject_content_generated = pyproject_toml.read_text()
+                    assert '"my_chatbot"' in pyproject_content_generated, (
+                        "pyproject.toml should reference custom agent directory"
+                    )
+                    assert '"app"' not in pyproject_content_generated, (
+                        "pyproject.toml should not reference default app directory"
+                    )
 
                 console.print(
                     f"✅ Successfully created project with custom agent directory: {project_name}"
@@ -229,8 +265,8 @@ packages = ["assistant"]
             finally:
                 os.chdir(original_cwd)
 
-    def test_enhance_uses_agent_directory_from_pyproject(self) -> None:
-        """Test that enhance uses agent directory specified in pyproject.toml."""
+    def test_enhance_uses_agent_directory_from_manifest(self) -> None:
+        """Test that enhance uses agent directory specified in agents-cli-manifest.yaml."""
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = pathlib.Path(temp_dir)
 
@@ -249,7 +285,7 @@ def main():
     print("Hello from bot!")
 """)
 
-            # Create pyproject.toml with custom agent directory setting
+            # Create pyproject.toml
             pyproject_toml = project_dir / "pyproject.toml"
             pyproject_toml.write_text("""[project]
 name = "existing-project"
@@ -257,14 +293,16 @@ version = "0.1.0"
 
 [tool.hatch.build.targets.wheel]
 packages = ["bot", "frontend"]
+""")
 
-[tool.agents-cli]
-base_template = "adk"
-agent_directory = "bot"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-session_type = "in_memory"
+            # Create agents-cli-manifest.yaml with custom agent directory setting
+            manifest_yaml = project_dir / "agents-cli-manifest.yaml"
+            manifest_yaml.write_text("""name: existing-project
+base_template: adk
+agent_directory: bot
+create_params:
+  deployment_target: cloud_run
+  session_type: in_memory
 """)
 
             # Change to project directory
@@ -273,7 +311,7 @@ session_type = "in_memory"
             try:
                 os.chdir(project_dir)
 
-                # Run scaffold enhance without CLI agent directory (should read from pyproject.toml)
+                # Run scaffold enhance without CLI agent directory (should read from manifest)
                 cmd = [
                     "python",
                     "-m",
@@ -302,7 +340,7 @@ session_type = "in_memory"
                 )
 
                 console.print(
-                    "✅ Successfully enhanced project with agent directory from pyproject.toml"
+                    "✅ Successfully enhanced project with agent directory from agents-cli-manifest.yaml"
                 )
 
             finally:
@@ -413,21 +451,22 @@ instruction: You are a helpful assistant.
             # Create template structure
             (remote_template / ".template").mkdir()
 
-            # Create pyproject.toml with custom agent directory
-            pyproject_content = f'''[project]
+            # Create pyproject.toml
+            pyproject_content = f"""[project]
 name = "test-remote-template"
 version = "0.1.0"
 description = "Test template with custom agent directory for {deployment_target}"
 dependencies = ["google-adk>=1.8.0"]
-
-[tool.agents-cli]
-base_template = "adk"
-
-[tool.agents-cli.settings]
-agent_directory = "service"
-deployment_targets = ["{deployment_target}"]
-'''
+"""
             (remote_template / "pyproject.toml").write_text(pyproject_content)
+
+            # Create agents-cli-manifest.yaml
+            manifest_content = f'''base_template: adk
+settings:
+  agent_directory: service
+  deployment_targets: ["{deployment_target}"]
+'''
+            (remote_template / "agents-cli-manifest.yaml").write_text(manifest_content)
 
             # Create agent files in custom directory
             agent_dir = remote_template / "service"

@@ -49,55 +49,52 @@ class TestProjectConfig:
 class TestReadProjectConfig:
     """Tests for read_project_config()."""
 
-    def test_returns_defaults_when_no_pyproject(self, fs):
+    def test_returns_defaults_when_no_manifest(self, fs):
         cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "none"
         assert cfg.agent_directory == "app"
 
-    def test_reads_project_name(self, fs):
-        fs.create_file(
-            "/mock_root/pyproject.toml", contents='[project]\nname = "my-agent"\n'
-        )
+    def test_reads_project_name_from_manifest(self, fs):
+        contents = 'name: "my-patched-agent"\n'
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents=contents)
         cfg = read_project_config("/mock_root")
-        assert cfg.project_name == "my-agent"
+        assert cfg.project_name == "my-patched-agent"
 
     def test_reads_asp_config(self, fs):
         contents = (
-            '[project]\nname = "test"\n'
-            "[tool.agents-cli]\n"
-            'agent_directory = "my_agent"\n'
-            'region = "europe-west1"\n'
-            "[tool.agents-cli.create_params]\n"
-            'deployment_target = "cloud_run"\n'
+            'name: "test"\n'
+            'agent_directory: "my_agent"\n'
+            'region: "europe-west1"\n'
+            "create_params:\n"
+            '  deployment_target: "cloud_run"\n'
         )
-        fs.create_file("/mock_root/pyproject.toml", contents=contents)
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents=contents)
         cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "cloud_run"
         assert cfg.agent_directory == "my_agent"
         assert cfg.region == "europe-west1"
 
     def test_defaults_when_section_missing(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents='[project]\nname = "test"\n')
+        contents = 'name: "test"\n'
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents=contents)
         cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "none"
         assert cfg.agent_directory == "app"
 
     def test_extra_fields_collected(self, fs):
         contents = (
-            '[project]\nname = "test"\n'
-            "[tool.agents-cli]\n"
-            'custom_field = "value"\n'
-            "[tool.agents-cli.create_params]\n"
-            'deployment_target = "agent_runtime"\n'
+            'name: "test"\n'
+            'custom_field: "value"\n'
+            "create_params:\n"
+            '  deployment_target: "agent_runtime"\n'
         )
-        fs.create_file("/mock_root/pyproject.toml", contents=contents)
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents=contents)
         cfg = read_project_config("/mock_root")
         assert cfg.extra.get("custom_field") == "value"
 
     def test_uses_cwd_when_no_arg(self, fs):
-        fs.create_file(
-            "/mock_root/pyproject.toml", contents='[project]\nname = "cwd-test"\n'
-        )
+        contents = 'name: "cwd-test"\n'
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents=contents)
         os.chdir("/mock_root")
         cfg = read_project_config()
         assert cfg.project_name == "cwd-test"
@@ -106,8 +103,8 @@ class TestReadProjectConfig:
 class TestChdirProjectRoot:
     def test_passes_and_stays_when_in_root(self, fs):
         fs.create_file(
-            "/mock_root/pyproject.toml",
-            contents='[project]\nname = "ok"\n[tool.agents-cli]\n',
+            "/mock_root/agents-cli-manifest.yaml",
+            contents='name: "ok"\n',
         )
         os.chdir("/mock_root")
         chdir_project_root()
@@ -115,8 +112,8 @@ class TestChdirProjectRoot:
 
     def test_changes_dir_when_in_subdir(self, fs):
         fs.create_file(
-            "/mock_root/pyproject.toml",
-            contents='[project]\nname = "ok"\n[tool.agents-cli]\n',
+            "/mock_root/agents-cli-manifest.yaml",
+            contents='name: "ok"\n',
         )
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/mock_root/subdir/nested")
@@ -125,15 +122,15 @@ class TestChdirProjectRoot:
 
     def test_chdir_with_explicit_dir(self, fs):
         fs.create_file(
-            "/mock_root/pyproject.toml",
-            contents='[project]\nname = "ok"\n[tool.agents-cli]\n',
+            "/mock_root/agents-cli-manifest.yaml",
+            contents='name: "ok"\n',
         )
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/")
         chdir_project_root(Path("/mock_root/subdir/nested"))
         assert Path.cwd() == Path("/mock_root")
 
-    def test_fails_when_no_pyproject_found(self, fs):
+    def test_fails_when_no_manifest_found(self, fs):
         fs.create_dir("/mock_root")
         os.chdir("/mock_root")
         with pytest.raises(click.ClickException):
@@ -186,40 +183,69 @@ class TestFindProjectRoot:
     """Tests for find_project_root()."""
 
     def test_finds_root_in_current_dir(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         os.chdir("/mock_root")
         assert find_project_root() == Path("/mock_root")
 
     def test_finds_root_in_parent_dir(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/mock_root/subdir/nested")
         assert find_project_root() == Path("/mock_root")
 
     def test_finds_root_with_explicit_dir(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/")
         assert find_project_root(Path("/mock_root/subdir/nested")) == Path("/mock_root")
 
-    def test_ignores_pyproject_without_metadata(self, fs):
-        fs.create_file(
-            "/mock_root/pyproject.toml", contents="[project]\nname = 'non-agent'\n"
-        )
+    def test_ignores_pyproject(self, fs):
+        fs.create_file("/mock_root/pyproject.toml", contents="[project]\n")
         os.chdir("/mock_root")
         assert find_project_root() is None
 
-    def test_returns_none_when_no_pyproject(self, fs):
+    def test_returns_none_when_no_manifest(self, fs):
         fs.create_dir("/mock_root")
         os.chdir("/mock_root")
         assert find_project_root() is None
+
+    # TODO: Test finds legacy root
+
+    # TODO: Test prefers manifest when both exist
+
+
+class TestProjectConfigBackwardsCompatibility:
+    """Tests backwards-compatibility with the old project config format."""
+
+    def test_read_project_config_reads_legacy_python_config(self, fs):
+        pyproject_content = (
+            "[project]\n"
+            'name = "test-project"\n'
+            "dependencies = []\n"
+            "\n"
+            "[tool.agents-cli]\n"
+            'agent_directory = "agent_code"\n'
+            'region = "us-east1"\n'
+            "\n"
+            "[tool.agents-cli.create_params]\n"
+            'deployment_target = "agent_runtime"\n'
+        )
+        fs.create_file("/mock_root/pyproject.toml", contents=pyproject_content)
+
+        cfg = read_project_config("/mock_root")
+
+        # Verify instantiated ProjectConfig is correct
+        assert cfg.project_name == "test-project"
+        assert cfg.agent_directory == "agent_code"
+        assert cfg.region == "us-east1"
+        assert cfg.deployment_target == "agent_runtime"
 
 
 class TestIsProjectMoved:
     """Tests for is_project_moved()."""
 
     def test_returns_true_when_venv_path_mismatch(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         fs.create_file(
             "/mock_root/.venv/bin/activate",
             contents="VIRTUAL_ENV='/different/path/.venv'\n",
@@ -229,7 +255,7 @@ class TestIsProjectMoved:
         assert is_project_moved() is True
 
     def test_returns_false_when_venv_path_matches(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         fs.create_file(
             "/mock_root/.venv/bin/activate",
             contents="VIRTUAL_ENV='/mock_root/.venv'\n",
@@ -239,7 +265,7 @@ class TestIsProjectMoved:
         assert is_project_moved() is False
 
     def test_returns_false_when_no_venv(self, fs):
-        fs.create_file("/mock_root/pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         os.chdir("/mock_root")
 
         assert is_project_moved() is False

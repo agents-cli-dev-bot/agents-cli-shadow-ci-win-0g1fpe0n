@@ -15,7 +15,7 @@
 """Tests for generation metadata stored in pyproject.toml.
 
 This module tests R12: Generation Metadata in pyproject.toml.
-The metadata stored in [tool.agents-cli] should enable:
+The metadata stored in project config should enable:
 - enhance command to know original config
 - extract command to know what to strip
 - upgrade command to re-template old version for diffing
@@ -38,18 +38,38 @@ from google.agents.cli.scaffold.utils.generation_metadata import metadata_to_cli
 
 
 def load_acli_metadata(pyproject_path: pathlib.Path) -> dict[str, Any]:
-    """Load agents-cli metadata from pyproject.toml.
+    """Load agents-cli metadata from agents-cli-manifest.yaml or pyproject.toml (test utility).
 
     Args:
-        pyproject_path: Path to pyproject.toml file
+        pyproject_path: Path to config file or directory
 
     Returns:
-        Dictionary with [tool.agents-cli] section contents
+        Dictionary with metadata section contents
     """
-    with open(pyproject_path, "rb") as f:
-        pyproject_data = tomllib.load(f)
+    import yaml
 
-    return pyproject_data.get("tool", {}).get("agents-cli", {})
+    if pyproject_path.is_file():
+        if pyproject_path.name == "pyproject.toml":
+            with open(pyproject_path, "rb") as f:
+                pyproject_data = tomllib.load(f)
+            return pyproject_data.get("tool", {}).get("agents-cli", {})
+        elif pyproject_path.name == "agents-cli-manifest.yaml":
+            with open(pyproject_path, encoding="utf-8") as f:
+                return yaml.safe_load(f) or {}
+
+    # If directory
+    manifest_path = pyproject_path / "agents-cli-manifest.yaml"
+    if manifest_path.exists():
+        with open(manifest_path, encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+
+    pyproj = pyproject_path / "pyproject.toml"
+    if pyproj.exists():
+        with open(pyproj, "rb") as f:
+            pyproject_data = tomllib.load(f)
+        return pyproject_data.get("tool", {}).get("agents-cli", {})
+
+    return {}
 
 
 class TestGenerationMetadataStructure:
@@ -57,31 +77,25 @@ class TestGenerationMetadataStructure:
 
     def test_metadata_has_required_fields(self, tmp_path: pathlib.Path) -> None:
         """Test that metadata includes all required fields for project recreation."""
-        # Create a sample pyproject.toml with metadata
-        pyproject_content = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-description = "A test agent"
-base_template = "adk"
-agent_directory = "app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-session_type = "in_memory"
-cicd_runner = "google_cloud_build"
-include_data_ingestion = false
-frontend_type = "None"
+        # Create a sample agents-cli-manifest.yaml with metadata
+        manifest_content = """
+name: test-project
+description: A test agent
+base_template: adk
+agent_directory: app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: cloud_run
+  session_type: in_memory
+  cicd_runner: google_cloud_build
+  include_data_ingestion: false
+  frontend_type: None
 """
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text(pyproject_content)
+        manifest_path = tmp_path / "agents-cli-manifest.yaml"
+        manifest_path.write_text(manifest_content)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
 
         # Core required fields for remote template compatibility
         assert "name" in metadata
@@ -103,31 +117,25 @@ frontend_type = "None"
 
     def test_metadata_types_are_correct(self, tmp_path: pathlib.Path) -> None:
         """Test that metadata values have correct types."""
-        pyproject_content = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-description = "A test agent"
-base_template = "adk"
-agent_directory = "app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-session_type = "cloud_sql"
-cicd_runner = "google_cloud_build"
-include_data_ingestion = true
-datastore = "agent_platform_search"
-frontend_type = "streamlit"
+        manifest_content = """
+name: test-project
+description: A test agent
+base_template: adk
+agent_directory: app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: cloud_run
+  session_type: cloud_sql
+  cicd_runner: google_cloud_build
+  include_data_ingestion: true
+  datastore: agent_platform_search
+  frontend_type: streamlit
 """
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text(pyproject_content)
+        manifest_path = tmp_path / "agents-cli-manifest.yaml"
+        manifest_path.write_text(manifest_content)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
         create_params = metadata["create_params"]
 
         # String fields in metadata
@@ -155,31 +163,25 @@ frontend_type = "streamlit"
     ) -> None:
         """Test that session_type is 'none' when not specified."""
         # agent_runtime deployment - session_type is "none"
-        pyproject_content = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-description = "A test agent"
-base_template = "adk"
-agent_directory = "app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "agent_runtime"
-session_type = "none"
-cicd_runner = "google_cloud_build"
-include_data_ingestion = false
-datastore = "none"
-frontend_type = "None"
+        manifest_content = """
+name: test-project
+description: A test agent
+base_template: adk
+agent_directory: app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: agent_runtime
+  session_type: none
+  cicd_runner: google_cloud_build
+  include_data_ingestion: false
+  datastore: none
+  frontend_type: None
 """
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text(pyproject_content)
+        manifest_path = tmp_path / "agents-cli-manifest.yaml"
+        manifest_path.write_text(manifest_content)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
         create_params = metadata["create_params"]
 
         # session_type should be "none" for agent_runtime
@@ -190,65 +192,77 @@ frontend_type = "None"
     ) -> None:
         """Test that datastore is 'none' when data ingestion is disabled."""
         # Without data ingestion - datastore is "none"
-        pyproject_content_no_ingestion = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-description = "A test agent"
-base_template = "adk"
-agent_directory = "app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-session_type = "in_memory"
-cicd_runner = "google_cloud_build"
-include_data_ingestion = false
-datastore = "none"
-frontend_type = "None"
+        manifest_content_no_ingestion = """
+name: test-project
+description: A test agent
+base_template: adk
+agent_directory: app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: cloud_run
+  session_type: in_memory
+  cicd_runner: google_cloud_build
+  include_data_ingestion: false
+  datastore: none
+  frontend_type: None
 """
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text(pyproject_content_no_ingestion)
+        manifest_path = tmp_path / "agents-cli-manifest.yaml"
+        manifest_path.write_text(manifest_content_no_ingestion)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
         create_params = metadata["create_params"]
 
         assert create_params["include_data_ingestion"] is False
         assert create_params["datastore"] == "none"
 
         # With data ingestion - datastore has actual value
-        pyproject_content_with_ingestion = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-description = "A test agent"
-base_template = "agentic_rag"
-agent_directory = "app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-session_type = "cloud_sql"
-cicd_runner = "google_cloud_build"
-include_data_ingestion = true
-datastore = "agent_platform_search"
-frontend_type = "None"
+        manifest_content_with_ingestion = """
+name: test-project
+description: A test agent
+base_template: agentic_rag
+agent_directory: app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: cloud_run
+  session_type: cloud_sql
+  cicd_runner: google_cloud_build
+  include_data_ingestion: true
+  datastore: agent_platform_search
+  frontend_type: None
 """
-        pyproject_path.write_text(pyproject_content_with_ingestion)
+        manifest_path.write_text(manifest_content_with_ingestion)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
         create_params = metadata["create_params"]
 
         assert create_params["include_data_ingestion"] is True
         assert create_params["datastore"] == "agent_platform_search"
+
+    def test_load_acli_metadata_legacy_pyproject_fallback(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        """Test that load_acli_metadata successfully falls back to reading [tool.agents-cli] in pyproject.toml."""
+        pyproject_content = """
+[project]
+name = "legacy-project"
+
+[tool.agents-cli]
+name = "legacy-agent"
+base_template = "adk"
+agent_directory = "app"
+
+[tool.agents-cli.create_params]
+deployment_target = "cloud_run"
+"""
+        pyproject_path = tmp_path / "pyproject.toml"
+        pyproject_path.write_text(pyproject_content)
+
+        metadata = load_acli_metadata(pyproject_path)
+        assert metadata["name"] == "legacy-agent"
+        assert metadata["base_template"] == "adk"
+        assert metadata["create_params"]["deployment_target"] == "cloud_run"
 
 
 class TestMetadataSkipValues:
@@ -315,31 +329,25 @@ class TestMetadataEnablesRecreation:
 
     def test_metadata_to_cli_args_mapping(self, tmp_path: pathlib.Path) -> None:
         """Test that metadata fields map to CLI arguments correctly."""
-        pyproject_content = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "my-agent"
-description = "ADK RAG agent"
-base_template = "agentic_rag"
-agent_directory = "app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-session_type = "cloud_sql"
-cicd_runner = "github_actions"
-include_data_ingestion = true
-datastore = "agent_platform_vector_search"
-frontend_type = "streamlit"
+        manifest_content = """
+name: my-agent
+description: ADK RAG agent
+base_template: agentic_rag
+agent_directory: app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: cloud_run
+  session_type: cloud_sql
+  cicd_runner: github_actions
+  include_data_ingestion: true
+  datastore: agent_platform_vector_search
+  frontend_type: streamlit
 """
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text(pyproject_content)
+        manifest_path = tmp_path / "agents-cli-manifest.yaml"
+        manifest_path.write_text(manifest_content)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
 
         # Map metadata to CLI args
         cli_args = metadata_to_cli_args(metadata)
@@ -378,29 +386,23 @@ frontend_type = "streamlit"
 
     def test_metadata_round_trip(self, tmp_path: pathlib.Path) -> None:
         """Test that metadata can be parsed and used to recreate project args."""
-        pyproject_content = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "round-trip-test"
-description = "Test agent"
-base_template = "adk"
-agent_directory = "custom_app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "agent_runtime"
-cicd_runner = "google_cloud_build"
-include_data_ingestion = false
-frontend_type = "None"
+        manifest_content = """
+name: round-trip-test
+description: Test agent
+base_template: adk
+agent_directory: custom_app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: agent_runtime
+  cicd_runner: google_cloud_build
+  include_data_ingestion: false
+  frontend_type: None
 """
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text(pyproject_content)
+        manifest_path = tmp_path / "agents-cli-manifest.yaml"
+        manifest_path.write_text(manifest_content)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
         create_params = metadata["create_params"]
 
         # Verify metadata can be used to determine original settings
@@ -417,29 +419,23 @@ class TestMetadataRemoteTemplateCompatibility:
 
     def test_metadata_has_remote_template_fields(self, tmp_path: pathlib.Path) -> None:
         """Test that metadata includes fields required for remote template usage."""
-        pyproject_content = """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "my-agent"
-description = "My custom agent"
-base_template = "adk"
-agent_directory = "app"
-generated_at = "2025-12-04T15:35:34.021638+00:00"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-cicd_runner = "google_cloud_build"
-include_data_ingestion = false
-frontend_type = "None"
+        manifest_content = """
+name: my-agent
+description: My custom agent
+base_template: adk
+agent_directory: app
+generated_at: "2025-12-04T15:35:34.021638+00:00"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: cloud_run
+  cicd_runner: google_cloud_build
+  include_data_ingestion: false
+  frontend_type: None
 """
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text(pyproject_content)
+        manifest_path = tmp_path / "agents-cli-manifest.yaml"
+        manifest_path.write_text(manifest_content)
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
 
         # These fields are required by load_remote_template_config()
         assert "name" in metadata
@@ -549,11 +545,13 @@ class TestMetadataEnablesIdenticalRecreation:
         result1 = runner.invoke(create, args1)
         assert result1.exit_code == 0, f"First create failed: {result1.output}"
 
-        # 2. Extract metadata from generated pyproject.toml
-        pyproject_path = project1_dir / "test-project" / "pyproject.toml"
-        assert pyproject_path.exists(), f"pyproject.toml not found at {pyproject_path}"
+        # 2. Extract metadata from generated agents-cli-manifest.yaml
+        manifest_path = project1_dir / "test-project" / "agents-cli-manifest.yaml"
+        assert manifest_path.exists(), (
+            f"agents-cli-manifest.yaml not found at {manifest_path}"
+        )
 
-        metadata = load_acli_metadata(pyproject_path)
+        metadata = load_acli_metadata(manifest_path)
 
         # Verify metadata has required fields
         assert "base_template" in metadata, "Missing base_template in metadata"

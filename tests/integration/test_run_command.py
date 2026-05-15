@@ -287,12 +287,11 @@ class TestRunUrlMode:
 
 
 def _read_agent_directory(project_dir: pathlib.Path) -> str:
-    """Read ``[tool.agents-cli].agent_directory`` from a project's pyproject.toml."""
-    import tomllib
+    """Read agent_directory from project configuration."""
+    from google.agents.cli._project import read_project_config
 
-    pyproject = project_dir / "pyproject.toml"
-    data = tomllib.loads(pyproject.read_text())
-    return data["tool"]["agents-cli"].get("agent_directory", "app")
+    cfg = read_project_config(str(project_dir))
+    return cfg.agent_directory
 
 
 @pytest.fixture(scope="module")

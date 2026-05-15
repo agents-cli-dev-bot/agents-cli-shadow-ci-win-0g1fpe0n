@@ -15,6 +15,7 @@
 import pathlib
 from unittest.mock import Mock, patch
 
+import pytest
 from click.testing import CliRunner
 
 from google.agents.cli.scaffold.commands.create import create
@@ -22,6 +23,21 @@ from google.agents.cli.scaffold.utils.remote_template import parse_agent_spec
 
 
 def create_fake_template(
+    tmp_path: pathlib.Path, base_template: str = "adk"
+) -> pathlib.Path:
+    template_dir = tmp_path / "my-local-template"
+    template_dir.mkdir(parents=True)
+    (template_dir / "agents-cli-manifest.yaml").write_text(
+        f"""name: my-local-template
+base_template: {base_template}
+settings:
+  requires_session: false
+"""
+    )
+    return template_dir
+
+
+def create_fake_template_legacy(
     tmp_path: pathlib.Path, base_template: str = "adk"
 ) -> pathlib.Path:
     template_dir = tmp_path / "my-local-template"
@@ -37,6 +53,10 @@ requires_session = false
     return template_dir
 
 
+@pytest.mark.parametrize(
+    "setup_helper",
+    [create_fake_template, create_fake_template_legacy],
+)
 @patch("google.agents.cli.scaffold.commands.create._setup_gcp_environment")
 @patch("google.agents.cli.scaffold.commands.create.template.process_template")
 @patch("google.agents.cli.scaffold.commands.create.replace_region_in_files")
@@ -44,11 +64,12 @@ def test_create_with_local_path(
     mock_replace_region: Mock,
     mock_process_template: Mock,
     mock_setup_gcp: Mock,
+    setup_helper,
     tmp_path: pathlib.Path,
 ) -> None:
-    """Test the create command with a local@ path for the agent."""
+    """Test the create command with a local@ path"""
     runner = CliRunner()
-    fake_template_path = create_fake_template(tmp_path)
+    fake_template_path = setup_helper(tmp_path)
     mock_setup_gcp.return_value = {"project": "test-project"}
 
     result = runner.invoke(

@@ -28,8 +28,8 @@ from google.agents.cli.main import main
 @pytest.fixture(autouse=True)
 def setup_project_root(fs):
     fs.create_file(
-        "pyproject.toml",
-        contents='[tool.agents-cli]\nproject_name = "test-project"\nagent_directory = "app"',
+        "agents-cli-manifest.yaml",
+        contents=('name: "test-project"\nagent_directory: "app"\n'),
     )
     fs.create_dir("app")
     fs.create_file("app/__init__.py", contents="")

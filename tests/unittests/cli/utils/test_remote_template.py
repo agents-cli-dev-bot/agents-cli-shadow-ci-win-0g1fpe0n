@@ -187,7 +187,24 @@ class TestFetchRemoteTemplate:
 
 class TestLoadRemoteTemplateConfig:
     def test_load_remote_template_config_primary_location(self, fs) -> None:
-        """Test loading config from pyproject.toml"""
+        """Test loading config from agents-cli-manifest.yaml"""
+        config_content = """
+name: test-template
+description: Test template
+settings:
+  requires_data_ingestion: false
+"""
+        fs.create_file("/mock/template/agents-cli-manifest.yaml", contents=config_content)
+        template_dir = pathlib.Path("/mock/template")
+
+        result = load_remote_template_config(template_dir)
+
+        assert result["name"] == "test-template"
+        assert result["description"] == "Test template"
+        assert result["settings"]["requires_data_ingestion"] is False
+
+    def test_load_remote_template_config_legacy_pyproject_toml(self, fs) -> None:
+        """Test loading config from legacy pyproject.toml"""
         config_content = """
 [tool.agents-cli]
 name = "test-template"
@@ -212,7 +229,7 @@ requires_data_ingestion = false
 
         result = load_remote_template_config(template_dir)
 
-        # Should return defaults when no pyproject.toml exists
+        # Should return defaults when no config file exists
         assert result == {
             "base_template": "adk",
             "name": "template",
@@ -226,16 +243,17 @@ requires_data_ingestion = false
     def test_load_remote_template_config_yaml_error(
         self, mock_logging: MagicMock, mock_detect_flat: MagicMock, fs
     ) -> None:
-        """Test loading config with TOML parsing error - returns defaults"""
+        """Test loading config with YAML parsing error - returns defaults"""
         mock_detect_flat.return_value = False  # Don't trigger flat structure detection
         fs.create_file(
-            "/mock/template/pyproject.toml", contents="invalid: yaml: content:"
+            "/mock/template/agents-cli-manifest.yaml",
+            contents="invalid: yaml: content: {[",
         )
         template_dir = pathlib.Path("/mock/template")
 
         result = load_remote_template_config(template_dir)
 
-        # Should return defaults when pyproject.toml parsing fails
+        # Should return defaults when manifest parsing fails
         assert result == {
             "base_template": "adk",
             "name": "template",
@@ -254,15 +272,13 @@ requires_data_ingestion = false
         }
 
         config_content = """
-[tool.agents-cli]
-name = "TOML Name"
-description = "TOML Description"
-base_template = "toml_base"
-
-[tool.agents-cli.settings]
-requires_data_ingestion = true
+name: Manifest Name
+description: Manifest Description
+base_template: manifest_base
+settings:
+  requires_data_ingestion: true
 """
-        fs.create_file("/mock/template/pyproject.toml", contents=config_content)
+        fs.create_file("/mock/template/agents-cli-manifest.yaml", contents=config_content)
         template_dir = pathlib.Path("/mock/template")
 
         result = load_remote_template_config(template_dir, cli_overrides=cli_overrides)
@@ -270,9 +286,9 @@ requires_data_ingestion = true
         # CLI overrides should take precedence
         assert result["name"] == "CLI Override Name"  # CLI override
         assert result["base_template"] == "custom_base"  # CLI override
-        assert result["description"] == "TOML Description"  # From TOML
+        assert result["description"] == "Manifest Description"  # From Manifest
         assert result["settings"]["custom_setting"] is True  # CLI override
-        assert result["settings"]["requires_data_ingestion"] is True  # From TOML
+        assert result["settings"]["requires_data_ingestion"] is True  # From Manifest
 
 
 class TestGetBaseTemplateName:
@@ -1071,16 +1087,14 @@ class TestLoadRemoteTemplateConfigWithFlatStructure:
         """Test that template with explicit config does not trigger flat detection."""
         # Create flat structure
         (tmp_path / "agent.py").write_text("root_agent = None")
-        # Create pyproject.toml with explicit config
-        pyproject_content = b"""
-[tool.agents-cli]
-name = "my-template"
-base_template = "adk"
-
-[tool.agents-cli.settings]
-agent_directory = "custom_agent"
+        # Create agents-cli-manifest.yaml with explicit config
+        manifest_content = """
+name: my-template
+base_template: adk
+settings:
+  agent_directory: custom_agent
 """
-        (tmp_path / "pyproject.toml").write_bytes(pyproject_content)
+        (tmp_path / "agents-cli-manifest.yaml").write_text(manifest_content)
 
         result = load_remote_template_config(tmp_path, is_adk_sample=False)
 

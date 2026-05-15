@@ -25,7 +25,8 @@ from google.agents.cli.main import main
 @pytest.fixture(autouse=True)
 def setup_project(fs):
     fs.create_file(
-        "pyproject.toml", contents="[project]\nname = 'test'\n[tool.agents-cli]\n"
+        "agents-cli-manifest.yaml",
+        contents=('name: "test"\n'),
     )
     fs.create_dir("deployment/terraform/single-project")
 

@@ -22,7 +22,7 @@ src/google/agents/cli/
 ├── __init__.py              # __version__
 ├── main.py                  # Root Click group, registers all commands
 ├── _output.py               # emit(), ExitCode enum (JSON structured output)
-├── _project.py              # read_project_config() — reads [tool.agents-cli] from pyproject.toml
+├── _project.py              # read_project_config() — reads configuration manifest from agents-cli-manifest.yaml
 ├── _runner.py               # run() — unified subprocess helper
 ├── _trust.py                # require_confirmation() decorator
 ├── auth.py                  # Authentication helpers
@@ -137,7 +137,7 @@ Template processing follows this hierarchy (later layers override earlier ones):
 - **Thin wrappers**: Most commands (`playground`, `run`, `lint`, `install`) are thin wrappers that call underlying tools (`adk`, `ruff`, `uv`) via `run()`, which prints the command before executing.
 - **Dependency sync**: `lint` and `eval` run `uv sync` with appropriate extras before executing (matching the generated Makefile behavior).
 - **Scaffolding**: The `scaffold create`, `scaffold enhance`, `scaffold upgrade`, and `infra cicd` commands use vendored scaffolding code (originally from Agent Starter Pack). All imports rewritten to `google.agents.cli.scaffold.*`. `agents-cli create` is a top-level alias for `agents-cli scaffold create`.
-- **Project config**: Commands read `[tool.agents-cli]` from the user's `pyproject.toml` to determine agent directory, metadata, etc. Creation parameters like `deployment_target` are nested under `[tool.agents-cli.create_params]`.
+- **Project config**: Commands read configuration from the user's `agents-cli-manifest.yaml` file. Creation parameters like `deployment_target` are defined under the `create_params:` key at the manifest level.
 - **Skills setup**: Uses `npx skills` CLI to install bundled skills. Always runs in programmatic mode (`-y --all`). Skills source is the local bundled directory at `SKILLS_DATA_DIR`.
 - **Post-scaffold injection**: After `agents-cli scaffold create`, `inject_agents_cli()` adds `agents-cli` as a dev dependency (auto-detecting local vs published install) and writes the agent guidance file.
 
@@ -390,7 +390,7 @@ from google.agents.cli._output import emit, ExitCode
 ## Common Pitfalls
 
 - **Namespace packages**: `src/google/__init__.py` and `src/google/agents/__init__.py` must NOT exist
-- **Config key**: Generated projects use `[tool.agents-cli]` in `pyproject.toml`, with creation parameters nested under `[tool.agents-cli.create_params]`
+- **Config key**: Generated projects use `agents-cli-manifest.yaml` in their project root directory, with creation parameters defined under the `create_params` manifest key
 - **Entry point**: `agents-cli` binary defined in `pyproject.toml` → `google.agents.cli.main:main`
 - **Missing conditionals**: Wrap agent-specific code in proper `{% if %}` blocks
 - **Dependency conflicts**: Some agents lack certain extras
@@ -406,7 +406,7 @@ from google.agents.cli._output import emit, ExitCode
 - **Comment non-obvious behavior.** If code does something surprising (e.g., overriding a URL because of kubectl port-forward semantics), add a brief comment explaining why. Don't comment obvious code.
 - **Python 3.11 compatibility.** The project requires `>=3.11`. Avoid 3.12+ APIs.
 - **CLI flag naming.** Follow gcloud conventions. Use `--yes` / `--auto-approve` (via the `@require_confirmation()` decorator in `_trust.py`) for non-interactive mode. Use `--force` only for overwrite/destructive semantics, not as a synonym for auto-approve.
-- **Config key placement.** New project-level configuration goes under `[tool.agents-cli.create_params]` in pyproject.toml, not at the `[tool.agents-cli]` top level.
+- **Config key placement.** New project-level configuration parameters go under the `create_params:` key in `agents-cli-manifest.yaml`, not at the top level of the manifest layout.
 
 ---
 

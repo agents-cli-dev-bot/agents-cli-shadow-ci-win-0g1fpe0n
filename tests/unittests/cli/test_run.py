@@ -29,7 +29,7 @@ from google.agents.cli.run.cmd_run import _is_agent_runtime_url
 
 @pytest.fixture(autouse=True)
 def setup_project_root(fs):
-    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
+    fs.create_file("agents-cli-manifest.yaml", contents="{}")
     fs.create_dir("app")
 
 
@@ -259,8 +259,8 @@ class TestRunCommand:
             assert headers["Authorization"] == "Bearer custom-token"
 
     def test_run_url_with_app_name_skips_project_root(self, fs):
-        """--url + --app-name should not require a pyproject.toml."""
-        # Re-create an empty cwd with NO pyproject.toml to verify the
+        """--url + --app-name should not require agents-cli-manifest.yaml."""
+        # Re-create an empty cwd with NO agents-cli-manifest.yaml to verify the
         # project-root requirement is bypassed when --app-name is given.
         fs.reset()
         fs.create_dir("/empty")
@@ -304,7 +304,7 @@ class TestRunCommand:
         )
         assert result.exit_code != 0
         assert "--mode is required" in result.output
-        assert "pyproject" not in result.output.lower()
+        assert "manifest" not in result.output.lower()
 
 
 # A 1x1 transparent PNG, the smallest valid PNG payload. Used as the inline

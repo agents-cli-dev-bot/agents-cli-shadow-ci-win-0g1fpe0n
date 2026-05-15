@@ -18,12 +18,21 @@ import json
 import os
 from unittest.mock import patch
 
+import pytest
 from click.testing import CliRunner
 
 from google.agents.cli.main import main
 
 
 class TestInfoCommand:
+    @pytest.fixture(autouse=True)
+    def mock_platform(self):
+        with patch(
+            "google.agents.cli.info.cmd_info.platform.platform",
+            return_value="Linux-5.0-test",
+        ):
+            yield
+
     def test_info_help(self):
         runner = CliRunner()
         result = runner.invoke(main, ["info", "--help"])
@@ -31,7 +40,7 @@ class TestInfoCommand:
         assert "project configuration" in result.output.lower() or "JSON" in result.output
 
     def test_info_no_project(self, fs):
-        """Shows message when no pyproject.toml exists."""
+        """Shows message when no agents-cli-manifest.yaml exists."""
         runner = CliRunner()
         result = runner.invoke(main, ["info"])
         assert result.exit_code == 0
@@ -52,14 +61,13 @@ class TestInfoCommand:
     def test_info_with_project(self, fs):
         """Shows project config when pyproject.toml exists."""
         fs.create_file(
-            "pyproject.toml",
+            "agents-cli-manifest.yaml",
             contents=(
-                '[project]\nname = "test-agent"\n\n'
-                "[tool.agents-cli]\n"
-                'agent_directory = "app"\n'
-                'region = "us-east1"\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "cloud_run"\n'
+                'name: "test-agent"\n'
+                'agent_directory: "app"\n'
+                'region: "us-east1"\n'
+                "create_params:\n"
+                '  deployment_target: "cloud_run"\n'
             ),
         )
         runner = CliRunner()
@@ -73,14 +81,13 @@ class TestInfoCommand:
     def test_info_with_project_json(self, fs):
         """JSON output with project config."""
         fs.create_file(
-            "pyproject.toml",
+            "agents-cli-manifest.yaml",
             contents=(
-                '[project]\nname = "test-agent"\n\n'
-                "[tool.agents-cli]\n"
-                'agent_directory = "my_agent"\n'
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "agent_runtime"\n'
-                "is_a2a = true\n"
+                'name: "test-agent"\n'
+                'agent_directory: "my_agent"\n'
+                "create_params:\n"
+                '  deployment_target: "agent_runtime"\n'
+                "  is_a2a: true\n"
             ),
         )
         runner = CliRunner()
@@ -91,9 +98,9 @@ class TestInfoCommand:
         assert data["deployment_target"] == "agent_runtime"
         assert data["agent_directory"] == "my_agent"
         assert data["is_a2a"] is True
+        assert data["os_info"] == "Linux-5.0-test"
         assert "cli_version" in data
         assert "project_root" in data
-        assert "os_info" in data
 
     def test_info_installed_skills_displayed(self, fs):
         """Installed skills appear in output grouped by scope."""
@@ -103,7 +110,7 @@ class TestInfoCommand:
             {"name": "google-agents-cli-deploy", "scope": "global", "path": "/y"},
             {"name": "google-agents-cli-eval", "scope": "workspace", "path": "/z"},
         ]
-        fs.create_file("pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("agents-cli-manifest.yaml", contents="{}")
         with patch(
             "google.agents.cli.info.cmd_info.get_installed_skills",
             return_value=mock_skills,
@@ -122,7 +129,7 @@ class TestInfoCommand:
     def test_info_no_skills_installed(self, fs):
         """Shows 'none' when no skills are installed."""
         runner = CliRunner()
-        fs.create_file("pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("agents-cli-manifest.yaml", contents="{}")
         with patch(
             "google.agents.cli.info.cmd_info.get_installed_skills",
             return_value=[],
@@ -134,7 +141,7 @@ class TestInfoCommand:
     def test_info_skills_query_failure(self, fs):
         """Shows fallback message when npx fails."""
         runner = CliRunner()
-        fs.create_file("pyproject.toml", contents="[tool.agents-cli]\n")
+        fs.create_file("agents-cli-manifest.yaml", contents="{}")
         with patch(
             "google.agents.cli.info.cmd_info.get_installed_skills",
             return_value=None,
@@ -146,12 +153,9 @@ class TestInfoCommand:
     def test_info_nested_directory(self, fs):
         """Shows project config when running from a subdirectory."""
         fs.create_file(
-            "/mock_root/pyproject.toml",
+            "/mock_root/agents-cli-manifest.yaml",
             contents=(
-                '[project]\nname = "test-agent"\n\n'
-                "[tool.agents-cli]\n"
-                "[tool.agents-cli.create_params]\n"
-                'deployment_target = "cloud_run"\n'
+                'name: "test-agent"\ncreate_params:\n  deployment_target: "cloud_run"\n'
             ),
         )
         nested = "/mock_root/app/tools"

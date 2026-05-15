@@ -72,7 +72,7 @@ def cmd_infra_datastore(project, region):
     if not datastore_type:
         raise click.ClickException(
             "No datastore type configured. "
-            "Set datastore under [tool.agents-cli.create_params] in pyproject.toml."
+            "Set datastore under create_params in agents-cli-manifest.yaml."
         )
 
     project_id = require_project_id(project)

@@ -1282,7 +1282,7 @@ def process_template(
             project_template.mkdir(parents=True)
 
             # Get agent directory and language from the already-loaded template_config
-            language = get_agent_language(agent_name, remote_config)
+            language = get_agent_language(agent_name, template_config)
             agent_directory = get_agent_directory(
                 template_config, cli_overrides, language
             )

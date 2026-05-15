@@ -18,14 +18,13 @@ import subprocess
 import sys
 import tempfile
 import time
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import backoff
 import click
 from rich.console import Console
 
-from google.agents.cli._project import chdir_project_root
+from google.agents.cli._project import chdir_project_root, read_project_config
 from google.agents.cli._tools import (
     ToolNotFoundError,
     require_tool,
@@ -202,54 +201,17 @@ def prompt_for_git_provider() -> str:
 
 
 def get_project_name_from_config() -> str | None:
-    """Get project name from pyproject.toml, .acli.toml, or pom.xml.
+    """Get project name from agents-cli-manifest.yaml.
 
     Returns:
         Project name if found, None otherwise.
     """
-    # Try .acli.toml first (Go projects)
-    if Path(".acli.toml").exists():
-        try:
-            with open(".acli.toml", encoding="utf-8") as f:
-                for line in f:
-                    if line.strip().startswith("name ="):
-                        return line.split("=")[1].strip().strip("\"'")
-        except Exception:
-            pass
-
-    # Try pyproject.toml (Python projects)
-    if Path("pyproject.toml").exists():
-        try:
-            with open("pyproject.toml", encoding="utf-8") as f:
-                for line in f:
-                    if line.strip().startswith("name ="):
-                        return line.split("=")[1].strip().strip("\"'")
-        except Exception:
-            pass
-
-    # Try pom.xml (Java projects)
-    if Path("pom.xml").exists():
-        try:
-            tree = ET.parse("pom.xml")
-            root = tree.getroot()
-
-            # Handle Maven namespace
-            ns = ""
-            if root.tag.startswith("{"):
-                ns = root.tag.split("}")[0] + "}"
-
-            # Try <name> element first
-            name_elem = root.find(f"{ns}name")
-            if name_elem is not None and name_elem.text:
-                return name_elem.text.strip()
-
-            # Fallback to <artifactId>
-            artifact_id = root.find(f"{ns}artifactId")
-            if artifact_id is not None and artifact_id.text:
-                return artifact_id.text.strip()
-        except Exception:
-            pass
-
+    try:
+        cfg = read_project_config(".")
+        if cfg.project_name:
+            return cfg.project_name
+    except Exception:
+        pass
     return None
 
 

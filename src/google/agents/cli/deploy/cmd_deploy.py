@@ -25,6 +25,7 @@ from google.agents.cli._project import (
     ProjectConfig,
     chdir_project_root,
     check_cli_version,
+    find_project_root,
     read_project_config,
     require_deployment_target,
 )
@@ -34,6 +35,7 @@ from google.agents.cli.deploy.agent_runtime import (
     check_agent_runtime_operation,
     deploy_agent_runtime,
 )
+from google.agents.cli.scaffold.utils.language import get_project_version
 
 
 def _build_psc_interface_config(
@@ -206,7 +208,7 @@ def cmd_deploy(
     """Deploy the agent.
 
     \b
-    Dispatches by deployment target configured in pyproject.toml:
+    Dispatches by deployment target configured in agents-cli-manifest.yaml:
       agent_runtime → Agent Runtime deployment
       cloud_run    → gcloud beta run deploy
       gke          → terraform + docker build + kubectl apply
@@ -333,7 +335,8 @@ def cmd_deploy(
 
         # Inject environment variables (AGENT_VERSION auto-set, user can override)
         env_var_map = parse_key_value_pairs(update_env_vars)
-        env_var_map.setdefault("AGENT_VERSION", cfg.version)
+        project_root = find_project_root() or "."
+        env_var_map.setdefault("AGENT_VERSION", get_project_version(project_root))
 
         # Set APP_URL so the service knows its own URL (used by A2A agent cards, etc.)
         if "APP_URL" not in env_var_map and project:
@@ -418,7 +421,7 @@ def cmd_deploy(
     else:
         raise click.ClickException(
             f"Unknown deployment target: {cfg.deployment_target}. "
-            "Set [tool.agents-cli] deployment_target in pyproject.toml."
+            "Set deployment_target in agents-cli-manifest.yaml."
         )
 
 

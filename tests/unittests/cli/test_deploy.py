@@ -22,7 +22,7 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from google.agents.cli._project import ProjectConfig, read_project_config
+from google.agents.cli._project import ProjectConfig
 from google.agents.cli.deploy._operation import (
     METADATA_FILE,
     clear_operation,
@@ -51,7 +51,7 @@ def mock_console_width():
 
 @pytest.fixture(autouse=True)
 def setup_project_root(fs):
-    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
+    fs.create_file("agents-cli-manifest.yaml", contents="{}")
     fs.create_dir("app")
 
 
@@ -855,34 +855,6 @@ class TestDeployImageFlag:
         assert "--image" in result.output
 
 
-class TestProjectConfigVersion:
-    """Tests for version field in ProjectConfig."""
-
-    def test_version_from_pyproject(self, fs):
-        """Version is read from [project].version in pyproject.toml."""
-        with open("pyproject.toml", "w", encoding="utf-8") as f:
-            f.write(
-                '[project]\nname = "my-agent"\nversion = "1.2.3"\n\n'
-                '[tool.agents-cli]\nagent_directory = "app"\n'
-            )
-        cfg = read_project_config(".")
-        assert cfg.version == "1.2.3"
-
-    def test_version_defaults_to_zero(self, fs):
-        """Version defaults to 0.0.0 when not present."""
-        with open("pyproject.toml", "w", encoding="utf-8") as f:
-            f.write(
-                '[project]\nname = "my-agent"\n\n[tool.agents-cli]\nagent_directory = "app"\n'
-            )
-        cfg = read_project_config(".")
-        assert cfg.version == "0.0.0"
-
-    def test_version_default_no_pyproject(self):
-        """Version defaults to 0.0.0 when no pyproject.toml exists."""
-        cfg = ProjectConfig()
-        assert cfg.version == "0.0.0"
-
-
 class TestDeployEnvVars:
     """Tests for environment variable injection in deploy."""
 
@@ -891,7 +863,6 @@ class TestDeployEnvVars:
         cfg = ProjectConfig(
             deployment_target="cloud_run",
             project_name="test-agent",
-            version="1.0.0",
         )
         mock_result = MagicMock(returncode=0)
         mock_result.stderr.read.return_value = ""
@@ -907,6 +878,10 @@ class TestDeployEnvVars:
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.get_project_version",
+                return_value="1.0.0",
             ),
         ):
             runner = CliRunner()
@@ -921,7 +896,6 @@ class TestDeployEnvVars:
         cfg = ProjectConfig(
             deployment_target="cloud_run",
             project_name="test-agent",
-            version="2.0.0",
         )
         mock_result = MagicMock(returncode=0)
         mock_result.stderr.read.return_value = ""
@@ -937,6 +911,10 @@ class TestDeployEnvVars:
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.get_project_version",
+                return_value="2.0.0",
             ),
         ):
             runner = CliRunner()
@@ -954,7 +932,6 @@ class TestDeployEnvVars:
         cfg = ProjectConfig(
             deployment_target="cloud_run",
             project_name="test-agent",
-            version="2.0.0",
         )
         mock_result = MagicMock(returncode=0)
         mock_result.stderr.read.return_value = ""
@@ -970,6 +947,10 @@ class TestDeployEnvVars:
             patch(
                 "google.agents.cli.deploy.cmd_deploy.read_project_config",
                 return_value=cfg,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.get_project_version",
+                return_value="2.0.0",
             ),
         ):
             runner = CliRunner()

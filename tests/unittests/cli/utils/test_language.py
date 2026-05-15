@@ -20,12 +20,10 @@ import pytest
 
 from google.agents.cli.scaffold.utils.language import (
     LANGUAGE_CONFIGS,
-    detect_language,
     find_agent_file,
-    get_acli_config_for_language,
     get_agent_file_hint,
     get_language_config,
-    update_acli_version,
+    get_project_version,
     validate_agent_file,
 )
 
@@ -33,52 +31,9 @@ from google.agents.cli.scaffold.utils.language import (
 class TestLanguageConfigs:
     """Tests for LANGUAGE_CONFIGS structure."""
 
-    def test_python_config_exists(self) -> None:
-        """Test that Python configuration exists and is complete."""
-        assert "python" in LANGUAGE_CONFIGS
-        python_config = LANGUAGE_CONFIGS["python"]
-        assert python_config["detection_files"] == ["pyproject.toml"]
-        assert python_config["config_file"] == "pyproject.toml"
-        assert python_config["config_path"] == ["tool", "agents-cli"]
-        assert python_config["version_key"] == "acli_version"
-        assert python_config["lock_command"] == ["uv", "lock"]
-        assert python_config["strip_dependencies"] is True
-        assert python_config["display_name"] == "Python"
-
-    def test_go_config_exists(self) -> None:
-        """Test that Go configuration exists and is complete."""
-        assert "go" in LANGUAGE_CONFIGS
-        go_config = LANGUAGE_CONFIGS["go"]
-        assert go_config["detection_files"] == ["go.mod"]
-        assert go_config["config_file"] == ".acli.toml"
-        assert go_config["config_path"] == ["project"]
-        assert go_config["version_key"] == "version"
-        assert go_config["lock_command"] == ["go", "mod", "tidy"]
-        assert go_config["strip_dependencies"] is False
-        assert go_config["display_name"] == "Go"
-
-    def test_java_config_exists(self) -> None:
-        """Test that Java configuration exists and is complete."""
-        assert "java" in LANGUAGE_CONFIGS
-        java_config = LANGUAGE_CONFIGS["java"]
-        assert java_config["detection_files"] == ["pom.xml"]
-        assert java_config["config_file"] == "pom.xml"
-        assert java_config["config_format"] == "maven_properties"
-        assert java_config["config_path"] == []
-        assert java_config["version_key"] == "acli.version"
-        assert java_config["lock_command"] == ["mvn", "dependency:resolve"]
-        assert java_config["strip_dependencies"] is False
-        assert java_config["display_name"] == "Java"
-        assert java_config["lock_file"] is None
-
     def test_all_configs_have_required_keys(self) -> None:
         """Test that all language configs have consistent structure."""
         required_keys = [
-            "detection_files",
-            "config_file",
-            "config_path",
-            "version_key",
-            "project_files",
             "lock_file",
             "lock_command",
             "lock_command_name",
@@ -92,162 +47,6 @@ class TestLanguageConfigs:
             for key in required_keys:
                 assert key in config, f"Language '{lang}' missing key '{key}'"
 
-    def test_agent_file_configs(self) -> None:
-        """Test agent file configuration for each language."""
-        assert LANGUAGE_CONFIGS["python"]["agent_file"] == "agent.py"
-        assert LANGUAGE_CONFIGS["python"]["agent_variable"] == "root_agent"
-        assert LANGUAGE_CONFIGS["python"]["agent_in_subdirectory"] is False
-
-        assert LANGUAGE_CONFIGS["go"]["agent_file"] == "agent.go"
-        assert LANGUAGE_CONFIGS["go"]["agent_variable"] == "RootAgent"
-        assert LANGUAGE_CONFIGS["go"]["agent_in_subdirectory"] is False
-
-        assert LANGUAGE_CONFIGS["java"]["agent_file"] == "Agent.java"
-        assert LANGUAGE_CONFIGS["java"]["agent_variable"] == "ROOT_AGENT"
-        assert LANGUAGE_CONFIGS["java"]["agent_in_subdirectory"] is True
-        assert LANGUAGE_CONFIGS["java"]["agent_file_pattern"] == "**/Agent.java"
-
-
-class TestDetectLanguage:
-    """Tests for detect_language function."""
-
-    def test_detect_python_from_pyproject(self, tmp_path: pathlib.Path) -> None:
-        """Test detection of Python project from pyproject.toml."""
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
-
-        result = detect_language(tmp_path)
-        assert result == "python"
-
-    def test_detect_go_from_go_mod(self, tmp_path: pathlib.Path) -> None:
-        """Test detection of Go project from go.mod."""
-        (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
-
-        result = detect_language(tmp_path)
-        assert result == "go"
-
-    def test_detect_java_from_pom_xml(self, tmp_path: pathlib.Path) -> None:
-        """Test detection of Java project from pom.xml."""
-        (tmp_path / "pom.xml").write_text(
-            '<?xml version="1.0"?><project><artifactId>test</artifactId></project>'
-        )
-
-        result = detect_language(tmp_path)
-        assert result == "java"
-
-    def test_detect_from_acli_toml_language_field(self, tmp_path: pathlib.Path) -> None:
-        """Test detection from explicit language field in .acli.toml."""
-        (tmp_path / ".acli.toml").write_text('[project]\nlanguage = "go"')
-        # Even with pyproject.toml present, explicit language wins
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
-
-        result = detect_language(tmp_path)
-        assert result == "go"
-
-    def test_detect_defaults_to_python(self, tmp_path: pathlib.Path) -> None:
-        """Test default to Python when no indicators found."""
-        result = detect_language(tmp_path)
-        assert result == "python"
-
-    def test_go_takes_precedence_over_python(self, tmp_path: pathlib.Path) -> None:
-        """Test that Go detection takes precedence when go.mod exists."""
-        (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
-        # Python pyproject.toml should not override Go detection
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
-
-        result = detect_language(tmp_path)
-        # Go should be detected because go.mod is more specific
-        assert result == "go"
-
-
-class TestGetAcliConfigForLanguage:
-    """Tests for get_acli_config_for_language function."""
-
-    def test_read_python_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ACLI config from pyproject.toml."""
-        pyproject_content = """
-[project]
-name = "test-agent"
-
-[tool.agents-cli]
-name = "test-agent"
-base_template = "adk"
-agent_directory = "app"
-acli_version = "0.31.0"
-"""
-        (tmp_path / "pyproject.toml").write_text(pyproject_content)
-
-        config = get_acli_config_for_language(tmp_path, "python")
-
-        assert config is not None
-        assert config["name"] == "test-agent"
-        assert config["base_template"] == "adk"
-        assert config["acli_version"] == "0.31.0"
-
-    def test_read_go_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ACLI config from .acli.toml for Go."""
-        acli_toml_content = """
-[project]
-name = "test-go-agent"
-language = "go"
-base_template = "adk_go"
-version = "0.31.0"
-deployment_target = "cloud_run"
-"""
-        (tmp_path / ".acli.toml").write_text(acli_toml_content)
-
-        config = get_acli_config_for_language(tmp_path, "go")
-
-        assert config is not None
-        assert config["name"] == "test-go-agent"
-        assert config["language"] == "go"
-        assert config["base_template"] == "adk_go"
-        assert config["version"] == "0.31.0"
-
-    def test_read_java_config(self, tmp_path: pathlib.Path) -> None:
-        """Test reading ACLI config from pom.xml Maven properties for Java."""
-        pom_content = """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test-java-agent</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test-java-agent</acli.name>
-    <acli.language>java</acli.language>
-    <acli.base_template>adk_java</acli.base_template>
-    <acli.version>0.31.0</acli.version>
-    <acli.deployment_target>cloud_run</acli.deployment_target>
-  </properties>
-</project>
-"""
-        (tmp_path / "pom.xml").write_text(pom_content)
-
-        config = get_acli_config_for_language(tmp_path, "java")
-
-        assert config is not None
-        assert config["name"] == "test-java-agent"
-        assert config["language"] == "java"
-        assert config["base_template"] == "adk_java"
-        assert config["version"] == "0.31.0"
-
-    def test_missing_config_file_returns_none(self, tmp_path: pathlib.Path) -> None:
-        """Test that missing config file returns None."""
-        config = get_acli_config_for_language(tmp_path, "python")
-        assert config is None
-
-    def test_unknown_language_returns_none(self, tmp_path: pathlib.Path) -> None:
-        """Test that unknown language returns None."""
-        config = get_acli_config_for_language(tmp_path, "unknown_lang")
-        assert config is None
-
-    def test_missing_nested_config_returns_none(self, tmp_path: pathlib.Path) -> None:
-        """Test that missing nested config path returns None."""
-        # pyproject.toml exists but without [tool.agents-cli]
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
-
-        config = get_acli_config_for_language(tmp_path, "python")
-        assert config is None
-
 
 class TestGetLanguageConfig:
     """Tests for get_language_config function."""
@@ -256,117 +55,21 @@ class TestGetLanguageConfig:
         """Test getting Python configuration."""
         config = get_language_config("python")
         assert config["display_name"] == "Python"
-        assert config["config_file"] == "pyproject.toml"
 
     def test_returns_go_config(self) -> None:
         """Test getting Go configuration."""
         config = get_language_config("go")
         assert config["display_name"] == "Go"
-        assert config["config_file"] == ".acli.toml"
 
     def test_returns_java_config(self) -> None:
         """Test getting Java configuration."""
         config = get_language_config("java")
         assert config["display_name"] == "Java"
-        assert config["config_file"] == "pom.xml"
 
     def test_returns_python_for_unknown(self) -> None:
         """Test that unknown language falls back to Python config."""
         config = get_language_config("unknown")
         assert config["display_name"] == "Python"
-
-
-class TestUpdateAcliVersion:
-    """Tests for update_acli_version function."""
-
-    def test_update_python_version(self, tmp_path: pathlib.Path) -> None:
-        """Test updating version in pyproject.toml."""
-        pyproject_content = """
-[project]
-name = "test"
-
-[tool.agents-cli]
-name = "test"
-acli_version = "0.30.0"
-"""
-        (tmp_path / "pyproject.toml").write_text(pyproject_content)
-
-        result = update_acli_version(tmp_path, "python", "0.31.0")
-
-        assert result is True
-        content = (tmp_path / "pyproject.toml").read_text()
-        assert 'acli_version = "0.31.0"' in content
-        assert "0.30.0" not in content
-
-    def test_update_go_version(self, tmp_path: pathlib.Path) -> None:
-        """Test updating version in .acli.toml."""
-        acli_toml_content = """
-[project]
-name = "test-go"
-language = "go"
-version = "0.30.0"
-"""
-        (tmp_path / ".acli.toml").write_text(acli_toml_content)
-
-        result = update_acli_version(tmp_path, "go", "0.31.0")
-
-        assert result is True
-        content = (tmp_path / ".acli.toml").read_text()
-        assert 'version = "0.31.0"' in content
-        assert "0.30.0" not in content
-
-    def test_update_java_version(self, tmp_path: pathlib.Path) -> None:
-        """Test updating version in pom.xml Maven properties for Java."""
-        pom_content = """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test-java</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test-java</acli.name>
-    <acli.version>0.30.0</acli.version>
-  </properties>
-</project>
-"""
-        (tmp_path / "pom.xml").write_text(pom_content)
-
-        result = update_acli_version(tmp_path, "java", "0.31.0")
-
-        assert result is True
-        content = (tmp_path / "pom.xml").read_text()
-        assert "<acli.version>0.31.0</acli.version>" in content
-        assert "0.30.0" not in content
-
-    def test_update_single_quoted_version(self, tmp_path: pathlib.Path) -> None:
-        """Test updating version with single quotes."""
-        pyproject_content = """
-[project]
-name = "test"
-
-[tool.agents-cli]
-acli_version = '0.30.0'
-"""
-        (tmp_path / "pyproject.toml").write_text(pyproject_content)
-
-        result = update_acli_version(tmp_path, "python", "0.31.0")
-
-        assert result is True
-        content = (tmp_path / "pyproject.toml").read_text()
-        assert "'0.31.0'" in content
-
-    def test_returns_false_for_missing_file(self, tmp_path: pathlib.Path) -> None:
-        """Test that missing file returns False."""
-        result = update_acli_version(tmp_path, "python", "0.31.0")
-        assert result is False
-
-    def test_returns_false_for_missing_version_key(self, tmp_path: pathlib.Path) -> None:
-        """Test that missing version key returns False."""
-        # File exists but has no acli_version
-        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'test'")
-
-        result = update_acli_version(tmp_path, "python", "0.31.0")
-        assert result is False
 
 
 class TestFindAgentFile:
@@ -562,6 +265,27 @@ class TestGetAgentFileHint:
         hint = get_agent_file_hint(file_path)
 
         assert hint == ""
+
+
+class TestGetProjectVersion:
+    """Tests for get_project_version function."""
+
+    def test_extracts_version_from_pep621_pyproject(self, tmp_path: pathlib.Path) -> None:
+        pyproject = tmp_path / "pyproject.toml"
+        pyproject.write_text('[project]\nname = "test"\nversion = "1.2.3"\n')
+        assert get_project_version(tmp_path) == "1.2.3"
+
+    def test_returns_defaults_when_pyproject_missing(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        assert get_project_version(tmp_path) == "0.0.0"
+        assert get_project_version(tmp_path, "9.9.9") == "9.9.9"
+
+    def test_returns_defaults_when_version_missing(self, tmp_path: pathlib.Path) -> None:
+        pyproject = tmp_path / "pyproject.toml"
+        pyproject.write_text('[project]\nname = "test"\n')
+        assert get_project_version(tmp_path) == "0.0.0"
+        assert get_project_version(tmp_path, "7.7.7") == "7.7.7"
 
 
 if __name__ == "__main__":

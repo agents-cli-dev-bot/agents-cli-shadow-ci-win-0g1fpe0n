@@ -26,7 +26,7 @@ from google.agents.cli.main import main
 
 @pytest.fixture(autouse=True)
 def setup_project_root(fs):
-    fs.create_file("pyproject.toml", contents="[tool.agents-cli]")
+    fs.create_file("agents-cli-manifest.yaml", contents="{}")
     fs.create_dir("app")
 
 

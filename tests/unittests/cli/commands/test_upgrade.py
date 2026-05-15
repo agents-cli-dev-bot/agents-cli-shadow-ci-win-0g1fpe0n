@@ -4,7 +4,7 @@
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#     https://www.apache.org/licenses/LICENSE-2.0
+#     http://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,45 +34,20 @@ class TestUpgradeErrorCases:
     """Test error handling in upgrade command."""
 
     def test_missing_acli_metadata(self, tmp_path: pathlib.Path) -> None:
-        """Test error when pyproject.toml has no ACLI metadata."""
-        # Create pyproject.toml without [tool.agents-cli] section
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            """
-[project]
-name = "test-project"
-version = "0.1.0"
-"""
-        )
-
+        """Test error when agents-cli-manifest.yaml is missing."""
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 1
-        assert "No agents-cli metadata found" in output
-        assert "[tool.agents-cli]" in output
+        assert "Ensure agents-cli-manifest.yaml exists in your project root." in output
 
     def test_missing_acli_version(self, tmp_path: pathlib.Path) -> None:
         """Test error when metadata exists but acli_version is missing."""
-        # Create pyproject.toml with ACLI metadata but no acli_version
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-base_template = "adk"
-"""
-        )
-
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text("\nbase_template: adk")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 1
         assert "No acli_version found" in output
 
@@ -82,26 +57,11 @@ base_template = "adk"
     ) -> None:
         """Test message when project is already at latest version."""
         mock_version.return_value = "0.31.0"
-
-        # Create pyproject.toml with matching version
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-base_template = "adk"
-acli_version = "0.31.0"
-"""
-        )
-
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text("\nacli_version: 0.31.0\nbase_template: adk")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "already at version 0.31.0" in output
 
@@ -113,26 +73,11 @@ acli_version = "0.31.0"
         """Test error when uvx is not installed."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = False
-
-        # Create pyproject.toml with older version
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            """
-[project]
-name = "test-project"
-version = "0.1.0"
-
-[tool.agents-cli]
-name = "test-project"
-base_template = "adk"
-acli_version = "0.30.0"
-"""
-        )
-
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text("\nacli_version: 0.30.0\nbase_template: adk")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 1
         assert "uvx" in output
         assert "required" in output.lower()
@@ -151,46 +96,35 @@ class TestUpgradeDryRun:
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
-        # Mock template creation to create minimal template structure
         def create_template(_args, output_dir, project_name, _version=None):
-            del _args, _version  # Unused
+            del _args, _version
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             (template_dir / "pyproject.toml").write_text(
-                """
-[project]
-name = "test-project"
-dependencies = []
-"""
+                '\n[project]\nname = "test-project"\ndependencies = []\n'
+            )
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                "\nname: test-project\nacli_version: 0.31.0\nbase_template: adk"
             )
             (template_dir / "README.md").write_text("# Test")
             return True
 
         mock_create.side_effect = create_template
-
-        # Create project with older version
         pyproject = tmp_path / "pyproject.toml"
-        original_content = """
-[project]
-name = "test-project"
-version = "0.1.0"
-dependencies = []
-
-[tool.agents-cli]
-name = "test-project"
-base_template = "adk"
-acli_version = "0.30.0"
-"""
-        pyproject.write_text(original_content)
-
+        pyproject.write_text(
+            '\n[project]\nname = "test-project"\nversion = "0.1.0"\ndependencies = []\n'
+        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        original_manifest = (
+            "\nname: test-project\nacli_version: 0.30.0\nbase_template: adk"
+        )
+        manifest.write_text(original_manifest)
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--dry-run"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Dry run complete" in output
-        # Verify file wasn't modified
-        assert pyproject.read_text() == original_content
+        assert manifest.read_text() == original_manifest
 
 
 class TestUpgradeE2E:
@@ -206,25 +140,15 @@ class TestUpgradeE2E:
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
         mock_create.return_value = True
-
-        # Create pyproject.toml at the outer root
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nacli_version = "0.30.0"'
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test"\nbase_template: "adk"\nacli_version: "0.30.0"\n'
         )
-
-        # Create a nested directory
         nested = tmp_path / "app" / "nested" / "deep"
         nested.mkdir(parents=True)
-
         runner = CliRunner()
-        # Pass the nested directory as the target path
         result = runner.invoke(upgrade, [str(nested), "--auto-approve"])
-
         assert result.exit_code == 0
-        # Verify it successfully read the outer project metadata and completed comparison
         output = strip_ansi(result.output)
         assert "Upgrade complete" in output or "No changes needed" in output
 
@@ -239,39 +163,31 @@ class TestUpgradeE2E:
         mock_uvx.return_value = True
 
         def create_template(_args, output_dir, project_name, version=None):
-            del _args  # Unused
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / "pyproject.toml").write_text(
-                '[project]\nname = "test"\ndependencies = []'
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nbase_template: "adk"\nacli_version: "{v}"\n'
             )
             if version == "0.30.0":
-                # Old template
                 (template_dir / "README.md").write_text("# Old README")
             else:
-                # New template
                 (template_dir / "README.md").write_text("# New README with updates")
             return True
 
         mock_create.side_effect = create_template
-
-        # Create project with file matching old template (user didn't modify)
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nacli_version = "0.30.0"'
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test"\nbase_template: "adk"\nacli_version: "0.30.0"\n'
         )
         readme = tmp_path / "README.md"
-        readme.write_text("# Old README")  # Same as old template
-
+        readme.write_text("# Old README")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Upgrade complete" in output
-        # Verify file was updated
         assert "New README with updates" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -284,35 +200,28 @@ class TestUpgradeE2E:
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
-        def create_template(_args, output_dir, project_name, _version=None):
-            del _args, _version  # Unused
+        def create_template(_args, output_dir, project_name, version=None):
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / "pyproject.toml").write_text(
-                '[project]\nname = "test"\ndependencies = []'
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nbase_template: "adk"\nacli_version: "{v}"\n'
             )
-            # Same content in old and new template
             (template_dir / "README.md").write_text("# Template README")
             return True
 
         mock_create.side_effect = create_template
-
-        # Create project with user-modified file
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nacli_version = "0.30.0"'
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test"\nbase_template: "adk"\nacli_version: "0.30.0"\n'
         )
         readme = tmp_path / "README.md"
-        readme.write_text("# My custom README")  # User modified
-
+        readme.write_text("# My custom README")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
-        # Verify user's file was preserved
         assert "My custom README" in readme.read_text()
         assert "Preserving" in output or "preserve" in output.lower()
 
@@ -327,11 +236,12 @@ class TestUpgradeE2E:
         mock_uvx.return_value = True
 
         def create_template(_args, output_dir, project_name, version=None):
-            del _args  # Unused
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / "pyproject.toml").write_text(
-                '[project]\nname = "test"\ndependencies = []'
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nbase_template: "adk"\nacli_version: "{v}"\n'
             )
             if version == "0.30.0":
                 (template_dir / "README.md").write_text("# Old template")
@@ -340,24 +250,17 @@ class TestUpgradeE2E:
             return True
 
         mock_create.side_effect = create_template
-
-        # Create project with user-modified file (different from both templates)
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nacli_version = "0.30.0"'
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test"\nbase_template: "adk"\nacli_version: "0.30.0"\n'
         )
         readme = tmp_path / "README.md"
-        readme.write_text("# User modified")  # Different from both templates
-
+        readme.write_text("# User modified")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Conflict" in output
-        # With auto-approve, user's version is kept
         assert "User modified" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -370,38 +273,32 @@ class TestUpgradeE2E:
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
-        def create_template(_args, output_dir, project_name, _version=None):
-            del _args, _version  # Unused
+        def create_template(_args, output_dir, project_name, version=None):
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / "pyproject.toml").write_text(
-                '[project]\nname = "test"\ndependencies = []'
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nbase_template: "adk"\nacli_version: "{v}"\n'
             )
             (template_dir / "app").mkdir()
             (template_dir / "app/agent.py").write_text("# Template agent")
             return True
 
         mock_create.side_effect = create_template
-
-        # Create project with agent code
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            '[project]\nname = "test"\ndependencies = []\n\n'
-            '[tool.agents-cli]\nname = "test"\n'
-            'base_template = "adk"\nacli_version = "0.30.0"'
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test"\nbase_template: "adk"\nacli_version: "0.30.0"\n'
         )
         app_dir = tmp_path / "app"
         app_dir.mkdir()
         agent_file = app_dir / "agent.py"
         agent_file.write_text("# My custom agent code")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Skipping" in output
-        # Verify agent code was NOT modified
         assert "My custom agent code" in agent_file.read_text()
 
 
@@ -409,27 +306,17 @@ class TestGoProjectUpgrade:
     """Test upgrade command for Go projects."""
 
     def test_go_project_missing_version(self, tmp_path: pathlib.Path) -> None:
-        """Test error when Go project has no version in .acli.toml."""
-        # Create .acli.toml without version
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            """
-[project]
-name = "test-go-project"
-language = "go"
-base_template = "adk_go"
-"""
+        """Test error when Go project has no version in agents-cli-manifest.yaml."""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            "\nname: test-go-project\nlanguage: go\nbase_template: adk_go"
         )
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 1
         assert "No acli_version found" in output
-        # Should mention Go-specific config
-        assert ".acli.toml" in output or "version" in output
 
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_already_at_latest(
@@ -437,24 +324,14 @@ base_template = "adk_go"
     ) -> None:
         """Test message when Go project is already at latest version."""
         mock_version.return_value = "0.31.0"
-
-        # Create Go project with matching version
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            """
-[project]
-name = "test-go-project"
-language = "go"
-base_template = "adk_go"
-version = "0.31.0"
-"""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            "\nname: test-go-project\nacli_version: 0.31.0\nlanguage: go\nbase_template: adk_go"
         )
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "already at version 0.31.0" in output
 
@@ -473,11 +350,10 @@ version = "0.31.0"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".acli.toml").write_text(
-                f'[project]\nname = "test"\nversion = "{v}"'
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "go"\nacli_version: "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
-            # Create different README content to trigger changes
             if version == "0.30.0":
                 (template_dir / "README.md").write_text("# Old README")
             else:
@@ -485,29 +361,19 @@ version = "0.31.0"
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Go project with older version
-        acli_toml = tmp_path / ".acli.toml"
-        original_content = """
-[project]
-name = "test-go-project"
-language = "go"
-version = "0.30.0"
-"""
-        acli_toml.write_text(original_content)
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        original_content = "\nname: test-go-project\nacli_version: 0.30.0\nlanguage: go\nbase_template: adk_go"
+        manifest.write_text(original_content)
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
         readme = tmp_path / "README.md"
         original_readme = "# Old README"
         readme.write_text(original_readme)
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--dry-run"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Dry run complete" in output
-        # Verify files weren't modified
-        assert acli_toml.read_text() == original_content
+        assert manifest.read_text() == original_content
         assert readme.read_text() == original_readme
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -525,8 +391,8 @@ version = "0.30.0"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".acli.toml").write_text(
-                f'[project]\nname = "test"\nversion = "{v}"'
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "go"\nacli_version: "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
             if version == "0.30.0":
@@ -536,23 +402,16 @@ version = "0.30.0"
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Go project with file matching old template
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            '[project]\nname = "test"\nlanguage = "go"\nversion = "0.30.0"'
-        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text('name: "test"\nlanguage: "go"\nacli_version: "0.30.0"')
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
         readme = tmp_path / "README.md"
-        readme.write_text("# Old README")  # Same as old template
-
+        readme.write_text("# Old README")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Upgrade complete" in output
-        # Verify file was updated
         assert "New README with updates" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -565,35 +424,28 @@ version = "0.30.0"
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
-        def create_template(_args, output_dir, project_name, _version=None):
-            del _args, _version
+        def create_template(_args, output_dir, project_name, version=None):
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / ".acli.toml").write_text(
-                '[project]\nname = "test"\nversion = "0.31.0"'
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "go"\nacli_version: "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
-            # Same content in old and new template
             (template_dir / "README.md").write_text("# Template README")
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Go project with user-modified file
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            '[project]\nname = "test"\nlanguage = "go"\nversion = "0.30.0"'
-        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text('name: "test"\nlanguage: "go"\nacli_version: "0.30.0"')
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
         readme = tmp_path / "README.md"
-        readme.write_text("# My custom Go README")  # User modified
-
+        readme.write_text("# My custom Go README")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
-        # Verify user's file was preserved
         assert "My custom Go README" in readme.read_text()
         assert "Preserving" in output or "preserve" in output.lower()
 
@@ -612,8 +464,8 @@ version = "0.30.0"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".acli.toml").write_text(
-                f'[project]\nname = "test"\nversion = "{v}"'
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "go"\nacli_version: "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
             if version == "0.30.0":
@@ -623,23 +475,16 @@ version = "0.30.0"
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Go project with user-modified file (different from both templates)
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            '[project]\nname = "test"\nlanguage = "go"\nversion = "0.30.0"'
-        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text('name: "test"\nlanguage: "go"\nacli_version: "0.30.0"')
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
         readme = tmp_path / "README.md"
         readme.write_text("# User modified Go README")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Conflict" in output
-        # With auto-approve, user's version is kept
         assert "User modified Go README" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -652,12 +497,13 @@ version = "0.30.0"
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
-        def create_template(_args, output_dir, project_name, _version=None):
-            del _args, _version
+        def create_template(_args, output_dir, project_name, version=None):
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / ".acli.toml").write_text(
-                '[project]\nname = "test"\nversion = "0.31.0"'
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "go"\nacli_version: "{v}"\nagent_directory: "agent"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
             (template_dir / "agent").mkdir()
@@ -665,33 +511,21 @@ version = "0.30.0"
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Go project with agent code
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            """
-[project]
-name = "test-go-project"
-language = "go"
-base_template = "adk_go"
-version = "0.30.0"
-agent_directory = "agent"
-"""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test-go-project"\nlanguage: "go"\nbase_template: "adk_go"\nacli_version: "0.30.0"\nagent_directory: "agent"\n'
         )
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
         agent_dir = tmp_path / "agent"
         agent_dir.mkdir()
         agent_file = agent_dir / "agent.go"
         agent_file.write_text("// My custom Go agent code")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Skipping" in output
-        # Verify Go agent code was NOT modified
-        assert "My custom Go agent code" in agent_file.read_text()
+        assert "// My custom Go agent code" in agent_file.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
     @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
@@ -699,7 +533,7 @@ agent_directory = "agent"
     def test_go_project_updates_version_in_acli_config(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:
-        """Test that Go project version is updated in .acli.toml config."""
+        """Test that Go project version is updated in agents-cli-manifest.yaml config."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
@@ -708,8 +542,8 @@ agent_directory = "agent"
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / ".acli.toml").write_text(
-                f'[project]\nname = "test"\nversion = "{v}"'
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "go"\nacli_version: "{v}"'
             )
             (template_dir / "go.mod").write_text("module test\n\ngo 1.21")
             (template_dir / "README.md").write_text(
@@ -718,63 +552,37 @@ agent_directory = "agent"
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Go project
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            """
-[project]
-name = "test-go-project"
-language = "go"
-version = "0.30.0"
-"""
-        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text("\nname: test-go-project\nacli_version: 0.30.0\nlanguage: go")
         (tmp_path / "go.mod").write_text("module test\n\ngo 1.21")
         (tmp_path / "README.md").write_text("# Template README")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Upgrade complete" in output
+        import yaml
 
-        # Verify .acli.toml was updated with new version
-        updated_content = acli_toml.read_text()
-        assert 'version = "0.31.0"' in updated_content
-        assert "0.30.0" not in updated_content
+        with open(manifest, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        assert data["acli_version"] == "0.31.0"
 
 
 class TestJavaProjectUpgrade:
     """Test upgrade command for Java projects."""
 
     def test_java_project_missing_version(self, tmp_path: pathlib.Path) -> None:
-        """Test error when Java project has no acli.version in pom.xml."""
-        # Create pom.xml without acli.version property
-        (tmp_path / "pom.xml").write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test-java-project</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test-java-project</acli.name>
-    <acli.language>java</acli.language>
-    <acli.base_template>adk_java</acli.base_template>
-  </properties>
-</project>
-"""
+        """Test error when Java project has no version in agents-cli-manifest.yaml."""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            "\nname: test-java-project\nlanguage: java\nbase_template: adk_java"
         )
-
+        (tmp_path / "pom.xml").write_text("<project></project>")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 1
         assert "No acli_version found" in output
-        # Should mention Java-specific config
-        assert "pom.xml" in output or "version" in output
 
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_java_project_already_at_latest(
@@ -782,29 +590,14 @@ class TestJavaProjectUpgrade:
     ) -> None:
         """Test message when Java project is already at latest version."""
         mock_version.return_value = "0.31.0"
-
-        # Create Java project with matching version in pom.xml
-        (tmp_path / "pom.xml").write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test-java-project</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test-java-project</acli.name>
-    <acli.language>java</acli.language>
-    <acli.base_template>adk_java</acli.base_template>
-    <acli.version>0.31.0</acli.version>
-  </properties>
-</project>
-"""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            "\nname: test-java-project\nacli_version: 0.31.0\nlanguage: java\nbase_template: adk_java"
         )
-
+        (tmp_path / "pom.xml").write_text("<project></project>")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path)])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "already at version 0.31.0" in output
 
@@ -823,22 +616,10 @@ class TestJavaProjectUpgrade:
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / "pom.xml").write_text(
-                f"""<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>{v}</acli.version>
-  </properties>
-</project>
-"""
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "java"\nacli_version: "{v}"'
             )
-            # Create different README content to trigger changes
+            (template_dir / "pom.xml").write_text("<project></project>")
             if version == "0.30.0":
                 (template_dir / "README.md").write_text("# Old README")
             else:
@@ -846,35 +627,19 @@ class TestJavaProjectUpgrade:
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Java project with older version in pom.xml
-        original_pom = """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test-java-project</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test-java-project</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>0.30.0</acli.version>
-  </properties>
-</project>
-"""
-        pom_file = tmp_path / "pom.xml"
-        pom_file.write_text(original_pom)
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        original_content = "\nname: test-java-project\nacli_version: 0.30.0\nlanguage: java\nbase_template: adk_java"
+        manifest.write_text(original_content)
+        (tmp_path / "pom.xml").write_text("<project></project>")
         readme = tmp_path / "README.md"
         original_readme = "# Old README"
         readme.write_text(original_readme)
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--dry-run"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Dry run complete" in output
-        # Verify files weren't modified
-        assert pom_file.read_text() == original_pom
+        assert manifest.read_text() == original_content
         assert readme.read_text() == original_readme
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -892,21 +657,10 @@ class TestJavaProjectUpgrade:
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / "pom.xml").write_text(
-                f"""<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>{v}</acli.version>
-  </properties>
-</project>
-"""
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "java"\nacli_version: "{v}"'
             )
+            (template_dir / "pom.xml").write_text("<project></project>")
             if version == "0.30.0":
                 (template_dir / "README.md").write_text("# Old README")
             else:
@@ -914,33 +668,16 @@ class TestJavaProjectUpgrade:
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Java project with file matching old template
-        (tmp_path / "pom.xml").write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>0.30.0</acli.version>
-  </properties>
-</project>
-"""
-        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text('name: "test"\nlanguage: "java"\nacli_version: "0.30.0"')
+        (tmp_path / "pom.xml").write_text("<project></project>")
         readme = tmp_path / "README.md"
-        readme.write_text("# Old README")  # Same as old template
-
+        readme.write_text("# Old README")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Upgrade complete" in output
-        # Verify file was updated
         assert "New README with updates" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -953,56 +690,28 @@ class TestJavaProjectUpgrade:
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
-        def create_template(_args, output_dir, project_name, _version=None):
-            del _args, _version
+        def create_template(_args, output_dir, project_name, version=None):
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / "pom.xml").write_text(
-                """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>0.31.0</acli.version>
-  </properties>
-</project>
-"""
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "java"\nacli_version: "{v}"'
             )
-            # Same content in old and new template
+            (template_dir / "pom.xml").write_text("<project></project>")
             (template_dir / "README.md").write_text("# Template README")
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Java project with user-modified file
-        (tmp_path / "pom.xml").write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>0.30.0</acli.version>
-  </properties>
-</project>
-"""
-        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text('name: "test"\nlanguage: "java"\nacli_version: "0.30.0"')
+        (tmp_path / "pom.xml").write_text("<project></project>")
         readme = tmp_path / "README.md"
-        readme.write_text("# My custom Java README")  # User modified
-
+        readme.write_text("# My custom Java README")
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
-        # Verify user's file was preserved
         assert "My custom Java README" in readme.read_text()
         assert "Preserving" in output or "preserve" in output.lower()
 
@@ -1021,21 +730,10 @@ class TestJavaProjectUpgrade:
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / "pom.xml").write_text(
-                f"""<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>{v}</acli.version>
-  </properties>
-</project>
-"""
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "java"\nacli_version: "{v}"'
             )
+            (template_dir / "pom.xml").write_text("<project></project>")
             if version == "0.30.0":
                 (template_dir / "README.md").write_text("# Old template")
             else:
@@ -1043,33 +741,16 @@ class TestJavaProjectUpgrade:
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Java project with user-modified file (different from both templates)
-        (tmp_path / "pom.xml").write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>0.30.0</acli.version>
-  </properties>
-</project>
-"""
-        )
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text('name: "test"\nlanguage: "java"\nacli_version: "0.30.0"')
+        (tmp_path / "pom.xml").write_text("<project></project>")
         readme = tmp_path / "README.md"
         readme.write_text("# User modified Java README")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Conflict" in output
-        # With auto-approve, user's version is kept
         assert "User modified Java README" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -1082,26 +763,15 @@ class TestJavaProjectUpgrade:
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
-        def create_template(_args, output_dir, project_name, _version=None):
-            del _args, _version
+        def create_template(_args, output_dir, project_name, version=None):
+            del _args
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
-            (template_dir / "pom.xml").write_text(
-                """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>0.31.0</acli.version>
-    <acli.agent_directory>src/main/java</acli.agent_directory>
-  </properties>
-</project>
-"""
+            v = version or "0.31.0"
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "java"\nacli_version: "{v}"\nagent_directory: "src/main/java"'
             )
+            (template_dir / "pom.xml").write_text("<project></project>")
             (template_dir / "src/main/java/myagent").mkdir(parents=True)
             (template_dir / "src/main/java/myagent/RootAgent.java").write_text(
                 "// Template agent"
@@ -1109,37 +779,20 @@ class TestJavaProjectUpgrade:
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Java project with agent code
-        (tmp_path / "pom.xml").write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test-java-project</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test-java-project</acli.name>
-    <acli.language>java</acli.language>
-    <acli.base_template>adk_java</acli.base_template>
-    <acli.version>0.30.0</acli.version>
-    <acli.agent_directory>src/main/java</acli.agent_directory>
-  </properties>
-</project>
-"""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test-java-project"\nlanguage: "java"\nbase_template: "adk_java"\nacli_version: "0.30.0"\nagent_directory: "src/main/java"\n'
         )
+        (tmp_path / "pom.xml").write_text("<project></project>")
         agent_dir = tmp_path / "src/main/java/myagent"
         agent_dir.mkdir(parents=True)
         agent_file = agent_dir / "RootAgent.java"
         agent_file.write_text("// My custom Java agent code")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Skipping" in output
-        # Verify Java agent code was NOT modified
         assert "My custom Java agent code" in agent_file.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
@@ -1148,7 +801,7 @@ class TestJavaProjectUpgrade:
     def test_java_project_updates_version_in_pom_xml(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
     ) -> None:
-        """Test that Java project version is updated in pom.xml."""
+        """Test that Java project version is updated in agents-cli-manifest.yaml config."""
         mock_version.return_value = "0.31.0"
         mock_uvx.return_value = True
 
@@ -1157,58 +810,232 @@ class TestJavaProjectUpgrade:
             template_dir = output_dir / project_name
             template_dir.mkdir(parents=True)
             v = version or "0.31.0"
-            (template_dir / "pom.xml").write_text(
-                f"""<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>{v}</acli.version>
-  </properties>
-</project>
-"""
+            (template_dir / "agents-cli-manifest.yaml").write_text(
+                f'name: "test"\nlanguage: "java"\nacli_version: "{v}"'
             )
+            (template_dir / "pom.xml").write_text("<project></project>")
             (template_dir / "README.md").write_text(
                 "# Template README" if version == "0.30.0" else "# Updated README"
             )
             return True
 
         mock_create.side_effect = create_template
-
-        # Create Java project
-        pom_file = tmp_path / "pom.xml"
-        pom_file.write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>test</groupId>
-  <artifactId>test-java-project</artifactId>
-  <version>1.0.0</version>
-  <properties>
-    <acli.name>test-java-project</acli.name>
-    <acli.language>java</acli.language>
-    <acli.version>0.30.0</acli.version>
-  </properties>
-</project>
-"""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            "\nname: test-java-project\nacli_version: 0.30.0\nlanguage: java"
         )
+        (tmp_path / "pom.xml").write_text("<project></project>")
         (tmp_path / "README.md").write_text("# Template README")
-
         runner = CliRunner()
         result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
         output = strip_ansi(result.output)
-
         assert result.exit_code == 0
         assert "Upgrade complete" in output
+        import yaml
 
-        # Verify pom.xml was updated with new version
-        updated_content = pom_file.read_text()
-        assert "<acli.version>0.31.0</acli.version>" in updated_content
-        assert "0.30.0" not in updated_content
+        with open(manifest, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        assert data["acli_version"] == "0.31.0"
+
+
+class TestUpgradeLegacyPythonConfigMigration:
+    """Verify upgrade command execution on a legacy project triggers config migration."""
+
+    @pytest.fixture(autouse=True)
+    def _setup_mocks(self):
+        with (
+            patch(
+                "google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available",
+                return_value=True,
+            ),
+            patch(
+                "google.agents.cli.scaffold.commands.upgrade.get_current_version",
+                return_value="0.31.0",
+            ),
+            patch(
+                "google.agents.cli.scaffold.commands.upgrade.run_create_command"
+            ) as mock_create,
+        ):
+
+            def create_template(_args, output_dir, project_name, version=None):
+                del _args
+                template_dir = output_dir / project_name
+                template_dir.mkdir(parents=True)
+                v = version or "0.31.0"
+                (template_dir / "agents-cli-manifest.yaml").write_text(
+                    f'name: "test"\nbase_template: "adk"\nacli_version: "{v}"\n'
+                )
+                return True
+
+            mock_create.side_effect = create_template
+            yield
+
+    @pytest.fixture(autouse=True)
+    def _setup_legacy_project(self, tmp_path):
+        runner = CliRunner()
+        with runner.isolated_filesystem(temp_dir=tmp_path):
+            pyproject = pathlib.Path("pyproject.toml")
+            pyproject.write_text(
+                "[project]\n"
+                'name = "test"\n'
+                "dependencies = []\n"
+                "\n"
+                "[tool.agents-cli]\n"
+                'name = "test-project"\n'
+                'agent_directory = "app"\n'
+                'region = "us-east1"\n'
+                'acli_version = "0.30.0"\n'
+                "\n"
+                "[tool.agents-cli.create_params]\n"
+                'deployment_target = "agent_runtime"\n'
+                'cicd_runner = "skip"\n',
+                encoding="utf-8",
+            )
+
+            pathlib.Path("app").mkdir()
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
+            yield runner
+
+    def test_upgrade_triggers_legacy_python_config_migration(
+        self, _setup_legacy_project
+    ) -> None:
+        runner = _setup_legacy_project
+        pyproject = pathlib.Path("pyproject.toml")
+
+        # Run the upgrade command
+        result = runner.invoke(upgrade, [".", "--auto-approve"])
+
+        # Assert success
+        assert result.exit_code == 0
+
+        # Assert manifest file was successfully created
+        manifest = pathlib.Path("agents-cli-manifest.yaml")
+        assert manifest.exists()
+
+        import yaml
+
+        with open(manifest, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        assert data["name"] == "test"
+        assert data["agent_directory"] == "app"
+        assert data["region"] == "us-east1"
+        assert data["create_params"]["deployment_target"] == "agent_runtime"
+        assert data["acli_version"] == "0.30.0"
+
+        # Assert pyproject.toml was successfully parsed and legacy keys removed
+        pyproject_cleaned = pyproject.read_text(encoding="utf-8")
+        assert "[tool.agents-cli]" not in pyproject_cleaned
+        assert "[project]" in pyproject_cleaned
+
+    def test_upgrade_dry_run_does_not_trigger_migration(
+        self, _setup_legacy_project
+    ) -> None:
+        runner = _setup_legacy_project
+        pyproject = pathlib.Path("pyproject.toml")
+
+        # Run the upgrade command with --dry-run
+        result = runner.invoke(upgrade, [".", "--dry-run"])
+
+        # Assert success
+        assert result.exit_code == 0
+
+        # Assert manifest file was NOT created
+        manifest = pathlib.Path("agents-cli-manifest.yaml")
+        assert not manifest.exists()
+
+        # Assert pyproject.toml was not modified
+        pyproject_cleaned = pyproject.read_text(encoding="utf-8")
+        assert "[tool.agents-cli]" in pyproject_cleaned
+
+        # Assert output mentions dry run migration
+        output = strip_ansi(result.output)
+        assert (
+            "Legacy pyproject.toml configuration would be migrated to agents-cli-manifest.yaml"
+            in output
+        )
+
+    def test_upgrade_with_both_configs_shows_warning(self, _setup_legacy_project) -> None:
+        runner = _setup_legacy_project
+        pyproject = pathlib.Path("pyproject.toml")
+        manifest = pathlib.Path("agents-cli-manifest.yaml")
+
+        # Create manifest file so both exist
+        manifest.write_text(
+            'name: "existing-manifest"\nacli_version: "0.30.0"\n', encoding="utf-8"
+        )
+
+        # Run the upgrade command
+        result = runner.invoke(upgrade, [".", "--auto-approve"])
+
+        # Assert success
+        assert result.exit_code == 0
+
+        # Assert manifest file was not overwritten by legacy config
+        import yaml
+
+        with open(manifest, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        assert data["name"] == "existing-manifest"
+
+        # Assert pyproject.toml was not modified
+        pyproject_content = pyproject.read_text(encoding="utf-8")
+        assert "[tool.agents-cli]" in pyproject_content
+
+        # Assert output mentions the warning
+        output = strip_ansi(result.output)
+        assert (
+            "Legacy [tool.agents-cli] section found in pyproject.toml but agents-cli-manifest.yaml already exists"
+            in output
+        )
+
+    def test_upgrade_triggers_migration_when_create_params_before_tool(
+        self, tmp_path
+    ) -> None:
+        runner = CliRunner()
+        with runner.isolated_filesystem(temp_dir=tmp_path):
+            pyproject = pathlib.Path("pyproject.toml")
+            pyproject.write_text(
+                "[project]\n"
+                'name = "test"\n'
+                "dependencies = []\n"
+                "\n"
+                "[tool.agents-cli.create_params]\n"
+                'deployment_target = "agent_runtime"\n'
+                'cicd_runner = "skip"\n'
+                "\n"
+                "[tool.agents-cli]\n"
+                'name = "test-project"\n'
+                'agent_directory = "app"\n'
+                'region = "us-east1"\n'
+                'acli_version = "0.30.0"\n',
+                encoding="utf-8",
+            )
+
+            pathlib.Path("app").mkdir()
+            pathlib.Path("app/agent.py").write_text("root_agent = None", encoding="utf-8")
+
+            result = runner.invoke(upgrade, [".", "--auto-approve"])
+
+            assert result.exit_code == 0
+
+            # Assert manifest file was successfully created
+            manifest = pathlib.Path("agents-cli-manifest.yaml")
+            assert manifest.exists()
+
+            import yaml
+
+            with open(manifest, encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+
+            assert data["name"] == "test"
+            assert data["create_params"]["deployment_target"] == "agent_runtime"
+
+            # Assert pyproject.toml was successfully parsed and legacy keys removed
+            pyproject_cleaned = pyproject.read_text(encoding="utf-8")
+            assert "[tool.agents-cli]" not in pyproject_cleaned
+            assert "[tool.agents-cli.create_params]" not in pyproject_cleaned
+            assert "[project]" in pyproject_cleaned
 
 
 if __name__ == "__main__":

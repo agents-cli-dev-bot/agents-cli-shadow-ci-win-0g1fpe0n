@@ -18,10 +18,3 @@ description = "AI agent for analyzing Agents CLI benchmark results."
 dependencies = [
   "google-adk",
 ]
-
-[tool.agents-cli]
-agent_directory = "app"
-
-[tool.agents-cli.create_params]
-base_template = "adk"
-deployment_target = "none"

@@ -35,7 +35,7 @@ from google.iam.v1 import iam_policy_pb2, policy_pb2
 from vertexai._genai import _agent_engines_utils
 from vertexai._genai.types import AgentEngine, AgentEngineConfig, IdentityType
 
-from google.agents.cli._project import ProjectConfig
+from google.agents.cli._project import ProjectConfig, find_project_root
 from google.agents.cli._runner import run_resolved
 from google.agents.cli.deploy._operation import (
     METADATA_FILE,
@@ -44,6 +44,7 @@ from google.agents.cli.deploy._operation import (
     write_operation,
 )
 from google.agents.cli.deploy._utils import parse_key_value_pairs
+from google.agents.cli.scaffold.utils.language import get_project_version
 
 # Suppress google-cloud-storage version compatibility warning
 warnings.filterwarnings(
@@ -360,8 +361,8 @@ def deploy_agent_runtime(
     # Merge secrets into env_vars
     env_vars.update(secrets)  # type: ignore[arg-type]
 
-    # Set deployment-specific environment variables
-    env_vars["AGENT_VERSION"] = cfg.version
+    project_root = find_project_root() or "."
+    env_vars["AGENT_VERSION"] = get_project_version(project_root)
     env_vars["GOOGLE_CLOUD_REGION"] = location
     env_vars["NUM_WORKERS"] = str(num_workers)
 

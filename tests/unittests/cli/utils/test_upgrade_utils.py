@@ -81,12 +81,12 @@ class TestCategorizeFile:
         """Test that Go dependency files are correctly categorized."""
         assert categorize_file("go.mod") == "dependencies"
         assert categorize_file("go.sum") == "dependencies"
-        assert categorize_file(".acli.toml") == "dependencies"
+        assert categorize_file("agents-cli-manifest.yaml") == "dependencies"
 
     def test_java_dependencies(self) -> None:
         """Test that Java dependency files are correctly categorized."""
         assert categorize_file("pom.xml") == "dependencies"
-        assert categorize_file(".acli.toml") == "dependencies"
+        assert categorize_file("agents-cli-manifest.yaml") == "dependencies"
 
     def test_scaffolding_files(self) -> None:
         """Test that scaffolding files are correctly categorized."""
@@ -699,47 +699,47 @@ class TestCollectAllFilesDeepExclusion:
 
 
 class TestUpdateAcliMetadata:
-    """Tests for updating ACLI metadata across all supported languages."""
+    """Tests for updating ACLI metadata in the unified agents-cli-manifest.yaml."""
 
-    def test_python_updates_create_params(self, tmp_path: pathlib.Path) -> None:
-        """Test that Python create_params keys are updated correctly."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
+    def test_updates_create_params(self, tmp_path: pathlib.Path) -> None:
+        """Test that create_params keys are updated correctly in agents-cli-manifest.yaml."""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
             """
-[project]
-name = "test-project"
-
-[tool.agents-cli]
-name = "test-project"
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "agent_runtime"
-cicd_runner = "skip"
+project:
+  version: "0.1.0"
+tool:
+  agents-cli:
+    name: "test-project"
+    acli_version: "0.25.0"
+    create_params:
+      deployment_target: "agent_runtime"
+      cicd_runner: "skip"
 """
         )
 
         result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "cloud_run", "cicd_runner": "github_actions"},
-            language="python",
         )
 
         assert result is True
-        content = pyproject.read_text()
-        assert 'deployment_target = "cloud_run"' in content
-        assert 'cicd_runner = "github_actions"' in content
+        import yaml
 
-    def test_python_updates_acli_version(self, tmp_path: pathlib.Path) -> None:
+        with open(manifest, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        acli = data
+        assert acli["create_params"]["deployment_target"] == "cloud_run"
+        assert acli["create_params"]["cicd_runner"] == "github_actions"
+
+    def test_updates_acli_version(self, tmp_path: pathlib.Path) -> None:
         """Test that acli_version is updated when provided."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
             """
-[tool.agents-cli]
-acli_version = "0.25.0"
-
-[tool.agents-cli.create_params]
-deployment_target = "agent_runtime"
+acli_version: "0.25.0"
+create_params:
+  deployment_target: "agent_runtime"
 """
         )
 
@@ -747,177 +747,49 @@ deployment_target = "agent_runtime"
             tmp_path,
             {"deployment_target": "cloud_run"},
             acli_version="0.30.0",
-            language="python",
         )
 
         assert result is True
-        content = pyproject.read_text()
-        assert 'acli_version = "0.30.0"' in content
-        assert 'deployment_target = "cloud_run"' in content
+        import yaml
 
-    def test_go_updates_acli_toml(self, tmp_path: pathlib.Path) -> None:
-        """Test that Go .acli.toml metadata is updated correctly."""
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
+        with open(manifest, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        acli = data
+        assert acli["acli_version"] == "0.30.0"
+        assert acli["create_params"]["deployment_target"] == "cloud_run"
+
+    def test_removes_stale_keys(self, tmp_path: pathlib.Path) -> None:
+        """Test that stale keys like session_type are removed from agents-cli-manifest.yaml."""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
             """
-[project]
-base_template = "adk_go"
-version = "0.25.0"
-language = "go"
-deployment_target = "agent_runtime"
-cicd_runner = "skip"
-"""
-        )
-
-        result = update_acli_metadata(
-            tmp_path,
-            {"deployment_target": "cloud_run", "cicd_runner": "github_actions"},
-            acli_version="0.30.0",
-            language="go",
-        )
-
-        assert result is True
-        content = acli_toml.read_text()
-        assert 'deployment_target = "cloud_run"' in content
-        assert 'cicd_runner = "github_actions"' in content
-        assert 'version = "0.30.0"' in content
-
-    def test_java_updates_pom_xml(self, tmp_path: pathlib.Path) -> None:
-        """Test that Java pom.xml ACLI properties are updated correctly."""
-        pom = tmp_path / "pom.xml"
-        pom.write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project>
-  <properties>
-    <acli.version>0.25.0</acli.version>
-    <acli.base_template>adk_java</acli.base_template>
-    <acli.deployment_target>agent_runtime</acli.deployment_target>
-    <acli.cicd_runner>skip</acli.cicd_runner>
-  </properties>
-</project>
-"""
-        )
-
-        result = update_acli_metadata(
-            tmp_path,
-            {"deployment_target": "cloud_run", "cicd_runner": "github_actions"},
-            acli_version="0.30.0",
-            language="java",
-        )
-
-        assert result is True
-        content = pom.read_text()
-        assert "<acli.deployment_target>cloud_run</acli.deployment_target>" in content
-        assert "<acli.cicd_runner>github_actions</acli.cicd_runner>" in content
-        assert "<acli.version>0.30.0</acli.version>" in content
-
-    def test_typescript_updates_acli_toml(self, tmp_path: pathlib.Path) -> None:
-        """Test that TypeScript .acli.toml metadata is updated correctly."""
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            """
-[project]
-base_template = "adk_ts"
-version = "0.25.0"
-language = "typescript"
-deployment_target = "cloud_run"
+name: "test-project"
+create_params:
+  deployment_target: "cloud_run"
+  session_type: "in_memory"
+  cicd_runner: "skip"
 """
         )
 
         result = update_acli_metadata(
             tmp_path,
             {"deployment_target": "agent_runtime"},
-            language="typescript",
-        )
-
-        assert result is True
-        content = acli_toml.read_text()
-        assert 'deployment_target = "agent_runtime"' in content
-
-    def test_python_removes_stale_keys(self, tmp_path: pathlib.Path) -> None:
-        """Test that stale keys like session_type are removed from pyproject.toml."""
-        pyproject = tmp_path / "pyproject.toml"
-        pyproject.write_text(
-            """[tool.agents-cli]
-name = "test-project"
-
-[tool.agents-cli.create_params]
-deployment_target = "cloud_run"
-session_type = "in_memory"
-cicd_runner = "skip"
-"""
-        )
-
-        result = update_acli_metadata(
-            tmp_path,
-            {"deployment_target": "agent_runtime"},
-            language="python",
             remove_keys=["session_type"],
         )
 
         assert result is True
-        content = pyproject.read_text()
-        assert 'deployment_target = "agent_runtime"' in content
-        assert "session_type" not in content
-        assert 'cicd_runner = "skip"' in content
+        import yaml
 
-    def test_java_removes_stale_keys(self, tmp_path: pathlib.Path) -> None:
-        """Test that stale keys are removed from pom.xml."""
-        pom = tmp_path / "pom.xml"
-        pom.write_text(
-            """<?xml version="1.0" encoding="UTF-8"?>
-<project>
-  <properties>
-    <acli.deployment_target>cloud_run</acli.deployment_target>
-    <acli.session_type>in_memory</acli.session_type>
-    <acli.cicd_runner>skip</acli.cicd_runner>
-  </properties>
-</project>
-"""
-        )
-
-        result = update_acli_metadata(
-            tmp_path,
-            {"deployment_target": "agent_runtime"},
-            language="java",
-            remove_keys=["session_type"],
-        )
-
-        assert result is True
-        content = pom.read_text()
-        assert "<acli.deployment_target>agent_runtime</acli.deployment_target>" in content
-        assert "session_type" not in content
-        assert "<acli.cicd_runner>skip</acli.cicd_runner>" in content
-
-    def test_go_removes_stale_keys(self, tmp_path: pathlib.Path) -> None:
-        """Test that stale keys are removed from .acli.toml."""
-        acli_toml = tmp_path / ".acli.toml"
-        acli_toml.write_text(
-            """[project]
-deployment_target = "cloud_run"
-session_type = "in_memory"
-cicd_runner = "skip"
-"""
-        )
-
-        result = update_acli_metadata(
-            tmp_path,
-            {"deployment_target": "agent_runtime"},
-            language="go",
-            remove_keys=["session_type"],
-        )
-
-        assert result is True
-        content = acli_toml.read_text()
-        assert 'deployment_target = "agent_runtime"' in content
-        assert "session_type" not in content
-        assert 'cicd_runner = "skip"' in content
+        with open(manifest, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        acli = data
+        assert acli["create_params"]["deployment_target"] == "agent_runtime"
+        assert "session_type" not in acli["create_params"]
+        assert acli["create_params"]["cicd_runner"] == "skip"
 
     def test_returns_false_for_missing_file(self, tmp_path: pathlib.Path) -> None:
         """Test that missing config file returns False."""
-        result = update_acli_metadata(
-            tmp_path, {"deployment_target": "cloud_run"}, language="python"
-        )
+        result = update_acli_metadata(tmp_path, {"deployment_target": "cloud_run"})
 
         assert result is False
 
