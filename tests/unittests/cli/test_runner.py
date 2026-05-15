@@ -15,6 +15,7 @@
 """Tests for agents CLI runner utilities."""
 
 import subprocess
+from typing import ClassVar
 from unittest.mock import patch
 
 import click
@@ -127,3 +128,71 @@ class TestRunResolved:
         run_resolved(["./my_script.sh", "hello"], resolve_executable=False)
 
         self.mock_sub_run.assert_called_once_with(["./my_script.sh", "hello"])
+
+
+class TestConventions:
+    """Enforce project conventions."""
+
+    # Files allowed to use subprocess.run directly
+    # Format: { "relative/path.py": "Reason why this exception is allowed" }
+    EXCEPTIONS_RUN: ClassVar[dict[str, str]] = {}
+
+    # TODO(b/510786319): Enable this once raw Popen usages are refactored to use _runner
+    # Files allowed to use subprocess.Popen directly
+    # Format: { "relative/path.py": "Reason why this exception is allowed" }
+    # EXCEPTIONS_POPEN: ClassVar[dict[str, str]] = {
+    #     "infra/_cicd_utils.py": "Uses Popen for streaming output or async execution",
+    #     "run/_local_server.py": "Starts a background server process",
+    #     "setup/cmd_setup.py": "Requires low-level Popen control for interactive prompts",
+    #     "deploy/cmd_deploy.py": "Uses Popen for deployment monitoring or async tasks",
+    # }
+
+    @pytest.mark.parametrize(
+        "search_string, exceptions",
+        [
+            ("subprocess.run", EXCEPTIONS_RUN),
+            # ("subprocess.Popen", EXCEPTIONS_POPEN),
+        ],
+    )
+    def test_enforce_runner_wrappers(self, search_string, exceptions):
+        """Enforce that developers use _runner wrappers instead of raw subprocess.
+        Note: This test skips files in 'tests' directories to allow integration
+        """
+        import pathlib
+
+        test_dir = pathlib.Path(__file__).parent
+        project_root = test_dir.parent.parent.parent
+        src_dir = project_root / "src" / "google" / "agents" / "cli"
+
+        if not src_dir.exists():
+            pytest.skip("Source directory not found")
+
+        offending_files = []
+        for path in src_dir.rglob("*.py"):
+            if path.name == "_runner.py":
+                continue
+
+            # Skip tests bundled in templates
+            if "tests" in path.parts:
+                continue
+
+            rel_path = str(path.relative_to(src_dir))
+            if rel_path in exceptions:
+                continue
+
+            content = path.read_text(encoding="utf-8")
+            if search_string in content:
+                offending_files.append(rel_path)
+
+        # TODO(b/510786319): Update this to recommend the correct wrapper for Popen once implemented in _runner.py
+        # Recommend run_resolved for subprocess.run
+        recommended_func = (
+            "run_resolved"
+            if search_string == "subprocess.run"
+            else search_string.split(".")[-1].lower()
+        )
+
+        assert not offending_files, (
+            f"Found direct usages of {search_string} in: {offending_files}. "
+            f"Please use `from google.agents.cli._runner import {recommended_func}` instead."
+        )

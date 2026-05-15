@@ -19,7 +19,7 @@ from pathlib import Path
 import click
 
 from google.agents.cli._project import chdir_project_root
-from google.agents.cli._tools import get_terraform_path
+from google.agents.cli._tools import require_tool
 
 
 @click.command("single-project")
@@ -46,7 +46,7 @@ def cmd_infra_single_project(project, apply_changes):
     """
     chdir_project_root()
 
-    get_terraform_path()
+    require_tool("terraform")
 
     from google.agents.cli.infra._cicd_utils import run_terraform
 

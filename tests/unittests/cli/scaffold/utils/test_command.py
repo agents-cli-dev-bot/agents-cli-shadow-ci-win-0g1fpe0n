@@ -26,19 +26,20 @@ MOCK_GCLOUD_PATH = "/path/to/gcloud"
 class TestRunGcloudCommand:
     """Tests for run_gcloud_command function."""
 
-    @patch("google.agents.cli.scaffold.utils.command.subprocess.run")
-    @patch("google.agents.cli.scaffold.utils.command.get_gcloud_path")
+    @patch("google.agents.cli._runner.subprocess.run")
+    @patch("google.agents.cli._runner._tools.require_tool")
     def test_run_gcloud_command_calls_subprocess(
-        self, mock_get_path: MagicMock, mock_run: MagicMock
+        self, mock_require_tool: MagicMock, mock_run: MagicMock
     ):
         """Test that run_gcloud_command calls subprocess.run with correct arguments."""
-        mock_get_path.return_value = MOCK_GCLOUD_PATH
+        mock_require_tool.return_value = MOCK_GCLOUD_PATH
         mock_result = MagicMock()
         mock_run.return_value = mock_result
 
         result = run_gcloud_command(["version"])
 
         assert result == mock_result
+        mock_require_tool.assert_called_once_with("gcloud")
         mock_run.assert_called_once_with(
             [MOCK_GCLOUD_PATH, "version"],
             check=True,
@@ -49,20 +50,15 @@ class TestRunGcloudCommand:
             errors="replace",
         )
 
-    @patch("google.agents.cli.scaffold.utils.command.subprocess.run")
-    @patch("google.agents.cli.scaffold.utils.command.get_gcloud_path")
-    def test_run_gcloud_command_passes_flags(
-        self, mock_get_path: MagicMock, mock_run: MagicMock
-    ):
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_run_gcloud_command_passes_flags(self, mock_run: MagicMock):
         """Test that flags are passed to subprocess.run."""
-        mock_get_path.return_value = MOCK_GCLOUD_PATH
-
         run_gcloud_command(
             ["config", "list"], check=False, capture_output=True, timeout=60
         )
 
         mock_run.assert_called_once_with(
-            [MOCK_GCLOUD_PATH, "config", "list"],
+            ["gcloud", "config", "list"],
             check=False,
             capture_output=True,
             text=True,
@@ -71,14 +67,14 @@ class TestRunGcloudCommand:
             errors="replace",
         )
 
-    @patch("google.agents.cli.scaffold.utils.command.get_gcloud_path")
-    def test_run_gcloud_command_propagates_error(self, mock_get_path: MagicMock):
-        """Test that run_gcloud_command propagates error from get_gcloud_path."""
-        import click
+    @patch("google.agents.cli._runner._tools.require_tool")
+    def test_run_gcloud_command_propagates_error(self, mock_require_tool: MagicMock):
+        """Test that run_gcloud_command propagates error from require_tool."""
+        from google.agents.cli._tools import ToolNotFoundError
 
-        mock_get_path.side_effect = click.ClickException("Tool not found")
+        mock_require_tool.side_effect = ToolNotFoundError("gcloud not found")
 
-        with pytest.raises(click.ClickException) as exc_info:
+        with pytest.raises(ToolNotFoundError) as exc_info:
             run_gcloud_command(["version"])
 
-        assert "Tool not found" in str(exc_info.value)
+        assert "gcloud not found" in str(exc_info.value)

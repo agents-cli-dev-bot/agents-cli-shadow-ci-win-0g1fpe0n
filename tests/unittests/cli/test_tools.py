@@ -23,11 +23,7 @@ from google.agents.cli._tools import (
     ToolNotFoundError,
     _get_cleaned_path,
     _tool_paths,
-    get_gcloud_path,
-    get_gh_path,
-    get_git_path,
     get_npx_path,
-    get_terraform_path,
     require_tool,
 )
 
@@ -141,10 +137,6 @@ class TestRequireTool:
     "getter_func, tool_name",
     [
         (get_npx_path, "npx"),
-        (get_gcloud_path, "gcloud"),
-        (get_terraform_path, "terraform"),
-        (get_gh_path, "gh"),
-        (get_git_path, "git"),
     ],
 )
 def test_get_tool_path_success(getter_func, tool_name):

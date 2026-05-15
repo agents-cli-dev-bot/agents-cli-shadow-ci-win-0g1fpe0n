@@ -17,7 +17,6 @@
 import logging
 import pathlib
 import shutil
-import subprocess
 import tempfile
 
 import click
@@ -25,6 +24,7 @@ from rich.console import Console
 from rich.prompt import Prompt
 
 from google.agents.cli._project import find_project_root
+from google.agents.cli._tools import ToolNotFoundError, require_tool
 
 from ..utils.generation_metadata import metadata_to_cli_args
 from ..utils.language import (
@@ -51,9 +51,9 @@ console = Console()
 def _ensure_uvx_available() -> bool:
     """Check if uvx is available."""
     try:
-        subprocess.run(["uvx", "--version"], capture_output=True, check=True)
+        require_tool("uvx")
         return True
-    except (subprocess.CalledProcessError, FileNotFoundError):
+    except ToolNotFoundError:
         return False
 
 

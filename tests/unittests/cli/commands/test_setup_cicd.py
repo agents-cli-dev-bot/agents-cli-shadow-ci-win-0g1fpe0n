@@ -74,22 +74,11 @@ def mock_create_github_connection() -> MagicMock:
 
 
 @pytest.fixture(autouse=True)
-def mock_tool_paths():
-    """Mock tool paths to avoid system checks failing tests."""
-    with (
-        patch("google.agents.cli.infra.cmd_cicd.get_gh_path", return_value="gh"),
-        patch("google.agents.cli.infra.cmd_cicd.get_git_path", return_value="git"),
-        patch("google.agents.cli.infra.cmd_cicd.get_gcloud_path", return_value="gcloud"),
-        patch("google.agents.cli.infra._cicd_utils.get_gh_path", return_value="gh"),
-        patch(
-            "google.agents.cli.infra._cicd_utils.get_terraform_path",
-            return_value="terraform",
-        ),
-        patch(
-            "google.agents.cli.infra._cicd_utils.get_gcloud_path", return_value="gcloud"
-        ),
-    ):
-        yield
+def mock_require_tool():
+    """Mock require_tool to avoid system checks failing tests."""
+    with patch("google.agents.cli.infra.cmd_cicd.require_tool") as mock:
+        mock.side_effect = lambda name, *args, **kwargs: name
+        yield mock
 
 
 # -- Shared mock helpers -------------------------------------------------------
@@ -593,25 +582,25 @@ class TestPromptForRepositoryDetails:
 class TestCheckGhCliInstalled:
     """Test cases for check_gh_cli_installed function"""
 
-    @patch("google.agents.cli.infra.cmd_cicd.get_gh_path")
-    def test_check_gh_cli_installed_true(self, mock_get_gh_path: MagicMock) -> None:
+    @patch("google.agents.cli.infra.cmd_cicd.require_tool")
+    def test_check_gh_cli_installed_true(self, mock_require_tool: MagicMock) -> None:
         """Test when gh CLI is installed."""
-        mock_get_gh_path.return_value = "/usr/bin/gh"
+        mock_require_tool.return_value = "/usr/bin/gh"
         assert check_gh_cli_installed() is True
 
-    @patch("google.agents.cli.infra.cmd_cicd.get_gh_path")
-    def test_check_gh_cli_installed_false(self, mock_get_gh_path: MagicMock) -> None:
+    @patch("google.agents.cli.infra.cmd_cicd.require_tool")
+    def test_check_gh_cli_installed_false(self, mock_require_tool: MagicMock) -> None:
         """Test when gh CLI is not installed."""
         from google.agents.cli._tools import ToolNotFoundError
 
-        mock_get_gh_path.side_effect = ToolNotFoundError("gh not found")
+        mock_require_tool.side_effect = ToolNotFoundError("gh not found")
         assert check_gh_cli_installed() is False
 
-    @patch("google.agents.cli.infra.cmd_cicd.get_gh_path")
+    @patch("google.agents.cli.infra.cmd_cicd.require_tool")
     def test_check_gh_cli_installed_other_exception(
-        self, mock_get_gh_path: MagicMock
+        self, mock_require_tool: MagicMock
     ) -> None:
-        """Test when get_gh_path raises an unexpected exception."""
-        mock_get_gh_path.side_effect = RuntimeError("Unexpected error")
+        """Test when require_tool raises an unexpected exception."""
+        mock_require_tool.side_effect = RuntimeError("Unexpected error")
         with pytest.raises(RuntimeError):
             check_gh_cli_installed()

@@ -29,6 +29,8 @@ from packaging import version
 from rich.console import Console
 from rich.table import Table
 
+from google.agents.cli._runner import run_resolved
+from google.agents.cli._tools import ToolNotFoundError
 from google.agents.cli.auth import get_access_token, get_id_token
 from google.agents.cli.scaffold.utils.command import run_gcloud_command
 from google.agents.cli.scaffold.utils.gcp import (
@@ -124,7 +126,7 @@ def _run_sdk_upgrade() -> bool:
     """
     console.print("\n[blue]Upgrading SDK from git (this may take a minute)...[/blue]")
     try:
-        result = subprocess.run(
+        result = run_resolved(
             ["uv", "add", _SDK_UPGRADE_PACKAGE],
             capture_output=True,
             text=True,
@@ -144,7 +146,8 @@ def _run_sdk_upgrade() -> bool:
         console.print(f"\nYou can manually run:\n  {_SDK_UPGRADE_COMMAND}")
         return False
 
-    except FileNotFoundError:
+    except ToolNotFoundError:
+        # run_resolved raises ToolNotFoundError if it cannot find the executable (e.g., 'uv')
         console_err.print(
             "\n[yellow]⚠️  'uv' command not found. Please run manually:[/yellow]"
         )

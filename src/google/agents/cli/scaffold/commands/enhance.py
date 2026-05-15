@@ -29,6 +29,8 @@ from rich.console import Console
 from rich.prompt import IntPrompt, Prompt
 
 from google.agents.cli._project import find_project_root
+from google.agents.cli._runner import run_resolved
+from google.agents.cli._tools import ToolNotFoundError, require_tool
 
 from ..utils.backup import create_project_backup
 from ..utils.generation_metadata import metadata_to_cli_args
@@ -308,8 +310,8 @@ def _should_use_different_version(
 def _ensure_uvx_available(project_version: str) -> None:
     """Ensure uvx is installed, exit with instructions if not."""
     try:
-        subprocess.run(["uvx", "--version"], capture_output=True, check=True)
-    except (subprocess.CalledProcessError, FileNotFoundError):
+        require_tool("uvx")
+    except ToolNotFoundError:
         console.print(
             f"❌ Project requires agents-cli version {project_version}, "
             "but 'uvx' is not installed",
@@ -352,7 +354,7 @@ def _execute_with_saved_config(
     env[_ENV_USING_SAVED_CONFIG] = "1"
 
     try:
-        subprocess.run(cmd, check=True, env=env)
+        run_resolved(cmd, check=True, env=env)
         return True
     except subprocess.CalledProcessError as e:
         if use_different_version:

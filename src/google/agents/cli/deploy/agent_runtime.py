@@ -36,6 +36,7 @@ from vertexai._genai import _agent_engines_utils
 from vertexai._genai.types import AgentEngine, AgentEngineConfig, IdentityType
 
 from google.agents.cli._project import ProjectConfig
+from google.agents.cli._runner import run_resolved
 from google.agents.cli.deploy._operation import (
     METADATA_FILE,
     clear_operation,
@@ -94,7 +95,7 @@ def _introspect_agent_via_subprocess(
         f.write(_INTROSPECT_SCRIPT)
         script_path = f.name
     try:
-        result = subprocess.run(
+        result = run_resolved(
             ["uv", "run", "python", script_path, entrypoint_module, entrypoint_object],
             capture_output=True,
             text=True,
@@ -254,14 +255,14 @@ def _generate_requirements_file(requirements_path: str) -> None:
     ]
 
     # Try with --no-annotate first (newer uv)
-    result = subprocess.run(
+    result = run_resolved(
         [*base_cmd, "--no-annotate"],
         capture_output=True,
         text=True,
     )
     if result.returncode != 0:
         # Fall back without --no-annotate (older uv)
-        result = subprocess.run(
+        result = run_resolved(
             base_cmd,
             capture_output=True,
             text=True,

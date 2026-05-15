@@ -24,7 +24,6 @@ from google.agents.cli._skills_check import (
     _skills_check_is_due,
     check_skills_version,
 )
-from google.agents.cli._tools import ToolNotFoundError
 
 _SKILL_MD_TEMPLATE = "---\nname: google-agents-cli-workflow\nmetadata:\n  version: {version}\n---\n# Body\n"
 
@@ -93,8 +92,7 @@ class TestFindInstalledSkills:
         assert _find_installed_skills() == {"google-agents-cli-workflow": "1.0.0"}
 
     def test_returns_empty_when_no_skills_dir(self, fs):
-        with patch("google.agents.cli._tools.require_tool") as mock_require_tool:
-            mock_require_tool.side_effect = ToolNotFoundError("npx not found")
+        with patch("subprocess.run", side_effect=FileNotFoundError):
             assert _find_installed_skills() == {}
 
     def test_npx_fallback_when_fast_path_empty(self, fs):

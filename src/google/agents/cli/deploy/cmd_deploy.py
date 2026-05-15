@@ -28,7 +28,7 @@ from google.agents.cli._project import (
     read_project_config,
     require_deployment_target,
 )
-from google.agents.cli._runner import run
+from google.agents.cli._runner import run, run_resolved
 from google.agents.cli.deploy._utils import parse_key_value_pairs
 from google.agents.cli.deploy.agent_runtime import (
     check_agent_runtime_operation,
@@ -338,7 +338,7 @@ def cmd_deploy(
         # Set APP_URL so the service knows its own URL (used by A2A agent cards, etc.)
         if "APP_URL" not in env_var_map and project:
             try:
-                result = subprocess.run(
+                result = run_resolved(
                     [
                         "gcloud",
                         "projects",

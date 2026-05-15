@@ -52,22 +52,6 @@ def mock_run_command() -> MagicMock:
         yield mock
 
 
-@pytest.fixture(autouse=True)
-def mock_tool_paths():
-    """Mock tool paths to avoid system checks failing tests."""
-    with (
-        patch("google.agents.cli.infra._cicd_utils.get_gh_path", return_value="gh"),
-        patch(
-            "google.agents.cli.infra._cicd_utils.get_terraform_path",
-            return_value="terraform",
-        ),
-        patch(
-            "google.agents.cli.infra._cicd_utils.get_gcloud_path", return_value="gcloud"
-        ),
-    ):
-        yield
-
-
 def test_project_config() -> None:
     """Test ProjectConfig initialization with minimal required fields"""
     config = ProjectConfig(

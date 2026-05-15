@@ -31,7 +31,6 @@ def setup_project(fs):
 
 
 _SUBPROCESS_RUN = "google.agents.cli.infra._cicd_utils.subprocess.run"
-_GET_TERRAFORM_PATH = "google.agents.cli.infra._cicd_utils.get_terraform_path"
 
 
 def _invoke_single_project(*extra_args):
@@ -39,11 +38,9 @@ def _invoke_single_project(*extra_args):
     mock_result = MagicMock(returncode=0, stdout="", stderr="")
     with (
         patch(_SUBPROCESS_RUN, return_value=mock_result) as mock_run,
-        patch(_GET_TERRAFORM_PATH, return_value="terraform"),
-        # Also imported directly in cmd_infra_single_project for the early
-        # availability check.
+        # Also imported directly in cmd_infra_single_project for the early availability check.
         patch(
-            "google.agents.cli.infra.cmd_infra_single_project.get_terraform_path",
+            "google.agents.cli.infra.cmd_infra_single_project.require_tool",
             return_value="terraform",
         ),
     ):
