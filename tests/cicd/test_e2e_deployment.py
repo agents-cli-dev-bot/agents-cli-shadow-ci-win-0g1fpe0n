@@ -1336,8 +1336,12 @@ class TestE2EDeployment:
                     connection_name=f"git-{project_name}",
                     repo_name=project_name,
                 )
-            else:
-                time.sleep(60)
+
+            logger.info(
+                "⏳ Waiting 60s for GitHub App permissions to propagate on "
+                "GitHub's backend..."
+            )
+            time.sleep(60)
 
             logger.info("\n🔄 Setting up git remote with authentication...")
             github_repo_url = f"https://{github_username}:{github_pat}@github.com/{github_username}/{project_name}.git"

@@ -26,6 +26,11 @@ on:
         required: false
         type: string
         default: ''
+      ref:
+        description: 'The branch, tag or SHA to checkout.'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   determine-matrix:
@@ -37,6 +42,7 @@ jobs:
     steps:
       - uses: 'actions/checkout@v4'
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: 'Set up Python'
@@ -227,6 +233,8 @@ jobs:
 
     steps:
       - uses: 'actions/checkout@v4'
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: 'Set up Python'
         uses: 'actions/setup-python@v5'

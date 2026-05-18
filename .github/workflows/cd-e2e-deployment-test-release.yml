@@ -28,4 +28,5 @@ jobs:
     uses: ./.github/workflows/_e2e_shared.yml
     with:
       run_all: true
+      ref: ${{ github.event.pull_request.head.sha }}
     secrets: inherit
