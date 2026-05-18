@@ -35,7 +35,7 @@ import subprocess
 import sys
 import time
 
-from cleanup_utils import RESOURCE_PREFIXES, get_project_ids
+from cleanup_utils import RESOURCE_PREFIXES, get_project_ids, scrub_deleted_iam_members
 
 # Configure logging
 logging.basicConfig(
@@ -249,6 +249,7 @@ def main():
 
     total_deleted = 0
     total_found = 0
+    total_ghosts_scrubbed = 0
     failed_projects = []
 
     for project_id, sa_prefixes in project_prefix_map.items():
@@ -261,6 +262,16 @@ def main():
         except Exception as e:
             logger.error(f"❌ Failed to process project {project_id}: {e}")
             failed_projects.append(project_id)
+            continue
+
+        # Deleting a service account leaves a `deleted:` placeholder in every
+        # IAM policy that referenced it. Each placeholder still counts toward
+        # the 1,500-member per-policy cap, so scrub them now before they
+        # accumulate and block future bindings.
+        try:
+            total_ghosts_scrubbed += scrub_deleted_iam_members(project_id)
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to scrub IAM policy for {project_id}: {e}")
 
     # Summary
     logger.info("\n" + "=" * 60)
@@ -269,6 +280,7 @@ def main():
     logger.info(f"🎯 Total service accounts found: {total_found}")
     logger.info(f"✅ Total service accounts deleted: {total_deleted}")
     logger.info(f"❌ Failed deletions: {total_found - total_deleted}")
+    logger.info(f"🧹 Ghost IAM bindings scrubbed: {total_ghosts_scrubbed}")
     logger.info(
         f"📁 Projects processed: {len(project_prefix_map) - len(failed_projects)}/{len(project_prefix_map)}"
     )

@@ -14,10 +14,12 @@
 
 """Shared utilities for cleanup scripts."""
 
+import json
 import logging
 import os
 import shlex
 import subprocess
+import tempfile
 import time
 
 logger = logging.getLogger(__name__)
@@ -34,9 +36,15 @@ RETRY_DELAY = 5  # seconds to wait between retries
 def get_project_ids() -> list[str]:
     """Get project IDs from environment variables.
 
-    Checks the following environment variables in order:
-    1. PROJECT_IDS — comma-separated list (primary)
-    2. E2E_PROJECT_IDS + CICD_PROJECT_ID (fallback)
+    Aggregates project IDs from:
+    - PROJECT_IDS — comma-separated list
+    - E2E_PROJECT_IDS — comma-separated list
+    - CICD_PROJECT_ID — single project ID
+
+    All three are consulted independently and merged (deduped, order preserved).
+    This matters because the scheduled-cleanup workflow sets both PROJECT_IDS
+    and CICD_PROJECT_ID, and the cicd project would otherwise be skipped —
+    causing ephemeral test SAs to accumulate there indefinitely.
 
     Returns:
         List of project IDs
@@ -44,27 +52,29 @@ def get_project_ids() -> list[str]:
     Raises:
         ValueError: If no project IDs are found
     """
-    project_ids = []
+    project_ids: list[str] = []
 
-    env_projects = os.getenv("PROJECT_IDS")
-    if env_projects:
-        project_ids = [pid.strip() for pid in env_projects.split(",") if pid.strip()]
-    else:
-        e2e_projects = os.getenv("E2E_PROJECT_IDS")
-        if e2e_projects:
-            project_ids = [
-                pid.strip() for pid in e2e_projects.split(",") if pid.strip()
-            ]
+    def _add(pid: str) -> None:
+        pid = pid.strip()
+        if pid and pid not in project_ids:
+            project_ids.append(pid)
 
-        cicd_project = os.getenv("CICD_PROJECT_ID")
-        if cicd_project and cicd_project.strip() not in project_ids:
-            project_ids.append(cicd_project.strip())
+    for env_var in ("PROJECT_IDS", "E2E_PROJECT_IDS"):
+        value = os.getenv(env_var)
+        if value:
+            for pid in value.split(","):
+                _add(pid)
+
+    cicd_project = os.getenv("CICD_PROJECT_ID")
+    if cicd_project:
+        _add(cicd_project)
 
     if not project_ids:
         raise ValueError(
-            "No project IDs found. Please set either:\n"
-            "- PROJECT_IDS environment variable with comma-separated project IDs, or\n"
-            "- E2E_PROJECT_IDS and/or CICD_PROJECT_ID"
+            "No project IDs found. Please set at least one of:\n"
+            "- PROJECT_IDS (comma-separated)\n"
+            "- E2E_PROJECT_IDS (comma-separated)\n"
+            "- CICD_PROJECT_ID"
         )
 
     return project_ids
@@ -181,3 +191,110 @@ def run_gcloud_with_retry(
 
     # Should not be reached, but just in case
     raise RuntimeError(f"gcloud command failed: {cmd_desc}")
+
+
+def scrub_deleted_iam_members(project_id: str, max_attempts: int = 3) -> int:
+    """Remove bindings for deleted service accounts from a project's IAM policy.
+
+    When a service account is deleted, its IAM bindings remain in every project
+    policy that referenced it, marked with a ``deleted:`` prefix. Each ghost
+    binding still counts toward the 1,500-member per-policy limit, so policies
+    that churn through ephemeral test SAs will eventually reject new bindings.
+
+    Uses ``get-iam-policy``/``set-iam-policy``; the policy's etag protects
+    against clobbering a concurrent edit. On an etag conflict we re-fetch and
+    re-apply, up to ``max_attempts`` times.
+
+    Args:
+        project_id: The GCP project ID
+        max_attempts: How many get→scrub→set cycles to try before giving up
+
+    Returns:
+        Number of ghost member entries removed (0 if the policy was clean)
+    """
+    tag = f"[{short_project(project_id)}]"
+    logger.info(f"{tag} Scrubbing deleted-SA bindings from IAM policy...")
+
+    for attempt in range(1, max_attempts + 1):
+        get_result = run_gcloud_with_retry(
+            [
+                "gcloud",
+                "projects",
+                "get-iam-policy",
+                project_id,
+                "--format=json",
+            ],
+            tag=tag,
+        )
+        # run_gcloud_with_retry treats NOT_FOUND as success and returns the
+        # original CompletedProcess with empty stdout. For get-iam-policy on a
+        # missing project that signals nothing to scrub, not a crash.
+        if get_result.returncode != 0 or not get_result.stdout.strip():
+            logger.info(f"{tag} No IAM policy returned, skipping scrub")
+            return 0
+
+        policy = json.loads(get_result.stdout)
+
+        removed = 0
+        new_bindings = []
+        for binding in policy.get("bindings", []):
+            original = binding.get("members", [])
+            kept = [m for m in original if not m.startswith("deleted:")]
+            removed += len(original) - len(kept)
+            if kept:
+                binding["members"] = kept
+                new_bindings.append(binding)
+        policy["bindings"] = new_bindings
+
+        if removed == 0:
+            logger.info(f"{tag} No deleted-SA bindings to scrub")
+            return 0
+
+        logger.info(
+            f"{tag} Removing {removed} ghost binding entr(ies) (attempt {attempt}/{max_attempts})"
+        )
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".json", delete=False, encoding="utf-8"
+        ) as tmp:
+            json.dump(policy, tmp)
+            tmp_path = tmp.name
+
+        try:
+            set_result = subprocess.run(
+                [
+                    "gcloud",
+                    "projects",
+                    "set-iam-policy",
+                    project_id,
+                    tmp_path,
+                    "--format=json",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+        finally:
+            os.unlink(tmp_path)
+
+        if set_result.returncode == 0:
+            logger.info(f"{tag} ✅ Scrubbed {removed} ghost binding entr(ies)")
+            return removed
+
+        # Etag conflict means the policy changed between get and set — re-fetch.
+        if "ABORTED" in set_result.stderr or "etag" in set_result.stderr.lower():
+            logger.warning(
+                f"{tag} Etag conflict on attempt {attempt}, refetching policy"
+            )
+            continue
+
+        logger.error(f"{tag} set-iam-policy failed: {set_result.stderr.strip()}")
+        raise RuntimeError(
+            f"set-iam-policy failed for {project_id}: {set_result.stderr}"
+        )
+
+    logger.error(
+        f"{tag} Failed to scrub IAM policy after {max_attempts} etag conflicts"
+    )
+    raise RuntimeError(
+        f"set-iam-policy hit {max_attempts} etag conflicts for {project_id}"
+    )

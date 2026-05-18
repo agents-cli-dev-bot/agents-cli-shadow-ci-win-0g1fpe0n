@@ -32,9 +32,10 @@ Example usage:
 
 import json
 import logging
-import os
 import subprocess
 import sys
+
+from cleanup_utils import get_project_ids
 
 logging.basicConfig(
     level=logging.INFO,
@@ -46,27 +47,6 @@ logger = logging.getLogger(__name__)
 PREFIXES = ("test-", "support-")
 MAX_RETRIES = 3
 RETRY_DELAY = 5
-
-
-def get_project_ids() -> list[str]:
-    """Get project IDs from environment variables."""
-    project_ids = []
-
-    env_projects = os.getenv("PROJECT_IDS")
-    if env_projects:
-        project_ids = [p.strip() for p in env_projects.split(",") if p.strip()]
-    else:
-        e2e = os.getenv("E2E_PROJECT_IDS", "")
-        project_ids = [p.strip() for p in e2e.split(",") if p.strip()]
-        cicd = os.getenv("CICD_PROJECT_ID", "").strip()
-        if cicd and cicd not in project_ids:
-            project_ids.append(cicd)
-
-    if not project_ids:
-        raise ValueError(
-            "No project IDs found. Set PROJECT_IDS or E2E_PROJECT_IDS."
-        )
-    return project_ids
 
 
 def run_gcloud(args: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
