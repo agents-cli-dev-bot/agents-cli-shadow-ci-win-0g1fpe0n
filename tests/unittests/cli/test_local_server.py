@@ -17,17 +17,22 @@
 import json
 import os
 import socket
+import subprocess
 from datetime import UTC, datetime, timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
-from google.agents.cli.run._local_server import ensure_server, stop_server
+from google.agents.cli.run._local_server import (
+    _start_server,
+    ensure_server,
+    stop_server,
+)
 
 _PID_FILE = ".google-agents-cli/run_server.json"
 
 
-def _write_pid(root, *, pid, port=18080, last_activity=None):
+def _write_pid(root, *, pid, port=18080, last_activity=None, trace_to_cloud=False):
     """Write a PID file directly for test setup."""
     now = last_activity or datetime.now(UTC).isoformat()
     path = root / _PID_FILE
@@ -39,6 +44,7 @@ def _write_pid(root, *, pid, port=18080, last_activity=None):
                 "port": port,
                 "started_at": now,
                 "last_activity": now,
+                "trace_to_cloud": trace_to_cloud,
             }
         )
     )
@@ -191,6 +197,64 @@ class TestEnsureServer:
             info = _read_pid(project_root)
             assert info is not None
             assert info["pid"] == os.getpid()
+
+
+class TestStartServerTraceToCloud:
+    @patch.object(subprocess, "Popen")
+    def test_trace_to_cloud_appends_flag(self, mock_popen, project_root):
+        """_start_server includes --trace_to_cloud when trace_to_cloud=True."""
+        mock_popen.return_value = MagicMock(pid=12345)
+        _start_server(project_root, "app", 18080, trace_to_cloud=True)
+        cmd = mock_popen.call_args[0][0]
+        assert "--trace_to_cloud" in cmd
+        # The agents directory "." must remain the last positional arg.
+        assert cmd[-1] == "."
+
+    @patch.object(subprocess, "Popen")
+    def test_no_trace_to_cloud_by_default(self, mock_popen, project_root):
+        """_start_server omits --trace_to_cloud by default."""
+        mock_popen.return_value = MagicMock(pid=12345)
+        _start_server(project_root, "app", 18080)
+        cmd = mock_popen.call_args[0][0]
+        assert "--trace_to_cloud" not in cmd
+
+    @patch("google.agents.cli.run._local_server._wait_for_port")
+    @patch(
+        "google.agents.cli.run._local_server._start_server",
+        return_value=12345,
+    )
+    def test_ensure_server_forwards_trace_to_cloud(
+        self, mock_start, _mock_wait, project_root
+    ):
+        """ensure_server passes trace_to_cloud through to _start_server."""
+        ensure_server(project_root, "app", trace_to_cloud=True)
+        mock_start.assert_called_once()
+        assert mock_start.call_args.kwargs.get("trace_to_cloud") is True
+
+    def test_reuse_warns_when_trace_to_cloud_requested(self, project_root, capsys):
+        """Reusing a non-tracing server with trace_to_cloud=True should warn."""
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 19955))
+            s.listen(1)
+            _write_pid(project_root, pid=os.getpid(), port=19955, trace_to_cloud=False)
+
+            port = ensure_server(project_root, "app", trace_to_cloud=True)
+            assert port == 19955  # server reused, not restarted
+            captured = capsys.readouterr()
+            assert "without --trace-to-cloud" in captured.err
+            assert "--stop-server" in captured.err
+
+    def test_reuse_no_warn_when_server_already_tracing(self, project_root, capsys):
+        """Reusing a tracing server with trace_to_cloud=True should NOT warn."""
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 19956))
+            s.listen(1)
+            _write_pid(project_root, pid=os.getpid(), port=19956, trace_to_cloud=True)
+
+            port = ensure_server(project_root, "app", trace_to_cloud=True)
+            assert port == 19956  # server reused, not restarted
+            captured = capsys.readouterr()
+            assert "without --trace-to-cloud" not in captured.err
 
 
 class TestStopServer:

@@ -35,21 +35,22 @@ def _mock_project_config(**kwargs):
     return ProjectConfig(**kwargs)
 
 
+@patch(
+    "google.agents.cli._runner.subprocess.run",
+    return_value=MagicMock(returncode=0),
+)
+@patch(
+    "google.agents.cli.dev.cmd_playground.read_project_config",
+    return_value=_mock_project_config(),
+)
 class TestPlaygroundCommand:
-    def test_playground_help(self):
+    def test_playground_help(self, _mock_config, mock_run):
         runner = CliRunner()
         result = runner.invoke(main, ["playground", "--help"])
         assert result.exit_code == 0
         assert "playground" in result.output.lower()
 
-    @patch(
-        "google.agents.cli.dev.cmd_playground.read_project_config",
-        return_value=_mock_project_config(),
-    )
-    @patch(
-        "google.agents.cli._runner.subprocess.run", return_value=MagicMock(returncode=0)
-    )
-    def test_playground_calls_uv_run_adk_web(self, mock_run, mock_read_config):
+    def test_playground_calls_uv_run_adk_web(self, _mock_config, mock_run):
         runner = CliRunner()
         runner.invoke(main, ["playground"])
         call_args = mock_run.call_args[0][0]
@@ -68,27 +69,13 @@ class TestPlaygroundCommand:
             "--reload_agents",
         ]
 
-    @patch(
-        "google.agents.cli.dev.cmd_playground.read_project_config",
-        return_value=_mock_project_config(),
-    )
-    @patch(
-        "google.agents.cli._runner.subprocess.run", return_value=MagicMock(returncode=0)
-    )
-    def test_playground_no_reload_agents(self, mock_run, mock_read_config):
+    def test_playground_no_reload_agents(self, _mock_config, mock_run):
         runner = CliRunner()
         runner.invoke(main, ["playground", "--no-reload_agents"])
         call_args = mock_run.call_args[0][0]
         assert "--reload_agents" not in call_args
 
-    @patch(
-        "google.agents.cli.dev.cmd_playground.read_project_config",
-        return_value=_mock_project_config(agent_directory="app"),
-    )
-    @patch(
-        "google.agents.cli._runner.subprocess.run", return_value=MagicMock(returncode=0)
-    )
-    def test_playground_banner_url(self, mock_run, mock_read_config):
+    def test_playground_banner_url(self, _mock_config, mock_run):
         """Banner URL pre-fills the agent and rewrites 0.0.0.0 to localhost."""
         runner = CliRunner()
         result = runner.invoke(
@@ -96,6 +83,18 @@ class TestPlaygroundCommand:
         )
         assert result.exit_code == 0, result.output
         assert "http://localhost:9090/dev-ui/?app=app" in result.output
+
+    def test_playground_trace_to_cloud(self, _mock_config, mock_run):
+        runner = CliRunner()
+        runner.invoke(main, ["playground", "--trace-to-cloud"])
+        call_args = mock_run.call_args[0][0]
+        assert "--trace_to_cloud" in call_args
+
+    def test_playground_no_trace_to_cloud_by_default(self, _mock_config, mock_run):
+        runner = CliRunner()
+        runner.invoke(main, ["playground"])
+        call_args = mock_run.call_args[0][0]
+        assert "--trace_to_cloud" not in call_args
 
 
 class TestLintCommand:

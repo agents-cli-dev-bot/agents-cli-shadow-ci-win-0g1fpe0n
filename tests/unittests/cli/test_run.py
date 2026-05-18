@@ -293,6 +293,52 @@ class TestRunCommand:
             assert result.exit_code == 0, result.output
             assert mock_dispatch.call_args[1]["app_name"] == "their_agent"
 
+    def test_run_trace_to_cloud_forwards_to_ensure_server(self):
+        """--trace-to-cloud should be forwarded to ensure_server."""
+        mock_ensure = MagicMock(return_value=18080)
+        mock_query = MagicMock()
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run.read_project_config",
+                return_value=_mock_project_config(),
+            ),
+            patch("google.agents.cli.run.cmd_run.ensure_server", mock_ensure),
+            patch("google.agents.cli.run.cmd_run._query_adk_sse", mock_query),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(main, ["run", "--trace-to-cloud", "Hello"])
+            assert result.exit_code == 0
+            assert mock_ensure.call_args.kwargs.get("trace_to_cloud") is True
+
+    def test_run_trace_to_cloud_warns_with_url(self):
+        """--trace-to-cloud with --url should emit a warning."""
+        mock_dispatch = MagicMock()
+        with (
+            patch(
+                "google.agents.cli.run.cmd_run._build_remote_headers",
+                return_value={"Authorization": "Bearer fake"},
+            ),
+            patch(
+                "google.agents.cli.run.cmd_run._dispatch_query",
+                mock_dispatch,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "run",
+                    "--url",
+                    "https://my-agent.run.app",
+                    "--mode",
+                    "adk",
+                    "--trace-to-cloud",
+                    "Hello",
+                ],
+            )
+            assert result.exit_code == 0, result.output
+            assert "--trace-to-cloud has no effect" in result.output
+
     def test_run_url_missing_mode_errors_before_project_lookup(self, fs):
         """--url without --mode should fail with a usage error, not a project-not-found error."""
         fs.reset()
