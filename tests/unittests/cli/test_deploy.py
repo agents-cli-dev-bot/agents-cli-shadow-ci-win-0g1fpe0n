@@ -52,6 +52,7 @@ def mock_console_width():
 @pytest.fixture(autouse=True)
 def setup_project_root(fs):
     fs.create_file("agents-cli-manifest.yaml", contents="{}")
+    fs.create_file("uv.lock", contents="")
     fs.create_dir("app")
 
 
@@ -138,6 +139,55 @@ class TestGenerateRequirementsFile:
             with pytest.raises(
                 click.ClickException, match="Failed to generate requirements"
             ):
+                _generate_requirements_file(req_path)
+
+    def test_generate_requirements_file_no_lockfile(self, fs):
+        """Verifies that if uv.lock does not exist, uv sync is called first."""
+        if fs.exists("uv.lock"):
+            fs.remove("uv.lock")
+
+        fs.create_dir("/app/app_utils")
+        req_path = "/app/app_utils/.requirements.txt"
+
+        def mock_run(args, **kwargs):
+            if len(args) > 1 and args[1] == "sync":
+                fs.create_file("uv.lock", contents="")
+                return MagicMock(returncode=0)
+            elif len(args) > 1 and args[1] == "export":
+                assert fs.exists("uv.lock"), (
+                    "uv.lock should be created before calling uv export"
+                )
+                return MagicMock(returncode=0, stdout="google-adk==1.0\nvertexai==2.0\n")
+            raise ValueError(f"Unexpected command in mock: {args}")
+
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.subprocess.run",
+            side_effect=mock_run,
+        ):
+            _generate_requirements_file(req_path)
+
+    def test_generate_requirements_file_no_lockfile_sync_fails(self, fs):
+        """Verifies that if uv.lock does not exist and uv sync fails, ClickException is raised."""
+        if fs.exists("uv.lock"):
+            fs.remove("uv.lock")
+
+        fs.create_dir("/app/app_utils")
+        req_path = "/app/app_utils/.requirements.txt"
+
+        def mock_run(args, **kwargs):
+            if len(args) > 1 and args[1] == "sync":
+                raise subprocess.CalledProcessError(
+                    returncode=1, cmd=args, stderr="some resolution error"
+                )
+            elif len(args) > 1 and args[1] == "export":
+                raise AssertionError("uv export should not be called if uv sync fails")
+            raise ValueError(f"Unexpected command in mock: {args}")
+
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.subprocess.run",
+            side_effect=mock_run,
+        ):
+            with pytest.raises(click.ClickException, match="Failed to run 'uv sync'"):
                 _generate_requirements_file(req_path)
 
     def test_deploy_agent_runtime_auto_generates_requirements(self):

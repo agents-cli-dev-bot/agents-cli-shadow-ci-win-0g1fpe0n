@@ -244,6 +244,23 @@ def _generate_requirements_file(requirements_path: str) -> None:
     """
     os.makedirs(os.path.dirname(requirements_path), exist_ok=True)
 
+    project_root = find_project_root() or "."
+    uv_lock_path = os.path.join(project_root, "uv.lock")
+    if not os.path.exists(uv_lock_path):
+        click.echo("  🔒 No uv.lock found. Running 'uv sync' to generate one...")
+        try:
+            run_resolved(
+                ["uv", "sync"],
+                cwd=project_root,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except subprocess.CalledProcessError as e:
+            raise click.ClickException(
+                "Failed to run 'uv sync' to generate uv.lock"
+            ) from e
+
     base_cmd = [
         "uv",
         "export",
