@@ -267,20 +267,18 @@ def _run_flat_structure_test(
 def test_flat_structure_auto_detection() -> None:
     """Test that flat structure templates are auto-detected correctly.
 
-    Uses a known flat structure template (adk-python bigquery sample)
+    Uses a known flat structure template (adk-python hello_world sample)
     where agent.py is in the root, not in a subdirectory.
     """
     timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
     project_name = f"flat-auto-{timestamp}"
-    remote_url = (
-        "https://github.com/google/adk-python/tree/main/contributing/samples/bigquery"
-    )
+    remote_url = "https://github.com/google/adk-python/tree/main/contributing/samples/core/hello_world"
 
     _run_flat_structure_test(
         project_name,
         remote_url,
         use_dir_dot=False,
-        expected_agent_dir="bigquery",
+        expected_agent_dir="hello_world",
     )
 
 
@@ -292,13 +290,11 @@ def test_flat_structure_with_dir_dot_flag() -> None:
     """
     timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
     project_name = f"flat-dir-{timestamp}"
-    remote_url = (
-        "https://github.com/google/adk-python/tree/main/contributing/samples/bigquery"
-    )
+    remote_url = "https://github.com/google/adk-python/tree/main/contributing/samples/core/hello_world"
 
     _run_flat_structure_test(
         project_name,
         remote_url,
         use_dir_dot=True,
-        expected_agent_dir="bigquery",
+        expected_agent_dir="hello_world",
     )
