@@ -120,6 +120,7 @@ def _build_psc_interface_config(
 )
 @click.option(
     "--dry-run",
+    "--dryrun",
     "-n",
     is_flag=True,
     default=False,

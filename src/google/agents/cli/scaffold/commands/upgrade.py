@@ -74,6 +74,7 @@ def _display_version_header(old_version: str, new_version: str) -> None:
 )
 @click.option(
     "--dry-run",
+    "--dryrun",
     is_flag=True,
     help="Preview changes without applying them",
 )

@@ -1018,6 +1018,7 @@ def _run_smart_merge(
 )
 @click.option(
     "--dry-run",
+    "--dryrun",
     is_flag=True,
     help="Preview changes without applying them (requires saved metadata)",
     default=False,

@@ -216,6 +216,7 @@ def _check_legacy_skills():
 )
 @click.option(
     "--dry-run",
+    "--dryrun",
     is_flag=True,
     default=False,
     help="Show what would be done without making changes.",
