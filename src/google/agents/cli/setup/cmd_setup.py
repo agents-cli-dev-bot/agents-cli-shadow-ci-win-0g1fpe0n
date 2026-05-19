@@ -78,6 +78,8 @@ def _get_source_root():
 def _run_npx_skills(args, spinner_msg):
     """Run an npx skills command, streaming output in real-time.
 
+    Always starts with ``["npx", "-y", SKILLS_NPX_PACKAGE]`` and appends
+    the additional ``args`` provided.
     Streams stdout/stderr line-by-line, filtering npm/npx boilerplate.
     All non-noise lines are printed immediately. Only concise summary
     lines (e.g. "Installed 6 skills", "Found 6 skills") are collected
@@ -89,11 +91,12 @@ def _run_npx_skills(args, spinner_msg):
     Raises:
         click.ClickException: If the npx process exits non-zero.
     """
-    click.secho(f"  \u25b8 {shlex.join(args)}", fg="cyan", dim=True)
+    full_args = ["npx", "-y", SKILLS_NPX_PACKAGE, *args]
+    click.secho(f"  \u25b8 {shlex.join(full_args)}", fg="cyan", dim=True)
 
     summary_lines = []
     proc = popen_resolved(
-        args,
+        full_args,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -266,7 +269,7 @@ def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source)
             source = str(source_path.resolve())
         else:
             source = skills_source
-    args = ["npx", "-y", SKILLS_NPX_PACKAGE, "add", source, "-y", "--all"]
+    args = ["add", source, "-y", "--all"]
     if not workspace:
         args.append("-g")
 
@@ -295,7 +298,8 @@ def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source)
             )
         click.echo()
         click.echo("  Would install skills:")
-        click.secho(f"  \u25b8 {shlex.join(args)}", fg="cyan", dim=True)
+        full_args = ["npx", "-y", SKILLS_NPX_PACKAGE, *args]
+        click.secho(f"  \u25b8 {shlex.join(full_args)}", fg="cyan", dim=True)
         click.echo(f"  Scope: {scope}")
         click.echo()
 
