@@ -23,6 +23,7 @@ dependencies = [
   "backoff>=2.2.1",
   "requests>=2.31.0",
   "a2a-sdk~=0.3.22",
+  "tomlkit>=0.13.0,<1",
 ]
 
 [project.urls]
