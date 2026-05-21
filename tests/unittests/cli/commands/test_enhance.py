@@ -1333,7 +1333,7 @@ class TestBuildEnhanceCreateArgs:
 class TestSmartMerge:
     """Test the smart-merge functionality in enhance command."""
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_auto_updates_unchanged_files(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1391,7 +1391,7 @@ class TestSmartMerge:
 
             assert result.exit_code == 0, f"Failed with output:\n{result.output}"
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_preserves_user_modified_files(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1452,7 +1452,7 @@ class TestSmartMerge:
                 encoding="utf-8"
             )
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_detects_conflicts(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1519,7 +1519,7 @@ class TestSmartMerge:
                 encoding="utf-8"
             )
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_adds_new_files(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1578,7 +1578,7 @@ class TestSmartMerge:
             # Verify new file was added
             assert pathlib.Path("Dockerfile").exists()
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_dry_run(self, mock_create, tmp_path: pathlib.Path) -> None:
         """Test that --dry-run shows changes without applying."""
 
@@ -1634,7 +1634,7 @@ class TestSmartMerge:
             # Verify files were NOT modified
             assert not pathlib.Path("Dockerfile").exists()
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_never_modifies_agent_code(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1707,7 +1707,7 @@ class TestSmartMerge:
                 encoding="utf-8"
             )
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_preserves_config_files(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1778,7 +1778,7 @@ class TestSmartMerge:
                 encoding="utf-8"
             )
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_preserves_user_dependencies(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1881,7 +1881,7 @@ class TestSmartMergePrototypeToDeployment:
     agent_runtime produced zero changes or incorrectly removed all files.
     """
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_prototype_to_agent_runtime_adds_deployment_files(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -1961,7 +1961,7 @@ class TestSmartMergePrototypeToDeployment:
             # Should not list any files for removal
             assert "Files to remove" not in output
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_prototype_to_agent_runtime_strips_session_type(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -2062,7 +2062,7 @@ class TestSmartMergePrototypeToDeployment:
             ("cloud_run", "cloud_sql"),
         ],
     )
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_enhance_manifest_metadata_after_adding_cicd(
         self,
         mock_create: MagicMock,
@@ -2363,7 +2363,7 @@ class TestSmartMergeFallback:
     @patch(
         "google.agents.cli.scaffold.commands.enhance.check_and_execute_with_saved_config"
     )
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_failure_falls_back(
         self, mock_run_create, mock_saved_config, tmp_path: pathlib.Path
     ) -> None:
@@ -2412,7 +2412,7 @@ class TestSmartMergeFallback:
                 # Should fall through to create command
                 mock_create_cmd.assert_called_once()
 
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_no_file_changes_needed(
         self, mock_create, tmp_path: pathlib.Path
     ) -> None:
@@ -2469,7 +2469,7 @@ class TestSmartMergeFallback:
     @patch(
         "google.agents.cli.scaffold.commands.enhance.check_and_execute_with_saved_config"
     )
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_same_params_runs_smart_merge(
         self, mock_run_create, mock_saved_config, tmp_path: pathlib.Path
     ) -> None:
@@ -2858,7 +2858,7 @@ class TestSmartMergeBackup:
     """Test that smart-merge creates backups before applying changes."""
 
     @patch("google.agents.cli.scaffold.commands.enhance.create_project_backup")
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_creates_backup(
         self, mock_create, mock_backup, tmp_path: pathlib.Path
     ) -> None:
@@ -2915,7 +2915,7 @@ class TestSmartMergeBackup:
             mock_backup.assert_called_once()
 
     @patch("google.agents.cli.scaffold.commands.enhance.create_project_backup")
-    @patch("google.agents.cli.scaffold.commands.enhance.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     def test_smart_merge_skips_backup_on_dry_run(
         self, mock_create, mock_backup, tmp_path: pathlib.Path
     ) -> None:

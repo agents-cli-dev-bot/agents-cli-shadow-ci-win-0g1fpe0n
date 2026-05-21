@@ -87,7 +87,7 @@ class TestUpgradeDryRun:
     """Test dry-run mode."""
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_dry_run_no_changes_applied(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -131,7 +131,7 @@ class TestUpgradeE2E:
     """End-to-end tests for upgrade command."""
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_upgrade_in_subdirectory_finds_project_root(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -153,7 +153,7 @@ class TestUpgradeE2E:
         assert "Upgrade complete" in output or "No changes needed" in output
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_auto_update_unchanged_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -191,7 +191,7 @@ class TestUpgradeE2E:
         assert "New README with updates" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_preserve_user_modified_files_when_acli_unchanged(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -226,7 +226,7 @@ class TestUpgradeE2E:
         assert "Preserving" in output or "preserve" in output.lower()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_detects_conflict_when_both_changed(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -264,7 +264,7 @@ class TestUpgradeE2E:
         assert "User modified" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_skips_agent_code(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -336,7 +336,7 @@ class TestGoProjectUpgrade:
         assert "already at version 0.31.0" in output
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_dry_run(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -377,7 +377,7 @@ class TestGoProjectUpgrade:
         assert readme.read_text() == original_readme
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_auto_update_unchanged_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -415,7 +415,7 @@ class TestGoProjectUpgrade:
         assert "New README with updates" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_preserve_user_modified_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -450,7 +450,7 @@ class TestGoProjectUpgrade:
         assert "Preserving" in output or "preserve" in output.lower()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_detects_conflict(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -488,7 +488,7 @@ class TestGoProjectUpgrade:
         assert "User modified Go README" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_skips_agent_code(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -528,7 +528,7 @@ class TestGoProjectUpgrade:
         assert "// My custom Go agent code" in agent_file.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_go_project_updates_version_in_acli_config(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -602,7 +602,7 @@ class TestJavaProjectUpgrade:
         assert "already at version 0.31.0" in output
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_java_project_dry_run(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -643,7 +643,7 @@ class TestJavaProjectUpgrade:
         assert readme.read_text() == original_readme
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_java_project_auto_update_unchanged_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -681,7 +681,7 @@ class TestJavaProjectUpgrade:
         assert "New README with updates" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_java_project_preserve_user_modified_files(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -716,7 +716,7 @@ class TestJavaProjectUpgrade:
         assert "Preserving" in output or "preserve" in output.lower()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_java_project_detects_conflict(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -754,7 +754,7 @@ class TestJavaProjectUpgrade:
         assert "User modified Java README" in readme.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_java_project_skips_agent_code(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -796,7 +796,7 @@ class TestJavaProjectUpgrade:
         assert "My custom Java agent code" in agent_file.read_text()
 
     @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
-    @patch("google.agents.cli.scaffold.commands.upgrade.run_create_command")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
     @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
     def test_java_project_updates_version_in_pom_xml(
         self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
@@ -853,7 +853,7 @@ class TestUpgradeLegacyPythonConfigMigration:
                 return_value="0.31.0",
             ),
             patch(
-                "google.agents.cli.scaffold.commands.upgrade.run_create_command"
+                "google.agents.cli.scaffold.utils.merge.run_create_command"
             ) as mock_create,
         ):
 
