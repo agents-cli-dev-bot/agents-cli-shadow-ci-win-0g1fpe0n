@@ -11,8 +11,10 @@
 
 import argparse
 import datetime
+import getpass
 import json
 import logging
+import os
 import re
 import shlex
 import shutil
@@ -23,7 +25,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+logging.basicConfig(level=logging.INFO, format="%(message)s")
 
 
 # ── ANSI Styling ──
@@ -55,7 +57,7 @@ def log_warn(msg: str):
 
 
 def log_error(msg: str):
-    logging.error(f"{Colors.BOLD}{Colors.RED}{msg}{Colors.RESET}")
+    logging.error(f"{Colors.BOLD}{Colors.RED}ERROR: {msg}{Colors.RESET}")
 
 
 # ── Shell helpers ──
@@ -188,12 +190,14 @@ def verify_tools(need_twine: bool = False):
             "twine",
         )
         run_cmd("uv", "run", "twine", "--version")
+    log_success("Local tools verification passed.")
 
 
 def verify_auth(need_gcloud: bool = False):
-    log_step(">>> Verifying auth statuses...")
+    log_step(">>> Verifying github auth statuses...")
     run_cmd("gh", "auth", "status")
     run_cmd("ggh", "auth", "status")
+    log_success("GitHub auth status checks passed.")
     if need_gcloud:
         log_info("Checking gcloud authentication...")
         res = subprocess.run(
@@ -205,6 +209,57 @@ def verify_auth(need_gcloud: bool = False):
                 "gcloud auth failed. Run: `gcloud auth application-default login` and try again."
             )
             sys.exit(res.returncode)
+        log_success("GCP auth status checks passed.")
+
+
+def verify_access(version: str):
+    log_step(">>> Verifying write access permissions...")
+    user = os.environ.get("USER") or getpass.getuser()
+    acl_tool = "/google/bin/releases/ganpati-acls/tools/aclcheck"
+    acl_name = "mdb/github-acl-repo-writers-google-repo-agents-cli"
+
+    log_info(f"Checking agents-cli-releasers ACL membership for {user}...")
+    if not Path(acl_tool).exists():
+        log_warn(f"ACL check tool not found at {acl_tool}. Skipping internal ACL check.")
+    else:
+        res = subprocess.run([acl_tool, acl_name, user], capture_output=True, text=True)
+        if res.returncode != 0:
+            ver_str = version if version else "<release version>"
+            log_error(
+                "You do not have permissions in the agents-cli-releasers ACL group."
+            )
+            log_info("Please run the following command to request access:")
+            log_info(f"  tools/release/aod.sh {ver_str}")
+            log_info(
+                "Get it approved, and then wait about five minutes for permissions to propagate."
+            )
+            sys.exit(1)
+        else:
+            log_success("Internal release ACL check passed.")
+
+    log_info("Checking external GitHub repo write permissions...")
+    try:
+        gh_res = subprocess.run(
+            [
+                "gh",
+                "api",
+                "repos/google/agents-cli",
+                "--template",
+                "{{.permissions.push}}",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        if gh_res.stdout.strip() != "true":
+            log_error(
+                "You do not have write (push) permissions on the external github repo google/agents-cli."
+            )
+            sys.exit(1)
+        log_success("External GitHub write permissions check passed.")
+    except Exception as e:
+        log_error(f"Failed to check GitHub permissions: {e}")
+        sys.exit(1)
 
 
 # ── Workspace setup ──
@@ -460,6 +515,7 @@ def main():
 
     verify_tools(need_twine=args.publish_all)
     verify_auth(need_gcloud=args.publish_all)
+    verify_access(version=args.version)
     workspace, internal_dir, external_dir = setup_workspace()
 
     if args.publish_all:
