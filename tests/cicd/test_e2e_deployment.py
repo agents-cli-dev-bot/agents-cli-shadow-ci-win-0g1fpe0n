@@ -304,7 +304,6 @@ class TestE2EDeployment:
         run_command(
             [
                 "gcloud",
-                "beta",
                 "builds",
                 "log",
                 build_id,

@@ -315,7 +315,7 @@ def cmd_deploy(
         )
         service_name = cfg.project_name or "agent"
 
-        args = ["gcloud", "beta", "run", "deploy", service_name]
+        args = ["gcloud", "run", "deploy", service_name]
         if project:
             args.extend(["--project", project])
         if region:
