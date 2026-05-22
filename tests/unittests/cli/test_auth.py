@@ -48,13 +48,7 @@ class TestIsAuthenticated:
                 assert "GOOGLE_API_KEY" in display
 
     def test_no_credentials(self):
-        env = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")
-        }
-
-        with patch.dict(os.environ, env, clear=True):
+        with patch.dict(os.environ, {}, clear=True):
             with patch("subprocess.run") as mock_run:
                 mock_run.side_effect = subprocess.CalledProcessError(
                     1, ["gcloud", "auth", "application-default", "print-access-token"]
@@ -76,12 +70,7 @@ class TestIsAuthenticated:
             assert "GEMINI_API_KEY" in display
 
     def test_adc_check_with_google_auth(self):
-        env = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")
-        }
-        with patch.dict(os.environ, env, clear=True):
+        with patch.dict(os.environ, {}, clear=True):
             mock_creds = MagicMock()
 
             def mock_run(args, **kwargs):
@@ -104,6 +93,33 @@ class TestIsAuthenticated:
                     authed, display = is_authenticated()
                     assert authed is True
                     assert "user@example.com" in display
+
+    @patch("google.auth.default")
+    @patch("google.agents.cli.auth.run_resolved")
+    def test_adc_check_gcloud_missing_fallback_success(
+        self, mock_run_resolved, mock_auth_default
+    ):
+        with patch.dict(os.environ, {}, clear=True):
+            mock_creds = MagicMock()
+            mock_run_resolved.side_effect = ToolNotFoundError("gcloud not found")
+            mock_auth_default.return_value = (mock_creds, "my-project")
+
+            authed, _ = is_authenticated()
+            assert authed is True
+
+    @patch("google.auth.default")
+    @patch("google.agents.cli.auth.run_resolved")
+    def test_adc_check_gcloud_missing_fallback_failure(
+        self, mock_run_resolved, mock_auth_default
+    ):
+        with patch.dict(os.environ, {}, clear=True):
+            mock_creds = MagicMock()
+            mock_creds.refresh.side_effect = Exception("Refresh failed")
+            mock_run_resolved.side_effect = ToolNotFoundError("gcloud not found")
+            mock_auth_default.return_value = (mock_creds, "my-project")
+
+            authed, _ = is_authenticated()
+            assert authed is False
 
 
 class TestRunAuthStep:
