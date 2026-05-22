@@ -21,6 +21,7 @@ from unittest.mock import MagicMock, patch
 import click
 import pytest
 from click.testing import CliRunner
+from vertexai._genai.types import AgentEngineOperation
 
 from google.agents.cli._project import ProjectConfig
 from google.agents.cli.deploy._operation import (
@@ -466,9 +467,18 @@ class TestIntrospectAgentViaSubprocess:
         ):
             mock_client = MagicMock()
             mock_client.agent_engines.list.return_value = []
-            mock_operation = MagicMock()
-            mock_operation.name = "projects/123/locations/us-east1/operations/789"
-            mock_client.agent_engines._create.return_value = mock_operation
+            operation = AgentEngineOperation(
+                name="projects/123/locations/us-east1/reasoningEngines/456/operations/789",
+                done=True,
+                error=None,
+            )
+            mock_client.agent_engines._create.return_value = operation
+            mock_client.agent_engines._get_agent_operation.return_value = operation
+            mock_agent = MagicMock()
+            mock_agent.api_resource.name = (
+                "projects/123/locations/us-east1/reasoningEngines/456"
+            )
+            mock_client.agent_engines.get.return_value = mock_agent
             with patch(
                 "google.agents.cli.deploy.agent_runtime.vertexai.Client",
                 return_value=mock_client,
@@ -484,6 +494,73 @@ class TestIntrospectAgentViaSubprocess:
                 mock_introspect.assert_called_once_with(
                     "app.agent_runtime_app", "agent_runtime"
                 )
+
+
+class TestDeployAgentRuntime:
+    """Tests for deploy_agent_runtime logic."""
+
+    def test_deploy_agent_runtime_early_exit_on_global(self):
+        """Verifies early exit with click.ClickException when location is global."""
+        from google.agents.cli.deploy.agent_runtime import deploy_agent_runtime
+
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with pytest.raises(
+            click.ClickException, match="Region 'global' is not supported"
+        ):
+            deploy_agent_runtime(cfg=cfg, project="test-project", location="global")
+
+    def test_deploy_agent_runtime_operation_failure(self):
+        """Verifies exception is raised when the deployment operation fails."""
+        import google.agents.cli.deploy.agent_runtime as _ae_module
+
+        with (
+            patch("google.agents.cli.deploy.agent_runtime._generate_requirements_file"),
+            patch("google.agents.cli.deploy.agent_runtime.vertexai"),
+            patch(
+                "google.agents.cli.deploy.agent_runtime._introspect_agent_via_subprocess",
+                return_value=[],
+            ),
+            patch.object(_ae_module, "write_deployment_metadata"),
+            patch.object(_ae_module, "write_operation"),
+            patch.object(_ae_module, "clear_operation"),
+            patch(
+                "google.agents.cli.deploy.agent_runtime._agent_engines_utils._await_operation"
+            ),
+        ):
+            mock_client = MagicMock()
+            mock_client.agent_engines.list.return_value = []
+            operation = AgentEngineOperation(
+                name="projects/123/locations/us-east1/reasoningEngines/456/operations/789",
+                done=True,
+                error={"code": 13, "message": "failed internally"},
+            )
+            mock_client.agent_engines._create.return_value = operation
+            mock_client.agent_engines._get_agent_operation.return_value = operation
+
+            with patch(
+                "google.agents.cli.deploy.agent_runtime.vertexai.Client",
+                return_value=mock_client,
+            ):
+                from google.agents.cli.deploy.agent_runtime import deploy_agent_runtime
+
+                cfg = ProjectConfig(
+                    deployment_target="agent_runtime",
+                    agent_directory="app",
+                    project_name="test-agent",
+                )
+                with pytest.raises(
+                    click.ClickException, match=r"Deployment failed:.*failed internally"
+                ):
+                    deploy_agent_runtime(
+                        cfg=cfg, project="test-project", location="us-east1"
+                    )
+
+                # Assert get() was never called since deployment failed
+                mock_client.agent_engines.get.assert_not_called()
 
 
 class TestOperationFile:
@@ -1479,9 +1556,18 @@ class TestDeployPscInterfaceConfig:
         ):
             mock_client = MagicMock()
             mock_client.agent_engines.list.return_value = []
-            mock_operation = MagicMock()
-            mock_operation.name = "projects/123/locations/us-east1/operations/789"
-            mock_client.agent_engines._create.return_value = mock_operation
+            operation = AgentEngineOperation(
+                name="projects/123/locations/us-east1/reasoningEngines/456/operations/789",
+                done=True,
+                error=None,
+            )
+            mock_client.agent_engines._create.return_value = operation
+            mock_client.agent_engines._get_agent_operation.return_value = operation
+            mock_agent = MagicMock()
+            mock_agent.api_resource.name = (
+                "projects/123/locations/us-east1/reasoningEngines/456"
+            )
+            mock_client.agent_engines.get.return_value = mock_agent
             with patch(
                 "google.agents.cli.deploy.agent_runtime.vertexai.Client",
                 return_value=mock_client,
