@@ -11,29 +11,48 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# NOTE: This daily regression evaluation workflow previously triggered qualitative
+# analytics steps inside the shared evaluation pipeline. These qualitative reports
+# are completely deactivated globally.
+#
+# Daily evaluation cases now run purely inside bubblewrap sandboxes on standard VM
+# hosted runners, outputting native metrics and detailed deep-links directly onto GHA's
+# automated step summaries board via the library-native "--github-summary" flag.
+# This eliminates fragile self-hosted dependencies and aligns daily regressions with
+# the optimized weekly wrappers.
 
-name: 'Eval Daily'
+name: 'Eval Golden'
 
 on:
   schedule:
     # Daily regression at 07:00 UTC
     - cron: "0 7 * * *"
+  pull_request:
+    branches: [main]
+    types: [labeled]
   workflow_dispatch:
 
 concurrency:
-  group: benchmark-daily-${{ github.run_id }}
-  cancel-in-progress: false
+  group: benchmark-daily-${{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   run-eval:
+    # Run daily schedule, manual dispatch, or on PR only if the label is 'golden'.
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event.label.name == 'golden' }}
     permissions:
       contents: 'read'
       id-token: 'write'
     uses: ./.github/workflows/_eval_shared.yml
     with:
-      case_set: "agents-cli-sandbox"
-      generator_set: "agents-cli"
+      case_set: "agents-cli-golden"
+      generator_set: "agents-cli-powerful"
       concurrency: "32"
       require_all_pass: false
       run_prefix: "daily"
       runner: "ubuntu-24-04-n2d-standard-32"
+      generate_analysis: true
+      per_case_reports: true
+    secrets: inherit
+

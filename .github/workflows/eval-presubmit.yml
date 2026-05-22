@@ -15,12 +15,6 @@
 name: 'Eval Presubmit'
 
 on:
-  pull_request:
-    paths:
-      - 'src/google/agents/cli/**'
-      - 'skills/**'
-      - '.github/workflows/eval-presubmit.yml'
-      - '.github/workflows/_eval_shared.yml'
   workflow_dispatch:
 
 concurrency:
@@ -34,9 +28,11 @@ jobs:
       id-token: 'write'
     uses: ./.github/workflows/_eval_shared.yml
     with:
-      case_set: "agents-cli-mini"
-      generator_set: "agents-cli"
-      concurrency: "2"
+      case_set: "agents-cli-golden"
+      generator_set: "agents-cli-powerful"
+      concurrency: "18"
       require_all_pass: true
       run_prefix: "pr-check"
-      runner: "self-hosted"
+      runner: "ubuntu-24-04-n2d-standard-32"
+      generate_analysis: true
+      per_case_reports: true

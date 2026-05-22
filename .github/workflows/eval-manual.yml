@@ -38,6 +38,7 @@ on:
           - agents-cli-explicit-mini
           - agents-cli-explicit
           - agents-cli-commands
+          - agents-cli-golden
           - agents-cli-sandbox
           - agents-cli-full
           - full

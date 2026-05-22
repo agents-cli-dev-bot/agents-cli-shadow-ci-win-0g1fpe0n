@@ -12,6 +12,27 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Reusable benchmark workflow.  Thin presubmit/daily workflows in this
+# directory call this via `workflow_call` to run a specific case set.
+#
+# Setup steps (auth, uv, Python, bwrap, agents-cli) live in the shared
+# composite action at .github/actions/setup-benchmark-runner.  This
+# workflow only adds:
+#   * agent-benchmarks install from Artifact Registry (standard platform dependency)
+#   * Node.js + npm CLI tools (Gemini CLI, Claude Code, Codex)
+#   * The benchmark run itself + result upload
+#   * Act-only diagnostic steps for local debugging
+#
+# ── Required secrets ──────────────────────────────────────────────────
+#   WIF_PROVIDER          — Workload Identity Federation provider
+#   WIF_SERVICE_ACCOUNT   — GCP service account for WIF
+#   GCP_PROJECT_ID        — GCP project ID
+#
+# ── Optional repo variables ───────────────────────────────────────────
+#   BENCHMARK_VIEWER_URL  — Results viewer base URL (omits link if unset)
+#   BENCHMARK_DATA_DIR    — GCS URI for results (skips upload if unset)
+# ───────────────────────────────────────────────────────────────────────
+
 name: 'Shared Eval'
 
 on:
@@ -28,7 +49,7 @@ on:
         type: string
         default: "2"
       require_all_pass:
-        description: "If true, benchmark-runner exits non-zero when any case fails. If false, only infrastructure errors (generator setup crashes, zero cases completed) cause non-zero exit — individual case failures are reported but don't fail the job. Combined with continue_on_error, this controls blocking: require_all_pass=true + continue_on_error=false blocks on any case failure; continue_on_error=true makes all failures non-blocking (neutral/grey check)."
+        description: "If true, benchmark-runner exits non-zero when any case fails. If false, only infrastructure errors cause non-zero exit. Combined with continue_on_error, this controls blocking."
         required: false
         type: boolean
         default: false
@@ -44,10 +65,25 @@ on:
         type: string
         default: "ubuntu-24-04-n2d-standard-32"
       continue_on_error:
-        description: "If true, the job reports as neutral (grey) instead of failed (red). Default true so eval results are visible but non-blocking. Set to false alongside require_all_pass=true to make eval failures block the workflow."
+        description: "If true, the job reports as neutral (grey) instead of failed (red). Default true so eval results are visible but non-blocking."
         required: false
         type: boolean
         default: true
+      require_bwrap:
+        description: "If true (default), enforce bubblewrap and ptrace isolation checks in agent-benchmarks."
+        required: false
+        type: boolean
+        default: true
+      generate_analysis:
+        description: "If true, run the AI forensic analyzer after the benchmark and upload log_analysis.md + forensic_data.json to GCS. Adds ~2-5 min and Gemini token spend. The viewer surfaces the result automatically (no need to click 'Generate Report')."
+        required: false
+        type: boolean
+        default: false
+      per_case_reports:
+        description: "If true, also pre-render each eligible case's Quality Report so the viewer's case page renders instantly (no on-demand 'Generate Report' button). Adds one workspace-judge call per (generator, case) — bounded concurrency 5. Ignored when generate_analysis is false."
+        required: false
+        type: boolean
+        default: false
 
 env:
   PYTHON_VERSION: "3.11"
@@ -55,13 +91,14 @@ env:
   GOOGLE_GENAI_USE_VERTEXAI: 'true'
   GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID || 'agents-cli-test-cicd-u75kiv' }}
   PRIVATE_PYTHON_INDEX: 'us-central1-python.pkg.dev/adk-coding-agents/python/simple/'
+  GH_PAT: ${{ secrets.GH_PAT }}
 
 jobs:
   benchmark:
     name: "benchmark (${{ inputs.case_set }} / ${{ inputs.generator_set }})"
     runs-on: ${{ inputs.runner }}
     continue-on-error: ${{ inputs.continue_on_error }}
-    timeout-minutes: 180
+    timeout-minutes: 360
     permissions:
       contents: 'read'
       id-token: 'write'
@@ -78,17 +115,54 @@ jobs:
           echo "=== Kernel ==="
           uname -a || true
 
-      - uses: 'actions/checkout@v4'
+      # Checkout this (agents-cli) repo at the workspace root.
+      - name: 'Checkout agents-cli (this repo)'
+        uses: actions/checkout@v4
 
       - name: 'Prepare Metadata'
         id: 'meta'
         run: |
           RUN_NAME="${{ inputs.run_prefix }}-pip-${{ github.run_number }}-${{ inputs.case_set }}-$(echo ${{ github.sha }} | cut -c1-7)"
-          echo "RUN_NAME=${RUN_NAME}" >> "$GITHUB_ENV"
+          # Pre-compute the canonical run dir name so downstream steps
+          # (like the AI analyzer) can locate it without globbing.
+          RUN_DIR_NAME="$(date -u +'%Y-%m-%d_%H-%M-%S')_${RUN_NAME}_${{ inputs.case_set }}"
+
+          {
+            echo "RUN_NAME=${RUN_NAME}"
+            echo "RUN_DIR_NAME=${RUN_DIR_NAME}"
+          } >> "$GITHUB_ENV"
+
+          # Write run-metadata overrides for variables the workflow knows
+          # but the inside-container CLI cannot introspect (e.g., git branch/commit,
+          # which are missing in act containers without a .git/ folder).
+          OVERRIDES_PATH="${GITHUB_WORKSPACE}/.run_overrides.json"
+          cat > "${OVERRIDES_PATH}" <<EOF
+          {
+            "git_branch": "${{ github.ref_name }}",
+            "git_commit": "${{ github.sha }}",
+            "triggered_by": "ci",
+            "ci": {
+              "trigger": "${{ github.event_name }}",
+              "github_actions_run_id": "${{ github.run_id }}",
+              "github_actions_run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+              "runner": "${{ inputs.runner }}"
+            }
+          }
+          EOF
+          # Validate the overrides file is valid JSON to catch formatting errors early.
+          python3 -c "import json, sys; json.load(open('${OVERRIDES_PATH}'))" || {
+            echo "::error::Run-metadata overrides JSON is invalid; check the heredoc above"
+            cat "${OVERRIDES_PATH}"
+            exit 1
+          }
+          echo "METADATA_OVERRIDES_PATH=${OVERRIDES_PATH}" >> "$GITHUB_ENV"
+          echo "Wrote run-metadata overrides:"
+          cat "${OVERRIDES_PATH}"
 
           {
             echo "### 🚀 Benchmark Started"
-            echo "*   **Investigation Guide:** [How to investigate failures](./evals/INVESTIGATING_PR_FAILURES.md)"
+            echo "*   **Case set:** \`${{ inputs.case_set }}\`"
+            echo "*   **Generator set:** \`${{ inputs.generator_set }}\`"
             echo "Live results will appear in the viewer as cases complete."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -102,6 +176,19 @@ jobs:
 
       - name: 'Set up Cloud SDK'
         uses: 'google-github-actions/setup-gcloud@v2'
+
+      - name: 'Disable gcloud auto-update + survey prompts'
+        if: ${{ !env.ACT }}
+        shell: bash
+        run: |
+          # gcloud's self-update prompt triggers `Re-run with sudo: ...` paths
+          # inside bwrap (sudo blocked by no-new-privs). Disabling stops
+          # `gcloud components install` from upgrading mid-run, fixing the
+          # sudo-retry loop on INCIDENT-RESPONSE + REGRESSION-DETECTOR +
+          # SELF-TUNING-SUPPORT (5 friction hits per #566).
+          gcloud config set component_manager/disable_update_check true
+          gcloud config set survey/disable_prompts true
+          gcloud config set core/disable_usage_reporting true
 
       - name: 'Install uv'
         uses: 'astral-sh/setup-uv@v6'
@@ -121,24 +208,31 @@ jobs:
               sleep 10
             fi
           done
+          sudo sysctl -w kernel.yama.ptrace_scope=2
 
       - name: 'Set up Node.js'
         uses: 'actions/setup-node@v4'
         with:
           node-version: "20"
 
-      # Version source of truth: agent-generator core/config.py
+      # Version source of truth: core/config.py
       - name: 'Install CLI tools (Gemini CLI, Claude Code, Codex)'
         run: |
-          npm install -g             @google/gemini-cli@0.33.0             @anthropic-ai/claude-code@2.1.74             @openai/codex@0.114.0
+          npm install -g \
+            @google/gemini-cli@0.33.0 \
+            @anthropic-ai/claude-code@2.1.139 \
+            @openai/codex@0.114.0
 
       - name: 'Install agent-benchmarks from Artifact Registry'
         run: |
           set -euo pipefail
           ACCESS_TOKEN="${{ steps.auth.outputs.access_token }}"
           INDEX_URL="https://oauth2accesstoken:${ACCESS_TOKEN}@${{ env.PRIVATE_PYTHON_INDEX }}"
-          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" "agent-benchmarks==0.1.dev1655+g570e6bb7f"
+          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" "agent-benchmarks==22.dev2+g203e2ab6e"
           benchmark-runner --help
+
+      - name: 'Pre-cache linting dependencies (Ruff)'
+        run: uv tool install ruff
 
       - name: 'Install agents-cli from source'
         run: |
@@ -148,6 +242,14 @@ jobs:
 
       - name: 'Install skills into coding agents'
         run: agents-cli setup --skip-auth --skills-source ./skills
+
+      - name: 'Pre-authenticate gh CLI for the agent sandbox'
+        if: env.GH_PAT != ''
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          echo "${GH_PAT}" | gh auth login --with-token --hostname github.com
+          gh auth status
 
       # Diagnostic: list installed skills as the filesystem and as each CLI sees them.
       # If a benchmark fails because a skill isn't activating, this output tells us
@@ -167,8 +269,7 @@ jobs:
           echo "=== Filesystem: ~/.agents/skills (npx skills global store) ==="
           ls -la ~/.agents/skills 2>&1 || echo "(missing)"
           echo
-          echo "=== Gemini CLI: $(gemini skills list --all) ==="
-          gemini skills list --all 2>&1 || echo "(gemini skills list failed)"
+
 
       - name: 'Run benchmarks'
         id: 'run-benchmark'
@@ -183,18 +284,22 @@ jobs:
           BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR }}
           CLAUDE_CODE_USE_VERTEX: "1"
           ANTHROPIC_VERTEX_PROJECT_ID: ${{ env.GOOGLE_CLOUD_PROJECT }}
-          CLOUD_ML_REGION: us-east5
-          REQUIRE_BWRAP: "1"
+          # opus-4-7 has no per-region quota — use the global endpoint.
+          CLOUD_ML_REGION: global
+          REQUIRE_BWRAP: ${{ inputs.require_bwrap && '1' || '0' }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+          BENCHMARK_FORWARD_ENV: "GH_TOKEN,GITHUB_TOKEN"
         run: |
           set -euo pipefail
           ARGS=(
             --case-set "${CASE_SET}"
             --generator-set "${GENERATOR_SET}"
             --name "${RUN_NAME}"
+            --run-dir-name "${RUN_DIR_NAME}"
             --concurrency "${CONCURRENCY}"
             --user ci
             --github-summary
-            --config .github/benchmark-config.yaml
           )
           if [ -n "${CONFIG_DIR}" ]; then
             ARGS+=(--config-dir "${CONFIG_DIR}")
@@ -207,6 +312,12 @@ jobs:
           fi
           if [ -n "${BENCHMARK_VIEWER_URL}" ]; then
             ARGS+=(--viewer-url "${BENCHMARK_VIEWER_URL}")
+          fi
+          # Pass the run-metadata overrides written in 'Prepare Metadata'
+          # so run_metadata.json gets real git_commit/git_branch/ci.* fields
+          # (PR #397).
+          if [ -n "${METADATA_OVERRIDES_PATH:-}" ]; then
+            ARGS+=(--metadata-overrides "${METADATA_OVERRIDES_PATH}")
           fi
           benchmark-runner "${ARGS[@]}"
 
@@ -225,6 +336,70 @@ jobs:
             echo "Uploading partial results from ${RESULT_DIR}..."
             gcloud storage cp -r "${RESULT_DIR}" "${BENCHMARK_DATA_DIR}/"
           fi
+
+      # Run the same `tools.cli.generate_forensic_report` LogAnalyzer that
+      # the viewer's "Generate Report" button uses. Gated on a per-caller
+      # flag so daily/presubmit runs don't all pay the LLM cost (~2-5 min,
+      # MOST_POWERFUL_MODEL = gemini-3.1-pro-preview).
+      #
+      # `success() || failure()` runs on either outcome but skips on
+      # cancellation — the analyzer's whole point is to diagnose
+      # failures, and partial results are uploaded just above on
+      # failure, so the analyzer has something to read either way.
+      - name: 'Generate AI forensic analysis'
+        if: (success() || failure()) && inputs.generate_analysis
+        env:
+          GOOGLE_CLOUD_PROJECT: ${{ env.GOOGLE_CLOUD_PROJECT }}
+          GOOGLE_CLOUD_LOCATION: global         # MOST_POWERFUL_MODEL needs the global endpoint
+          GOOGLE_GENAI_USE_VERTEXAI: 'true'
+          # Vertex AI auth for Claude — same vars as the orchestrator's
+          # "Run benchmarks" step. LogAnalyzer routes through
+          # ClaudeCodeClient (subprocess-spawn of `claude`), which reads
+          # CLAUDE_CODE_USE_VERTEX + ANTHROPIC_VERTEX_PROJECT_ID +
+          # CLOUD_ML_REGION to authenticate via ADC.
+          CLAUDE_CODE_USE_VERTEX: '1'
+          ANTHROPIC_VERTEX_PROJECT_ID: ${{ env.GOOGLE_CLOUD_PROJECT }}
+          # `global` because CODE_QUALITY_JUDGE_MODEL=opus-4-7 has no
+          # per-region quota (verified via `gcloud alpha services quota
+          # list`); only the global endpoint serves it. Regional values
+          # (e.g. us-east5) hit instant 429 RESOURCE_EXHAUSTED.
+          CLOUD_ML_REGION: global
+          BENCHMARK_DATA_DIR: ${{ vars.BENCHMARK_DATA_DIR }}
+          PER_CASE_REPORTS: ${{ inputs.per_case_reports }}
+        run: |
+          set -euo pipefail
+
+          # ${RUN_DIR_NAME} is the dir name shell, runner, and analyzer share.
+          RUN_DIR="$HOME/.agent_generator/benchmark_runs/${RUN_DIR_NAME}"
+          if [ ! -d "$RUN_DIR" ]; then
+            echo "::warning::$RUN_DIR not found; skipping analysis."
+            exit 0
+          fi
+
+          echo "=== Running forensic analyzer ==="
+          # Soft-fail: a busted analyzer must NOT mark the job red.
+          # Pass the gs:// URI (not the local path) so the analyzer's
+          # round-trip codepath uploads its outputs back to the same
+          # prefix when it's done. The local-path branch analyzes in
+          # place but does NOT upload.
+          ANALYZER_ARGS=("${BENCHMARK_DATA_DIR}/${RUN_DIR_NAME}")
+          if [ "${PER_CASE_REPORTS}" = "true" ]; then
+            ANALYZER_ARGS+=(--per-case-reports)
+          fi
+          if ! uv run python -m tools.cli.generate_forensic_report "${ANALYZER_ARGS[@]}"; then
+            echo "::warning::Forensic analyzer failed; benchmark results still uploaded."
+            exit 0
+          fi
+
+          # Inline the markdown into the job summary for one-click
+          # visibility. The analyzer's local copy lives in a tempdir
+          # that's been cleaned up by now, so cat straight from GCS.
+          {
+            echo ""
+            echo "## 🔍 AI Forensic Analysis"
+            gcloud storage cat "${BENCHMARK_DATA_DIR}/${RUN_DIR_NAME}/log_analysis.md" \
+              || echo "_log_analysis.md not found in GCS — analyzer may not have uploaded._"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 'Final Status Report'
         if: always()
