@@ -713,15 +713,16 @@ def _list_agent_runtime_deployments(project: str | None, location: str) -> None:
     """List Agent Runtime deployments via the Vertex AI SDK."""
     import warnings
 
-    import google.auth
     import vertexai
+
+    from google.agents.cli.auth import get_adc_credentials
 
     warnings.filterwarnings(
         "ignore", category=FutureWarning, module="google.cloud.aiplatform"
     )
 
     if not project:
-        _, project = google.auth.default()
+        _, project = get_adc_credentials()
     if not project:
         raise click.ClickException(
             "Could not determine GCP project. Pass --project or set a default project."

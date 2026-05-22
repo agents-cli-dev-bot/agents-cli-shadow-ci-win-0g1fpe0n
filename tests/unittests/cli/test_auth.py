@@ -20,8 +20,10 @@ from unittest.mock import MagicMock, patch
 
 from click.testing import CliRunner
 
+import google.agents.cli.auth
 from google.agents.cli._tools import ToolNotFoundError
 from google.agents.cli.auth import (
+    get_adc_credentials,
     is_authenticated,
 )
 from google.agents.cli.main import main
@@ -264,3 +266,32 @@ class TestCommandRegistration:
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--help"])
         assert "--skip-auth" in result.output
+
+
+class TestGetAdcCredentials:
+    """Tests for get_adc_credentials()."""
+
+    def setup_method(self):
+        google.agents.cli.auth._adc_credentials = None
+
+    def teardown_method(self):
+        google.agents.cli.auth._adc_credentials = None
+
+    @patch("google.auth.default")
+    def test_caches_credentials_lazy_singleton(self, mock_default):
+        mock_default.return_value = ("mock-creds", "mock-project")
+
+        # First call
+        creds1, project1 = get_adc_credentials()
+        assert creds1 == "mock-creds"
+        assert project1 == "mock-project"
+        mock_default.assert_called_once_with(
+            scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
+
+        # Second call - should use cached lazy singleton and not call google.auth.default again
+        mock_default.reset_mock()
+        creds2, project2 = get_adc_credentials()
+        assert creds2 == "mock-creds"
+        assert project2 == "mock-project"
+        mock_default.assert_not_called()

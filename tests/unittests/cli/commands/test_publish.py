@@ -347,30 +347,30 @@ class TestPublishGeminiEnterpriseCommand:
 class TestGetCurrentProjectId:
     """Tests for get_current_project_id function."""
 
-    @patch("google.agents.cli.publish.cmd_publish.default")
-    def test_get_current_project_id_success(self, mock_default: MagicMock) -> None:
+    @patch("google.agents.cli.publish.cmd_publish.get_adc_credentials")
+    def test_get_current_project_id_success(self, mock_get_adc: MagicMock) -> None:
         """Test getting current project ID from auth defaults."""
         mock_credentials = MagicMock()
-        mock_default.return_value = (mock_credentials, "my-project-id")
+        mock_get_adc.return_value = (mock_credentials, "my-project-id")
 
         result = get_current_project_id()
 
         assert result == "my-project-id"
 
-    @patch("google.agents.cli.publish.cmd_publish.default")
-    def test_get_current_project_id_none(self, mock_default: MagicMock) -> None:
+    @patch("google.agents.cli.publish.cmd_publish.get_adc_credentials")
+    def test_get_current_project_id_none(self, mock_get_adc: MagicMock) -> None:
         """Test when auth defaults return None for project."""
         mock_credentials = MagicMock()
-        mock_default.return_value = (mock_credentials, None)
+        mock_get_adc.return_value = (mock_credentials, None)
 
         result = get_current_project_id()
 
         assert result is None
 
-    @patch("google.agents.cli.publish.cmd_publish.default")
-    def test_get_current_project_id_error(self, mock_default: MagicMock) -> None:
+    @patch("google.agents.cli.publish.cmd_publish.get_adc_credentials")
+    def test_get_current_project_id_error(self, mock_get_adc: MagicMock) -> None:
         """Test when auth defaults fail."""
-        mock_default.side_effect = Exception("Auth error")
+        mock_get_adc.side_effect = Exception("Auth error")
 
         result = get_current_project_id()
 
