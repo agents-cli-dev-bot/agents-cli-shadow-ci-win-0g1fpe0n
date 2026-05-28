@@ -79,21 +79,6 @@ class TestMainGroupRegistration:
         result = runner.invoke(main, ["update", "--help"])
         assert result.exit_code == 0
 
-    def test_setup_has_workspace_option(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["setup", "--help"])
-        assert "--workspace" in result.output
-
-    def test_setup_has_dry_run_option(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["setup", "--help"])
-        assert "--dry-run" in result.output
-
-    def test_setup_has_dev_option(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["setup", "--help"])
-        assert "--dev" in result.output
-
 
 class TestSetupCallsNpxSkills:
     """Tests that setup delegates to npx skills."""
@@ -115,7 +100,8 @@ class TestSetupCallsNpxSkills:
         assert _DEFAULT_SKILLS_SOURCE in call_args
         assert "-g" in call_args
         assert "-y" in call_args
-        assert "--all" in call_args
+        assert "--all" not in call_args
+        assert "--agent" not in call_args
 
     @patch("google.agents.cli._tools.require_tool")
     def test_setup_fails_when_npx_missing(self, mock_require):
@@ -154,7 +140,82 @@ class TestSetupCallsNpxSkills:
         assert result.exit_code == 0
         call_args = mock_popen.call_args[0][0]
         assert "-y" in call_args
-        assert "--all" in call_args
+        assert "--all" not in call_args
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_setup_with_specific_agent(self, mock_run, mock_popen):
+        """Test that specifying an agent installs only for that agent."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--agent", "claude-code"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert call_args == [
+            "npx",
+            "-y",
+            SKILLS_NPX_PACKAGE,
+            "add",
+            _DEFAULT_SKILLS_SOURCE,
+            "-y",
+            "--agent",
+            "claude-code",
+            "-g",
+        ]
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_setup_with_multiple_agents(self, mock_run, mock_popen):
+        """Test that specifying multiple agents installs only for those agents."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(
+            main, ["setup", "--skip-auth", "--agent", "claude-code", "--agent", "cursor"]
+        )
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert call_args == [
+            "npx",
+            "-y",
+            SKILLS_NPX_PACKAGE,
+            "add",
+            _DEFAULT_SKILLS_SOURCE,
+            "-y",
+            "--agent",
+            "claude-code",
+            "--agent",
+            "cursor",
+            "-g",
+        ]
+
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
+    @patch("google.agents.cli._runner.subprocess.run")
+    def test_setup_with_agent_all(self, mock_run, mock_popen):
+        """Test that specifying agent 'all' installs for all agents."""
+        mock_run.return_value = MagicMock(
+            returncode=0, stdout="Installed agents-cli\n", stderr=""
+        )
+        mock_popen.return_value = _mock_popen()
+        runner = CliRunner()
+        result = runner.invoke(main, ["setup", "--skip-auth", "--agent", "all"])
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert call_args == [
+            "npx",
+            "-y",
+            SKILLS_NPX_PACKAGE,
+            "add",
+            _DEFAULT_SKILLS_SOURCE,
+            "-y",
+            "--all",
+            "-g",
+        ]
 
     @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")

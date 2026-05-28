@@ -239,15 +239,24 @@ def _check_legacy_skills():
     default=None,
     help="Skills source: local path, GitHub owner/repo, or URL. Overrides the bundled skills.",
 )
-def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source):
+@click.option(
+    "--agent",
+    multiple=True,
+    help=(
+        "Specify the agent to install skills to (e.g. --agent claude-code --agent cursor). "
+        "Use 'all' to install for all supported agents."
+    ),
+)
+def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source, agent):
     """Install agents-cli and skills to detected coding agents.
 
     Installs the agents-cli tool (via uv tool install) and detects
     installed coding agents (Claude Code, Gemini CLI, Cursor,
     Windsurf, etc.) to install ADK development skills via npx skills.
 
-    By default, skills are installed globally.
+    By default, skills are installed globally for all detected agents.
     Use --workspace to install at the project level instead.
+    Use --agent to specify specific coding agents (e.g. --agent claude-code --agent cursor) or 'all'.
     Use --dry-run to preview what would happen without executing.
     Use --dev to install agents-cli as editable from the local repo (for contributors).
     Use --interactive / -i to enable interactive authentication if not already logged in.
@@ -270,7 +279,12 @@ def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source)
             source = str(source_path.resolve())
         else:
             source = skills_source
-    args = ["add", source, "-y", "--all"]
+    args = ["add", source, "-y"]
+    if "all" in agent:
+        args.append("--all")
+    elif agent:
+        for a in agent:
+            args.extend(["--agent", a])
     if not workspace:
         args.append("-g")
 
