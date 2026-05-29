@@ -115,3 +115,18 @@ case_sets:
       - standard
       - interactive
       - agents-cli-full
+
+  agents-cli-golden:
+    description: "Golden benchmark scenarios (Gold Suite) — complex real-world tasks"
+    case_ids:
+      - "CLI-DEV-DAILY-NEWS-BOT-001"
+      - "CLI-DEV-INCIDENT-RESPONSE-001"
+      - "CLI-DEV-INSTITUTIONAL-MEMORY-001"
+      - "CLI-DEV-REGRESSION-DETECTOR-001"
+      - "CLI-DEV-SELF-TUNING-SUPPORT-001"
+      - "CLI-DEV-GASTOWN-ADK-001"
+
+  agents-cli-golden-debug:
+    description: "Golden: daily-news-bot only — per-PR debug slice"
+    case_ids:
+      - "CLI-DEV-DAILY-NEWS-BOT-001"

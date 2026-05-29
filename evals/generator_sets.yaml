@@ -26,7 +26,7 @@ generator_sets:
     description: "All Claude generators."
     generators:
       - Interactive_claude_agents-cli
-      - Interactive_claude_opus_agents-cli
+      - Interactive_claude_sonnet_agents-cli
 
   # --- Image-specific sets ---
   agents-cli-gemini:
@@ -46,10 +46,10 @@ generator_sets:
       - Interactive_claude_agents-cli
 
   agents-cli-powerful:
-    description: "Powerful models on agents-cli: Gemini 3.1 Pro + Claude Opus."
+    description: "Powerful models on agents-cli: Gemini 3.1 Pro + Claude Sonnet."
     generators:
       - Interactive_gemini_pro_agents-cli
-      - Interactive_claude_opus_agents-cli
+      - Interactive_claude_sonnet_agents-cli
 
   # --- Others ---
   debug:

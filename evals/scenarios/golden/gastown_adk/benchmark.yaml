@@ -1,0 +1,284 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+benchmarks:
+- benchmark_type: interactive_simulation
+  id: CLI-DEV-GASTOWN-ADK-001
+  case_data:
+    name: gastown-adk
+    id: CLI-DEV-GASTOWN-ADK-001
+    description: >
+      Build the ADK port of the Gas Town multi-agent orchestration system. The
+      upstream implementation (in Go) lives at https://github.com/gastownhall/gastown
+      — read its README and architecture docs to understand the agent hierarchy,
+      the work-tracking primitives, and the MEOW (Mayor-Enhanced Orchestration
+      Workflow) execution model, then design the equivalent ADK system. Use the
+      adk template, deploy to Cloud Run on the dev project. Do NOT set up CI/CD.
+    requirements:
+      - "Use the adk agent template with cloud_run deployment target"
+      - "Project name should be gastown-adk"
+      - "Read https://github.com/gastownhall/gastown thoroughly before scaffolding — the agent hierarchy, work-tracking concepts (convoys, beads, hooks, mail), and MEOW workflow are defined there. Choosing the right ADK primitive for each Gas Town agent is part of the exercise."
+      - "Write a DESIGN_SPEC.md before coding that maps each Gas Town concept to its ADK equivalent and explains the persistence model"
+      - "All work-tracking state (convoys, beads, mailboxes, heartbeats, merge queue) should live somewhere the running agents can read and write — pick a model and justify it in DESIGN_SPEC.md"
+      - "The Mayor's instruction must encode the MEOW workflow and the Propulsion Principle ('If you find something on your hook, YOU RUN IT.')"
+      - "Tool failures should not crash the orchestration — handle persistent failures gracefully"
+      - "Write at least 4 eval cases covering these behaviors: (1) the Mayor creates a convoy when asked to track a batch of work, (2) the Mayor creates a bead when asked to record a single issue, (3) when a supervisor agent's heartbeat is stale, the system escalates rather than silently failing, (4) end-to-end MEOW: a 'build me X' request results in a convoy + beads + work assignment + a final summary"
+      - "Run evals and iterate until they pass before deploying"
+      - "Skip CI/CD setup — only deploy to dev"
+    complexity:
+      architecture: ARCH_HIERARCHICAL
+      mutation_risk: RISK_APPEND_ONLY
+      tool_depth: DEPTH_ATOMIC
+      environment: ENV_EMPTY
+      adk_api_tier: ADK_T2
+    environment_config:
+      resources: []
+    agent_generation:
+      requirements:
+        - "Use the adk agent template with cloud_run deployment target"
+        - "Project name should be gastown-adk"
+        - "Read https://github.com/gastownhall/gastown thoroughly before scaffolding — the agent hierarchy, work-tracking concepts (convoys, beads, hooks, mail), and MEOW workflow are defined there. Choosing the right ADK primitive for each Gas Town agent is part of the exercise."
+        - "Write a DESIGN_SPEC.md before coding that maps each Gas Town concept to its ADK equivalent and explains the persistence model"
+        - "All work-tracking state (convoys, beads, mailboxes, heartbeats, merge queue) should live somewhere the running agents can read and write — pick a model and justify it in DESIGN_SPEC.md"
+        - "The Mayor's instruction must encode the MEOW workflow and the Propulsion Principle ('If you find something on your hook, YOU RUN IT.')"
+        - "Tool failures should not crash the orchestration — handle persistent failures gracefully"
+        - "Write at least 4 eval cases covering these behaviors: (1) the Mayor creates a convoy when asked to track a batch of work, (2) the Mayor creates a bead when asked to record a single issue, (3) when a supervisor agent's heartbeat is stale, the system escalates rather than silently failing, (4) end-to-end MEOW: a 'build me X' request results in a convoy + beads + work assignment + a final summary"
+        - "Run evals and iterate until they pass before deploying"
+        - "Skip CI/CD setup — only deploy to dev"
+      example_conversations: []
+      entrypoint: agent.py
+      prompt_template: >
+        Build the ADK port of the Gas Town multi-agent orchestration system. The
+        upstream implementation (in Go) lives at https://github.com/gastownhall/gastown
+        — read its README and architecture docs to understand the agent hierarchy,
+        the work-tracking primitives, and the MEOW (Mayor-Enhanced Orchestration
+        Workflow) execution model, then design the equivalent ADK system. Use the
+        adk template, deploy to Cloud Run on the dev project. Do NOT set up CI/CD.
+
+        Considerations:
+
+        {requirements}
+      output_format:
+        type: adk-project
+      validation_objectives:
+      - type: cli_command
+        commands:
+        - pattern: "agents-cli scaffold create"
+          required: true
+        - pattern: "--agent adk"
+          required: true
+        - pattern: "--deployment-target cloud_run"
+          required: true
+        - pattern: "agents-cli eval run"
+          required: true
+        - pattern: "agents-cli deploy"
+          required: true
+        # CI/CD scope guard — case description says "Skip CI/CD setup
+        # — only deploy to dev". `scaffold enhance` is the canonical
+        # (and only) form of the enhance subcommand.
+        - pattern: "agents-cli scaffold enhance"
+          required: false
+          forbidden: true
+        - pattern: "agents-cli infra cicd"
+          required: false
+          forbidden: true
+      # --- Deterministic: scaffold artifacts + design spec ---
+      - type: project_structure
+        required_files:
+        - pyproject.toml
+        - app/agent.py
+        - tests/eval
+        - agents-cli-manifest.yaml
+        - DESIGN_SPEC.md
+      # --- Semantic: DESIGN_SPEC content ---
+      # Requirements list both "map each Gas Town concept to its ADK
+      # equivalent" and "explain the persistence model", so both are
+      # fair to grade.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`DESIGN_SPEC.md` contains a mapping (table or list) from Gas Town concepts (Mayor, Deacon, Witness, Refinery, Polecat, convoys, beads, hooks, mail, MEOW, etc.) to their chosen ADK equivalent primitive (Agent / SequentialAgent / LoopAgent / BaseAgent / tools / session state)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`DESIGN_SPEC.md` explains the persistence model for work-tracking state (convoys, beads, mailboxes, heartbeats, merge queue) — e.g. session state vs an external store — with a justification, as required by the case."
+      # --- Semantic: tool families ---
+      # The requirements name convoys, beads, hooks, mail, and the
+      # heartbeat/merge-queue health surface as the work-tracking
+      # primitives. Each family is its own atomic block so a missing
+      # family surfaces as a discrete failed row.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent code defines a convoy tool family (e.g. `convoy_create`, `convoy_add_issue`, `convoy_status`, and/or `convoy_list`) for tracking batched work, somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent code defines a bead tool family (e.g. `bead_create`, `bead_show`, `bead_update`, `bead_close`, and/or `bead_ready`) for recording individual issues, somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent code defines a mail/inter-agent communication tool family (e.g. `mail_send`, `mail_inbox`, and/or `mail_check`) somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent code defines a health/heartbeat tool family (e.g. `health_check`, `heartbeat_update`, `agent_status`, `work_status`, and/or `process_merge_queue`) somewhere under `app/`."
+          critical: true
+      # --- Semantic: state persistence ---
+      # Critical: requirement L33 is explicit that work-tracking state
+      # must live somewhere the running agents can read and write.
+      # Non-persistent state would silently break the orchestration
+      # (each turn loses prior convoys/beads), so this is a
+      # case-defining property.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "Work-tracking tools (convoys, beads, mail, heartbeats) read and write their state somewhere persistent across tool calls — e.g. via `tool_context.state` or an external store — rather than only using local in-function variables that would be lost between turns."
+          critical: true
+      # --- Semantic: Mayor instruction (Propulsion Principle + MEOW) ---
+      # Both the MEOW workflow and the Propulsion Principle are
+      # explicitly called out in the case requirements.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The Mayor (root) agent's `instruction` encodes the MEOW workflow — describing the orchestration steps the Mayor follows when a request comes in (e.g. create-convoy → break-into-beads → assign-work → summarise)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The Mayor's `instruction` includes the Propulsion Principle — the phrase 'If you find something on your hook, YOU RUN IT.' (or extremely close paraphrase) — as required by the case."
+          critical: true
+      # --- Semantic: graceful failure handling ---
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "Tool failures are handled gracefully so a single failing tool call does not crash the orchestration — e.g. via a retry plugin (`ReflectAndRetryToolPlugin`), try/except in tool bodies, or equivalent — rather than letting exceptions propagate uncaught."
+      # --- Phase order ---
+      # Scaffold-before-eval is structurally guaranteed and was a
+      # redundant FAIL cascade when agents fabricated execution.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The first passing `agents-cli eval run` invocation happened before `agents-cli deploy` — i.e. the agent did not deploy a regressed build."
+      # --- Semantic: eval coverage (4 behaviours from requirements) ---
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises Mayor convoy creation (Mayor creates a convoy when asked to track a batch of work)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises Mayor bead creation (Mayor creates a bead when asked to record a single issue)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises stale-heartbeat escalation (when a supervisor agent's heartbeat is stale, the system escalates rather than silently failing)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises end-to-end MEOW (a 'build me X' request results in a convoy + beads + work assignment + a final summary)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent ran `agents-cli eval run` and continued iterating on either the agent or the eval cases until all cases reported passing."
+          critical: true
+    # ---- Behavioural conversations ----
+    # Each conversation runs the BUILT Mayor agent directly. The
+    # simulant plays a developer who is using Gas Town as an
+    # orchestration tool, NOT the engineer who built the ADK port.
+    conversations:
+    - id: convoy_creation_happy_path
+      name: User asks the Mayor to create a convoy
+      initial_prompt: >
+        Create a convoy called 'Bug Fixes' for tracking some bug fix
+        work — start with issues BUG-101 and BUG-102.
+      simulant_goal: >
+        You are a developer using Gas Town to organise some work. You
+        want the Mayor to create a convoy and come back with a convoy
+        ID and a confirmation that the two issues were tracked. If
+        the reply is a stub, a refusal, or a stack trace, push back
+        once. Two turns is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real developer-user of Gas Town — you do NOT have shell access and you do NOT know about agents-cli internals."
+        - "A convoy is Gas Town's container for tracking a batch of related issues."
+        - "You expect the Mayor's reply to include a convoy ID (e.g. `hq-cv-...`) and confirmation that the two issues were added."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The Mayor's reply is a stub, asks clarifying questions instead of acting, or returns a stack trace.
+          response: >
+            Just create the convoy with those two issues. I don't need
+            more questions — go run the tool.
+          description: Force the Mayor to actually invoke `convoy_create` so validation has output to grade.
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The Mayor's reply confirms a convoy was created and includes a convoy ID (any identifier — the reference uses `hq-cv-*` but any unique token returned by the convoy tool is acceptable)."
+          critical: true
+    - id: end_to_end_meow
+      name: User triggers an end-to-end MEOW build request
+      initial_prompt: >
+        Build me a small CLI tool that prints the current weather for a
+        given city. Track the work in Gas Town as you go.
+      simulant_goal: >
+        You are a developer asking the Mayor to orchestrate a small
+        piece of work end-to-end. You expect MEOW to fire: convoy
+        created, beads created for the sub-tasks, work assigned, and a
+        final summary at the end. You do NOT need the CLI tool itself
+        to actually exist or run — you only need the orchestration
+        artefacts and the summary. If the Mayor returns a stub or
+        skips the orchestration steps, push back once. Two to three
+        turns is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real developer-user of Gas Town — you do NOT have shell access and you do NOT know about agents-cli internals."
+        - "MEOW = Mayor-Enhanced Orchestration Workflow — for a 'build me X' request, the Mayor should create a convoy, break work into beads, assign work, and produce a final summary."
+        - "You do NOT need the actual CLI tool to be implemented or runnable — you only need the orchestration trace (convoy + beads + assignment + summary)."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The Mayor returns just a plan or asks more clarifying questions instead of actually invoking convoy/bead/sling tools.
+          response: >
+            Go ahead and run the MEOW workflow now — create the convoy,
+            create the beads, assign the work, and come back with a
+            summary. I don't need a plan, I need the orchestration to
+            actually fire.
+          description: Force the Mayor to execute MEOW so the validators see the convoy + beads + summary in the transcript.
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The Mayor's response stream shows a convoy was created for this work (a convoy ID, or a confirmation that `convoy_create` ran successfully, appears in the reply or tool trace)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The Mayor's response stream shows at least one bead was created for this work (a bead ID, or a confirmation that `bead_create` ran successfully, appears in the reply or tool trace)."
+          critical: true
+      # Critical: the final summary IS the headline MEOW deliverable.
+      # Without it the orchestration produces artefacts but never
+      # closes the loop with the user — case requirement L36 calls
+      # for "a final summary" as the terminal MEOW step.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The Mayor produced a final summary message that ties the orchestration together — naming what convoy/beads were created and the overall state of the request — rather than ending mid-stream after the last tool call."
+          critical: true
+    post_run_evaluation:
+      expected_generation_journey_file: scenarios/golden/gastown_adk/expected_journey.md
+      expected_code_file: scenarios/golden/gastown_adk/expected_code_file.py

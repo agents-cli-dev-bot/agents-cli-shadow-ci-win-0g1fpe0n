@@ -51,6 +51,7 @@ OPTIONAL_IMPORT_PREFIXES = (
     "app",  # generated project module
     "agent",  # example agent module in docs
     "pytest",  # test framework, not always installed in CI
+    "mcp",  # Model Context Protocol, optional dependency
 )
 
 # ── Data types ───────────────────────────────────────────────────────────────

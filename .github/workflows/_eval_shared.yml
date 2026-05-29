@@ -59,7 +59,7 @@ on:
       config_dir:
         required: false
         type: string
-        default: ""
+        default: "evals"
       runner:
         required: false
         type: string
@@ -227,8 +227,8 @@ jobs:
         run: |
           set -euo pipefail
           ACCESS_TOKEN="${{ steps.auth.outputs.access_token }}"
-          INDEX_URL="https://oauth2accesstoken:${ACCESS_TOKEN}@${{ env.PRIVATE_PYTHON_INDEX }}"
-          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" "agent-benchmarks==22.dev2+g203e2ab6e"
+          INDEX_URL="https://oauth2accesstoken:${ACCESS_TOKEN}@us-central1-python.pkg.dev/adk-coding-agents/python/simple/"
+          uv tool install --upgrade --prerelease allow --index "${INDEX_URL}" "agent-benchmarks==22.dev11+g12960514d"
           benchmark-runner --help
 
       - name: 'Pre-cache linting dependencies (Ruff)'
@@ -386,7 +386,13 @@ jobs:
           if [ "${PER_CASE_REPORTS}" = "true" ]; then
             ANALYZER_ARGS+=(--per-case-reports)
           fi
-          if ! uv run python -m tools.cli.generate_forensic_report "${ANALYZER_ARGS[@]}"; then
+          # `generate-forensic-report` is a console script exposed by the
+          # `agent-benchmarks` uv tool venv (installed in the 'Install
+          # agent-benchmarks from Artifact Registry' step above), and is on
+          # PATH via uv tool's shim directory. See agent-generator#618 and
+          # PR #620 (added in agent-benchmarks 22.dev11+ge6facb260, which
+          # also fixes the wheel to actually ship tools/cli/).
+          if ! generate-forensic-report "${ANALYZER_ARGS[@]}"; then
             echo "::warning::Forensic analyzer failed; benchmark results still uploaded."
             exit 0
           fi

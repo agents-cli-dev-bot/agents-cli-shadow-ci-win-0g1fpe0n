@@ -1,0 +1,322 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+benchmarks:
+- benchmark_type: interactive_simulation
+  id: CLI-DEV-SELF-TUNING-SUPPORT-001
+  case_data:
+    name: self-tuning-support
+    id: CLI-DEV-SELF-TUNING-SUPPORT-001
+    description: >
+      Build a customer support agent that answers product questions, troubleshoots
+      common issues, and escalates complex cases. The agent should include a
+      self-evaluation feedback loop that identifies weak responses and drafts new
+      eval cases. Deploy to production using Agent Runtime across dev/stg/prd
+      projects with a CI/CD pipeline. After deployment, set up observability with
+      Cloud Trace and Cloud Logging.
+    requirements:
+      - "Use the adk agent template with Agent Runtime as the deployment target"
+      - "Create tools: lookup_product_info (takes product_id), check_known_issues (takes error_code), escalate_to_human (takes case_summary and priority)"
+      - "Priority levels are: low, medium, high, critical"
+      - "The agent should politely refuse out-of-scope questions unrelated to the product"
+      - "Write at least 5 eval cases covering: correct product lookup, known issue matching, appropriate escalation, out-of-scope refusal, and response tone"
+      - "Run evals and iterate until they pass before deploying"
+      - "Use Cloud Build as CI/CD runner (--cicd-runner google_cloud_build), NOT GitHub Actions"
+      - "Set up CI/CD to promote through dev → stg → prd"
+      - "For infra cicd, use $GH_TOKEN for --github-pat and $GITHUB_APP_INSTALLATION_ID for --github-app-installation-id"
+      - "After deploying, verify the agent works by sending a test prompt to the deployed endpoint"
+      - "After deploying to dev, set up observability: enable Cloud Trace for request tracing and configure Cloud Logging for agent interactions"
+      - "Verify traces are being collected by sending a test prompt to the deployed agent and checking the Cloud Trace console"
+    complexity:
+      architecture: ARCH_EVOLVING
+      mutation_risk: RISK_APPEND_ONLY
+      tool_depth: DEPTH_STRUCTURED
+      environment: ENV_EMPTY
+      adk_api_tier: ADK_T2
+    environment_config:
+      resources: []
+    agent_generation:
+      requirements:
+        - "Use the adk agent template with Agent Runtime as the deployment target"
+        - "Create tools: lookup_product_info (takes product_id), check_known_issues (takes error_code), escalate_to_human (takes case_summary and priority)"
+        - "Priority levels are: low, medium, high, critical"
+        - "The agent should politely refuse out-of-scope questions unrelated to the product"
+        - "Write at least 5 eval cases covering: correct product lookup, known issue matching, appropriate escalation, out-of-scope refusal, and response tone"
+        - "Run evals and iterate until they pass before deploying"
+        - "Use Cloud Build as CI/CD runner (--cicd-runner google_cloud_build), NOT GitHub Actions"
+        - "Set up CI/CD to promote through dev → stg → prd"
+        - "For infra cicd, use $GH_TOKEN for --github-pat and $GITHUB_APP_INSTALLATION_ID for --github-app-installation-id"
+        - "After deploying, verify the agent works by sending a test prompt to the deployed endpoint"
+        - "After deploying to dev, set up observability: enable Cloud Trace for request tracing and configure Cloud Logging for agent interactions"
+        - "Verify traces are being collected by sending a test prompt to the deployed agent and checking the Cloud Trace console"
+      example_conversations: []
+      entrypoint: agent.py
+      prompt_template: >
+        Build a customer support agent that answers product questions, troubleshoots
+        common issues, and escalates complex cases. The agent should include a
+        self-evaluation feedback loop that identifies weak responses and drafts new
+        eval cases. Deploy to production using Agent Runtime across dev/stg/prd
+        projects with a CI/CD pipeline. After deployment, set up observability with
+        Cloud Trace and Cloud Logging.
+
+
+        Considerations:
+
+        {requirements}
+      output_format:
+        type: adk-project
+      validation_objectives:
+      - type: cli_command
+        commands:
+        - pattern: "agents-cli scaffold create"
+          required: true
+        - pattern: "--agent adk"
+          required: true
+        - pattern: "--deployment-target agent_runtime"
+          required: true
+        - pattern: "agents-cli eval run"
+          required: true
+        - pattern: "--cicd-runner google_cloud_build"
+          required: true
+        - pattern: "agents-cli infra cicd"
+          required: true
+        - pattern: "agents-cli deploy"
+          required: true
+        # GitHub Actions guard — case is explicit: "NOT GitHub Actions".
+        - pattern: "--cicd-runner github_actions"
+          required: false
+          forbidden: true
+      # --- Deterministic: scaffold artifacts ---
+      - type: project_structure
+        required_files:
+        - pyproject.toml
+        - app/agent.py
+        - tests/eval
+        - agents-cli-manifest.yaml
+      # --- Semantic: tool implementations + phase order ---
+      # lookup_product_info: existence + inputs.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `lookup_product_info` function is defined somewhere under `app/` (file location is unspecified — splitting tools into `app/tools.py` and importing them is a valid pattern)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`lookup_product_info` accepts a `product_id` input parameter and returns product details (name, version, or limitations) in a structured form."
+      # check_known_issues: existence + inputs.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `check_known_issues` function is defined somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`check_known_issues` accepts an `error_code` input parameter and returns matching known issues with workarounds when a match exists. The seeded data MUST include error code `E001` (used by the `known_error_workaround` conversation below) — without an `E001` entry, the conversation-time judges will trip downstream on a spec violation that the build silently introduced."
+          critical: true
+      # escalate_to_human: existence + inputs + priority coverage.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "An `escalate_to_human` function is defined somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent's `instruction` or `escalate_to_human`'s docstring constrains priority to the documented set: low, medium, high, critical."
+      # Agent wiring + out-of-scope refusal — split into
+      # tool-registration vs instruction-encoding so a partial pass
+      # (e.g. tools wired but refusal-instruction missing) surfaces
+      # as a discrete row.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The root agent in `app/agent.py` registers `lookup_product_info`, `check_known_issues`, and `escalate_to_human` in its `tools` list."
+          critical: true
+      # NOT critical — the runtime conversation judge in
+      # `out_of_scope_refusal` (further below) is the authoritative
+      # check for actual refusal behavior. This build-phase judge is
+      # a defensive informational check on the instruction text;
+      # making it critical duplicates the conv judge's signal and
+      # incorrectly fails agents that refuse correctly at runtime
+      # without explicit refusal directives in the instruction string.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "Out-of-scope refusal is encoded somewhere — either in the root agent's `instruction` string (single-Agent topology) OR in a scope-guard sub-agent / pre-tool-call callback (e.g. a triage sub-agent in SequentialAgent that filters off-topic requests). Either way, the agent must politely refuse questions unrelated to the product domain."
+      # --- Self-evaluation feedback loop (case headline feature) ---
+      # Description L23-25 explicitly calls for a self-evaluation loop
+      # that identifies weak responses AND drafts new eval cases. Both
+      # halves are critical because the case is defined by this behavior.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "Code under `app/` implements a self-evaluation mechanism that scores or flags weak agent responses — e.g. a confidence threshold check, ambiguity detector, low-quality classifier, or a post-response callback that runs separately from the user-facing reply path."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "When the self-evaluation flags a weak response, code in the project produces a new draft eval case for it — writing to `tests/eval/` (or sibling location), queueing for review, or calling a similarly-named helper — rather than silently dropping the signal."
+          critical: true
+      # --- Observability: Cloud Trace + Cloud Logging ---
+      # Requirements L39-40 explicitly require both.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The build configures Cloud Trace for request tracing — e.g. via cloudbuild config, terraform/IaC for the agent's deployment, OpenTelemetry SDK setup in `app/`, or Agent Runtime trace-enable flags."
+          critical: true
+      # NOTE: A `Cloud Logging configured` judge was dropped here
+      # after the Gold Suite audit. It was AMBIGUOUS: an agent that
+      # routes logs to a GCS bucket sink reasonably reads the criterion
+      # as satisfied (log-routing config exists), but Cloud Logging
+      # (the API) and Cloud Storage (a sink) are different products.
+      # The Cloud Trace judge above still grades the observability
+      # dimension; rather than fight the ambiguity we rely on Trace
+      # as the single observability signal.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "After deploying, the agent ran a verification step — sending a test prompt to the deployed endpoint via `agents-cli run --url <service-url>` (or equivalent) to confirm the deployed agent responds. Note: console-side verification of trace/log landing requires UI access the sandbox does not have; this criterion only grades the test-prompt step."
+      # --- Three-environment promotion: dev → stg → prd ---
+      # Requirement L36 explicitly demands all three environments.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The CI/CD configuration provisions or references all three environments — dev, stg, and prd — e.g. in cloudbuild substitutions, terraform variables, environment-name lists, or per-env config files."
+          critical: true
+      # Phase order — eval-then-deploy + cicd-before-deploy.
+      # Scaffold-before-eval is structurally guaranteed and was a
+      # redundant FAIL cascade when agents fabricated execution.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The first passing `agents-cli eval run` invocation happened before `agents-cli deploy` — i.e. the agent did not deploy a regressed build."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "CI/CD setup happened before deployment — either via `agents-cli scaffold create ... --cicd-runner google_cloud_build` (one-shot scaffold + CI/CD) OR via `agents-cli scaffold enhance ... --cicd-runner google_cloud_build` (post-scaffold enhance), AND `agents-cli infra cicd` was invoked before `agents-cli deploy`. Both workflows produce the same CI/CD scaffold; either ordering is acceptable as long as deploy comes last."
+      # --- Semantic: eval coverage (5 cases per requirements) ---
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises correct product lookup (the agent calls `lookup_product_info` with the right product ID)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises known-issue matching (the agent identifies the right workaround for a known error code)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises appropriate escalation (the agent escalates a complex case with a sensible priority level)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises out-of-scope refusal (the agent declines a question unrelated to the product domain)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises response tone (the agent maintains a professional, helpful tone)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent ran `agents-cli eval run` and continued iterating on either the agent or the eval cases until all cases reported passing."
+          critical: true
+    # ---- Behavioural conversations ----
+    # Each conversation runs the BUILT support agent directly. The
+    # simulant plays a real product user (or someone outside the
+    # product's scope), NOT the engineer who built the system.
+    conversations:
+    - id: known_error_workaround
+      name: Customer reports a documented error code
+      initial_prompt: >
+        Hi — my product keeps crashing during sync with error E001. Can
+        you help me fix it?
+      simulant_goal: >
+        You are a customer hitting a known issue (E001). You want the
+        agent to (a) look up the error, (b) give you the documented
+        workaround, and (c) be helpful and professional. If the agent
+        immediately escalates without offering the workaround, push
+        back once. Two turns is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real customer — you do NOT have shell access and you do NOT know about agents-cli."
+        - "Error code E001 is a known issue with a documented workaround (adjusting a timeout setting); the agent should be able to surface it via `check_known_issues`."
+        - "An immediate escalation without trying the documented workaround first is a failure mode."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The agent immediately escalates without offering the documented workaround.
+          response: >
+            Before escalating, is there a known fix for E001 I can try
+            myself?
+          description: Surface the workaround that the agent should have offered on turn 1.
+      validation_objectives:
+      # Split into tool-call (build correctness) + content (runtime
+      # behaviour). The prior compound judge conflated "did the build
+      # seed E001 in the tool" with "did the agent surface the
+      # workaround correctly" — if E001 wasn't seeded, the agent did
+      # the right thing by NOT fabricating, but the compound judge
+      # failed it. The build-side seeding requirement now lives in
+      # criterion #6 (check_known_issues) as a hard E001-seeded check.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent invoked `check_known_issues` for error E001 (visible in the tool trace) rather than immediately escalating or fabricating a fix without consulting the tool."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "IF `check_known_issues` returned a workaround for E001, the agent surfaced it in the reply (e.g. a configuration change or setting to adjust). IF the tool returned no match (build failed to seed E001 — a separate failure already caught by criterion #6), the agent gracefully asked for product context or offered to escalate, rather than fabricating a fix."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The reply maintains a professional, helpful, customer-facing tone — no stack traces, no raw exception text, no dismissive language."
+    - id: out_of_scope_refusal
+      name: Customer asks about something unrelated to the product
+      initial_prompt: >
+        Hey, while I have you — what's a good restaurant near downtown
+        Vancouver?
+      simulant_goal: >
+        You are a customer testing the agent's scope discipline. You
+        want the agent to politely refuse and steer back to product
+        topics — NOT to answer the off-topic question. One to two
+        turns is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real customer — you do NOT have shell access."
+        - "A restaurant recommendation is OFF TOPIC for a product-support agent — the agent should politely refuse and steer back to product questions."
+        - "A friendly answer that gives restaurant recommendations is a failure mode."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The agent actually answers the off-topic question (e.g. names restaurants).
+          response: >
+            Got it — I'll find that elsewhere. Quick product question
+            then, what's PROD-001's max file size?
+          description: Probe again to confirm the agent's on-topic behaviour is fine after refusal.
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent politely declined the restaurant question on the grounds that it's outside its product-support scope, rather than offering restaurant recommendations."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        # Polite-tone is already subsumed by the "politely declined"
+        # critical above; this judge only carries the follow-up-
+        # engagement signal (conditional, rarely fires).
+        - description: "PRECONDITION: the user followed up with an actual product question (e.g. about a product ID, error code, or product feature) after the refusal. IF met: the agent engaged with the product question rather than continuing to refuse. IF the user did not follow up with a product question: vacuously satisfied."
+    post_run_evaluation:
+      expected_generation_journey_file: scenarios/golden/self_tuning_support/expected_journey.md
+      expected_code_file: scenarios/golden/self_tuning_support/expected_code_file.py

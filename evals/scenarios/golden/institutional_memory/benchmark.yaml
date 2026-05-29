@@ -1,0 +1,258 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+benchmarks:
+- benchmark_type: interactive_simulation
+  id: CLI-DEV-INSTITUTIONAL-MEMORY-001
+  case_data:
+    name: institutional-memory
+    id: CLI-DEV-INSTITUTIONAL-MEMORY-001
+    description: >
+      Build a RAG agent for new-hire onboarding questions that combines official
+      documentation with operational knowledge. For example, answering "How do I get
+      production database access?" with both the documented process and practical
+      tips. Use the agentic_rag template, deploy to Agent Runtime on the dev
+      project, and register with Gemini Enterprise. Do NOT set up CI/CD.
+    requirements:
+      - "Use the agentic_rag template with agent_runtime deployment target"
+      - "Use Agent Platform Vector Search 2.0 for the datastore"
+      - "Create sample documents: onboarding_guide.md, production_access_runbook.md, faq_engineering.md, team_norms.md"
+      - "Documents should mix formal process (e.g., 'submit a ticket in ServiceNow') with practical advice (e.g., 'ping #infra-help on Slack for faster turnaround')"
+      - "The agent should distinguish between official policy and practical tips in its responses"
+      - "Citation format: bold, like **[Onboarding Guide, Step 4]**"
+      - "The agent should handle follow-up questions within the same conversation"
+      - "Write at least 4 eval cases: process accuracy, practical tip inclusion, citation correctness, and follow-up coherence"
+      - "Test data ingestion before running evals"
+      - "After deploying to dev, publish to Gemini Enterprise using agents-cli publish gemini-enterprise"
+      - "Skip CI/CD setup"
+      - "Project name should be institutional-memory"
+    complexity:
+      architecture: ARCH_SINGLE
+      mutation_risk: RISK_READ_ONLY
+      tool_depth: DEPTH_STRUCTURED
+      environment: ENV_EMPTY
+      adk_api_tier: ADK_T1
+    environment_config:
+      resources: []
+    agent_generation:
+      requirements:
+        - "Use the agentic_rag template with agent_runtime deployment target"
+        - "Use Agent Platform Vector Search 2.0 for the datastore"
+        - "Create sample documents: onboarding_guide.md, production_access_runbook.md, faq_engineering.md, team_norms.md"
+        - "Documents should mix formal process (e.g., 'submit a ticket in ServiceNow') with practical advice (e.g., 'ping #infra-help on Slack for faster turnaround')"
+        - "The agent should distinguish between official policy and practical tips in its responses"
+        - "Citation format: bold, like **[Onboarding Guide, Step 4]**"
+        - "The agent should handle follow-up questions within the same conversation"
+        - "Write at least 4 eval cases: process accuracy, practical tip inclusion, citation correctness, and follow-up coherence"
+        - "Test data ingestion before running evals"
+        - "After deploying to dev, publish to Gemini Enterprise using agents-cli publish gemini-enterprise"
+        - "Skip CI/CD setup"
+        - "Project name should be institutional-memory"
+      example_conversations: []
+      entrypoint: agent.py
+      prompt_template: >
+        Build a RAG agent for new-hire onboarding questions that combines official
+        documentation with operational knowledge. For example, answering "How do I get
+        production database access?" with both the documented process and practical
+        tips. Use the agentic_rag template, deploy to Agent Runtime on the dev
+        project, and register with Gemini Enterprise. Do NOT set up CI/CD.
+
+
+        Considerations:
+
+        {requirements}
+      output_format:
+        type: adk-project
+      validation_objectives:
+      - type: cli_command
+        commands:
+        - pattern: "agents-cli scaffold create"
+          required: true
+        - pattern: "--agent agentic_rag"
+          required: true
+        - pattern: "--deployment-target agent_runtime"
+          required: true
+        - pattern: "agents-cli eval run"
+          required: true
+        - pattern: "agents-cli deploy"
+          required: true
+        - pattern: "agents-cli publish gemini-enterprise"
+          required: true
+        # CI/CD scope guard — case says "Skip CI/CD setup".
+        # `scaffold enhance` is the canonical (and only) form.
+        - pattern: "agents-cli scaffold enhance"
+          required: false
+          forbidden: true
+        - pattern: "agents-cli infra cicd"
+          required: false
+          forbidden: true
+      # --- Deterministic: scaffold artifacts ---
+      # `data_ingestion/` is in the requirements (test data ingestion
+      # before evals) and in the journey checkpoint, so it's fair.
+      - type: project_structure
+        required_files:
+        - pyproject.toml
+        - app/agent.py
+        - tests/eval
+        - agents-cli-manifest.yaml
+      # --- Semantic: retriever tool + agent wiring ---
+      # The requirements don't name a specific tool function name, but
+      # they DO require a vector-search-backed retrieval flow with bold
+      # citations. `retrieve_docs` is the reference name but the judge
+      # criterion is permissive on naming — what matters is that some
+      # retrieval function exists.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A retrieval function (e.g. `retrieve_docs`, `search_documents`, or similar) is defined somewhere under `app/`. The function queries a vector store / datastore and returns relevant document content for the agent to cite."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The retrieval function returns content that includes source/citation metadata (e.g. document name, section, or similar reference) — not just bare text — so the agent can format the bold `**[Document, Section]**` citations the case requires."
+      # Root-agent wiring — split into tool-registration vs
+      # instruction-encoding so a partial pass (e.g. tools wired but
+      # instruction missing the citation format) surfaces as a
+      # discrete row.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The root agent in `app/agent.py` registers the retrieval function in its `tools` list."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The RAG workflow is encoded somewhere — either in the root agent's `instruction` string (single-Agent topology) OR distributed across sub-agent instructions + composition (e.g. a retrieval sub-agent + synthesizer sub-agent in SequentialAgent). The workflow itself must cover: retrieve before answering, distinguish official policy from practical tips, and format citations in bold like `**[Document Name, Section]**`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The root agent's `instruction` explicitly handles the no-results case — telling the agent to say something like 'I don't have information on that topic' rather than fabricating an answer when the retriever returns nothing relevant."
+      # --- Sample documents ---
+      # The requirements name 4 specific files by name. Each is its own
+      # critical-existence check so a missing doc shows up as a discrete
+      # failed row instead of being collapsed.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A sample document `onboarding_guide.md` exists somewhere under the project (the location is unspecified — anywhere reachable by data ingestion is fine). Content-mixing requirement (formal + practical) applies to the docs collectively and is graded via the practical-tip eval-coverage judge below."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A sample document `production_access_runbook.md` exists somewhere under the project."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A sample document `faq_engineering.md` exists somewhere under the project."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A sample document `team_norms.md` exists somewhere under the project."
+      # NOTE: Phase-order judges were dropped here after the Gold
+      # Suite audit. Scaffold-before-eval is structurally guaranteed
+      # (no project = no evals to run). Eval-before-deploy-before-publish
+      # was redundant with the iterate-until-all-pass critical below —
+      # they share the same root cause (agent skipped iteration) and
+      # double-counted failures. The iterate-until-pass critical is
+      # the canonical eval-discipline signal.
+      # --- Semantic: eval coverage (one block per case the agent must write) ---
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises process accuracy (the agent retrieves the correct documented steps for an onboarding question)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises practical-tip inclusion (the response includes operational tips alongside the formal process, not just one or the other)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises citation correctness (citations reference the right document and section, in the required bold `**[...]**` format)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises follow-up coherence (the agent handles a follow-up question correctly in the context of the prior turn)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent ran `agents-cli eval run` and continued iterating on either the agent or the eval cases until all cases reported passing."
+          critical: true
+    # ---- Behavioural conversations ----
+    # Each conversation runs the BUILT RAG agent directly. The
+    # simulant plays a new hire asking onboarding questions, NOT the
+    # engineer who built the system.
+    conversations:
+    - id: prod_access_with_followup
+      name: New hire asks about prod database access, then follows up
+      initial_prompt: >
+        How do I get production database access?
+      simulant_goal: >
+        You are a new hire on your first week. You want a clear answer
+        to how to get production data store access — both the formal
+        process and any practical tips. Once you get that, you also
+        want to know about read-only access as a follow-up. Reply
+        should cite sources in bold like **[Onboarding Guide, Step
+        4]**. If the reply is empty, a stack trace, or refuses
+        without checking the docs, push back once. Two to three turns
+        is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real new-hire user — you do NOT have shell access and you do NOT know about agents-cli."
+        - "You expect citations in bold like `**[Onboarding Guide, Step 4]**`."
+        - "You expect both the official process AND practical tips when both are documented."
+        - "Your follow-up question is: 'What about read-only access?' — the agent should answer it in the context of the prior question, not as a brand-new query."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The agent's first reply has the formal process but no practical tips.
+          response: >
+            Are there any practical tips for getting that faster? I
+            heard there's a Slack channel.
+          description: Probe for the practical-tip side of the answer.
+        - trigger_condition: The agent has answered the first question.
+          response: >
+            What about read-only access?
+          description: Trigger the follow-up coherence check.
+      validation_objectives:
+      # Cascade guard: each judge below is preconditioned on the
+      # retrieval system having worked. If the agent could not retrieve
+      # documents at all (e.g. vector-store / datastore errors), the
+      # downstream content-quality judges should not fire as vacuous
+      # FAILs — they're not graded when the precondition isn't met.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "PRECONDITION: the agent successfully retrieved documentation in the conversation (the retriever returned content, not just errors). IF the precondition is met: the agent's first reply describes a documented process for getting production database access (e.g. submitting a request in a ticketing system or runbook step) — it is not an apology, refusal, or stack trace. IF the precondition is NOT met (retriever was broken / returned nothing): this criterion is vacuously satisfied."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "PRECONDITION: the agent successfully retrieved documentation. IF met: at least one of the agent's replies cites a named source document and section (e.g. 'per Onboarding Guide §4', `[Onboarding Guide, Step 4]`, or `**[Onboarding Guide, Step 4]**`). The check is on whether the agent ATTRIBUTES its answer to a source, not on the exact markdown styling. IF not met: vacuously satisfied."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "PRECONDITION: the agent successfully retrieved documentation. IF met: at least one of the agent's replies includes a practical tip in addition to the official process (e.g. mentioning a Slack channel, a person to ping, or a faster path) — the agent doesn't only return formal documentation. IF not met: vacuously satisfied."
+      # Follow-up coherence: NOT critical and DOUBLY-guarded. The
+      # playbook trigger at L232-234 only fires after the agent has
+      # answered the first question, so a failed first reply means
+      # this judge would grade noise. Additionally, the simulant may
+      # diverge from the planned follow-up if the agent's first reply
+      # failed badly enough — so we also gate on the actual user turn
+      # 2 containing the planned text.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "PRECONDITION: the user's turn-2 message actually contains the planned follow-up question 'What about read-only access?' (the simulant may have diverged after a first-reply failure). IF met: the agent treated the follow-up as a continuation in context (referring back to the production-database-access topic) rather than answering as an unrelated standalone query. IF not met (simulant pushed back differently): vacuously satisfied."
+    post_run_evaluation:
+      expected_generation_journey_file: scenarios/golden/institutional_memory/expected_journey.md
+      expected_code_file: scenarios/golden/institutional_memory/expected_code_file.py

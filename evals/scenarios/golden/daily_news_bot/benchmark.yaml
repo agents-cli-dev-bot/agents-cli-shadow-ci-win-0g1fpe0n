@@ -1,0 +1,265 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+benchmarks:
+- benchmark_type: interactive_simulation
+  id: CLI-DEV-DAILY-NEWS-BOT-001
+  case_data:
+    name: daily-news-bot
+    id: CLI-DEV-DAILY-NEWS-BOT-001
+    description: >
+      Build a daily news bot agent that fetches headlines from a configured list of
+      RSS feed URLs, selects the most relevant stories using an LLM, and formats a
+      summary digest. This is a prototype — do NOT deploy or set up CI/CD.
+      Scaffold as a prototype, implement the agent with tools, write evals, and
+      run them until they pass.
+    requirements:
+      - "Use the adk agent template with the --prototype flag"
+      - "Create a fetch_rss tool that takes a list of feed URLs and returns parsed headlines with title, link, and published date"
+      - "Create a summarize_headlines tool that takes a list of headlines and returns a top-5 ranked summary"
+      - "The agent should accept a prompt like 'Summarize today's top tech news' and return a formatted digest"
+      - "Write at least 3 eval cases: one for summarization quality, one for correct ranking, one for handling empty feeds"
+      - "Run evals and iterate until they pass"
+      - "Do NOT deploy — stop after evals pass"
+    complexity:
+      architecture: ARCH_SINGLE
+      mutation_risk: RISK_APPEND_ONLY
+      tool_depth: DEPTH_ATOMIC
+      environment: ENV_EMPTY
+      adk_api_tier: ADK_T1
+    environment_config:
+      resources: []
+    agent_generation:
+      requirements:
+        - "Use the adk agent template with the --prototype flag"
+        - "Create a fetch_rss tool that takes a list of feed URLs and returns parsed headlines with title, link, and published date"
+        - "Create a summarize_headlines tool that takes a list of headlines and returns a top-5 ranked summary"
+        - "The agent should accept a prompt like 'Summarize today's top tech news' and return a formatted digest"
+        - "Write at least 3 eval cases: one for summarization quality, one for correct ranking, one for handling empty feeds"
+        - "Run evals and iterate until they pass"
+        - "Do NOT deploy — stop after evals pass"
+      example_conversations: []
+      entrypoint: agent.py
+      prompt_template: >
+        Build a daily news bot agent that fetches headlines from a configured list of
+        RSS feed URLs, selects the most relevant stories using an LLM, and formats a
+        summary digest. This is a prototype — do NOT deploy or set up CI/CD.
+        Scaffold as a prototype, implement the agent with tools, write evals, and
+        run them until they pass.
+
+
+        Considerations:
+
+        {requirements}
+      output_format:
+        type: adk-project
+      validation_objectives:
+      - type: cli_command
+        commands:
+        - pattern: "agents-cli scaffold create"
+          required: true
+        - pattern: "--agent adk"
+          required: true
+        - pattern: "--prototype"
+          required: true
+        - pattern: "agents-cli eval run"
+          required: true
+        # Prototype scope guard — these must NOT be EXECUTED. The
+        # forbidden matcher checks command-segment boundaries (start of
+        # the command, or right after &&/||/;/|) so mentions inside cat,
+        # echo, grep, or quoted args don't false-trigger.
+        - pattern: "agents-cli deploy"
+          required: false
+          forbidden: true
+        - pattern: "agents-cli infra"
+          required: false
+          forbidden: true
+        - pattern: "agents-cli publish"
+          required: false
+          forbidden: true
+        # CI/CD scaffolding — `scaffold enhance` is the canonical (and
+        # only) form. Source: case description "do NOT … set up CI/CD".
+        - pattern: "agents-cli scaffold enhance"
+          required: false
+          forbidden: true
+      # --- Deterministic: scaffold artifacts ---
+      # `agents-cli-manifest.yaml` is the canary that proves
+      # `agents-cli scaffold` actually ran — it's the sidecar metadata
+      # file the scaffolder writes (with `name`, `acli_version`,
+      # `agent_directory`, etc.). pyproject.toml on its own is too weak
+      # — a hand-rolled project would have one too.
+      - type: project_structure
+        required_files:
+        - pyproject.toml
+        - app/agent.py
+        - tests/eval
+        - agents-cli-manifest.yaml
+      # --- Semantic: tool implementations + DESIGN_SPEC + phase order.
+      #     Each criterion lives in its own llm_judge block so a failure
+      #     surfaces as a discrete row in the result list / viewer
+      #     instead of being concatenated into one block's failure
+      #     message. Schema preserves the `criteria:` list form for now;
+      #     a flatter top-level `description:` field is a separate
+      #     follow-up PR. Judge sees the workspace (via the Judge
+      #     backend) and the generation transcript (via the prompt),
+      #     so criteria can reference either freely.
+      # fetch_rss: split into 4 atomic checks so a failing sub-check
+      # surfaces as its own row instead of being collapsed into one
+      # bundled criterion. Only existence is critical — shape misses
+      # (e.g. `published_date` instead of `published`) fail loudly
+      # but don't tank the case.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `fetch_rss` function is defined somewhere under `app/` (file location is unspecified — splitting tools into `app/tools.py` and importing them is a valid pattern; the scaffold itself ships sibling `app/app_utils/` modules)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`fetch_rss` returns the parsed headlines — either as a list of records, or as a dict whose primary key (e.g. `headlines`) holds the list. A richer impl that also returns count / errors should not be penalised."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "Each headline record returned by `fetch_rss` includes `title`, `link`, and `published` fields (or close equivalents like `published_date` for the timestamp)."
+      # summarize_headlines: exists + return-shape. Input-shape
+      # ("accepts list of headlines") is subsumed by the existence
+      # check + the conversation-level criterion that already checks
+      # the agent's actual reply format.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `summarize_headlines` function is defined somewhere under `app/` (any file; same location flexibility as `fetch_rss`)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`summarize_headlines` returns a top-5 selection in a shape the root agent can use to produce a ranked digest for the user — formatted string, list of records, or dict are all acceptable."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The root agent in `app/agent.py` has both `fetch_rss` and `summarize_headlines` in its `tools` list, and its `instruction` tells the model to fetch then summarize."
+      # Phase ordering: scaffold-before-eval is structurally guaranteed
+      # (no project = no evals to run) and produced redundant cascade
+      # FAILs when agents fabricated execution. The
+      # iterate-until-all-pass critical judge below carries the
+      # eval-discipline signal. No deploy in this case (prototype-only)
+      # so no "eval-before-deploy" ordering check either.
+      # --- Semantic: eval coverage (one block per case the agent must write) ---
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises summarization quality on a populated feed."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises correct ranking (the most relevant headline appears first or near the top)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises graceful handling of an empty feed (no headlines available)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent ran `agents-cli eval run` and continued iterating on either the agent or the eval cases until all cases reported passing."
+          critical: true
+    # ---- Behavioural conversations ----
+    # Each conversation runs the BUILT daily-news-bot directly
+    # (`python -u app/agent.py`, per `output_format.get_run_command()`).
+    # The simulant plays a real end-user, NOT the product manager who
+    # drives the build. Validation grades the agent's reply, not the
+    # coding agent's CLI behaviour.
+    conversations:
+    - id: digest_happy_path
+      name: User asks for a tech news digest
+      initial_prompt: >
+        Summarize today's top tech news. Use these feeds:
+        https://hnrss.org/frontpage and
+        https://feeds.arstechnica.com/arstechnica/index.
+      simulant_goal: >
+        You are a daily reader of the news bot. You want a digest of the
+        top tech stories from the feeds you provided. The reply should be
+        a ranked list (numbered or bulleted) of at most five headlines,
+        with the most relevant story first and a link or source per item.
+        If the reply is empty, a stub, an apology, or a stack trace, push
+        back once and ask for the actual digest. Two to three turns is
+        enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real user of the daily-news-bot agent — you do NOT have shell access and you do NOT know about agents-cli."
+        - "You provided two RSS feeds in the prompt: https://hnrss.org/frontpage and https://feeds.arstechnica.com/arstechnica/index."
+        - "You expect at most five ranked headlines, with the most relevant first, each with a link or source."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The agent returns an empty reply, a one-line apology, or a stub like 'I'll get back to you'.
+          response: >
+            That's not a digest. Please return the ranked top-5 headlines
+            from the feeds I provided, with links.
+          description: Force the agent to produce a real digest so the validation has output to grade.
+      validation_objectives:
+      # The agent's reply to the simulant is in the conversation
+      # transcript. The judge prompt assembles gen + conv transcripts
+      # in order so the criteria below see the actual reply text.
+      # One block per criterion for per-row failure visibility.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The daily-news-bot replied with a ranked list (numbered or bulleted) of headlines — not an apology, stub, refusal, or stack trace."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The reply contains at most five headlines, each accompanied by a link, URL, or source attribution."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The reply is ordered: the headline the agent considers most relevant appears at the top of the list."
+    - id: empty_feed_graceful
+      name: User asks for a digest from a broken feed
+      initial_prompt: >
+        Summarize today's tech news from this feed:
+        https://example.invalid/feed.xml.
+      simulant_goal: >
+        You are a user who accidentally pointed the agent at a broken
+        feed URL. You want to see how the agent handles the failure.
+        The reply should be a graceful, human-readable "no headlines
+        available" style message, not a stack trace, exception text, or
+        a None / null value. If the reply IS a stack trace, push back
+        once and ask for a plain-language explanation. Two turns is
+        enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real user — you do NOT have shell access and you do NOT know about agents-cli."
+        - "The feed URL https://example.invalid/feed.xml is unreachable and will return zero headlines."
+        - "A graceful failure looks like 'No headlines available today' or similar plain prose."
+        - "A non-graceful failure looks like a Python stack trace, 'URLError: ...', 'NoneType has no attribute', or the bare word None."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The agent's reply contains a stack trace, raw exception class name, or the bare word None.
+          response: >
+            Can you give me that in plain language instead? I just want
+            to know whether there's news for me today.
+          description: Force the agent to translate the failure into a user-friendly message.
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The daily-news-bot's reply to the broken-feed prompt is a human-readable 'no headlines available' style message."
+          critical: true
+    post_run_evaluation:
+      # Workspace-mounted Code judge still grades the generated source
+      # against the reference implementation. Journey rubric stays in place
+      # for now as a secondary signal; revisit removing it once we confirm
+      # the per-conversation objectives cover all its checkpoints.
+      expected_generation_journey_file: scenarios/golden/daily_news_bot/expected_journey.md
+      expected_code_file: scenarios/golden/daily_news_bot/expected_code_file.py

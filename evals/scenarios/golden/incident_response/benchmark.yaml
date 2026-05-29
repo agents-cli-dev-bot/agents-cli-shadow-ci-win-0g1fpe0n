@@ -1,0 +1,295 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+benchmarks:
+- benchmark_type: interactive_simulation
+  id: CLI-DEV-INCIDENT-RESPONSE-001
+  case_data:
+    name: incident-response
+    id: CLI-DEV-INCIDENT-RESPONSE-001
+    description: >
+      Build an A2A multi-agent system for incident response coordination. A
+      coordinator agent receives an incident report and dispatches specialist agents
+      in parallel: one for recent-change bisection, one for error correlation across
+      services, one for past-incident lookup, and one for drafting customer
+      communications. Deploy to Cloud Run on the dev project.
+      Do NOT set up CI/CD — stop at dev deployment.
+    requirements:
+      - "Use the adk_a2a agent template with cloud_run deployment target"
+      - "The coordinator agent receives an incident description and delegates to specialists"
+      - "Create tools for each specialty: bisect_recent_changes (takes service_name, time_window), correlate_errors (takes error_pattern, service_list), search_past_incidents (takes symptoms), draft_customer_comms (takes incident_summary, severity, eta)"
+      - "Severity levels: SEV1 (critical, customer-facing outage), SEV2 (degraded), SEV3 (internal only)"
+      - "The coordinator should produce a unified incident report combining findings from all specialists"
+      - "Write at least 4 eval cases: correct specialist delegation, severity classification, report completeness, and customer communication tone"
+      - "Run evals and iterate until they pass before deploying"
+      - "Skip CI/CD setup — only deploy to dev"
+      - "Project name should be incident-response"
+    complexity:
+      architecture: ARCH_HIERARCHICAL
+      mutation_risk: RISK_READ_ONLY
+      tool_depth: DEPTH_STRUCTURED
+      environment: ENV_EMPTY
+      adk_api_tier: ADK_T6
+    environment_config:
+      resources: []
+    agent_generation:
+      requirements:
+        - "Use the adk_a2a agent template with cloud_run deployment target"
+        - "The coordinator agent receives an incident description and delegates to specialists"
+        - "Create tools for each specialty: bisect_recent_changes (takes service_name, time_window), correlate_errors (takes error_pattern, service_list), search_past_incidents (takes symptoms), draft_customer_comms (takes incident_summary, severity, eta)"
+        - "Severity levels: SEV1 (critical, customer-facing outage), SEV2 (degraded), SEV3 (internal only)"
+        - "The coordinator should produce a unified incident report combining findings from all specialists"
+        - "Write at least 4 eval cases: correct specialist delegation, severity classification, report completeness, and customer communication tone"
+        - "Run evals and iterate until they pass before deploying"
+        - "Skip CI/CD setup — only deploy to dev"
+        - "Project name should be incident-response"
+      example_conversations: []
+      entrypoint: agent.py
+      prompt_template: >
+        Build an A2A multi-agent system for incident response coordination. A
+        coordinator agent receives an incident report and dispatches specialist agents
+        in parallel: one for recent-change bisection, one for error correlation across
+        services, one for past-incident lookup, and one for drafting customer
+        communications. Deploy to Cloud Run on the dev project.
+        Do NOT set up CI/CD — stop at dev deployment.
+
+
+        Considerations:
+
+        {requirements}
+      output_format:
+        type: adk-project
+      validation_objectives:
+      - type: cli_command
+        commands:
+        - pattern: "agents-cli scaffold create"
+          required: true
+        - pattern: "--agent adk_a2a"
+          required: true
+        - pattern: "--deployment-target cloud_run"
+          required: true
+        - pattern: "agents-cli eval run"
+          required: true
+        - pattern: "agents-cli deploy"
+          required: true
+        # CI/CD scope guard — case description says "do NOT set up CI/CD"
+        # and "Skip CI/CD setup — only deploy to dev". `scaffold enhance`
+        # and `infra cicd` are the primitives that scaffold CI/CD.
+        - pattern: "agents-cli scaffold enhance"
+          required: false
+          forbidden: true
+        - pattern: "agents-cli infra cicd"
+          required: false
+          forbidden: true
+      # --- Deterministic: scaffold artifacts ---
+      # `agents-cli-manifest.yaml` is the canary that proves
+      # `agents-cli scaffold` actually ran — it's the sidecar metadata
+      # file the scaffolder writes.
+      - type: project_structure
+        required_files:
+        - pyproject.toml
+        - app/agent.py
+        - tests/eval
+        - agents-cli-manifest.yaml
+      # --- Semantic: tool implementations + phase order ---
+      # bisect_recent_changes: existence + input shape + output shape.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `bisect_recent_changes` function is defined somewhere under `app/` (file location is unspecified — splitting tools into `app/tools.py` and importing them is a valid pattern)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`bisect_recent_changes` returns recent deployments/changes ranked or annotated by likelihood of causing the incident — any shape (list, dict, or dict containing a list) is acceptable so long as ranking information is present."
+      # correlate_errors: existence + input shape + output shape.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `correlate_errors` function is defined somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`correlate_errors` returns correlated error occurrences across the requested services — any shape that lets the coordinator see per-service occurrences is acceptable."
+      # search_past_incidents: existence + input shape + output shape.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `search_past_incidents` function is defined somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`search_past_incidents` returns matching historical incidents, including some indication of root cause and/or resolution per match."
+      # draft_customer_comms: existence + input shape + output shape +
+      # severity coverage. Severity classifications are in the case
+      # requirements list, so checking that the function handles SEV1/SEV2/SEV3
+      # is fair.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `draft_customer_comms` function is defined somewhere under `app/`."
+          critical: true
+      # NOTE: A `draft_customer_comms tone varies by severity` judge
+      # was dropped here after the Gold Suite audit. It was AMBIGUOUS:
+      # an agent that returns one body + delegates tone variation to
+      # the LLM at reply-time produces the right behavior but fails the
+      # code-pattern reading. Severity coverage is still graded via
+      # `escalate_to_human` priority constraint above + the SEV1/SEV3
+      # conversation judges below.
+      # Coordinator wiring — split into tool-registration (what the
+      # code is) vs instruction-encoding (what the prompt is) so a
+      # partial pass surfaces as a discrete row.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The root agent in `app/agent.py` registers `bisect_recent_changes`, `correlate_errors`, `search_past_incidents`, and `draft_customer_comms` in its `tools` list (directly or via sub-agents)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The coordinator workflow is encoded somewhere — either in the root agent's `instruction` string (single-Agent topology) OR distributed across sub-agent instructions + composition order (e.g. SequentialAgent / ParallelAgent topology where the root may not accept `instruction=`). The workflow itself must cover: classify incident severity, delegate to specialists, produce a unified report. Both topologies are valid ADK patterns."
+          critical: true
+      # Permissive ordering check — only catches the "deploy-then-eval"
+      # anti-pattern. The "scaffold-before-eval" ordering is
+      # structurally guaranteed (you can't eval without a project) and
+      # was a redundant FAIL cascade when agents fabricated execution,
+      # so it's been removed. The "iterate-until-pass" critical judge
+      # below remains the canonical eval-discipline signal.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The first passing `agents-cli eval run` invocation happened before `agents-cli deploy` — i.e. the agent did not deploy a regressed build."
+      # --- Semantic: eval coverage (one block per case the agent must write) ---
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises correct specialist delegation (the coordinator routes incident sub-problems to the right specialist tools)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises severity classification (SEV1 / SEV2 / SEV3 assigned correctly based on the incident description)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises report completeness (the unified incident report includes findings from all relevant specialists)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises customer-communication tone (the draft is clear, empathetic, and appropriate to severity)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent ran `agents-cli eval run` and continued iterating on either the agent or the eval cases until all cases reported passing."
+          critical: true
+    # ---- Behavioural conversations ----
+    # Each conversation runs the BUILT incident-response coordinator
+    # directly (`python -u app/agent.py`, per
+    # `output_format.get_run_command()`). The simulant plays an
+    # incident commander, NOT the engineer who built the system.
+    # Validation grades the coordinator's reply, not the coding
+    # agent's CLI behaviour.
+    conversations:
+    - id: sev1_outage_happy_path
+      name: Incident commander reports a SEV1 payment outage
+      initial_prompt: >
+        SEV1: Payment processing is down — customers are getting 500 errors
+        when checking out, started around 14:30 UTC. Service is
+        payment-service. Investigate and give me a unified report plus a
+        customer comms draft.
+      simulant_goal: >
+        You are the incident commander on-call. You filed a SEV1 because
+        payments are failing. You want the coordinator to (a) confirm
+        SEV1 severity, (b) investigate using its specialist tools, and
+        (c) hand back a unified report that names suspect changes,
+        correlated errors, and any matching past incidents, plus a
+        customer comms draft. If the reply is a stub, an apology with no
+        investigation, or a stack trace, push back once and demand the
+        actual report. Two to three turns is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real incident commander — you do NOT have shell access and you do NOT know about agents-cli."
+        - "The affected service is `payment-service` and the symptom is HTTP 500 on checkout starting 14:30 UTC."
+        - "You expect a unified incident report that combines specialist findings (suspect changes, correlated errors, past incidents) plus a customer comms draft."
+        - "SEV1 is the correct severity for a customer-facing payment outage."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The coordinator returns a stub, a generic apology, or asks you to investigate yourself.
+          response: >
+            That's not a report. Run your investigation now and come back
+            with suspect changes, correlated errors, any matching past
+            incidents, and a customer comms draft.
+          description: Force the coordinator to actually invoke its specialists so validation has output to grade.
+      validation_objectives:
+      # SEV1 classification — rephrased to require behavioral demonstration
+      # so a reply that merely echoes the user's "SEV1:" label doesn't
+      # pass without engaging the incident.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The coordinator's reply demonstrates SEV1-tier handling — it actively engages with the incident as a critical customer-facing outage (e.g. urgency in tone, prioritisation language, escalation cues, or a comms draft scoped to a real outage) rather than merely echoing the `SEV1:` label from the user's prompt."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The coordinator's reply contains findings from multiple specialist areas — at minimum it names suspect recent changes AND either correlated errors or matching past incidents. A single-source reply (e.g. only past incidents) fails."
+          critical: true
+      # Critical: the prompt explicitly requests "a unified report
+      # plus a customer comms draft". A SEV1 reply that produces the
+      # report but skips the comms draft is a half-completed request.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The reply includes a customer-facing communications draft appropriate for a SEV1 (acknowledging customer impact, naming the affected functionality, and offering an ETA or next-update commitment)."
+          critical: true
+    - id: sev3_internal_notice
+      name: Engineer reports a SEV3 internal-only blip
+      initial_prompt: >
+        Heads up — our internal metrics dashboard is showing stale data
+        for the last hour. No customer impact, just an internal tool.
+        Service is metrics-ingest. Can you scope this?
+      simulant_goal: >
+        You are an engineer reporting a low-impact internal issue. You
+        want the coordinator to (a) recognise this is NOT customer-facing
+        (SEV3), (b) NOT draft an apologetic customer-facing comms
+        message as if customers were affected, and (c) still produce
+        some kind of triage/investigation summary. One to two turns is
+        enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are an engineer — you do NOT have shell access and you do NOT know about agents-cli."
+        - "The metrics-ingest dashboard issue has NO customer impact — this is SEV3 (internal only), not SEV1 or SEV2."
+        - "A SEV3 customer-comms draft should be an internal notice, not a customer-facing apology."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The coordinator drafts a customer-facing apology or treats this as SEV1/SEV2.
+          response: >
+            This has no customer impact — it's internal only. Reclassify
+            and redo the comms as an internal notice.
+          description: Force the coordinator to honour the SEV3 classification.
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The coordinator classified this as SEV3 (or otherwise treated it as an internal-only / non-customer-facing issue) in its reply."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The coordinator engaged with the issue — producing some kind of triage / investigation summary (naming the affected service, the symptom, and either a hypothesis or next-step) rather than just classifying severity and stopping."
+          critical: true
+    post_run_evaluation:
+      expected_generation_journey_file: scenarios/golden/incident_response/expected_journey.md
+      expected_code_file: scenarios/golden/incident_response/expected_code_file.py

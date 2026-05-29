@@ -36,8 +36,8 @@ generators:
     image: simulator:agents-cli
     backend: gemini-cli
 
-  Interactive_claude_opus_agents-cli:
+  Interactive_claude_sonnet_agents-cli:
     type: interactive
-    model: claude-opus-4-6
+    model: claude-sonnet-4-6
     image: simulator:agents-cli
     backend: claude

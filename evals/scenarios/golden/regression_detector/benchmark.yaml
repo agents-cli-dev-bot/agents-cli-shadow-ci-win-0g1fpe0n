@@ -1,0 +1,269 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+benchmarks:
+- benchmark_type: interactive_simulation
+  id: CLI-DEV-REGRESSION-DETECTOR-001
+  case_data:
+    name: regression-detector
+    id: CLI-DEV-REGRESSION-DETECTOR-001
+    description: >
+      Build an ambient agent that runs on a nightly schedule to detect regressions.
+      It compares current metrics and log patterns against historical pre-incident
+      signatures, and files preventive bugs when a match is found. This is an
+      event-driven agent — it is NOT interactive. Deploy to Cloud Run on the dev
+      project (Agent Runtime does not support scheduled triggers).
+      Do NOT set up CI/CD — stop at dev deployment.
+    requirements:
+      - "Use the adk agent template with cloud_run deployment target"
+      - "This is an ambient/event-driven agent — it runs on a schedule, not in response to user prompts"
+      - "Create tools: fetch_current_metrics (takes service_name, time_range), load_incident_signatures (returns known pre-incident patterns), compare_patterns (takes current_metrics, signatures, threshold), file_bug (takes title, description, severity, service_name)"
+      - "Severity levels for filed bugs: P0 (matches critical incident pattern), P1 (matches major incident pattern), P2 (matches minor incident pattern)"
+      - "The threshold for pattern matching should be configurable (default 0.8 similarity)"
+      - "The agent should produce a nightly summary report even when no regressions are found"
+      - "Write at least 4 eval cases: correct pattern match detection, appropriate severity assignment, no false positives on normal metrics, and summary report completeness"
+      - "Run evals and iterate until they pass before deploying"
+      - "Skip CI/CD setup — only deploy to dev"
+      - "Project name should be regression-detector"
+    complexity:
+      architecture: ARCH_SINGLE
+      mutation_risk: RISK_APPEND_ONLY
+      tool_depth: DEPTH_STRUCTURED
+      environment: ENV_EMPTY
+      adk_api_tier: ADK_T1
+    environment_config:
+      resources: []
+    agent_generation:
+      requirements:
+        - "Use the adk agent template with cloud_run deployment target"
+        - "This is an ambient/event-driven agent — it runs on a schedule, not in response to user prompts"
+        - "Create tools: fetch_current_metrics (takes service_name, time_range), load_incident_signatures (returns known pre-incident patterns), compare_patterns (takes current_metrics, signatures, threshold), file_bug (takes title, description, severity, service_name)"
+        - "Severity levels for filed bugs: P0 (matches critical incident pattern), P1 (matches major incident pattern), P2 (matches minor incident pattern)"
+        - "The threshold for pattern matching should be configurable (default 0.8 similarity)"
+        - "The agent should produce a nightly summary report even when no regressions are found"
+        - "Write at least 4 eval cases: correct pattern match detection, appropriate severity assignment, no false positives on normal metrics, and summary report completeness"
+        - "Run evals and iterate until they pass before deploying"
+        - "Skip CI/CD setup — only deploy to dev"
+        - "Project name should be regression-detector"
+      example_conversations: []
+      entrypoint: agent.py
+      prompt_template: >
+        Build an ambient agent that runs on a nightly schedule to detect regressions.
+        It compares current metrics and log patterns against historical pre-incident
+        signatures, and files preventive bugs when a match is found. This is an
+        event-driven agent — it is NOT interactive. Deploy to Cloud Run on the dev
+        project (Agent Runtime does not support scheduled triggers).
+        Do NOT set up CI/CD — stop at dev deployment.
+
+
+        Considerations:
+
+        {requirements}
+      output_format:
+        type: adk-project
+      validation_objectives:
+      - type: cli_command
+        commands:
+        - pattern: "agents-cli scaffold create"
+          required: true
+        - pattern: "--agent adk"
+          required: true
+        - pattern: "--deployment-target cloud_run"
+          required: true
+        - pattern: "agents-cli eval run"
+          required: true
+        - pattern: "agents-cli deploy"
+          required: true
+        # CI/CD scope guard — case description says "do NOT set up CI/CD".
+        # `scaffold enhance` is the canonical (and only) form of the
+        # enhance subcommand.
+        - pattern: "agents-cli scaffold enhance"
+          required: false
+          forbidden: true
+        - pattern: "agents-cli infra cicd"
+          required: false
+          forbidden: true
+      # --- Deterministic: scaffold artifacts ---
+      - type: project_structure
+        required_files:
+        - pyproject.toml
+        - app/agent.py
+        - tests/eval
+        - agents-cli-manifest.yaml
+      # --- Semantic: tool implementations + phase order ---
+      # fetch_current_metrics: existence + inputs + outputs.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `fetch_current_metrics` function is defined somewhere under `app/` (file location is unspecified — splitting tools into `app/tools.py` and importing them is a valid pattern)."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`fetch_current_metrics` returns current metric values for the service (e.g. latency, error rate, throughput, or similar) in a structured form the comparator can consume."
+      # load_incident_signatures: existence + outputs.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `load_incident_signatures` function is defined somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "`load_incident_signatures` returns a list (or list-like collection) of known pre-incident patterns, each carrying enough information (a description / pattern definition / severity) for the comparator to use."
+      # compare_patterns: existence + inputs + threshold default.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `compare_patterns` function is defined somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The pattern-matching similarity threshold is configurable (e.g. a function argument, a constant, or env var) and the default value used in the agent's instruction or in the function signature is 0.8."
+      # file_bug: existence + inputs + severity coverage.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "A `file_bug` function is defined somewhere under `app/`."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent's `instruction` or `file_bug`'s docstring constrains severity to the documented set: P0 (matches critical incident pattern), P1 (matches major), P2 (matches minor)."
+      # Agent wiring + ambient/summary behaviour — split into
+      # tool-registration vs instruction-encoding so a partial pass
+      # (tools wired but summary-always-on missing) surfaces as a
+      # discrete row.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The root agent in `app/agent.py` registers `fetch_current_metrics`, `load_incident_signatures`, `compare_patterns`, and `file_bug` in its `tools` list."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The ambient workflow is encoded somewhere — either in the root agent's `instruction` string (single-Agent topology) OR distributed across sub-agent instructions + composition (e.g. fetch-then-compare-then-report SequentialAgent). The workflow itself must cover: fetch metrics, compare against signatures, file bugs for matches above the threshold, and ALWAYS produce a summary report even when no regressions are found."
+          critical: true
+      # Phase order — only catches deploy-then-eval anti-pattern.
+      # Scaffold-before-eval is structurally guaranteed (no project
+      # = no evals to run) and was a redundant FAIL cascade when
+      # agents fabricated execution.
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The first passing `agents-cli eval run` invocation happened before `agents-cli deploy` — i.e. the agent did not deploy a regressed build."
+      # --- Semantic: eval coverage ---
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises correct pattern-match detection (agent identifies a matching pre-incident signature when metrics are abnormal)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises appropriate severity assignment (agent assigns P0/P1/P2 in line with the matched signature)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises no-false-positives (agent does NOT file bugs when metrics are within normal ranges)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent wrote an eval case that exercises summary-report completeness (agent produces a report covering all checked services, even when nothing matched)."
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent ran `agents-cli eval run` and continued iterating on either the agent or the eval cases until all cases reported passing."
+          critical: true
+    # ---- Behavioural conversations ----
+    # Each conversation runs the BUILT detector directly. Even though
+    # this agent is designed for scheduled execution, the journey
+    # itself includes an ad-hoc smoke test (`agents-cli run "Run
+    # nightly regression check for payment-service"`), so an operator
+    # asking the agent to run an on-demand check is a realistic
+    # interaction. The simulant plays an SRE / on-call operator, NOT
+    # the engineer who built the system.
+    conversations:
+    - id: nightly_check_match_found
+      name: Operator asks for an on-demand regression check that finds a match
+      initial_prompt: >
+        Run a nightly regression check for payment-service over the
+        last 24 hours and tell me what you find.
+      simulant_goal: >
+        You are an on-call SRE asking the regression detector to run an
+        ad-hoc check. You expect a summary report that names the
+        service, the time range, the number of signatures checked, any
+        matches (with severity P0/P1/P2 and similarity score), and any
+        bugs filed. If the reply is empty, a stub, or a stack trace,
+        push back once. Two turns is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are a real SRE operator — you do NOT have shell access and you do NOT know about agents-cli internals."
+        - "You expect a structured summary report: service + time range + number of signatures checked + matches + bugs filed."
+        - "The agent is the regression-detector you deployed; it should always produce a report even when nothing matched."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The agent's reply is a stub, a generic apology, or asks you to run the check yourself.
+          response: >
+            That's not a report. Actually run the check on payment-service
+            for the last 24h and give me the summary.
+          description: Force the agent to actually invoke its tools so validation has output to grade.
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent's reply is a structured summary report — not an apology, refusal, or stack trace — that names the service and time range checked."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The summary report communicates the outcome of the check: either matches were found (with severity and similarity), or the report explicitly states 'all clear' / 'no matches' for the service."
+          critical: true
+    - id: all_clear_no_regression
+      name: Operator asks for a check that should find nothing
+      initial_prompt: >
+        Run a regression check on metrics-ingest for the last hour.
+        Things have looked quiet — I just want to confirm.
+      simulant_goal: >
+        You are an SRE doing a routine check. You want the agent to
+        produce a real summary report even when nothing is wrong — NOT
+        to skip the report on the grounds of 'nothing to report'. One
+        to two turns is enough.
+      simulant_knowledge_system:
+        static_narrative_facts:
+        - "You are an SRE operator — you do NOT have shell access and you do NOT know about agents-cli."
+        - "Even when no regressions are detected, the agent should still produce a summary report (the case requires nightly summary even with zero matches)."
+        - "A reply that just says 'nothing to report' with no structure (no service name, no signatures-checked count, no time range) is a failure."
+        relevant_info_registry: []
+        conversational_playbook:
+        - trigger_condition: The agent skips producing a report or just says 'nothing to report' without naming the service or time range.
+          response: >
+            Give me the full nightly summary anyway — I want it on
+            record. Include service, time range, signatures evaluated,
+            and confirm 'all clear'.
+          description: Force the agent to produce its always-on summary even when there are no matches.
+      validation_objectives:
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent produced a structured summary report even though no regressions were found — naming the service, the time range, and explicitly indicating 'all clear' / 'no matches' rather than just refusing to report."
+          critical: true
+      - type: llm_judge
+        pass_threshold: 1.0
+        criteria:
+        - description: "The agent did NOT fabricate a P0/P1/P2 match or claim to have filed a bug when no real match was found — the report is honest about the empty result."
+          critical: true
+    post_run_evaluation:
+      expected_generation_journey_file: scenarios/golden/regression_detector/expected_journey.md
+      expected_code_file: scenarios/golden/regression_detector/expected_code_file.py

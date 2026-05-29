@@ -67,7 +67,7 @@ on:
         description: "Local config directory for test cases (e.g. 'evals')"
         required: false
         type: string
-        default: ""
+        default: "evals"
 
 concurrency:
   group: benchmark-manual-${{ github.run_id }}

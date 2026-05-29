@@ -23,7 +23,7 @@ Before running evaluations locally, ensure you have:
 
 ## How to Add New Evaluations
 
-1.  **Create a Case File**: Add a YAML file under `evals/scenarios/`. Use `evals/scenarios/skeleton.yaml` as a starting point.
+1.  **Create a Case File**: Add a YAML file under `evals/scenarios/`. Use `evals/scenarios/skeleton.yaml.template` as a starting point.
 2.  **Register in Case Sets**: Add your case's ID pattern to `evals/case_sets.yaml`. This file is the source of truth for benchmark groupings.
 
 ### Local Configuration

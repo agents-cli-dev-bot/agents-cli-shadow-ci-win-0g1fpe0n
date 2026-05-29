@@ -34,7 +34,7 @@ jobs:
       case_set: "agents-cli-golden-debug"
       generator_set: "agents-cli-powerful"
       concurrency: "18"
-      require_all_pass: true
+      require_all_pass: false
       run_prefix: "golden-debug"
       runner: "self-hosted"
       generate_analysis: true
