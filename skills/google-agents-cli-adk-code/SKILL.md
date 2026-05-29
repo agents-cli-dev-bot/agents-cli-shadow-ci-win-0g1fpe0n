@@ -19,19 +19,19 @@ metadata:
     install: "uv tool install google-agents-cli"
 ---
 
-# ADK Cheatsheet
+# ADK Code Reference
 
 > **Before using this skill**, activate `/google-agents-cli-workflow` first — it contains the required development phases and scaffolding steps.
 
 ## Prerequisites
 
-1. Run `agents-cli info` — if it shows project config, skip to the cheatsheet below
+1. Run `agents-cli info` — if it shows project config, skip to the reference below
 2. If no project exists: run `agents-cli scaffold create <name>`
 3. If user has existing code: run `agents-cli scaffold enhance .`
 
 Do NOT write agent code until a project is scaffolded.
 
-> **Python only for now.** This cheatsheet currently covers the Python ADK SDK.
+> **Python only for now.** This reference currently covers the Python ADK SDK.
 > Support for other languages is coming soon.
 
 ## Quick Reference — Most Common Patterns

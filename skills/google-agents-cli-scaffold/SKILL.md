@@ -44,7 +44,7 @@ Use the `agents-cli` CLI to create new ADK agent projects or enhance existing on
 | A2A protocol | `--agent adk_a2a` |
 | Prototype (no deployment) | `--prototype` |
 | Deployment target | `--deployment-target <agent_runtime\|cloud_run\|gke>` |
-| CI/CD runner | `--cicd-runner <github_actions\|cloud_build>` |
+| CI/CD runner | `--cicd-runner <github_actions\|google_cloud_build>` |
 | Session storage | `--session-type <in_memory\|cloud_sql\|agent_platform_sessions>` |
 
 ### Product name mapping
