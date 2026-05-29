@@ -35,7 +35,7 @@ def setup_project_root(fs):
     fs.create_file("app/__init__.py", contents="")
     fs.create_dir("tests/eval")
     fs.create_file(
-        "tests/eval/eval_config.json",
+        "tests/eval/eval_config.yaml",
         contents=json.dumps(
             {
                 "user_simulator_config": {},
@@ -66,7 +66,9 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.require_agent_directory"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["eval", "optimize"])
+            result = runner.invoke(
+                main, ["eval", "optimize", "--target-metric", "test_metric"]
+            )
             assert result.exit_code != 0
             assert "No dataset provided" in result.output
 
@@ -122,10 +124,6 @@ class TestOptimizeCommand:
         dataset_path = "my_dataset.json"
         fs.create_file(dataset_path, contents=json.dumps({"eval_cases": []}))
 
-        # Remove default config if it exists in fake fs
-        if fs.exists("tests/eval/eval_config.json"):
-            os.remove("tests/eval/eval_config.json")
-
         with (
             patch(
                 "google.agents.cli._runner.subprocess.run", return_value=mock_result
@@ -161,7 +159,9 @@ class TestOptimizeCommand:
             with open(sampler_config_path, encoding="utf-8") as f:
                 config = json.load(f)
                 # The ID should be relative to the app directory and point to the hidden subdir
-                assert config["train_eval_set"].startswith(".tmp/tmp_train_")
+                assert config["train_eval_set"].startswith(
+                    os.path.join(".tmp", "tmp_train_")
+                )
 
     def test_optimize_target_metric_preserves_config(self, fs):
         cfg = ProjectConfig(project_name="test-project", agent_directory="app")
@@ -169,18 +169,19 @@ class TestOptimizeCommand:
         dataset_path = "my_dataset.json"
         fs.create_file(dataset_path, contents=json.dumps({"eval_cases": []}))
 
-        # Setup eval_config.json with specific metric config
-        eval_config = {
-            "criteria": {
-                "rubric_based_final_response_quality_v1": {
-                    "threshold": 0.8,
-                    "rubrics": [{"rubricId": "test"}],
+        # Setup optimization_config.json with specific eval_config
+        combined_config = {
+            "eval_config": {
+                "criteria": {
+                    "rubric_based_final_response_quality_v1": {
+                        "threshold": 0.8,
+                        "rubrics": [{"rubricId": "test"}],
+                    }
                 }
             }
         }
-        if fs.exists("tests/eval/eval_config.json"):
-            os.remove("tests/eval/eval_config.json")
-        fs.create_file("tests/eval/eval_config.json", contents=json.dumps(eval_config))
+        config_path = "tests/eval/optimization_config.json"
+        fs.create_file(config_path, contents=json.dumps(combined_config))
 
         with (
             patch(
@@ -276,55 +277,6 @@ class TestOptimizeCommand:
                 o_cfg = json.load(f)
                 assert o_cfg["max_metric_calls"] == 3
 
-    def test_optimize_fallback_to_eval_config(self, fs):
-        cfg = ProjectConfig(project_name="test-project", agent_directory="app")
-        mock_result = MagicMock(returncode=0)
-
-        # Create an optimization_config.json WITHOUT an eval_config defined
-        dataset_path = "my_dataset.json"
-        fs.create_file(
-            dataset_path, contents=json.dumps({"eval_cases": [{"eval_case_id": "case1"}]})
-        )
-        config_data = {
-            "train_dataset": dataset_path,
-            "optimizer_config": {"max_metric_calls": 3},
-        }
-        fs.create_file(
-            "tests/eval/optimization_config.json", contents=json.dumps(config_data)
-        )
-
-        eval_config_data = {"criteria": {"metric_from_eval_config": 1.0}}
-        if fs.exists("tests/eval/eval_config.json"):
-            os.remove("tests/eval/eval_config.json")
-        fs.create_file(
-            "tests/eval/eval_config.json", contents=json.dumps(eval_config_data)
-        )
-
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch(
-                "google.agents.cli.eval.cmd_optimize.read_project_config",
-                return_value=cfg,
-            ),
-            patch("google.agents.cli.eval.cmd_optimize.require_agent_directory"),
-            patch("google.agents.cli.eval.cmd_optimize.os.remove"),
-        ):
-            runner = CliRunner()
-            result = runner.invoke(main, ["eval", "optimize"])
-
-            assert result.exit_code == 0
-
-            adk_call = mock_run.call_args_list[1][0][0]
-            sampler_config_path = adk_call[
-                adk_call.index("--sampler_config_file_path") + 1
-            ]
-
-            with open(sampler_config_path, encoding="utf-8") as f:
-                s_cfg = json.load(f)
-                assert s_cfg["eval_config"]["criteria"]["metric_from_eval_config"] == 1.0
-
     def test_optimize_target_metric_failure_when_none(self, fs):
         cfg = ProjectConfig(project_name="test-project", agent_directory="app")
         mock_result = MagicMock(returncode=0)
@@ -338,10 +290,6 @@ class TestOptimizeCommand:
         fs.create_file(
             "tests/eval/optimization_config.json", contents=json.dumps(config_data)
         )
-
-        # Delete the implicitly read tests/eval/eval_config.json
-        if fs.exists("tests/eval/eval_config.json"):
-            os.remove("tests/eval/eval_config.json")
 
         with (
             patch("google.agents.cli._runner.subprocess.run", return_value=mock_result),
@@ -368,7 +316,10 @@ class TestOptimizeCommand:
             dataset_config_path,
             contents=json.dumps({"eval_cases": [{"eval_case_id": "case_from_config"}]}),
         )
-        config_data = {"train_dataset": dataset_config_path}
+        config_data = {
+            "train_dataset": dataset_config_path,
+            "eval_config": {"criteria": {"test": 1.0}},
+        }
         config_path = "my_config.json"
         fs.create_file(config_path, contents=json.dumps(config_data))
 
@@ -436,6 +387,7 @@ class TestOptimizeCommand:
         config_data = {
             "train_dataset": train_dataset_path,
             "validation_dataset": val_dataset_path,
+            "eval_config": {"criteria": {"test": 1.0}},
         }
         config_path = "my_config.json"
         fs.create_file(config_path, contents=json.dumps(config_data))
@@ -486,6 +438,7 @@ class TestOptimizeCommand:
             "train_dataset": dataset_path,
             "log_level": "ERROR",
             "print_detailed_results": True,
+            "eval_config": {"criteria": {"test": 1.0}},
         }
         fs.create_file(config_path, contents=json.dumps(config_data))
 
@@ -545,6 +498,8 @@ class TestOptimizeCommand:
                     "optimize",
                     "--dataset",
                     dataset_path,
+                    "--target-metric",
+                    "test_metric",
                 ],
             )
 
@@ -575,6 +530,7 @@ class TestOptimizeCommand:
         config_data = {
             "train_dataset": train_json_path,
             "validation_dataset": validation_json_path,
+            "eval_config": {"criteria": {"test": 1.0}},
         }
         fs.create_file(config_path, contents=json.dumps(config_data))
 
@@ -673,7 +629,17 @@ class TestOptimizeCommand:
             patch("google.agents.cli.eval.cmd_optimize.os.remove"),
         ):
             runner = CliRunner()
-            result = runner.invoke(main, ["eval", "optimize", "--dataset", dataset_path])
+            result = runner.invoke(
+                main,
+                [
+                    "eval",
+                    "optimize",
+                    "--dataset",
+                    dataset_path,
+                    "--target-metric",
+                    "test_metric",
+                ],
+            )
 
             assert result.exit_code == 0
 
@@ -696,6 +662,6 @@ class TestOptimizeCommand:
                     assert saved_evalset["eval_cases"][0]["conversation"] == [
                         {"user_content": {"parts": [{"text": "Hello"}]}}
                     ]
-                    assert (
-                        s_cfg["train_eval_set"] == f".tmp/{saved_evalset['eval_set_id']}"
+                    assert s_cfg["train_eval_set"] == os.path.join(
+                        ".tmp", saved_evalset["eval_set_id"]
                     )

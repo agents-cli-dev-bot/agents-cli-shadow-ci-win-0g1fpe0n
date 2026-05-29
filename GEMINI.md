@@ -56,8 +56,13 @@ src/google/agents/cli/
 │   └── cmd_data_ingestion.py   # agents-cli data-ingestion
 │
 ├── eval/                    # Evaluation commands
-│   ├── cmd_eval.py          # agents-cli eval run
-│   └── cmd_compare.py       # agents-cli eval compare
+│   ├── cmd_analyze.py       # agents-cli eval analyze
+│   ├── cmd_compare.py       # agents-cli eval compare
+│   ├── cmd_dataset.py       # agents-cli eval dataset
+│   ├── cmd_generate.py      # agents-cli eval generate
+│   ├── cmd_grade.py         # agents-cli eval grade
+│   ├── cmd_metric.py        # agents-cli eval metric
+│   └── cmd_optimize.py      # agents-cli eval optimize
 │
 ├── deploy/                  # Deployment commands
 │   ├── cmd_deploy.py        # agents-cli deploy — dispatches by deployment_target
@@ -94,7 +99,7 @@ Skills are installed to coding agents via `agents-cli setup` and provide context
 - **google-agents-cli-workflow** — Always-active development lifecycle guide. Covers the spec-driven workflow (understand, build, evaluate, deploy), code preservation rules, model selection, and troubleshooting.
 - **google-agents-cli-adk-code** — ADK Python API quick reference. Agent types, tool definitions, orchestration patterns, callbacks, state management, and an index of all ADK documentation pages.
 - **google-agents-cli-scaffold** — Project creation and enhancement guide. Covers `scaffold create`, `scaffold enhance`, `scaffold upgrade` commands, template options, deployment targets, and the prototype-first workflow.
-- **google-agents-cli-eval** — Agent evaluation methodology. Eval metrics, evalset schema, the eval-fix loop, LLM-as-judge scoring, tool trajectory matching, and common failure causes.
+- **google-agents-cli-eval** — Agent evaluation methodology. Eval metrics, dataset schema, the eval-fix loop, LLM-as-judge scoring, and common failure causes.
 - **google-agents-cli-deploy** — Deployment to Google Cloud. Agent Runtime vs Cloud Run vs GKE decision matrix, CI/CD pipelines, secrets, service accounts, and rollback.
 - **google-agents-cli-publish** — Platform registration. Gemini Enterprise registration workflows, ADK vs A2A modes, CI/CD examples, and troubleshooting.
 - **google-agents-cli-observability** — Production observability setup. Cloud Trace, prompt-response logging, BigQuery Agent Analytics, third-party integrations (AgentOps, Phoenix, MLflow, etc.), and troubleshooting.
@@ -158,8 +163,13 @@ agents-cli run "prompt"       # Run agent with a single prompt
 agents-cli install            # Install project dependencies
 agents-cli lint               # Run linting (ruff)
 agents-cli info               # Show project config and CLI version
-agents-cli eval run           # Run evaluations
+agents-cli eval generate      # Run agent inference over eval cases
+agents-cli eval grade         # Grade generated traces
+agents-cli eval dataset synthesize  # Synthesize multi-turn eval scenarios for your agent
 agents-cli eval compare       # Compare two eval result files
+agents-cli eval analyze       # Cluster failure modes from grade results
+agents-cli eval metric list   # List available built-in metrics
+agents-cli eval optimize      # Auto-tune agent prompts using eval data
 agents-cli deploy             # Deploy agent
 agents-cli infra single-project  # Provision single-project infrastructure
 agents-cli infra cicd         # Set up CI/CD pipeline

@@ -336,7 +336,7 @@ For registering deployed agents with Gemini Enterprise, see `/google-agents-cli-
 
 - `/google-agents-cli-workflow` — Development workflow, coding guidelines, and operational rules
 - `/google-agents-cli-adk-code` — ADK Python API quick reference for writing agent code
-- `/google-agents-cli-eval` — Evaluation methodology, evalset schema, and the eval-fix loop
+- `/google-agents-cli-eval` — Evaluation methodology, dataset schema, and the eval-fix loop
 - `/google-agents-cli-scaffold` — Project creation and enhancement with `agents-cli scaffold create` / `scaffold enhance`
 - `/google-agents-cli-observability` — Cloud Trace, logging, BigQuery Analytics, and third-party integrations
 - `/google-agents-cli-publish` — Gemini Enterprise registration

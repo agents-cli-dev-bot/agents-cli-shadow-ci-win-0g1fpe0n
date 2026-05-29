@@ -1,0 +1,93 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Tests for agents eval compare commands."""
+
+import json
+
+from click.testing import CliRunner
+
+from google.agents.cli.eval.cmd_compare import _diff
+from google.agents.cli.main import main
+
+
+class TestCompareCommand:
+    def test_compare_help(self):
+        runner = CliRunner()
+        result = runner.invoke(main, ["eval", "compare", "--help"])
+        assert result.exit_code == 0
+        assert "Compare" in result.output
+
+    def test_compare_produces_diff(self, fs):
+        base_file = "base.json"
+        cand_file = "cand.json"
+
+        fs.create_file(base_file, contents=json.dumps({"score": 0.8, "metric": "ok"}))
+        fs.create_file(cand_file, contents=json.dumps({"score": 0.9, "metric": "ok"}))
+
+        runner = CliRunner()
+        result = runner.invoke(main, ["eval", "compare", base_file, cand_file])
+        assert result.exit_code == 0
+        data = json.loads(result.output.strip())
+        assert "differences" in data
+        assert "score" in data["differences"]
+        assert "metric" in data.get("unchanged_keys", [])
+
+    def test_compare_identical_files(self, fs):
+        base_file = "base.json"
+        cand_file = "cand.json"
+
+        content = json.dumps({"score": 0.8})
+        fs.create_file(base_file, contents=content)
+        fs.create_file(cand_file, contents=content)
+
+        runner = CliRunner()
+        result = runner.invoke(main, ["eval", "compare", base_file, cand_file])
+        assert result.exit_code == 0
+        data = json.loads(result.output.strip())
+        assert data["differences"] == {}
+
+
+class TestDiffFunction:
+    """Tests for the _diff() recursive diff function."""
+
+    def test_numeric_delta(self):
+        result = _diff({"score": 0.85}, {"score": 0.92})
+        diff = result["differences"]["score"]
+        assert diff["baseline"] == 0.85
+        assert diff["candidate"] == 0.92
+        assert diff["delta"].startswith("+")
+
+    def test_negative_delta(self):
+        result = _diff({"score": 0.9}, {"score": 0.8})
+        diff = result["differences"]["score"]
+        assert diff["delta"].startswith("-")
+
+    def test_recursive_nested_dict(self):
+        base = {"metrics": {"accuracy": 0.8, "recall": 0.7}}
+        cand = {"metrics": {"accuracy": 0.9, "recall": 0.7}}
+        result = _diff(base, cand)
+        assert "metrics.accuracy" in result["differences"]
+        assert "metrics.recall" not in result["differences"]
+
+    def test_deeply_nested_diff(self):
+        base = {"a": {"b": {"c": 1}}}
+        cand = {"a": {"b": {"c": 2}}}
+        result = _diff(base, cand)
+        assert "a.b.c" in result["differences"]
+
+    def test_unchanged_keys(self):
+        result = _diff({"a": 1, "b": 2}, {"a": 1, "b": 3})
+        assert "a" in result["unchanged_keys"]
+        assert "b" in result["changed_keys"]

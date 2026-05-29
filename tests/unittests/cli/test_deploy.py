@@ -67,7 +67,7 @@ def _mock_resolve_project():
     majority of tests don't need to care about project resolution.
     """
     with patch(
-        "google.agents.cli.deploy.cmd_deploy._try_resolve_gcp_project",
+        "google.agents.cli.deploy.cmd_deploy.resolve_gcp_project",
         return_value="test-project",
     ):
         yield
@@ -929,7 +929,7 @@ class TestDeployImageFlag:
 
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy._try_resolve_gcp_project",
+                "google.agents.cli.deploy.cmd_deploy.resolve_gcp_project",
                 return_value="resolved-proj",
             ),
             patch(
@@ -962,7 +962,7 @@ class TestDeployImageFlag:
         )
         with (
             patch(
-                "google.agents.cli.deploy.cmd_deploy._try_resolve_gcp_project",
+                "google.agents.cli.deploy.cmd_deploy.resolve_gcp_project",
                 return_value=None,
             ),
             patch(

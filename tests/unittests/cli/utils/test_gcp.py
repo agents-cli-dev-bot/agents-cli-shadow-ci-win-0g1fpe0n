@@ -20,6 +20,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
+import google.agents.cli.auth
 from google.agents.cli.scaffold.utils.gcp import (
     enable_vertex_ai_api,
     get_project_number,
@@ -27,6 +28,14 @@ from google.agents.cli.scaffold.utils.gcp import (
     get_x_goog_api_client_header,
     verify_credentials_and_vertex,
 )
+
+
+@pytest.fixture(autouse=True)
+def reset_adc_cache():
+    """Reset the module-level ADC cache around every test so mocks don't leak."""
+    google.agents.cli.auth._adc_credentials = None
+    yield
+    google.agents.cli.auth._adc_credentials = None
 
 
 @pytest.fixture

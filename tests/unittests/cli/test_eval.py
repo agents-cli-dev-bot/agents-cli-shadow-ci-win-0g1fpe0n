@@ -15,12 +15,11 @@
 """Tests for agents eval/compare commands."""
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from click.testing import CliRunner
 
-from google.agents.cli._project import ProjectConfig
 from google.agents.cli.eval.cmd_compare import _diff
 from google.agents.cli.main import main
 
@@ -28,68 +27,6 @@ from google.agents.cli.main import main
 @pytest.fixture(autouse=True)
 def setup_project_root(fs):
     fs.create_file("agents-cli-manifest.yaml", contents="{}")
-
-
-class TestEvalCommand:
-    def test_eval_help(self):
-        runner = CliRunner()
-        result = runner.invoke(main, ["eval", "--help"])
-        assert result.exit_code == 0
-        assert "evaluation" in result.output.lower()
-
-    def test_eval_with_evalset(self):
-        cfg = ProjectConfig(agent_directory="app")
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch(
-                "google.agents.cli.eval.cmd_eval.read_project_config", return_value=cfg
-            ),
-            patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["eval", "run", "--evalset", "my_evalset.json"])
-            call_args = mock_run.call_args[0][0]
-            assert "adk" in call_args
-            assert "eval" in call_args
-            assert "my_evalset.json" in call_args
-
-    def test_eval_requires_evalset_or_all(self):
-        """Eval without --evalset or --all should fail."""
-        cfg = ProjectConfig(agent_directory="app")
-        with (
-            patch(
-                "google.agents.cli.eval.cmd_eval.read_project_config", return_value=cfg
-            ),
-            patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
-        ):
-            runner = CliRunner()
-            result = runner.invoke(main, ["eval", "run"])
-            assert result.exit_code != 0
-
-    def test_eval_all_globs_evalsets(self):
-        cfg = ProjectConfig(agent_directory="app")
-        mock_result = MagicMock(returncode=0)
-        with (
-            patch(
-                "google.agents.cli._runner.subprocess.run", return_value=mock_result
-            ) as mock_run,
-            patch(
-                "google.agents.cli.eval.cmd_eval.read_project_config", return_value=cfg
-            ),
-            patch("google.agents.cli.eval.cmd_eval.require_agent_directory"),
-            patch(
-                "google.agents.cli.eval.cmd_eval.globmod.glob",
-                return_value=["tests/eval/evalsets/a.evalset.json"],
-            ),
-        ):
-            runner = CliRunner()
-            runner.invoke(main, ["eval", "run", "--all"])
-            call_args = mock_run.call_args[0][0]
-            assert "adk" in call_args
-            assert "eval" in call_args
 
 
 class TestCompareCommand:
@@ -161,3 +98,22 @@ class TestDiffFunction:
         result = _diff({"a": 1, "b": 2}, {"a": 1, "b": 3})
         assert "a" in result["unchanged_keys"]
         assert "b" in result["changed_keys"]
+
+
+class TestMetricCommand:
+    def test_metric_list_success(self):
+        """Test that metric list introspects and displays metrics correctly."""
+        runner = CliRunner()
+
+        with patch(
+            "google.agents.cli.eval.cmd_metric.SUPPORTED_PREDEFINED_METRICS",
+            {"fake_metric_a", "fake_metric_b_v1"},
+        ):
+            result = runner.invoke(main, ["eval", "metric", "list"])
+            print(result.output)
+
+            assert result.exit_code == 0
+            assert "Built-in" in result.output
+            assert "Metric Name" in result.output
+            assert "FAKE_METRIC_A" in result.output
+            assert "FAKE_METRIC_B" in result.output

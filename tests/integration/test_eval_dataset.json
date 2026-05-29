@@ -1,0 +1,28 @@
+{
+  "eval_cases": [
+    {
+      "agent_data": {
+        "agents": {
+          "app": {
+            "agent_id": "app",
+            "agent_type": "LlmAgent"
+          }
+        },
+        "turns": [
+          {
+            "turn_index": 0,
+            "turn_id": "turn_0",
+            "events": [
+              {
+                "author": "user",
+                "content": {
+                  "parts": [{"text": "What is the capital of France?"}]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

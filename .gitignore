@@ -157,6 +157,8 @@ dmypy.json
 
 
 tmp*
+.tmp/
+.agents-cli-scripts/
 
 # Node
 **/node_modules

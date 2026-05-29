@@ -46,6 +46,9 @@ jobs:
           - name: 'Remote Template'
             run: 'uv run pytest tests/integration/test_remote_templating.py'
 
+          - name: 'Eval Pipeline'
+            run: 'uv run pytest tests/integration/test_eval_pipeline.py -v'
+
     env:
       GOOGLE_GENAI_USE_VERTEXAI: 'True'
 

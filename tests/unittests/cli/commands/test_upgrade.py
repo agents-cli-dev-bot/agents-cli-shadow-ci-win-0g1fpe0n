@@ -14,6 +14,7 @@
 
 """Tests for upgrade command."""
 
+import json
 import pathlib
 import re
 from unittest.mock import patch
@@ -1036,6 +1037,413 @@ class TestUpgradeLegacyPythonConfigMigration:
             assert "[tool.agents-cli]" not in pyproject_cleaned
             assert "[tool.agents-cli.create_params]" not in pyproject_cleaned
             assert "[project]" in pyproject_cleaned
+
+
+class TestLegacyEvalsetMigration:
+    """Tests for the legacy ADK EvalSet auto-migration during upgrade."""
+
+    @staticmethod
+    def _make_template(_args, output_dir, project_name, _version=None):
+        del _args, _version
+        template_dir = output_dir / project_name
+        template_dir.mkdir(parents=True)
+        (template_dir / "pyproject.toml").write_text(
+            '[project]\nname = "test"\ndependencies = []'
+        )
+        (template_dir / "agents-cli-manifest.yaml").write_text(
+            "\nname: test\nacli_version: 0.31.0\nbase_template: adk"
+        )
+        return True
+
+    @staticmethod
+    def _write_project(tmp_path: pathlib.Path) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            '[project]\nname = "test"\ndependencies = []\n'
+        )
+        (tmp_path / "agents-cli-manifest.yaml").write_text(
+            'name: "test"\nbase_template: "adk"\nacli_version: "0.30.0"\n'
+        )
+
+    @staticmethod
+    def _write_legacy_evalset(
+        tmp_path: pathlib.Path, name: str, payload: dict
+    ) -> pathlib.Path:
+        evalsets_dir = tmp_path / "tests" / "eval" / "evalsets"
+        evalsets_dir.mkdir(parents=True, exist_ok=True)
+        path = evalsets_dir / name
+        path.write_text(json.dumps(payload))
+        return path
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_no_legacy_evalsets_no_output(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        output = strip_ansi(result.output)
+
+        assert result.exit_code == 0
+        assert "Migrated" not in output
+        assert "legacy eval" not in output.lower()
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_single_turn_case_migrates_to_shape_a(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        self._write_legacy_evalset(
+            tmp_path,
+            "basic.evalset.json",
+            {
+                "eval_set_id": "basic_eval",
+                "name": "Basic Agent Evaluation",
+                "eval_cases": [
+                    {
+                        "eval_id": "greeting",
+                        "conversation": [
+                            {
+                                "user_content": {
+                                    "parts": [
+                                        {"text": "Hello, what can you help me with?"}
+                                    ]
+                                }
+                            }
+                        ],
+                        "session_input": {"app_name": "app", "user_id": "u", "state": {}},
+                    }
+                ],
+            },
+        )
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        output = strip_ansi(result.output)
+        assert result.exit_code == 0
+        assert "Migrated 1 legacy eval file" in output
+
+        dest = tmp_path / "tests" / "eval" / "datasets" / "basic-dataset.json"
+        assert dest.exists()
+        payload = json.loads(dest.read_text())
+        assert payload == {
+            "eval_cases": [
+                {
+                    "eval_case_id": "greeting",
+                    "prompt": {
+                        "role": "user",
+                        "parts": [{"text": "Hello, what can you help me with?"}],
+                    },
+                }
+            ]
+        }
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_multi_turn_case_migrates_to_shape_b(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        self._write_legacy_evalset(
+            tmp_path,
+            "flight.evalset.json",
+            {
+                "eval_cases": [
+                    {
+                        "eval_id": "follow_up",
+                        "conversation": [
+                            {
+                                "user_content": {
+                                    "parts": [{"text": "Book a flight to Paris."}]
+                                },
+                                "final_response": {"parts": [{"text": "What dates?"}]},
+                            },
+                            {
+                                "user_content": {
+                                    "parts": [{"text": "Next Monday, returning Friday."}]
+                                }
+                            },
+                        ],
+                    }
+                ]
+            },
+        )
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        assert result.exit_code == 0
+
+        dest = tmp_path / "tests" / "eval" / "datasets" / "flight-dataset.json"
+        assert dest.exists()
+        payload = json.loads(dest.read_text())
+        case = payload["eval_cases"][0]
+        assert case["eval_case_id"] == "follow_up"
+        assert "prompt" not in case
+        assert "reference" not in case
+        events = case["agent_data"]["turns"][0]["events"]
+        assert [(e["author"], e["content"]["role"]) for e in events] == [
+            ("user", "user"),
+            ("agent", "model"),
+            ("user", "user"),
+        ]
+        assert events[0]["content"]["parts"] == [{"text": "Book a flight to Paris."}]
+        assert events[1]["content"]["parts"] == [{"text": "What dates?"}]
+        assert events[2]["content"]["parts"] == [
+            {"text": "Next Monday, returning Friday."}
+        ]
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_trailing_final_response_becomes_reference(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        self._write_legacy_evalset(
+            tmp_path,
+            "basic.evalset.json",
+            {
+                "eval_cases": [
+                    {
+                        "eval_id": "qa",
+                        "conversation": [
+                            {
+                                "user_content": {"parts": [{"text": "2+2?"}]},
+                                "final_response": {"parts": [{"text": "4"}]},
+                            }
+                        ],
+                    }
+                ]
+            },
+        )
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        assert result.exit_code == 0
+
+        dest = tmp_path / "tests" / "eval" / "datasets" / "basic-dataset.json"
+        case = json.loads(dest.read_text())["eval_cases"][0]
+        assert case["reference"] == {
+            "response": {"role": "model", "parts": [{"text": "4"}]}
+        }
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_existing_destination_is_skipped(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        self._write_legacy_evalset(
+            tmp_path,
+            "basic.evalset.json",
+            {
+                "eval_cases": [
+                    {"eval_id": "g", "conversation": [{"user_content": {"parts": []}}]}
+                ]
+            },
+        )
+        datasets_dir = tmp_path / "tests" / "eval" / "datasets"
+        datasets_dir.mkdir(parents=True)
+        existing = datasets_dir / "basic-dataset.json"
+        existing.write_text('{"eval_cases": [{"user_edited": true}]}')
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        output = strip_ansi(result.output)
+        assert result.exit_code == 0
+        assert "did NOT migrate 1 legacy eval file" in output
+        assert json.loads(existing.read_text()) == {"eval_cases": [{"user_edited": True}]}
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_dry_run_does_not_write(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        self._write_legacy_evalset(
+            tmp_path,
+            "basic.evalset.json",
+            {
+                "eval_cases": [
+                    {"eval_id": "g", "conversation": [{"user_content": {"parts": []}}]}
+                ]
+            },
+        )
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--dry-run"])
+        output = strip_ansi(result.output)
+        assert result.exit_code == 0
+        assert "[Dry run]" in output
+        assert "would be migrated" in output
+        assert not (tmp_path / "tests" / "eval" / "datasets").exists()
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_malformed_legacy_file_reports_and_continues(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        evalsets_dir = tmp_path / "tests" / "eval" / "evalsets"
+        evalsets_dir.mkdir(parents=True)
+        (evalsets_dir / "broken.evalset.json").write_text("{not valid json")
+        self._write_legacy_evalset(
+            tmp_path,
+            "good.evalset.json",
+            {
+                "eval_cases": [
+                    {"eval_id": "g", "conversation": [{"user_content": {"parts": []}}]}
+                ]
+            },
+        )
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        output = strip_ansi(result.output)
+        assert result.exit_code == 0
+        assert "Failed to migrate broken.evalset.json" in output
+        good_dest = tmp_path / "tests" / "eval" / "datasets" / "good-dataset.json"
+        assert good_dest.exists()
+
+    @staticmethod
+    def _make_template_with_stock_dataset(_args, output_dir, project_name, _version=None):
+        """Template that ships a stock basic-dataset.json (real-world case)."""
+        del _args, _version
+        template_dir = output_dir / project_name
+        template_dir.mkdir(parents=True)
+        (template_dir / "pyproject.toml").write_text(
+            '[project]\nname = "test"\ndependencies = []'
+        )
+        (template_dir / "agents-cli-manifest.yaml").write_text(
+            "\nname: test\nacli_version: 0.31.0\nbase_template: adk"
+        )
+        datasets_dir = template_dir / "tests" / "eval" / "datasets"
+        datasets_dir.mkdir(parents=True)
+        (datasets_dir / "basic-dataset.json").write_text(
+            json.dumps(
+                {
+                    "eval_cases": [
+                        {"eval_case_id": "greeting"},
+                        {"eval_case_id": "weather_query"},
+                    ]
+                }
+            )
+        )
+        return True
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_customized_default_evalset_survives_merge(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template_with_stock_dataset
+        self._write_project(tmp_path)
+
+        self._write_legacy_evalset(
+            tmp_path,
+            "basic.evalset.json",
+            {
+                "eval_cases": [
+                    {
+                        "eval_id": "MY_CRITICAL_REGRESSION_CASE",
+                        "conversation": [
+                            {"user_content": {"parts": [{"text": "do not lose me"}]}}
+                        ],
+                    }
+                ]
+            },
+        )
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        output = strip_ansi(result.output)
+        assert result.exit_code == 0
+        assert "Conflict" not in output
+
+        dest = tmp_path / "tests" / "eval" / "datasets" / "basic-dataset.json"
+        payload = json.loads(dest.read_text())
+        case_ids = [c.get("eval_case_id") for c in payload["eval_cases"]]
+        assert "MY_CRITICAL_REGRESSION_CASE" in case_ids
+        assert "weather_query" not in case_ids
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_legacy_eval_config_json_warns(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        eval_dir = tmp_path / "tests" / "eval"
+        eval_dir.mkdir(parents=True)
+        legacy = eval_dir / "eval_config.json"
+        legacy.write_text('{"metrics_to_run": ["my_custom"]}')
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        output = strip_ansi(result.output)
+        assert result.exit_code == 0
+        assert "legacy tests/eval/eval_config.json" in output
+        assert "eval-dataset-migration" in output
+        assert legacy.exists()
+
+    @patch("google.agents.cli.scaffold.commands.upgrade._ensure_uvx_available")
+    @patch("google.agents.cli.scaffold.utils.merge.run_create_command")
+    @patch("google.agents.cli.scaffold.commands.upgrade.get_current_version")
+    def test_no_legacy_eval_config_no_warning(
+        self, mock_version, mock_create, mock_uvx, tmp_path: pathlib.Path
+    ) -> None:
+        mock_version.return_value = "0.31.0"
+        mock_uvx.return_value = True
+        mock_create.side_effect = self._make_template
+        self._write_project(tmp_path)
+
+        runner = CliRunner()
+        result = runner.invoke(upgrade, [str(tmp_path), "--auto-approve"])
+        output = strip_ansi(result.output)
+        assert result.exit_code == 0
+        assert "legacy tests/eval/eval_config.json" not in output
 
 
 if __name__ == "__main__":
