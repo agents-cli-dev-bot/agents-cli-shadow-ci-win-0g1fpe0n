@@ -17,8 +17,8 @@
 import click
 
 from google.agents.cli._runner import run
+from google.agents.cli._tools import run_npx_skills
 from google.agents.cli._trust import require_confirmation
-from google.agents.cli.setup.cmd_setup import _run_npx_skills
 
 
 @click.command("update")
@@ -39,7 +39,7 @@ def cmd_update(workspace, yes, interactive):
     if not workspace:
         args.append("-g")
 
-    _run_npx_skills(args, "Updating skills")
+    run_npx_skills(args, "Updating skills")
 
     click.echo()
     click.secho("Skills updated.", fg="green", bold=True)
