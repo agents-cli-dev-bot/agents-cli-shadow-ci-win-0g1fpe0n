@@ -107,24 +107,7 @@ jobs:
                   "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
                 ]
               },
-              {
-                "name": "adk_live-agent_runtime",
-                "value": "adk_live,agent_runtime",
-                "paths": [
-                  "src/google/agents/cli/scaffold/agents/adk_live/**",
-                  "src/google/agents/cli/scaffold/base_templates/python/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/agent_runtime/**"
-                ]
-              },
-              {
-                "name": "adk_live-cloud_run",
-                "value": "adk_live,cloud_run",
-                "paths": [
-                  "src/google/agents/cli/scaffold/agents/adk_live/**",
-                  "src/google/agents/cli/scaffold/base_templates/python/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/cloud_run/**"
-                ]
-              },
+
               {
                 "name": "adk-cloud_run-cloud_sql",
                 "value": "adk,cloud_run,--session-type,cloud_sql",
@@ -184,15 +167,6 @@ jobs:
                 "value": "agentic_rag,gke,--datastore,agent_platform_search",
                 "paths": [
                   "src/google/agents/cli/scaffold/agents/agentic_rag/**",
-                  "src/google/agents/cli/scaffold/base_templates/python/**",
-                  "src/google/agents/cli/scaffold/deployment_targets/gke/**"
-                ]
-              },
-              {
-                "name": "adk_live-gke",
-                "value": "adk_live,gke",
-                "paths": [
-                  "src/google/agents/cli/scaffold/agents/adk_live/**",
                   "src/google/agents/cli/scaffold/base_templates/python/**",
                   "src/google/agents/cli/scaffold/deployment_targets/gke/**"
                 ]

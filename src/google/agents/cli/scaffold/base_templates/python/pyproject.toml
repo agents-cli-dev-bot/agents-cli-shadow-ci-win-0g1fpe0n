@@ -71,11 +71,7 @@ known-first-party = ["{{cookiecutter.agent_directory}}", "frontend"]
 python-version = "3.10"
 
 [tool.ty.src]
-{% if cookiecutter.is_adk_live -%}
-exclude = [".venv/**", "frontend/**"]
-{%- else -%}
 exclude = [".venv/**"]
-{%- endif %}
 
 [tool.ty.rules]
 # Ignore common issues with third-party libraries and dynamic code patterns
