@@ -2,9 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-
-## [Unreleased]
-
+## [0.3.0] - 2026-05-29
 ### Breaking
 - The eval data format changed from ADK `EvalSet` to Vertex AI `EvaluationDataset`. Existing `tests/eval/evalsets/*.evalset.json` files are no longer read by `agents-cli eval generate` and friends. See [Migrating Eval Datasets](docs/src/reference/eval-dataset-migration.md) for the conversion. `scaffold upgrade` now prints a notice when legacy files are detected.
 
@@ -17,6 +15,9 @@ All notable changes to this project will be documented in this file.
 - Added `eval analyze` for failure-mode analysis over graded results.
 - Added `eval metric list` to discover built-in evaluation metrics.
 - Rewrote the `eval` skill end-to-end to cover the Quality Flywheel workflow (dataset, generate, grade, analyze, optimize).
+
+### Other
+- Minor skills consistency fixes
 
 ## [0.2.1] - 2026-05-28
 - Add --dryrun as an alias for --dry-run
