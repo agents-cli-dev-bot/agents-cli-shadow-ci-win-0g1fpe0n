@@ -16,6 +16,28 @@ from unittest.mock import patch
 
 import pytest
 
+from google.agents.cli.main import main
+
+
+@pytest.fixture(autouse=True)
+def clear_click_commands():
+    """Clear Click subcommands cache to prevent state leak across tests.
+
+    Because subcommands are loaded lazily (via LazyGroup), the first test that
+    invokes a subcommand (e.g., --help) imports the module and caches the Click
+    Command instance in the global main.commands dictionary.
+
+    Subsequent tests that apply patches (e.g., mock.patch) on the command's
+    module will re-import the module and patch the new instance in sys.modules.
+    However, Click's runner will still reuse the cached Command object which retains a
+    strong reference to the old/unmocked module globals dictionary.
+
+    Clearing the main.commands cache at the start of each test forces Click to
+    resolve subcommands fresh, ensuring that newly mocked modules are correctly
+    looked up and used.
+    """
+    main.commands.clear()
+
 
 @pytest.fixture(autouse=True)
 def mock_global_check():
