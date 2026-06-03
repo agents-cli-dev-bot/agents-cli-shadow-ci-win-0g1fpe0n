@@ -158,8 +158,23 @@ def _run_agent_test(
             stream_output=False,
         )
 
+        # Check if Google Cloud credentials are available before running integration tests
+        has_credentials = False
+        try:
+            import google.auth
+            _, project_id = google.auth.default()
+            has_credentials = project_id is not None
+        except Exception:
+            pass
+
+        test_dirs = ["tests/unit"]
+        if has_credentials:
+            test_dirs.append("tests/integration")
+        else:
+            console.print("[bold yellow]Warning:[/] No GCP credentials found. Skipping generated integration tests.")
+
         run_command(
-            ["uv", "run", "pytest", "tests/unit", "tests/integration"],
+            ["uv", "run", "pytest"] + test_dirs,
             project_path,
             "Running tests",
             env=env,
