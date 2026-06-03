@@ -69,7 +69,9 @@ def print_pytest_summaries(run_id: str, full_repo_path: str) -> None:
         printed_any = False
         for line in logs.splitlines():
             # Look for standard pytest summary lines, e.g. "==== 110 passed, 5 skipped in 4.12s ===="
-            if "===" in line and any(x in line for x in ["passed", "failed", "skipped", "warning"]):
+            if "===" in line and any(
+                x in line for x in ["passed", "failed", "skipped", "warning"]
+            ):
                 # Clean up the log prefix (gh run view logs are tab-prefixed with job/step info)
                 clean_line = line
                 if "\t" in line:
@@ -106,22 +108,52 @@ def main():
         # Set GCP credentials as secrets on the temporary shadow repository so integration tests can authenticate
         try:
             print("Fetching GCP access token to set on shadow repo...")
-            token_result = run(["gcloud", "auth", "print-access-token"], capture=True, print_cmd=False)
+            token_result = run(
+                ["gcloud", "auth", "print-access-token"], capture=True, print_cmd=False
+            )
             gcp_token = token_result.stdout.strip()
             if isinstance(gcp_token, bytes):
                 gcp_token = gcp_token.decode("utf-8")
-            
-            project_result = run(["gcloud", "config", "get-value", "project"], capture=True, print_cmd=False)
+
+            project_result = run(
+                ["gcloud", "config", "get-value", "project"],
+                capture=True,
+                print_cmd=False,
+            )
             gcp_project = project_result.stdout.strip()
             if isinstance(gcp_project, bytes):
                 gcp_project = gcp_project.decode("utf-8")
 
             if gcp_token:
                 print("Setting GCP_ACCESS_TOKEN secret on shadow repo...")
-                run(["gh", "secret", "set", "GCP_ACCESS_TOKEN", "--repo", full_repo_path, "--body", gcp_token], print_cmd=False)
+                run(
+                    [
+                        "gh",
+                        "secret",
+                        "set",
+                        "GCP_ACCESS_TOKEN",
+                        "--repo",
+                        full_repo_path,
+                        "--body",
+                        gcp_token,
+                    ],
+                    print_cmd=False,
+                )
             if gcp_project:
                 print("Setting GCP_PROJECT_ID secret on shadow repo...")
-                run(["gh", "secret", "set", "GCP_PROJECT_ID", "--repo", full_repo_path, "--body", gcp_project], print_cmd=False)
+                run(
+                    [
+                        "gh",
+                        "secret",
+                        "set",
+                        "GCP_PROJECT_ID",
+                        "--repo",
+                        full_repo_path,
+                        "--body",
+                        gcp_project,
+                    ],
+                    print_cmd=False,
+                )
         except Exception as e:
             print(f"Warning: Could not set GCP secrets on shadow repository: {e}")
 

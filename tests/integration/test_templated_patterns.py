@@ -162,6 +162,7 @@ def _run_agent_test(
         has_credentials = False
         try:
             import google.auth
+
             _, project_id = google.auth.default()
             has_credentials = project_id is not None
         except Exception:
@@ -171,10 +172,12 @@ def _run_agent_test(
         if has_credentials:
             test_dirs.append("tests/integration")
         else:
-            console.print("[bold yellow]Warning:[/] No GCP credentials found. Skipping generated integration tests.")
+            console.print(
+                "[bold yellow]Warning:[/] No GCP credentials found. Skipping generated integration tests."
+            )
 
         run_command(
-            ["uv", "run", "pytest"] + test_dirs,
+            ["uv", "run", "pytest", *test_dirs],
             project_path,
             "Running tests",
             env=env,

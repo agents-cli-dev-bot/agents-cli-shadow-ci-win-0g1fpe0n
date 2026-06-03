@@ -32,12 +32,12 @@ def inject_sitecustomize(cwd: pathlib.Path | None) -> None:
         return
     import shutil
     from pathlib import Path
-    
+
     # Check if .venv exists in the cwd
     venv_dir = cwd / ".venv"
     if not venv_dir.exists() or not venv_dir.is_dir():
         return
-        
+
     # Find site-packages directory
     site_packages_dirs = []
     # Windows style
@@ -51,15 +51,20 @@ def inject_sitecustomize(cwd: pathlib.Path | None) -> None:
             unix_sp = py_dir / "site-packages"
             if unix_sp.exists() and unix_sp.is_dir():
                 site_packages_dirs.append(unix_sp)
-                
+
     if not site_packages_dirs:
         return
-        
+
     # Path to our sitecustomize.py source
-    source_path = Path(__file__).resolve().parent.parent.parent / "tools" / "ci" / "sitecustomize.py"
+    source_path = (
+        Path(__file__).resolve().parent.parent.parent
+        / "tools"
+        / "ci"
+        / "sitecustomize.py"
+    )
     if not source_path.exists():
         return
-        
+
     for sp_dir in site_packages_dirs:
         target_path = sp_dir / "sitecustomize.py"
         try:
@@ -79,7 +84,7 @@ def run_command(
 ) -> subprocess.CompletedProcess:
     """Helper function to run commands using the unified runner."""
     console.print(f"\n[bold blue]{message}...[/]")
-    
+
     # Try to inject sitecustomize before running the command
     try:
         inject_sitecustomize(cwd)
@@ -94,13 +99,13 @@ def run_command(
             env=env,
             print_cmd=False,  # We print our own message
         )
-        
+
         # Try to inject sitecustomize after running the command (e.g. after install/create)
         try:
             inject_sitecustomize(cwd)
         except Exception:
             pass
-            
+
         console.print(f"[green]✓[/] {message} completed successfully")
         return result
     except Exception:
