@@ -46,14 +46,4 @@ def cmd_update(workspace, yes, interactive):
 
     # Best-effort CLI upgrade
     click.echo()
-    result = run(
-        ["uv", "tool", "upgrade", "google-agents-cli"], capture=True, check=False
-    )
-    upgrade_out = (result.stdout or "") + (result.stderr or "")
-    if result.returncode == 0 and "upgraded" in upgrade_out.lower():
-        for line in (result.stdout or "").strip().splitlines():
-            click.echo(f"  {line}")
-    else:
-        click.secho("  CLI already up to date.", dim=True)
-
-    click.echo()
+    run(["uv", "tool", "upgrade", "google-agents-cli"], check=True)

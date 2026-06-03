@@ -40,7 +40,9 @@ def _parse_frontmatter(content):
         return None
 
 
-def _mock_popen(stdout_text="Installed 6 skills to Claude Code\n", returncode=0):
+def _mock_npx_skills_popen(
+    stdout_text="Installed 6 skills to Claude Code\n", returncode=0
+):
     """Return a mock Popen instance simulating npx skills output."""
     mock_proc = MagicMock()
     mock_proc.stdout = StringIO(stdout_text)
@@ -89,7 +91,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert result.exit_code == 0
@@ -120,7 +122,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--workspace", "--skip-auth"])
         assert result.exit_code == 0
@@ -134,7 +136,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert result.exit_code == 0
@@ -149,7 +151,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--agent", "claude-code"])
         assert result.exit_code == 0
@@ -173,7 +175,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(
             main, ["setup", "--skip-auth", "--agent", "claude-code", "--agent", "cursor"]
@@ -201,7 +203,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--agent", "all"])
         assert result.exit_code == 0
@@ -223,7 +225,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert "█" in result.output
@@ -235,7 +237,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert "Installed 6 skills" in result.output
@@ -247,7 +249,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_proc = _mock_popen(stdout_text="", returncode=1)
+        mock_proc = _mock_npx_skills_popen(stdout_text="", returncode=1)
         mock_proc.stderr.read.return_value = "npm ERR! something went wrong"
         mock_popen.return_value = mock_proc
         runner = CliRunner()
@@ -262,7 +264,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen(
+        mock_popen.return_value = _mock_npx_skills_popen(
             stdout_text=(
                 "npm warn old lockfile\n"
                 "npx: installed 42 in 1.2s\n"
@@ -282,7 +284,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert "Authentication" in result.output
@@ -296,7 +298,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert "Scope:" in result.output
@@ -310,7 +312,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--workspace", "--skip-auth"])
         assert "workspace" in result.output
@@ -322,7 +324,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert "Auth:" in result.output
@@ -335,7 +337,7 @@ class TestSetupCallsNpxSkills:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
 
         # Use a relative path
@@ -358,7 +360,7 @@ class TestSetupLegacySkillDetection:
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_warns_on_legacy_skills(self, mock_run, mock_popen):
         """Test that setup warns when legacy ADK skills are found."""
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
 
         def sub_run_side_effect(args, **kwargs):
             if len(args) >= 4 and args[:4] == ["npx", "-y", "skills", "list"]:
@@ -387,7 +389,7 @@ class TestSetupLegacySkillDetection:
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_no_warning_when_no_legacy_skills(self, mock_run, mock_popen):
         """Test that setup does not warn when no legacy skills are found."""
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
 
         def sub_run_side_effect(args, **kwargs):
             if len(args) >= 4 and args[:4] == ["npx", "-y", "skills", "list"]:
@@ -481,7 +483,7 @@ class TestSetupDev:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
@@ -506,7 +508,7 @@ class TestSetupDev:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert "CLI Installation" in result.output
@@ -518,7 +520,7 @@ class TestSetupDev:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert "CLI:" in result.output
@@ -533,7 +535,7 @@ class TestSetupDev:
             returncode=1, stdout="", stderr="agents-cli is already installed"
         )
         mock_check.return_value = (False, "1.0.0", "1.0.0")
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
@@ -550,7 +552,7 @@ class TestSetupDev:
             returncode=1, stdout="", stderr="agents-cli is already installed"
         )
         mock_check.return_value = (True, "1.0.0", "2.0.0")
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
@@ -574,7 +576,7 @@ class TestSetupDev:
         mock_run.return_value = MagicMock(
             returncode=1, stdout="", stderr="error: could not find package"
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
@@ -582,48 +584,65 @@ class TestSetupDev:
         assert "could not find package" in result.output
 
 
-class TestUpdateCallsNpxSkills:
-    """Tests that update delegates to npx skills."""
+# npx skills update uses popen, CLI upgrade step uses run()
+@patch("google.agents.cli._runner.subprocess.Popen")
+@patch("google.agents.cli._runner.subprocess.run")
+class TestUpdate:
+    """Tests that update works correctly"""
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
-    @patch("google.agents.cli._runner.subprocess.run")  # CLI upgrade step uses run()
     def test_update_calls_npx_skills_update(self, mock_run, mock_popen):
         mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
+
         runner = CliRunner()
         result = runner.invoke(main, ["update"])
         assert result.exit_code == 0
+
         call_args = mock_popen.call_args[0][0]
         assert "npx" in call_args[0]
         assert SKILLS_NPX_PACKAGE in call_args
         assert "update" in call_args
         assert "-g" in call_args
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
-    @patch("google.agents.cli._runner.subprocess.run")
-    def test_update_workspace_omits_global_flag(self, mock_run, mock_popen):
+    def test_update_workspace_omits_global_flag_for_skills(self, mock_run, mock_popen):
         mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
+
         runner = CliRunner()
         result = runner.invoke(main, ["update", "--workspace"])
         assert result.exit_code == 0
+
         call_args = mock_popen.call_args[0][0]
         assert "-g" not in call_args
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
-    @patch("google.agents.cli._runner.subprocess.run")
     def test_update_upgrades_cli(self, mock_run, mock_popen):
         """Update also upgrades the CLI on a best-effort basis."""
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Upgraded agents-cli 1.0.0 -> 2.0.0\n", stderr=""
         )
-        mock_popen.return_value = _mock_popen()
+        mock_popen.return_value = _mock_npx_skills_popen()
+
         runner = CliRunner()
         result = runner.invoke(main, ["update"])
         assert result.exit_code == 0
+
         # Verify uv tool upgrade was called
         upgrade_call = mock_run.call_args[0][0]
         assert upgrade_call == ["uv", "tool", "upgrade", "google-agents-cli"]
+        assert "Upgraded agents-cli 1.0.0 -> 2.0.0" in mock_run.return_value.stdout
+
+    def test_update_cli_upgrade_failure(self, mock_run, mock_popen):
+        """Test that update command fails when CLI upgrade fails."""
+        mock_run.return_value = MagicMock(
+            returncode=1,
+            stderr="error: upgrade failed",
+        )
+        mock_popen.return_value = _mock_npx_skills_popen()
+
+        runner = CliRunner()
+        result = runner.invoke(main, ["update"])
+        assert result.exit_code != 0
+        assert "Command failed: uv tool upgrade google-agents-cli" in result.output
 
 
 class TestParseFrontmatter:

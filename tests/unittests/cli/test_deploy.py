@@ -605,7 +605,9 @@ class TestOperationFile:
         import datetime
 
         remote_agent = MagicMock()
-        remote_agent.api_resource.name = "projects/p/locations/us-east1/reasoningEngines/1"
+        remote_agent.api_resource.name = (
+            "projects/p/locations/us-east1/reasoningEngines/1"
+        )
         cfg = ProjectConfig(
             deployment_target="agent_runtime",
             agent_directory="app",
