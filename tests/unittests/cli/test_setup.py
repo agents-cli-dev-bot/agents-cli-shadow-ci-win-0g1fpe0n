@@ -83,7 +83,7 @@ class TestMainGroupRegistration:
 class TestSetupCallsNpxSkills:
     """Tests that setup delegates to npx skills."""
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")  # CLI Installation step uses run()
     def test_setup_calls_npx_skills_add(self, mock_run, mock_popen):
         mock_run.return_value = MagicMock(
@@ -114,7 +114,7 @@ class TestSetupCallsNpxSkills:
         assert result.exit_code != 0
         assert "npx is not installed or not on PATH." in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_workspace_omits_global_flag(self, mock_run, mock_popen):
         mock_run.return_value = MagicMock(
@@ -127,7 +127,7 @@ class TestSetupCallsNpxSkills:
         call_args = mock_popen.call_args[0][0]
         assert "-g" not in call_args
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_always_programmatic(self, mock_run, mock_popen):
         """Setup always runs in non-interactive mode."""
@@ -142,7 +142,7 @@ class TestSetupCallsNpxSkills:
         assert "-y" in call_args
         assert "--all" not in call_args
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_with_specific_agent(self, mock_run, mock_popen):
         """Test that specifying an agent installs only for that agent."""
@@ -166,7 +166,7 @@ class TestSetupCallsNpxSkills:
             "-g",
         ]
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_with_multiple_agents(self, mock_run, mock_popen):
         """Test that specifying multiple agents installs only for those agents."""
@@ -194,7 +194,7 @@ class TestSetupCallsNpxSkills:
             "-g",
         ]
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_with_agent_all(self, mock_run, mock_popen):
         """Test that specifying agent 'all' installs for all agents."""
@@ -217,7 +217,7 @@ class TestSetupCallsNpxSkills:
             "-g",
         ]
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_shows_logo(self, mock_run, mock_popen):
         mock_run.return_value = MagicMock(
@@ -228,7 +228,7 @@ class TestSetupCallsNpxSkills:
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert "█" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_shows_key_output(self, mock_run, mock_popen):
         """Key lines from npx skills are shown to the user."""
@@ -240,7 +240,7 @@ class TestSetupCallsNpxSkills:
         result = runner.invoke(main, ["setup", "--skip-auth"])
         assert "Installed 6 skills" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_shows_error_on_failure(self, mock_run, mock_popen):
         """Error output is shown when npx skills fails."""
@@ -255,7 +255,7 @@ class TestSetupCallsNpxSkills:
         assert result.exit_code != 0
         assert "something went wrong" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_filters_npm_noise(self, mock_run, mock_popen):
         """npx boilerplate lines are filtered out."""
@@ -275,7 +275,7 @@ class TestSetupCallsNpxSkills:
         assert "npx:" not in result.output
         assert "Installed 6 skills" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_shows_section_headers(self, mock_run, mock_popen):
         """Setup displays numbered section headers."""
@@ -289,7 +289,7 @@ class TestSetupCallsNpxSkills:
         assert "Skills Installation" in result.output
         assert "Summary" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_shows_summary_with_scope(self, mock_run, mock_popen):
         """Summary section shows scope and skills info."""
@@ -303,7 +303,7 @@ class TestSetupCallsNpxSkills:
         assert "global" in result.output
         assert "Done." in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_summary_shows_workspace_scope(self, mock_run, mock_popen):
         """Summary shows workspace scope when --workspace is used."""
@@ -315,7 +315,7 @@ class TestSetupCallsNpxSkills:
         result = runner.invoke(main, ["setup", "--workspace", "--skip-auth"])
         assert "workspace" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_summary_shows_auth_skipped(self, mock_run, mock_popen):
         """Summary shows auth skipped when --skip-auth is used."""
@@ -328,7 +328,7 @@ class TestSetupCallsNpxSkills:
         assert "Auth:" in result.output
         assert "Skipped" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_normalizes_skills_source_path(self, mock_run, mock_popen):
         """skills_source path is normalized to absolute before npx skills invocation."""
@@ -354,7 +354,7 @@ class TestSetupCallsNpxSkills:
 class TestSetupLegacySkillDetection:
     """Tests for legacy ADK skill detection in setup."""
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_warns_on_legacy_skills(self, mock_run, mock_popen):
         """Test that setup warns when legacy ADK skills are found."""
@@ -383,7 +383,7 @@ class TestSetupLegacySkillDetection:
         assert "These may conflict with the new `agents-cli` skills" in result.output
         assert "npx skills remove adk-cheatsheet" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_setup_no_warning_when_no_legacy_skills(self, mock_run, mock_popen):
         """Test that setup does not warn when no legacy skills are found."""
@@ -453,7 +453,7 @@ class TestSetupDryRun:
     def test_dry_run_does_not_run_npx(self):
         """Dry run does not execute npx skills."""
         runner = CliRunner()
-        with patch("google.agents.cli._runner.subprocess.Popen") as mock_popen:
+        with patch("google.agents.cli.setup.cmd_setup.subprocess.Popen") as mock_popen:
             result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run"])
             assert result.exit_code == 0
             mock_popen.assert_not_called()
@@ -470,7 +470,7 @@ class TestSetupDev:
 
     @patch("google.agents.cli._skills_check.get_installed_skills")
     @patch("google.agents.cli.setup.cmd_setup._get_source_root")
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_installs_editable_from_source(
         self, mock_run, mock_popen, mock_root, mock_get_skills
@@ -486,7 +486,14 @@ class TestSetupDev:
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
 
-        calls = [c[0][0] for c in mock_run.call_args_list]
+        # Normalize paths in calls for cross-platform comparison
+        calls = [
+            [
+                (arg.replace("\\", "/") if isinstance(arg, str) else arg)
+                for arg in call[0][0]
+            ]
+            for call in mock_run.call_args_list
+        ]
         uv_cmd = ["uv", "tool", "install", "--force", "--editable", "/fake/agents-cli"]
         assert uv_cmd in calls
 
@@ -499,7 +506,7 @@ class TestSetupDev:
         assert result.exit_code != 0
         assert "--dev requires running from the root" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_shows_cli_tool_install_section(self, mock_run, mock_popen):
         """--dev shows CLI Tool Install section header."""
@@ -511,7 +518,7 @@ class TestSetupDev:
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert "CLI Installation" in result.output
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_shows_summary_cli_status(self, mock_run, mock_popen):
         """--dev summary shows CLI install status."""
@@ -525,7 +532,7 @@ class TestSetupDev:
         assert "agents-cli installed" in result.output
 
     @patch("google.agents.cli.scaffold.utils.version.check_for_updates")
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_handles_already_installed(self, mock_run, mock_popen, mock_check):
         """--dev handles already installed gracefully."""
@@ -540,7 +547,7 @@ class TestSetupDev:
         assert "up to date" in result.output
 
     @patch("google.agents.cli.scaffold.utils.version.check_for_updates")
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_already_installed_shows_upgrade_hint(
         self, mock_run, mock_popen, mock_check
@@ -566,7 +573,7 @@ class TestSetupDev:
         assert "No changes made (dry run)" in result.output
 
     @patch("google.agents.cli.setup.cmd_setup._get_source_root")
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_failure_warns_and_continues(self, mock_run, mock_popen, mock_root):
         """--dev warns and continues when uv tool install fails (best-effort)."""
@@ -585,7 +592,7 @@ class TestSetupDev:
 class TestUpdateCallsNpxSkills:
     """Tests that update delegates to npx skills."""
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")  # CLI upgrade step uses run()
     def test_update_calls_npx_skills_update(self, mock_run, mock_popen):
         mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
@@ -599,7 +606,7 @@ class TestUpdateCallsNpxSkills:
         assert "update" in call_args
         assert "-g" in call_args
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_update_workspace_omits_global_flag(self, mock_run, mock_popen):
         mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
@@ -610,7 +617,7 @@ class TestUpdateCallsNpxSkills:
         call_args = mock_popen.call_args[0][0]
         assert "-g" not in call_args
 
-    @patch("google.agents.cli._runner.subprocess.Popen")
+    @patch("google.agents.cli.setup.cmd_setup.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_update_upgrades_cli(self, mock_run, mock_popen):
         """Update also upgrades the CLI on a best-effort basis."""

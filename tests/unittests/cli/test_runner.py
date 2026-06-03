@@ -15,6 +15,7 @@
 """Tests for agents CLI runner utilities."""
 
 import subprocess
+import sys
 from unittest.mock import MagicMock, patch
 
 import click
@@ -27,13 +28,17 @@ class TestRun:
     """Tests for run()."""
 
     def test_capture(self):
-        result = run(["echo", "hello"], capture=True, print_cmd=False)
+        # Use python -c for platform-agnostic echo
+        result = run(
+            [sys.executable, "-c", "print('hello')"], capture=True, print_cmd=False
+        )
         assert result.returncode == 0
         assert "hello" in result.stdout
 
     def test_with_input_data(self):
+        # Use python -c to read stdin for platform-agnostic cat
         result = run(
-            ["cat"],
+            [sys.executable, "-c", "import sys; print(sys.stdin.read(), end='')"],
             capture=True,
             print_cmd=False,
             check=False,
@@ -43,8 +48,13 @@ class TestRun:
         assert result.stdout == b"test input"
 
     def test_with_env(self):
+        # Use python -c to print env var for platform-agnostic printenv
         result = run(
-            ["printenv", "TEST_AGENTS_VAR"],
+            [
+                sys.executable,
+                "-c",
+                "import os; print(os.environ.get('TEST_AGENTS_VAR', ''))",
+            ],
             capture=True,
             print_cmd=False,
             env={"TEST_AGENTS_VAR": "hello_agents"},
@@ -54,47 +64,65 @@ class TestRun:
 
     def test_env_merges_with_os_environ(self):
         """Custom env should merge with existing env, not replace it."""
+        # PATH should still exist
         result = run(
-            ["printenv", "PATH"],
+            [sys.executable, "-c", "import os; print('PATH' in os.environ)"],
             capture=True,
             print_cmd=False,
             env={"TEST_EXTRA": "value"},
         )
         assert result.returncode == 0
-        assert len(result.stdout.strip()) > 0  # PATH should still exist
+        assert "True" in result.stdout
 
     def test_check_raises_click_exception(self):
         with pytest.raises(click.ClickException):
-            run(["false"], check_err_msg="test failed", print_cmd=False)
+            run(
+                [sys.executable, "-c", "import sys; sys.exit(1)"],
+                check_err_msg="test failed",
+                print_cmd=False,
+            )
 
     def test_check_false_does_not_raise(self):
-        result = run(["false"], check=False, print_cmd=False)
+        result = run(
+            [sys.executable, "-c", "import sys; sys.exit(1)"],
+            check=False,
+            print_cmd=False,
+        )
         assert result.returncode != 0
 
     def test_success_no_raise(self):
         # Should not raise
-        run(["true"], print_cmd=False)
+        run([sys.executable, "-c", "import sys; sys.exit(0)"], print_cmd=False)
 
     def test_with_env_no_raise(self):
         # Should not raise
         run(
-            ["printenv", "TEST_VAR"],
+            [sys.executable, "-c", "import os; assert os.environ['TEST_VAR'] == 'value'"],
             print_cmd=False,
             env={"TEST_VAR": "value"},
         )
 
     def test_escapes_whitespace_in_output(self, capsys):
         """Arguments with spaces should be escaped in both printed commands and error messages."""
+        # Use a non-existent file path that has spaces
+        fake_path = "does not exist"
         with pytest.raises(click.ClickException) as exc_info:
-            run(["ls", "does not exist"], capture=True, print_cmd=True)
+            # On Windows, 'ls' might not exist, but we just need something that fails
+            # and returns an error message containing the args.
+            # We use python to ensure it fails predictably.
+            run(
+                [sys.executable, "-c", "import sys; sys.exit(1)", fake_path],
+                capture=True,
+                print_cmd=True,
+            )
 
         captured = capsys.readouterr()
 
-        # Check printed command
-        assert "ls 'does not exist'" in captured.out
+        # Check printed command contains escaped path
+        assert f"'{fake_path}'" in captured.out
 
-        # Check error message
-        assert "ls 'does not exist'" in str(exc_info.value)
+        # Check error message contains escaped path
+        assert f"'{fake_path}'" in str(exc_info.value)
 
 
 class TestRunResolved:

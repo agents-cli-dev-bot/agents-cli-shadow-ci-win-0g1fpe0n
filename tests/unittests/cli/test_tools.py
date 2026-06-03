@@ -15,6 +15,7 @@
 """Tests for tool resolution utilities."""
 
 import os
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -46,7 +47,7 @@ class TestRequireTool:
 
     @pytest.fixture
     def windows_env(self):
-        with patch("google.agents.cli._tools.os.name", "nt"):
+        with patch("google.agents.cli._tools._is_windows", return_value=True):
             with patch.dict("os.environ", {"LOCALAPPDATA": "/mock/localappdata"}):
                 yield
 
@@ -123,7 +124,8 @@ class TestRequireTool:
         with patch("google.agents.cli._tools.shutil.which") as mock_which:
             mock_which.side_effect = [None, None]
             path = require_tool("gcloud")
-            assert path == fake_path
+            # Normalize both paths to forward slashes for comparison
+            assert Path(path).as_posix().endswith(fake_path)
 
     def test_returns_none_when_not_found_on_windows(self, fs, windows_env):
         with patch("google.agents.cli._tools.shutil.which") as mock_which:

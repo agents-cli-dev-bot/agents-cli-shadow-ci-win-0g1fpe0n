@@ -167,9 +167,9 @@ class TestGenerateCommand:
         assert result.exit_code == 0, result.output
 
         script_args = _get_script_args(mock_run)
-        assert script_args[self._DATASET_IDX].endswith(
-            "tests/eval/datasets/basic-dataset.json"
-        )
+        # Normalize slashes for path-agnostic check on Windows
+        dataset_arg_normalized = script_args[self._DATASET_IDX].replace("\\", "/")
+        assert dataset_arg_normalized.endswith("tests/eval/datasets/basic-dataset.json")
 
     def test_generate_no_dataset_no_default_fails_clearly(
         self, mock_run, mock_cfg, mock_proj, fs
@@ -249,17 +249,21 @@ class TestGenerateCommand:
 
         script_args = _get_script_args(mock_run)
         assert script_args[0:4] == ["uv", "run", "python", "-u"]
-        assert script_args[self._SCRIPT_IDX].endswith(
+        # Normalize slashes for path-agnostic check on Windows
+        runner_path_normalized = script_args[self._SCRIPT_IDX].replace("\\", "/")
+        assert runner_path_normalized.endswith(
             "/.agents-cli-scripts/_inference_runner.py"
         )
-        assert script_args[self._AGENT_IDX].endswith("/app")
-        assert script_args[self._DATASET_IDX].startswith("/")
-        assert script_args[self._DATASET_IDX].endswith("/dataset.json")
+        agent_path_normalized = script_args[self._AGENT_IDX].replace("\\", "/")
+        assert agent_path_normalized.endswith("/app")
+        dataset_arg_normalized = script_args[self._DATASET_IDX].replace("\\", "/")
+        assert dataset_arg_normalized.endswith("/dataset.json")
         assert "traces_" in script_args[self._OUTPUT_IDX]
         assert script_args[self._OUTPUT_IDX].endswith(".json")
 
         script_env = _get_script_env(mock_run)
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "test-project"
+
         assert script_env["GOOGLE_CLOUD_LOCATION"] == "us-east1"
         assert script_env["PYTHONUNBUFFERED"] == "1"
 
@@ -274,8 +278,9 @@ class TestGenerateCommand:
         assert result.exit_code == 0, result.output
 
         dataset_arg = _get_script_args(mock_run)[self._DATASET_IDX]
-        assert dataset_arg.startswith("/")
-        assert dataset_arg.endswith("/subdir/cases.json")
+        # Normalize slashes for path-agnostic check on Windows
+        dataset_arg_normalized = dataset_arg.replace("\\", "/")
+        assert dataset_arg_normalized.endswith("/subdir/cases.json")
 
     def test_generate_default_output_is_timestamped(
         self, mock_run, mock_cfg, mock_proj, fs
@@ -289,7 +294,9 @@ class TestGenerateCommand:
 
         script_args = _get_script_args(mock_run)
         output = script_args[self._OUTPUT_IDX]
-        assert "artifacts/traces/traces_" in output
+        # Normalize slashes for path-agnostic check on Windows
+        output_normalized = output.replace("\\", "/")
+        assert "artifacts/traces/traces_" in output_normalized
         assert output.endswith(".json")
 
     def test_generate_output_nonexistent_path_treated_as_file(

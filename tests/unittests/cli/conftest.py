@@ -12,41 +12,45 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
+import sys
 from unittest.mock import patch
 
 import pytest
 
-from google.agents.cli.main import main
+
+@pytest.fixture(autouse=True)
+def configure_pyfakefs(request):
+    """Configure pyfakefs to allow access to site-packages."""
+    if "fs" in request.fixturenames:
+        fs = request.getfixturevalue("fs")
+        # Allow access to all site-packages found in sys.path
+        # This is more robust than site.getsitepackages()
+        for path in sys.path:
+            if "site-packages" in path and os.path.exists(path):
+                fs.add_real_directory(path, read_only=True)
+
+        # Also allow access to the .venv directory if we're in one
+        import site
+
+        search_paths = site.getsitepackages()
+        if site.getusersitepackages():
+            search_paths.append(site.getusersitepackages())
+
+        for path in search_paths:
+            if os.path.exists(path):
+                try:
+                    fs.add_real_directory(path, read_only=True)
+                except Exception:
+                    pass
 
 
 @pytest.fixture(autouse=True)
-def clear_click_commands():
-    """Clear Click subcommands cache to prevent state leak across tests.
-
-    Because subcommands are loaded lazily (via LazyGroup), the first test that
-    invokes a subcommand (e.g., --help) imports the module and caches the Click
-    Command instance in the global main.commands dictionary.
-
-    Subsequent tests that apply patches (e.g., mock.patch) on the command's
-    module will re-import the module and patch the new instance in sys.modules.
-    However, Click's runner will still reuse the cached Command object which retains a
-    strong reference to the old/unmocked module globals dictionary.
-
-    Clearing the main.commands cache at the start of each test forces Click to
-    resolve subcommands fresh, ensuring that newly mocked modules are correctly
-    looked up and used.
-    """
-    main.commands.clear()
-
-
-@pytest.fixture(autouse=True)
-def mock_global_check():
-    """Global fixture to mock all preflight checks for all tests in this directory.
+def mock_preflight_checks():
+    """Globally mock preflight checks to prevent system interference.
 
     This is needed because require_tool('uv'), display_update_message(),
-    and check_skills_version() are now global preflight checks in main.py,
-    causing interference with test execution paths and unmocked system interactions.
-    By default, it mocks require_tool to always succeed, and skips update and skills checks.
+    and check_skills_version() are now global preflight checks in main.py.
     """
     with (
         patch(
@@ -57,3 +61,40 @@ def mock_global_check():
         patch("google.agents.cli._skills_check.check_skills_version"),
     ):
         yield
+
+
+@pytest.fixture(autouse=True)
+def block_network():
+    """Global fixture to block all network calls during unit tests.
+
+    Allows localhost (127.0.0.1) for tests that use local servers.
+    Any attempt to connect elsewhere will raise a RuntimeError.
+    """
+
+    def guarded_connect(address):
+        host = address[0]
+        if host not in ("localhost", "127.0.0.1", "::1"):
+            raise RuntimeError(
+                f"Real network call to {host} blocked in unit tests. "
+                "Please mock the network interaction."
+            )
+        return None
+
+    with patch("socket.socket.connect", side_effect=guarded_connect):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def setup_env():
+    """Ensure a consistent environment for tests."""
+    old_env = os.environ.copy()
+    # Mask real GCP project to avoid accidental real cloud calls.
+    # We use 'test-project' to match existing tests in test_dataset.py.
+    os.environ["GOOGLE_CLOUD_PROJECT"] = "test-project"
+    os.environ["GOOGLE_CLOUD_LOCATION"] = "us-central1"
+    # Disable rich console colors/styling in tests to make output assertions easier
+    os.environ["TERM"] = "dumb"
+    os.environ["NO_COLOR"] = "1"
+    yield
+    os.environ.clear()
+    os.environ.update(old_env)

@@ -197,7 +197,11 @@ def is_project_moved() -> bool:
         return False
 
     venv_dir = root / ".venv"
+    # Support both Unix-style (bin) and Windows-style (Scripts) virtualenvs
     activate_script = venv_dir / "bin" / "activate"
+    if not activate_script.exists():
+        activate_script = venv_dir / "Scripts" / "activate"
+
     if not activate_script.exists():
         return False
 
@@ -233,7 +237,6 @@ def chdir_project_root(dir: Path | None = None) -> None:
             "  Run this command from your project root, or create a project first:\n"
             "    agents-cli create my-agent"
         )
-    click.echo(f"Using project root directory: {root}")
     os.chdir(root)
 
 

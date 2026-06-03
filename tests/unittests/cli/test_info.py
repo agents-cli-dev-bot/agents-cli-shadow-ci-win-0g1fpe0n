@@ -27,9 +27,15 @@ from google.agents.cli.main import main
 class TestInfoCommand:
     @pytest.fixture(autouse=True)
     def mock_platform(self):
-        with patch(
-            "google.agents.cli.info.cmd_info.platform.platform",
-            return_value="Linux-5.0-test",
+        with (
+            patch(
+                "google.agents.cli.info.cmd_info.platform.platform",
+                return_value="Linux-5.0-test",
+            ),
+            patch(
+                "google.agents.cli.info.cmd_info.get_installed_skills",
+                return_value=[],
+            ),
         ):
             yield
 
@@ -165,4 +171,7 @@ class TestInfoCommand:
         result = runner.invoke(main, ["info"])
         assert result.exit_code == 0
         assert "Project root:" in result.output
-        assert "/mock_root" in result.output
+        # On Windows, /mock_root becomes C:\mock_root
+        # Normalize both to be safe
+        output_normalized = result.output.replace("\\", "/")
+        assert "/mock_root" in output_normalized

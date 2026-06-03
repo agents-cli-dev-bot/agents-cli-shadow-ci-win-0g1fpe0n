@@ -670,12 +670,17 @@ class TestCreateCommand:
         assert call_kwargs["bq_analytics"] is True
 
         # Verify BigQuery Analytics dependencies were added
-        mock_subprocess.assert_any_call(
-            ["uv", "add", *BQ_ANALYTICS_DEPS],
-            cwd=Path("/mock/cwd/test-project"),
-            capture_output=True,
-            text=True,
-            check=True,
+        # Use a more flexible check to avoid drive letter issues on Windows
+        found_call = False
+        for call in mock_subprocess.call_args_list:
+            args, kwargs = call
+            if args[0] == ["uv", "add", *BQ_ANALYTICS_DEPS]:
+                actual_cwd = Path(kwargs.get("cwd"))
+                if actual_cwd.as_posix().endswith("/mock/cwd/test-project"):
+                    found_call = True
+                    break
+        assert found_call, (
+            f"Expected call with cwd ending in /mock/cwd/test-project not found in {mock_subprocess.call_args_list}"
         )
 
     @pytest.mark.usefixtures(
@@ -754,13 +759,15 @@ class TestCreateCommand:
         assert call_kwargs["bq_analytics"] is True
 
         # Verify BigQuery Analytics dependencies were added
-        mock_subprocess.assert_any_call(
-            ["uv", "add", *BQ_ANALYTICS_DEPS],
-            cwd=Path("/mock/cwd/test-project"),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
+        found_call = False
+        for call in mock_subprocess.call_args_list:
+            args, kwargs = call
+            if args[0] == ["uv", "add", *BQ_ANALYTICS_DEPS]:
+                actual_cwd = Path(kwargs.get("cwd"))
+                if actual_cwd.as_posix().endswith("/mock/cwd/test-project"):
+                    found_call = True
+                    break
+        assert found_call, "Expected uv add call for BQ analytics not found"
 
 
 class TestCreateManifestGeneration:

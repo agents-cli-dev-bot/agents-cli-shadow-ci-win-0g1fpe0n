@@ -203,6 +203,7 @@ class TestRunAuthStep:
             result = runner.invoke(main, ["login", "--interactive"], input="3\n")
             assert "Skipped" in result.output
 
+    @patch.dict(os.environ, {}, clear=True)
     def test_adc_flow_timeout(self):
 
         class MockSubprocess:
@@ -233,6 +234,7 @@ class TestRunAuthStep:
             assert result.exit_code == 0
             assert "Authentication timed out" in result.output
 
+    @patch.dict(os.environ, {}, clear=True)
     def test_adc_flow_gcloud_not_found(self):
         with (
             patch(
@@ -279,12 +281,12 @@ class TestGetAdcCredentials:
 
     @patch("google.auth.default")
     def test_caches_credentials_lazy_singleton(self, mock_default):
-        mock_default.return_value = ("mock-creds", "mock-project")
+        mock_default.return_value = ("mock-creds", "test-project")
 
         # First call
         creds1, project1 = get_adc_credentials()
         assert creds1 == "mock-creds"
-        assert project1 == "mock-project"
+        assert project1 == "test-project"
         mock_default.assert_called_once_with(
             scopes=["https://www.googleapis.com/auth/cloud-platform"]
         )
@@ -293,5 +295,5 @@ class TestGetAdcCredentials:
         mock_default.reset_mock()
         creds2, project2 = get_adc_credentials()
         assert creds2 == "mock-creds"
-        assert project2 == "mock-project"
+        assert project2 == "test-project"
         mock_default.assert_not_called()

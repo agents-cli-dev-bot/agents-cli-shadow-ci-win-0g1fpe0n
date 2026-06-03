@@ -36,7 +36,6 @@ import json
 import logging
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import tempfile
@@ -49,6 +48,7 @@ import pytest
 import vertexai
 from vertexai import agent_engines
 
+from google.agents.cli._runner import run
 from tests.integration.utils import run_query
 
 DEFAULT_REGION = "europe-west1"
@@ -178,66 +178,17 @@ def run_command(
     cwd: Path | None = None,
     capture_output: bool = False,
 ) -> subprocess.CompletedProcess:
-    """Run a command and display it to the user with enhanced error handling and real-time streaming"""
-    # Mask sensitive information in the displayed command
-    redacted_cmd = list(cmd)
-    for i, arg in enumerate(cmd):
-        if arg == "--github-pat" and i + 1 < len(cmd):
-            redacted_cmd[i + 1] = "[REDACTED]"
-        elif "GITHUB_PAT" in arg:
-            redacted_cmd[i] = "[REDACTED]"
-
-    cmd_str = shlex.join(redacted_cmd)
-    logger.info(f"\n🔄 Running command: {cmd_str}")
-    if cwd:
-        logger.info(f"📂 In directory: {cwd}")
-
+    """Run a command using the unified runner."""
     try:
-        if capture_output:
-            result = subprocess.run(
-                cmd,
-                check=False,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-            )
-        else:
-            process = subprocess.Popen(
-                cmd,
-                cwd=cwd,
-                stdout=None,
-                stderr=None,
-                text=True,
-                bufsize=1,
-                encoding="utf-8",
-            )
-
-            returncode = process.wait()
-
-            result = subprocess.CompletedProcess(
-                args=cmd,
-                returncode=returncode,
-                stdout="",
-                stderr="",
-            )
-
-            if check and returncode != 0:
-                raise subprocess.CalledProcessError(returncode, cmd)
-
-        return result
-
-    except subprocess.CalledProcessError as e:
-        error_msg = (
-            f"\n❌ Command failed with exit code {e.returncode}\nCommand: {cmd_str}"
+        return run(
+            cmd,
+            check=check,
+            cwd=cwd,
+            capture=capture_output,
+            max_tries=1,  # Retries are handled by the @backoff decorator here
         )
-        logger.error(error_msg)
-        raise
-
     except Exception as e:
-        error_msg = (
-            f"\n❌ Unexpected error running command\nCommand: {cmd_str}\nError: {e!s}"
-        )
-        logger.error(error_msg)
+        logger.error(f"Command failed: {e}")
         raise
 
 
