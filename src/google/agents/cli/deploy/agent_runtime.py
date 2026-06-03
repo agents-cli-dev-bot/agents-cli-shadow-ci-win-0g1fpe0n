@@ -152,7 +152,7 @@ def write_deployment_metadata(
         "remote_agent_runtime_id": remote_agent.api_resource.name,
         "deployment_target": "agent_runtime",
         "is_a2a": cfg.is_a2a,
-        "deployment_timestamp": datetime.datetime.now().isoformat(),
+        "deployment_timestamp": datetime.datetime.now(tz=datetime.UTC).isoformat(),
     }
 
     with open(METADATA_FILE, "w", encoding="utf-8") as f:

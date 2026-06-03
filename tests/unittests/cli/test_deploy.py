@@ -33,6 +33,7 @@ from google.agents.cli.deploy._operation import (
 from google.agents.cli.deploy.agent_runtime import (
     _generate_requirements_file,
     _introspect_agent_via_subprocess,
+    write_deployment_metadata,
 )
 from google.agents.cli.deploy.cmd_deploy import _build_psc_interface_config
 from google.agents.cli.main import main
@@ -598,6 +599,23 @@ class TestOperationFile:
 
     def test_clear_operation_noop_when_missing(self, fs):
         clear_operation()  # should not raise
+
+    def test_deployment_timestamp_is_tz_aware(self, fs):
+        """deployment_timestamp must be timezone-aware (b/517950555)."""
+        import datetime
+
+        remote_agent = MagicMock()
+        remote_agent.api_resource.name = "projects/p/locations/us-east1/reasoningEngines/1"
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        write_deployment_metadata(remote_agent, cfg)
+        with open(METADATA_FILE, encoding="utf-8") as f:
+            data = json.loads(f.read())
+        parsed = datetime.datetime.fromisoformat(data["deployment_timestamp"])
+        assert parsed.tzinfo is not None
 
     def test_write_operation_recovers_from_corrupt_file(self, fs):
         """A corrupt metadata file must not block a new deploy (b/517949324)."""
