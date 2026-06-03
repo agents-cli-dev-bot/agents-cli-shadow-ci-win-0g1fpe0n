@@ -28,6 +28,7 @@ from google.agents.cli.main import main
 def setup_project_root(fs):
     fs.create_file("agents-cli-manifest.yaml", contents="{}")
     fs.create_dir("app")
+    main.commands.clear()
 
 
 def _rag_config(datastore_type="agent_platform_vector_search"):
