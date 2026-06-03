@@ -208,6 +208,16 @@ class TestInstallCommand:
             call_args = mock_run.call_args[0][0]
             assert call_args == ["uv", "sync"]
 
+    def test_install_locked_passes_locked_to_uv_sync(self):
+        mock_result = MagicMock(returncode=0)
+        with patch(
+            "google.agents.cli._runner.subprocess.run", return_value=mock_result
+        ) as mock_run:
+            runner = CliRunner()
+            runner.invoke(main, ["install", "--locked"])
+            call_args = mock_run.call_args[0][0]
+            assert call_args == ["uv", "sync", "--locked"]
+
     def test_install_clean_deletes_venv(self, fs):
         """Test that --clean deletes .venv when it exists."""
         from pathlib import Path
