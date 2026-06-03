@@ -85,7 +85,7 @@ def ensure_server(
 
     port = _find_free_port()
     pid = _start_server(project_root, agent_dir, port, trace_to_cloud=trace_to_cloud)
-    _wait_for_port(port, pid=pid)
+    _wait_for_port(project_root, port, pid=pid)
     _write_pid_file(project_root, pid=pid, port=port, trace_to_cloud=trace_to_cloud)
     click.secho(f"Local server started on port {port} (PID {pid})", dim=True)
     click.secho("  Stop with: agents-cli run --stop-server", dim=True)
@@ -195,7 +195,9 @@ def _start_server(
     return proc.pid
 
 
-def _wait_for_port(port: int, timeout: int = 30, pid: int | None = None) -> None:
+def _wait_for_port(
+    project_root: Path, port: int, timeout: int = 30, pid: int | None = None
+) -> None:
     """Wait until a local server is ready to handle HTTP requests.
 
     Polls with an HTTP GET so the server's lifespan (which registers
@@ -223,9 +225,21 @@ def _wait_for_port(port: int, timeout: int = 30, pid: int | None = None) -> None
             return
         except (urllib.error.URLError, OSError):
             time.sleep(0.3)
+
+    log_path = project_root / _PID_DIR / _LOG_FILENAME
+    log_content = ""
+    if log_path.exists():
+        try:
+            log_content = log_path.read_text(encoding="utf-8", errors="replace")
+        except Exception as e:
+            log_content = f"<Failed to read log file: {e}>"
+    else:
+        log_content = "<Log file does not exist>"
+
     raise click.ClickException(
         f"Local server did not start within {timeout}s.\n"
-        f"  Check logs: {_PID_DIR}/{_LOG_FILENAME}"
+        f"  Check logs: {_PID_DIR}/{_LOG_FILENAME}\n"
+        f"  Log content:\n{log_content}"
     )
 
 
