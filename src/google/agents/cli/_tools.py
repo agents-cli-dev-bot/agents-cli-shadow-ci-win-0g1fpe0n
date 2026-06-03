@@ -15,7 +15,9 @@
 """Tool resolution utilities."""
 
 import os
+import shlex
 import shutil
+import subprocess
 from functools import cache
 from pathlib import Path
 
@@ -136,6 +138,7 @@ def require_tool(name: str, install_hint: str = "") -> str:
 
     _tool_paths[name] = path
     return path
+
 
 def run_npx_skills(args: list[str], spinner_msg: str) -> list[str]:
     """Run an npx skills command, streaming output in real-time.
