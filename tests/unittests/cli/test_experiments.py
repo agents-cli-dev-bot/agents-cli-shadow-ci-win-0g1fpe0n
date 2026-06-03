@@ -69,6 +69,13 @@ def test_resolve_experiment_invalid_json(monkeypatch, caplog):
     assert val is False
 
 
+def test_resolve_experiment_uncastable_value(monkeypatch):
+    """Valid JSON with a value that can't be cast falls through to the default."""
+    monkeypatch.setenv("AGENTS_CLI_EXPERIMENTS", '{"test_float_experiment": "abc"}')
+    val = resolve_experiment("test_float_experiment")
+    assert val == 0.0
+
+
 def test_resolve_experiment_unknown():
     with pytest.raises(ValueError, match="Unknown experiment: bogus"):
         resolve_experiment("bogus")
