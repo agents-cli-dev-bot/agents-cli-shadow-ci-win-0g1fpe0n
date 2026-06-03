@@ -47,13 +47,15 @@ jobs:
         uses: 'astral-sh/setup-uv@v5'
 
       - name: 'Authenticate to GCP'
-        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
+        id: 'auth'
+        uses: 'google-github-actions/auth@v2'
         with:
-          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
-          service_account: 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER || 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot' }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT || 'wif-agents-cli-ci@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com' }}
+          token_format: 'access_token'
 
-      - name: 'Setup gcloud'
-        uses: 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' # ratchet:google-github-actions/setup-gcloud@v3
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v2'
 
       - name: 'Run Windows Shadow CI'
         env:
