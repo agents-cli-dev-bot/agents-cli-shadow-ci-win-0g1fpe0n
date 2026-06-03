@@ -103,6 +103,28 @@ def main():
         # 1. Create the temporary private repository
         run(["gh", "repo", "create", full_repo_path, "--private"])
 
+        # Set GCP credentials as secrets on the temporary shadow repository so integration tests can authenticate
+        try:
+            print("Fetching GCP access token to set on shadow repo...")
+            token_result = run(["gcloud", "auth", "print-access-token"], capture=True, print_cmd=False)
+            gcp_token = token_result.stdout.strip()
+            if isinstance(gcp_token, bytes):
+                gcp_token = gcp_token.decode("utf-8")
+            
+            project_result = run(["gcloud", "config", "get-value", "project"], capture=True, print_cmd=False)
+            gcp_project = project_result.stdout.strip()
+            if isinstance(gcp_project, bytes):
+                gcp_project = gcp_project.decode("utf-8")
+
+            if gcp_token:
+                print("Setting GCP_ACCESS_TOKEN secret on shadow repo...")
+                run(["gh", "secret", "set", "GCP_ACCESS_TOKEN", "--repo", full_repo_path, "--body", gcp_token], print_cmd=False)
+            if gcp_project:
+                print("Setting GCP_PROJECT_ID secret on shadow repo...")
+                run(["gh", "secret", "set", "GCP_PROJECT_ID", "--repo", full_repo_path, "--body", gcp_project], print_cmd=False)
+        except Exception as e:
+            print(f"Warning: Could not set GCP secrets on shadow repository: {e}")
+
         # 2. Add remote and push
         # Use the token for the remote URL to ensure push works in FoG
         token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
