@@ -45,7 +45,7 @@ class ProjectConfig:
 
     @property
     def acli_version(self) -> str | None:
-        return self.extra.get("acli_version")
+        return self.extra.get("acli_version") or self.extra.get("version")
 
     @property
     def language(self) -> str:
@@ -360,3 +360,19 @@ def require_a2a_project(cfg: ProjectConfig) -> None:
             "  To add A2A support to your project, run:\n"
             "    agents-cli scaffold enhance"
         )
+
+
+def find_project_config(project_dir: Path | None = None) -> ProjectConfig | None:
+    """Read agents-cli config from project config files, resolving the project root.
+
+    Args:
+        project_dir: Optional path to start searching from. Defaults to cwd.
+
+    Returns:
+        ProjectConfig object if found, None otherwise.
+    """
+    project_root_dir = find_project_root(project_dir)
+    if project_root_dir is None:
+        return None
+
+    return read_project_config(str(project_root_dir))

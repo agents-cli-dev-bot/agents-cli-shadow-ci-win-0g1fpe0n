@@ -28,8 +28,7 @@ from rich.prompt import IntPrompt, Prompt
 
 from google.agents.cli._project import (
     ProjectConfig,
-    find_project_root,
-    read_project_config,
+    find_project_config,
 )
 from google.agents.cli._runner import run_resolved
 from google.agents.cli._tools import ToolNotFoundError, require_tool
@@ -81,47 +80,6 @@ _EXCLUDED_DIRS = {
     "dist",
     ".terraform",
 }
-
-
-def _has_legacy_config(project_dir: pathlib.Path) -> bool:
-    """Check if project has legacy config (pyproject.toml)."""
-    pyproj = project_dir / "pyproject.toml"
-    if pyproj.exists():
-        try:
-            with open(pyproj, "rb") as f:
-                pyproj_data = tomllib.load(f)
-            if "tool" in pyproj_data and "agents-cli" in pyproj_data["tool"]:
-                return True
-        except Exception:
-            logging.debug("Failed to read pyproject.toml", exc_info=True)
-            pass
-    return False
-
-
-def get_project_acli_config(project_dir: pathlib.Path) -> ProjectConfig | None:
-    """Read agents-cli config from project config files.
-
-    Uses read_project_config for unified parsing.
-
-    Args:
-        project_dir: Path to the project directory
-
-    Returns:
-        ProjectConfig object if found, None otherwise.
-    """
-    # Handle the case where we're in a subdirectory under the project root.
-    project_root_dir = find_project_root(project_dir)
-    if project_root_dir is not None:
-        project_dir = project_root_dir
-        console.print(f"[dim]Resolved project root to: {project_dir}[/dim]")
-
-    # Return None if no agents-cli-manifest.yaml or legacy config is present
-    manifest_path = project_dir / "agents-cli-manifest.yaml"
-    if not manifest_path.exists() and not _has_legacy_config(project_dir):
-        return None
-
-    # read_project_config handles both manifest yaml and legacy pyproject.toml config
-    return read_project_config(str(project_dir))
 
 
 def _should_skip_config_value(value: Any) -> bool:
@@ -349,7 +307,7 @@ def check_and_execute_with_saved_config(
     if os.environ.get(_ENV_USING_SAVED_CONFIG) == "1":
         return False
 
-    project_config = get_project_acli_config(project_dir)
+    project_config = find_project_config(project_dir)
     if not project_config:
         return False
 
@@ -716,7 +674,7 @@ def _backfill_create_params_from_config(
         Dict with None values filled from saved create_params. CLI values
         always take precedence.
     """
-    config = get_project_acli_config(current_dir)
+    config = find_project_config(current_dir)
     if not config:
         return cli_params
 
@@ -955,7 +913,7 @@ def enhance(
         return
 
     if not force and not is_saved_config_subprocess:
-        project_config = get_project_acli_config(current_dir)
+        project_config = find_project_config(current_dir)
         if project_config:
             # Determine overrides source: CLI flags or interactive customize
             overrides: dict[str, Any] | None = None
@@ -1041,7 +999,7 @@ def enhance(
         elif not force:
             # Subprocess re-execution without --force: route through smart-merge
             # so file changes are displayed and confirmation is asked
-            project_config = get_project_acli_config(current_dir)
+            project_config = find_project_config(current_dir)
             if project_config:
                 if _run_smart_merge(
                     project_dir=current_dir,
@@ -1202,7 +1160,7 @@ def enhance(
         is_go_project = base_template and base_template.endswith("_go")
         is_java_project = base_template and base_template.endswith("_java")
         is_ts_project = base_template and base_template.endswith("_ts")
-        acli_config = get_project_acli_config(current_dir)
+        acli_config = find_project_config(current_dir)
         if acli_config:
             if acli_config.language == "go":
                 is_go_project = True

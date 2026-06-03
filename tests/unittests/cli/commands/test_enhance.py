@@ -28,7 +28,6 @@ from google.agents.cli.scaffold.commands.enhance import (
     _prompt_customize_overrides,
     display_base_template_selection,
     enhance,
-    get_project_acli_config,
 )
 
 
@@ -2981,7 +2980,7 @@ class TestSmartMergeBackup:
 class TestBackfillCreateParamsFromConfig:
     """Tests for _backfill_create_params_from_config."""
 
-    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    @patch("google.agents.cli.scaffold.commands.enhance.find_project_config")
     def test_no_saved_config_returns_input(
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -2991,7 +2990,7 @@ class TestBackfillCreateParamsFromConfig:
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert result == {"deployment_target": None, "datastore": None}
 
-    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    @patch("google.agents.cli.scaffold.commands.enhance.find_project_config")
     def test_no_create_params_returns_input(
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -3001,7 +3000,7 @@ class TestBackfillCreateParamsFromConfig:
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert result == {"deployment_target": None, "datastore": None}
 
-    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    @patch("google.agents.cli.scaffold.commands.enhance.find_project_config")
     def test_backfills_none_params_from_saved(
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -3030,7 +3029,7 @@ class TestBackfillCreateParamsFromConfig:
             "datastore": "agent_platform_vector_search",
         }
 
-    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    @patch("google.agents.cli.scaffold.commands.enhance.find_project_config")
     def test_cli_value_takes_precedence(
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -3051,7 +3050,7 @@ class TestBackfillCreateParamsFromConfig:
         assert result["deployment_target"] == "agent_runtime"
         assert result["datastore"] == "agent_platform_vector_search"
 
-    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    @patch("google.agents.cli.scaffold.commands.enhance.find_project_config")
     def test_deployment_target_none_string_preserved(
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -3064,7 +3063,7 @@ class TestBackfillCreateParamsFromConfig:
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert result["deployment_target"] == "none"
 
-    @patch("google.agents.cli.scaffold.commands.enhance.get_project_acli_config")
+    @patch("google.agents.cli.scaffold.commands.enhance.find_project_config")
     def test_does_not_mutate_input(
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
@@ -3076,43 +3075,3 @@ class TestBackfillCreateParamsFromConfig:
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert cli_params["datastore"] is None
         assert result["datastore"] == "agent_platform_search"
-
-
-class TestGetProjectAcliConfig:
-    """Tests for get_project_acli_config."""
-
-    def test_reads_manifest_create_params(self, tmp_path: pathlib.Path) -> None:
-        """Test that get_project_acli_config correctly extracts nested create_params."""
-        manifest = tmp_path / "agents-cli-manifest.yaml"
-        manifest.write_text(
-            'name: "test-agent"\n'
-            'base_template: "test-template"\n'
-            'acli_version: "0.30.0"\n'
-            'agent_directory: "agent-dir"\n'
-            "create_params:\n"
-            '  deployment_target: "cloud_run"\n'
-            '  session_type: "cloud_sql"\n'
-            '  cicd_runner: "github_actions"\n'
-            "  include_data_ingestion: true\n"
-            "  is_a2a: true\n"
-            '  datastore: "agent_platform_vector_search"\n'
-            '  agent_guidance_filename: "CUSTOM_GUIDANCE.md"\n',
-            encoding="utf-8",
-        )
-
-        config = get_project_acli_config(tmp_path)
-
-        assert config is not None
-        assert config.project_name == "test-agent"
-        assert config.base_template == "test-template"
-        assert config.acli_version == "0.30.0"
-        assert config.agent_directory == "agent-dir"
-        assert config.create_params == {
-            "deployment_target": "cloud_run",
-            "session_type": "cloud_sql",
-            "cicd_runner": "github_actions",
-            "include_data_ingestion": True,
-            "is_a2a": True,
-            "datastore": "agent_platform_vector_search",
-            "agent_guidance_filename": "CUSTOM_GUIDANCE.md",
-        }
