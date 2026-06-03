@@ -56,7 +56,7 @@ def inject_sitecustomize(cwd: pathlib.Path | None) -> None:
         return
         
     # Path to our sitecustomize.py source
-    source_path = Path(__file__).parent.parent.parent / "tools" / "ci" / "sitecustomize.py"
+    source_path = Path(__file__).resolve().parent.parent.parent / "tools" / "ci" / "sitecustomize.py"
     if not source_path.exists():
         return
         
