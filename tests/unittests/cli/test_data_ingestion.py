@@ -45,10 +45,8 @@ def _rag_config(datastore_type="agent_platform_vector_search"):
     return ProjectConfig(
         project_name="testproject",
         requires_data_ingestion=True,
-        extra={
-            "base_template": "agentic_rag",
-            "create_params": {"datastore": datastore_type},
-        },
+        base_template="agentic_rag",
+        datastore=datastore_type,
     )
 
 
@@ -211,10 +209,7 @@ class TestDataIngestionCommand:
     ):
         cfg = ProjectConfig(
             requires_data_ingestion=True,
-            extra={
-                "base_template": "agentic_rag",
-                "create_params": {},
-            },
+            base_template="agentic_rag",
         )
         mock_read_config.return_value = cfg
 
@@ -229,7 +224,7 @@ class TestDataIngestionCommand:
         mock_read_config,
         mock_run,
     ):
-        cfg = ProjectConfig(extra={"base_template": "adk"})
+        cfg = ProjectConfig(base_template="adk")
         mock_read_config.return_value = cfg
 
         runner = CliRunner()

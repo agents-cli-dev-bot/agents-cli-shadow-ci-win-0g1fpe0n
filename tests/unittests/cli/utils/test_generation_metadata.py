@@ -273,13 +273,9 @@ class TestMetadataSkipValues:
         """Test that cicd_runner='skip' is not included in CLI args."""
         metadata = ProjectConfig(
             deployment_target="cloud_run",
-            extra={
-                "base_template": "adk",
-                "create_params": {
-                    "cicd_runner": "skip",
-                    "session_type": "in_memory",
-                },
-            },
+            session_type="in_memory",
+            base_template="adk",
+            cicd_runner="skip",
         )
 
         args = metadata_to_cli_args(metadata)
@@ -294,17 +290,13 @@ class TestMetadataSkipValues:
         """Test that values of 'none' are still filtered."""
         metadata = ProjectConfig(
             deployment_target="cloud_run",
-            extra={
-                "base_template": "adk",
-                "create_params": {
-                    "frontend_type": "None",
-                },
-            },
+            base_template="adk",
+            session_type="None",
         )
 
         args = metadata_to_cli_args(metadata)
 
-        assert "--frontend-type" not in args
+        assert "--session-type" not in args
         assert "None" not in args
 
     def test_deployment_target_none_preserved(self) -> None:
@@ -315,20 +307,16 @@ class TestMetadataSkipValues:
         """
         metadata = ProjectConfig(
             deployment_target="none",
-            extra={
-                "base_template": "adk",
-                "create_params": {
-                    "frontend_type": "None",
-                },
-            },
+            base_template="adk",
+            session_type="None",
         )
 
         args = metadata_to_cli_args(metadata)
 
         assert "--deployment-target" in args
         assert "none" in args
-        # frontend_type should still be filtered
-        assert "--frontend-type" not in args
+        # session_type should still be filtered
+        assert "--session-type" not in args
 
 
 class TestMetadataEnablesRecreation:
@@ -373,12 +361,8 @@ create_params:
         """Test that 'skip' values in create_params are not included in CLI args."""
         metadata = ProjectConfig(
             deployment_target="agent_runtime",
-            extra={
-                "base_template": "adk",
-                "create_params": {
-                    "cicd_runner": "skip",
-                },
-            },
+            base_template="adk",
+            cicd_runner="skip",
         )
 
         cli_args = metadata_to_cli_args(metadata)

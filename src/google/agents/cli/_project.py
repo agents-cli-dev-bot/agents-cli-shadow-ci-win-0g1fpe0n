@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 import os
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -37,40 +37,25 @@ class ProjectConfig:
     is_a2a: bool = False
     requires_data_ingestion: bool = False
     region: str = "us-east1"
-    extra: dict = field(default_factory=dict)
-
-    @property
-    def base_template(self) -> str:
-        return self.extra.get("base_template", "adk")
-
-    @property
-    def acli_version(self) -> str | None:
-        return self.extra.get("acli_version") or self.extra.get("version")
-
-    @property
-    def language(self) -> str:
-        return self.extra.get("language", "python")
+    base_template: str = "adk"
+    acli_version: str = ""
+    language: str = "python"
+    datastore: str = ""
+    session_type: str = "none"
+    cicd_runner: str = "skip"
+    agent_guidance_filename: str = "GEMINI.md"
 
     @property
     def create_params(self) -> dict[str, Any]:
-        has_configured_params = (
-            "create_params" in self.extra
-            or self.deployment_target not in ("none", "", None)
-            or self.is_a2a
-            or self.requires_data_ingestion
-        )
-        if not has_configured_params:
-            return {}
-
-        params = self.extra.get("create_params", {}).copy()
-        params["deployment_target"] = self.deployment_target
-        params["is_a2a"] = self.is_a2a
-        params["include_data_ingestion"] = self.requires_data_ingestion
-        params.setdefault("session_type", "none")
-        params.setdefault("cicd_runner", "skip")
-        params.setdefault("datastore", "none")
-        params.setdefault("agent_guidance_filename", "GEMINI.md")
-        return params
+        return {
+            "deployment_target": self.deployment_target,
+            "is_a2a": self.is_a2a,
+            "include_data_ingestion": self.requires_data_ingestion,
+            "datastore": self.datastore,
+            "session_type": self.session_type,
+            "cicd_runner": self.cicd_runner,
+            "agent_guidance_filename": self.agent_guidance_filename,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ProjectConfig:
@@ -79,8 +64,28 @@ class ProjectConfig:
         cfg.project_name = data.get("name", cfg.project_name)
         cfg.agent_directory = data.get("agent_directory", cfg.agent_directory)
         cfg.region = data.get("region", cfg.region)
+        cfg.base_template = data.get("base_template", cfg.base_template)
+        cfg.acli_version = (
+            data.get("acli_version") or data.get("version") or cfg.acli_version
+        )
+        cfg.language = data.get("language", cfg.language)
 
         create_params = data.get("create_params", {})
+
+        datastore = (
+            # datastore_type was briefly used in an older format of the config file,
+            # we include it here in the fallback chain for legacy compatibility.
+            create_params.get("datastore") or data.get("datastore_type") or cfg.datastore
+        )
+        if datastore == "none":
+            datastore = ""
+        cfg.datastore = datastore
+
+        cfg.session_type = create_params.get("session_type", cfg.session_type)
+        cfg.cicd_runner = create_params.get("cicd_runner", cfg.cicd_runner)
+        cfg.agent_guidance_filename = create_params.get(
+            "agent_guidance_filename", cfg.agent_guidance_filename
+        )
         cfg.deployment_target = create_params.get(
             "deployment_target", cfg.deployment_target
         )
@@ -89,11 +94,6 @@ class ProjectConfig:
             "include_data_ingestion", cfg.requires_data_ingestion
         )
 
-        cfg.extra = {
-            k: v
-            for k, v in data.items()
-            if k not in {"agent_directory", "region", "name"}
-        }
         return cfg
 
 
@@ -162,7 +162,7 @@ def check_cli_version(cfg: ProjectConfig) -> None:
     ``__version__``.  Emits a warning with upgrade guidance when there is a
     mismatch; never blocks execution.
     """
-    acli_version = cfg.extra.get("acli_version")
+    acli_version = cfg.acli_version
     if not acli_version:
         return
 

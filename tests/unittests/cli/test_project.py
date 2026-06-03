@@ -45,6 +45,19 @@ class TestProjectConfig:
         assert cfg.is_a2a is False
         assert cfg.requires_data_ingestion is False
         assert cfg.region == "us-east1"
+        assert cfg.datastore == ""
+        assert cfg.session_type == "none"
+        assert cfg.cicd_runner == "skip"
+        assert cfg.agent_guidance_filename == "GEMINI.md"
+        assert cfg.create_params == {
+            "agent_guidance_filename": "GEMINI.md",
+            "cicd_runner": "skip",
+            "datastore": "",
+            "deployment_target": "none",
+            "include_data_ingestion": False,
+            "is_a2a": False,
+            "session_type": "none",
+        }
 
 
 class TestReadProjectConfig:
@@ -81,17 +94,6 @@ class TestReadProjectConfig:
         cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "none"
         assert cfg.agent_directory == "app"
-
-    def test_extra_fields_collected(self, fs):
-        contents = (
-            'name: "test"\n'
-            'custom_field: "value"\n'
-            "create_params:\n"
-            '  deployment_target: "agent_runtime"\n'
-        )
-        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents=contents)
-        cfg = read_project_config("/mock_root")
-        assert cfg.extra.get("custom_field") == "value"
 
     def test_uses_cwd_when_no_arg(self, fs):
         contents = 'name: "cwd-test"\n'
@@ -348,6 +350,13 @@ class TestFindProjectConfig:
         assert config.base_template == "test-template"
         assert config.acli_version == "0.30.0"
         assert config.agent_directory == "agent-dir"
+        assert config.deployment_target == "cloud_run"
+        assert config.session_type == "cloud_sql"
+        assert config.cicd_runner == "github_actions"
+        assert config.requires_data_ingestion is True
+        assert config.is_a2a is True
+        assert config.datastore == "agent_platform_vector_search"
+        assert config.agent_guidance_filename == "CUSTOM_GUIDANCE.md"
         assert config.create_params == {
             "deployment_target": "cloud_run",
             "session_type": "cloud_sql",

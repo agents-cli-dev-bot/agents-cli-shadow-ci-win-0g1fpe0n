@@ -202,7 +202,7 @@ def _should_use_different_version(
     skip_version_lock = os.environ.get(_ENV_SKIP_VERSION_LOCK) == "1"
     return (
         not skip_version_lock
-        and project_version is not None
+        and bool(project_version)
         and current_version != "0.0.0"
         and project_version != current_version
     )
@@ -338,7 +338,7 @@ def check_and_execute_with_saved_config(
     # when re-executing against an older locked version to avoid crashes.
     is_older_version = (
         use_different_version
-        and project_version is not None
+        and bool(project_version)
         and pkg_version.parse(project_version) < pkg_version.parse(current_version)
     )
     if not is_older_version:
@@ -363,11 +363,10 @@ def _prompt_customize_overrides(project_config: ProjectConfig) -> dict[str, Any]
     Returns:
         Dict of only the changed parameter names to new values
     """
-    create_params = project_config.create_params
-    base_template = project_config.base_template
     overrides: dict[str, Any] = {}
 
     # 1. Agent selection
+    base_template = project_config.base_template
     new_agent = display_base_template_selection(base_template)
     if new_agent != base_template:
         overrides["base_template"] = new_agent
@@ -391,7 +390,7 @@ def _prompt_customize_overrides(project_config: ProjectConfig) -> dict[str, Any]
         pass
 
     # 2. Deployment target
-    current_deployment = create_params.get("deployment_target", "cloud_run")
+    current_deployment = project_config.deployment_target or "cloud_run"
     if available_targets and len(available_targets) > 1:
         new_deployment = prompt_deployment_target(
             effective_agent, default_value=current_deployment
@@ -408,13 +407,13 @@ def _prompt_customize_overrides(project_config: ProjectConfig) -> dict[str, Any]
     # 3. Session type — only for cloud_run AND agents that support sessions
     effective_deployment = overrides.get("deployment_target", current_deployment)
     if effective_deployment == "cloud_run" and requires_session:
-        current_session = create_params.get("session_type", "in_memory")
+        current_session = project_config.session_type or "in_memory"
         new_session = prompt_session_type_selection(default_value=current_session)
         if new_session != current_session:
             overrides["session_type"] = new_session
 
     # 4. CI/CD runner
-    current_cicd = create_params.get("cicd_runner", "skip")
+    current_cicd = project_config.cicd_runner or "skip"
     new_cicd = prompt_cicd_runner_selection(default_value=current_cicd)
     if new_cicd != current_cicd:
         overrides["cicd_runner"] = new_cicd
@@ -653,7 +652,7 @@ def _stale_manifest_keys_for_target(
     """
     effective_deployment = cli_overrides.get(
         "deployment_target",
-        project_config.create_params.get("deployment_target"),
+        project_config.deployment_target,
     )
     if effective_deployment == "agent_runtime":
         return ["session_type"]
