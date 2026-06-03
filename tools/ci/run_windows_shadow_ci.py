@@ -53,6 +53,35 @@ from ci_utils import get_current_branch, get_github_user
 from google.agents.cli._runner import run
 
 
+def print_pytest_summaries(run_id: str, full_repo_path: str) -> None:
+    """Fetches the full workflow logs and prints any pytest summary lines found."""
+    try:
+        logs_result = run(
+            ["gh", "run", "view", run_id, "--repo", full_repo_path, "--log"],
+            capture=True,
+            print_cmd=False,
+        )
+        logs = logs_result.stdout
+        if isinstance(logs, bytes):
+            logs = logs.decode("utf-8", errors="replace")
+
+        print("\n📊 Pytest Windows Summary:")
+        printed_any = False
+        for line in logs.splitlines():
+            # Look for standard pytest summary lines, e.g. "==== 110 passed, 5 skipped in 4.12s ===="
+            if "===" in line and any(x in line for x in ["passed", "failed", "skipped", "warning"]):
+                # Clean up the log prefix (gh run view logs are tab-prefixed with job/step info)
+                clean_line = line
+                if "\t" in line:
+                    clean_line = line.split("\t")[-1]
+                print(f"  {clean_line}")
+                printed_any = True
+        if not printed_any:
+            print("  (Could not locate pytest summary in logs)")
+    except Exception as e:
+        print(f"  (Failed to fetch or parse logs: {e})")
+
+
 def main():
     """Main execution function."""
     if not os.environ.get("GH_TOKEN") and not os.environ.get("GITHUB_TOKEN"):
@@ -148,7 +177,10 @@ def main():
             )
             sys.exit(watch_result.returncode)
 
-        print("✅ Windows Shadow CI completed successfully!")
+        # Print the final pytest summaries as a sanity check even on success
+        print_pytest_summaries(run_id, full_repo_path)
+
+        print("\n✅ Windows Shadow CI completed successfully!")
 
     finally:
         # 4. Cleanup
