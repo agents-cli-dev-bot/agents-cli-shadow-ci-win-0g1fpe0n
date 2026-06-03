@@ -68,6 +68,11 @@ jobs:
           Copy-Item tools/ci/sitecustomize.py .venv/Lib/site-packages/sitecustomize.py -Force
         shell: 'pwsh'
 
+      - name: 'Install Terraform'
+        uses: 'hashicorp/setup-terraform@v3'
+        with:
+          terraform_wrapper: false
+
       - name: 'Run Unit Tests'
         # Run sequentially on Windows to avoid xdist/worker instability.
         # Use -vv and --durations=50 to identify hanging or slow tests.
