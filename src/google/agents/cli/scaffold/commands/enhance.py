@@ -26,7 +26,11 @@ from packaging import version as pkg_version
 from rich.console import Console
 from rich.prompt import IntPrompt, Prompt
 
-from google.agents.cli._project import find_project_root, read_project_config
+from google.agents.cli._project import (
+    ProjectConfig,
+    find_project_root,
+    read_project_config,
+)
 from google.agents.cli._runner import run_resolved
 from google.agents.cli._tools import ToolNotFoundError, require_tool
 
@@ -94,7 +98,7 @@ def _has_legacy_config(project_dir: pathlib.Path) -> bool:
     return False
 
 
-def get_project_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
+def get_project_acli_config(project_dir: pathlib.Path) -> ProjectConfig | None:
     """Read agents-cli config from project config files.
 
     Uses read_project_config for unified parsing.
@@ -103,7 +107,7 @@ def get_project_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
         project_dir: Path to the project directory
 
     Returns:
-        Normalized config dict if found, None otherwise.
+        ProjectConfig object if found, None otherwise.
     """
     # Handle the case where we're in a subdirectory under the project root.
     project_root_dir = find_project_root(project_dir)
@@ -111,34 +115,13 @@ def get_project_acli_config(project_dir: pathlib.Path) -> dict[str, Any] | None:
         project_dir = project_root_dir
         console.print(f"[dim]Resolved project root to: {project_dir}[/dim]")
 
-    # read_project_config handles both manifest yaml and legacy pyproject.toml config
-    cfg = read_project_config(str(project_dir))
-
     # Return None if no agents-cli-manifest.yaml or legacy config is present
     manifest_path = project_dir / "agents-cli-manifest.yaml"
     if not manifest_path.exists() and not _has_legacy_config(project_dir):
         return None
 
-    create_params = cfg.extra.get("create_params", {})
-
-    return {
-        "name": cfg.project_name,
-        "base_template": cfg.extra.get("base_template", "adk"),
-        "acli_version": cfg.extra.get("acli_version"),
-        "agent_directory": cfg.agent_directory,
-        "language": cfg.extra.get("language", "python"),
-        "create_params": {
-            "deployment_target": cfg.deployment_target,
-            "session_type": create_params.get("session_type", "none"),
-            "cicd_runner": create_params.get("cicd_runner", "skip"),
-            "include_data_ingestion": cfg.requires_data_ingestion,
-            "is_a2a": cfg.is_a2a,
-            "datastore": create_params.get("datastore", "none"),
-            "agent_guidance_filename": create_params.get(
-                "agent_guidance_filename", "GEMINI.md"
-            ),
-        },
-    }
+    # read_project_config handles both manifest yaml and legacy pyproject.toml config
+    return read_project_config(str(project_dir))
 
 
 def _should_skip_config_value(value: Any) -> bool:
@@ -147,14 +130,14 @@ def _should_skip_config_value(value: Any) -> bool:
 
 
 def build_args_from_config(
-    project_config: dict[str, Any],
+    project_config: ProjectConfig,
     auto_approve: bool = False,
     cli_overrides: dict[str, str] | None = None,
 ) -> list[str]:
     """Build CLI arguments from project config.
 
     Args:
-        project_config: The config dict from the manifest
+        project_config: The ProjectConfig object
         auto_approve: If True, add --auto-approve to args
         cli_overrides: Additional CLI args to merge (e.g., from original command)
 
@@ -169,21 +152,8 @@ def build_args_from_config(
     if auto_approve:
         args.append("--auto-approve")
 
-    # Add base template from metadata
-    base_template = project_config.get("base_template")
-    if base_template:
-        args.extend(["--base-template", base_template])
-
-    # Add agent directory from metadata
-    agent_directory = project_config.get("agent_directory")
-    if agent_directory:
-        args.extend(["--agent-directory", agent_directory])
-
-    # Add create_params via metadata_to_cli_args (single source of truth for
-    # which keys are valid CLI options and how to convert them)
-    args.extend(
-        metadata_to_cli_args({"create_params": project_config.get("create_params", {})})
-    )
+    # Add saved config options (single source of truth for how to convert them)
+    args.extend(metadata_to_cli_args(project_config, for_enhance=True))
 
     # Merge CLI overrides (these take precedence over saved config)
     # This ensures user-provided args like --cicd-runner are passed through
@@ -211,11 +181,11 @@ def build_args_from_config(
     return args
 
 
-def get_display_params_from_config(project_config: dict[str, Any]) -> dict[str, Any]:
+def get_display_params_from_config(project_config: ProjectConfig) -> dict[str, Any]:
     """Extract display-worthy parameters from project config.
 
     Args:
-        project_config: The config dict from the manifest
+        project_config: The ProjectConfig object
 
     Returns:
         Dict of parameter names to values for display
@@ -223,20 +193,20 @@ def get_display_params_from_config(project_config: dict[str, Any]) -> dict[str, 
     display_params: dict[str, Any] = {}
 
     # Add top-level config values
-    base_template = project_config.get("base_template")
+    base_template = project_config.base_template
     if base_template:
         display_params["base_template"] = base_template
 
-    agent_directory = project_config.get("agent_directory")
+    agent_directory = project_config.agent_directory
     if agent_directory:
         display_params["agent_directory"] = agent_directory
 
-    acli_version = project_config.get("acli_version")
+    acli_version = project_config.acli_version
     if acli_version:
         display_params["acli_version"] = acli_version
 
     # Add create_params
-    create_params = project_config.get("create_params", {})
+    create_params = project_config.create_params
     for key, value in create_params.items():
         if _should_skip_config_value(value):
             continue
@@ -388,7 +358,7 @@ def check_and_execute_with_saved_config(
         return False
 
     current_version = get_current_version()
-    project_version = project_config.get("acli_version")
+    project_version = project_config.acli_version
     use_different_version = _should_use_different_version(
         project_version, current_version
     )
@@ -421,7 +391,7 @@ def check_and_execute_with_saved_config(
     return _execute_with_saved_config(args, project_version, use_different_version)
 
 
-def _prompt_customize_overrides(project_config: dict[str, Any]) -> dict[str, Any]:
+def _prompt_customize_overrides(project_config: ProjectConfig) -> dict[str, Any]:
     """Prompt user to customize project settings interactively.
 
     Uses the same rich numbered menus as the create command. Shows each
@@ -430,13 +400,13 @@ def _prompt_customize_overrides(project_config: dict[str, Any]) -> dict[str, Any
     template (e.g., Go agents don't have session_type).
 
     Args:
-        project_config: The saved project configuration
+        project_config: The saved ProjectConfig object
 
     Returns:
         Dict of only the changed parameter names to new values
     """
-    create_params = project_config.get("create_params", {})
-    base_template = project_config.get("base_template", "adk")
+    create_params = project_config.create_params
+    base_template = project_config.base_template
     overrides: dict[str, Any] = {}
 
     # 1. Agent selection
@@ -654,7 +624,7 @@ def display_agent_directory_selection(
 
 
 def _build_enhance_create_args(
-    project_config: dict[str, Any],
+    project_config: ProjectConfig,
     cli_overrides: dict[str, Any] | None = None,
 ) -> list[str]:
     """Build CLI args for create command from project config and enhance overrides.
@@ -662,7 +632,7 @@ def _build_enhance_create_args(
     Merges saved metadata with any CLI overrides provided by the user.
 
     Args:
-        project_config: The saved project configuration
+        project_config: The saved ProjectConfig object
         cli_overrides: CLI args from the enhance command to merge in
 
     Returns:
@@ -715,7 +685,7 @@ def _build_enhance_create_args(
 
 def _stale_manifest_keys_for_target(
     cli_overrides: dict[str, Any],
-    project_config: dict[str, Any],
+    project_config: ProjectConfig,
 ) -> list[str]:
     """Return manifest keys that should be removed for the resolved target.
 
@@ -725,7 +695,7 @@ def _stale_manifest_keys_for_target(
     """
     effective_deployment = cli_overrides.get(
         "deployment_target",
-        project_config.get("create_params", {}).get("deployment_target"),
+        project_config.create_params.get("deployment_target"),
     )
     if effective_deployment == "agent_runtime":
         return ["session_type"]
@@ -750,7 +720,7 @@ def _backfill_create_params_from_config(
     if not config:
         return cli_params
 
-    saved = config.get("create_params", {})
+    saved = config.create_params
     if not saved:
         return cli_params
 
@@ -772,7 +742,7 @@ def _backfill_create_params_from_config(
 def _run_smart_merge(
     *,
     project_dir: pathlib.Path,
-    project_config: dict[str, Any],
+    project_config: ProjectConfig,
     cli_overrides: dict[str, Any] | None,
     auto_approve: bool,
     dry_run: bool,
@@ -787,7 +757,7 @@ def _run_smart_merge(
 
     Args:
         project_dir: Path to the current project
-        project_config: Saved project configuration from metadata
+        project_config: Saved ProjectConfig object from metadata
         cli_overrides: CLI arguments from the enhance command
         auto_approve: If True, auto-apply non-conflicting changes
         dry_run: If True, preview changes without applying
@@ -796,9 +766,9 @@ def _run_smart_merge(
     Returns:
         True if smart-merge completed successfully, False otherwise
     """
-    project_name = project_config.get("name", project_dir.name)
-    agent_directory = project_config.get("agent_directory", "app")
-    language = project_config.get("language", "python")
+    project_name = project_config.project_name or project_dir.name
+    agent_directory = project_config.agent_directory
+    language = project_config.language
 
     # Build args for the "old" template (original generation params)
     old_args = metadata_to_cli_args(project_config)
@@ -1234,11 +1204,11 @@ def enhance(
         is_ts_project = base_template and base_template.endswith("_ts")
         acli_config = get_project_acli_config(current_dir)
         if acli_config:
-            if acli_config.get("language") == "go":
+            if acli_config.language == "go":
                 is_go_project = True
-            elif acli_config.get("language") == "java":
+            elif acli_config.language == "java":
                 is_java_project = True
-            elif acli_config.get("language") == "typescript":
+            elif acli_config.language == "typescript":
                 is_ts_project = True
 
         # Determine agent directory: CLI param > config detection > language default
@@ -1250,7 +1220,8 @@ def enhance(
             detected_agent_directory = "app"
         if not agent_directory:  # Only try to detect if not provided via CLI
             # First check .acli.toml/pyproject.toml config
-            config_agent_dir = acli_config.get("agent_directory") if acli_config else None
+            config_agent_dir = acli_config.agent_directory if acli_config else None
+
             if config_agent_dir and isinstance(config_agent_dir, str):
                 detected_agent_directory = config_agent_dir
             elif not is_go_project and not is_java_project:

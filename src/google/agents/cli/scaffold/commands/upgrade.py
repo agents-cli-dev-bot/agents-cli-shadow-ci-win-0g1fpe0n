@@ -119,10 +119,10 @@ def upgrade(
         raise SystemExit(1)
 
     # Get language from metadata for language-aware operations
-    language = metadata.get("language", "python")
+    language = metadata.language
 
     # Version is normalized to acli_version by get_project_acli_config
-    old_version = metadata.get("acli_version")
+    old_version = metadata.acli_version
     if not old_version:
         console.print(
             "[bold red]Error:[/bold red] No acli_version found in project metadata."
@@ -155,8 +155,8 @@ def upgrade(
     _display_version_header(old_version, new_version)
 
     # Get project name and CLI args from metadata
-    project_name = metadata.get("name", project_dir.name)
-    agent_directory = metadata.get("agent_directory", "app")
+    project_name = metadata.project_name or project_dir.name
+    agent_directory = metadata.agent_directory or "app"
     cli_args = metadata_to_cli_args(metadata)
 
     # Post-apply: stamp the new version into the manifest

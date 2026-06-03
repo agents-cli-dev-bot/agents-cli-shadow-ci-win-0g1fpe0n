@@ -21,6 +21,7 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
+from google.agents.cli._project import ProjectConfig
 from google.agents.cli.scaffold.commands.enhance import (
     _backfill_create_params_from_config,
     _build_enhance_create_args,
@@ -1261,14 +1262,16 @@ class TestBuildEnhanceCreateArgs:
 
     def test_basic_metadata_conversion(self) -> None:
         """Test converting project metadata to CLI args."""
-        config = {
-            "base_template": "adk",
-            "agent_directory": "app",
-            "create_params": {
-                "deployment_target": "agent_runtime",
-                "session_type": "in_memory",
+        config = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            extra={
+                "base_template": "adk",
+                "create_params": {
+                    "session_type": "in_memory",
+                },
             },
-        }
+        )
         args = _build_enhance_create_args(config)
         assert "--agent" in args
         assert "adk" in args
@@ -1279,12 +1282,10 @@ class TestBuildEnhanceCreateArgs:
 
     def test_cli_overrides_take_precedence(self) -> None:
         """Test that CLI overrides replace saved config values."""
-        config = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "agent_runtime",
-            },
-        }
+        config = ProjectConfig(
+            deployment_target="agent_runtime",
+            extra={"base_template": "adk"},
+        )
         overrides = {"deployment_target": "cloud_run"}
         args = _build_enhance_create_args(config, overrides)
         assert "cloud_run" in args
@@ -1292,12 +1293,10 @@ class TestBuildEnhanceCreateArgs:
 
     def test_base_template_override_maps_to_agent_flag(self) -> None:
         """Test that base_template override maps to --agent, not --base-template."""
-        config = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "agent_runtime",
-            },
-        }
+        config = ProjectConfig(
+            deployment_target="agent_runtime",
+            extra={"base_template": "adk"},
+        )
         overrides = {"base_template": "agentic_rag"}
         args = _build_enhance_create_args(config, overrides)
         # Should replace --agent value, not add --base-template
@@ -1308,10 +1307,10 @@ class TestBuildEnhanceCreateArgs:
 
     def test_no_overrides_returns_metadata_args(self) -> None:
         """Test with no overrides returns metadata-based args only."""
-        config = {
-            "base_template": "adk",
-            "create_params": {"deployment_target": "cloud_run"},
-        }
+        config = ProjectConfig(
+            deployment_target="cloud_run",
+            extra={"base_template": "adk"},
+        )
         args = _build_enhance_create_args(config, None)
         assert "--agent" in args
         assert "adk" in args
@@ -1320,10 +1319,9 @@ class TestBuildEnhanceCreateArgs:
 
     def test_skip_values_are_filtered(self) -> None:
         """Test that skip/none values are filtered from overrides."""
-        config = {
-            "base_template": "adk",
-            "create_params": {},
-        }
+        config = ProjectConfig(
+            extra={"base_template": "adk"},
+        )
         overrides = {"cicd_runner": "skip", "deployment_target": "cloud_run"}
         args = _build_enhance_create_args(config, overrides)
         assert "--cicd-runner" not in args
@@ -2028,13 +2026,15 @@ class TestSmartMergePrototypeToDeployment:
 
     def test_build_enhance_create_args_strips_session_for_agent_runtime(self) -> None:
         """Test _build_enhance_create_args strips session_type for agent_runtime."""
-        config = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "none",
-                "session_type": "in_memory",
+        config = ProjectConfig(
+            deployment_target="none",
+            extra={
+                "base_template": "adk",
+                "create_params": {
+                    "session_type": "in_memory",
+                },
             },
-        }
+        )
         overrides = {"deployment_target": "agent_runtime"}
         args = _build_enhance_create_args(config, overrides)
         assert "--deployment-target" in args
@@ -2044,12 +2044,13 @@ class TestSmartMergePrototypeToDeployment:
 
     def test_build_enhance_create_args_preserves_deployment_target_none(self) -> None:
         """Test _build_enhance_create_args preserves deployment_target=none in old args."""
-        config = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "none",
+        config = ProjectConfig(
+            deployment_target="none",
+            extra={
+                "base_template": "adk",
+                "create_params": {},
             },
-        }
+        )
         args = _build_enhance_create_args(config, None)
         assert "--deployment-target" in args
         assert "none" in args
@@ -2689,14 +2690,16 @@ class TestCustomizeSmartMerge:
         mock_session_prompt.return_value = "in_memory"  # same
         mock_cicd_prompt.return_value = "skip"  # same
 
-        config = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "agent_runtime",
-                "session_type": "in_memory",
-                "cicd_runner": "skip",
+        config = ProjectConfig(
+            deployment_target="agent_runtime",
+            extra={
+                "base_template": "adk",
+                "create_params": {
+                    "session_type": "in_memory",
+                    "cicd_runner": "skip",
+                },
             },
-        }
+        )
 
         result = _prompt_customize_overrides(config)
         assert result == {"deployment_target": "cloud_run"}
@@ -2723,13 +2726,15 @@ class TestCustomizeSmartMerge:
         mock_deploy_prompt.return_value = "agent_runtime"  # same
         mock_cicd_prompt.return_value = "skip"  # same
 
-        config = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "agent_runtime",
-                "cicd_runner": "skip",
+        config = ProjectConfig(
+            deployment_target="agent_runtime",
+            extra={
+                "base_template": "adk",
+                "create_params": {
+                    "cicd_runner": "skip",
+                },
             },
-        }
+        )
 
         result = _prompt_customize_overrides(config)
         assert result == {}
@@ -2757,13 +2762,15 @@ class TestCustomizeSmartMerge:
         mock_agent_select.return_value = "agentic_rag"  # changed from adk
         mock_cicd_prompt.return_value = "skip"  # same
 
-        config = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "cloud_run",
-                "cicd_runner": "skip",
+        config = ProjectConfig(
+            deployment_target="cloud_run",
+            extra={
+                "base_template": "adk",
+                "create_params": {
+                    "cicd_runner": "skip",
+                },
             },
-        }
+        )
 
         result = _prompt_customize_overrides(config)
         assert result == {"base_template": "agentic_rag"}
@@ -2989,7 +2996,7 @@ class TestBackfillCreateParamsFromConfig:
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
         """When saved config has no create_params, returns cli_params unchanged."""
-        mock_get_config.return_value = {"base_template": "adk"}
+        mock_get_config.return_value = ProjectConfig(extra={"base_template": "adk"})
         cli_params = {"deployment_target": None, "datastore": None}
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert result == {"deployment_target": None, "datastore": None}
@@ -2999,14 +3006,16 @@ class TestBackfillCreateParamsFromConfig:
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
         """None CLI params are backfilled from saved create_params."""
-        mock_get_config.return_value = {
-            "create_params": {
-                "deployment_target": "cloud_run",
-                "datastore": "agent_platform_vector_search",
-                "session_type": "cloud_sql",
-                "cicd_runner": "github_actions",
-            }
-        }
+        mock_get_config.return_value = ProjectConfig(
+            deployment_target="cloud_run",
+            extra={
+                "create_params": {
+                    "datastore": "agent_platform_vector_search",
+                    "session_type": "cloud_sql",
+                    "cicd_runner": "github_actions",
+                }
+            },
+        )
         cli_params = {
             "deployment_target": None,
             "cicd_runner": None,
@@ -3026,12 +3035,14 @@ class TestBackfillCreateParamsFromConfig:
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
         """Explicitly provided CLI values are not overwritten by saved config."""
-        mock_get_config.return_value = {
-            "create_params": {
-                "deployment_target": "cloud_run",
-                "datastore": "agent_platform_vector_search",
-            }
-        }
+        mock_get_config.return_value = ProjectConfig(
+            deployment_target="cloud_run",
+            extra={
+                "create_params": {
+                    "datastore": "agent_platform_vector_search",
+                }
+            },
+        )
         cli_params = {
             "deployment_target": "agent_runtime",
             "datastore": None,
@@ -3045,11 +3056,10 @@ class TestBackfillCreateParamsFromConfig:
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
         """deployment_target='none' (prototype mode) is a valid saved value."""
-        mock_get_config.return_value = {
-            "create_params": {
-                "deployment_target": "none",
-            }
-        }
+        mock_get_config.return_value = ProjectConfig(
+            deployment_target="none",
+            extra={"create_params": {}},
+        )
         cli_params = {"deployment_target": None}
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert result["deployment_target"] == "none"
@@ -3059,9 +3069,9 @@ class TestBackfillCreateParamsFromConfig:
         self, mock_get_config: MagicMock, tmp_path: pathlib.Path
     ) -> None:
         """Input dict is not mutated."""
-        mock_get_config.return_value = {
-            "create_params": {"datastore": "agent_platform_search"}
-        }
+        mock_get_config.return_value = ProjectConfig(
+            extra={"create_params": {"datastore": "agent_platform_search"}}
+        )
         cli_params = {"datastore": None}
         result = _backfill_create_params_from_config(tmp_path, cli_params)
         assert cli_params["datastore"] is None
@@ -3093,11 +3103,11 @@ class TestGetProjectAcliConfig:
         config = get_project_acli_config(tmp_path)
 
         assert config is not None
-        assert config["name"] == "test-agent"
-        assert config["base_template"] == "test-template"
-        assert config["acli_version"] == "0.30.0"
-        assert config["agent_directory"] == "agent-dir"
-        assert config["create_params"] == {
+        assert config.project_name == "test-agent"
+        assert config.base_template == "test-template"
+        assert config.acli_version == "0.30.0"
+        assert config.agent_directory == "agent-dir"
+        assert config.create_params == {
             "deployment_target": "cloud_run",
             "session_type": "cloud_sql",
             "cicd_runner": "github_actions",

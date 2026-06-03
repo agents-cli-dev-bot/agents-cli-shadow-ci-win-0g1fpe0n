@@ -21,6 +21,7 @@ import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import click
 import yaml
@@ -37,6 +38,63 @@ class ProjectConfig:
     requires_data_ingestion: bool = False
     region: str = "us-east1"
     extra: dict = field(default_factory=dict)
+
+    @property
+    def base_template(self) -> str:
+        return self.extra.get("base_template", "adk")
+
+    @property
+    def acli_version(self) -> str | None:
+        return self.extra.get("acli_version")
+
+    @property
+    def language(self) -> str:
+        return self.extra.get("language", "python")
+
+    @property
+    def create_params(self) -> dict[str, Any]:
+        has_configured_params = (
+            "create_params" in self.extra
+            or self.deployment_target not in ("none", "", None)
+            or self.is_a2a
+            or self.requires_data_ingestion
+        )
+        if not has_configured_params:
+            return {}
+
+        params = self.extra.get("create_params", {}).copy()
+        params["deployment_target"] = self.deployment_target
+        params["is_a2a"] = self.is_a2a
+        params["include_data_ingestion"] = self.requires_data_ingestion
+        params.setdefault("session_type", "none")
+        params.setdefault("cicd_runner", "skip")
+        params.setdefault("datastore", "none")
+        params.setdefault("agent_guidance_filename", "GEMINI.md")
+        return params
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ProjectConfig:
+        """Create a ProjectConfig from a raw manifest dictionary."""
+        cfg = cls()
+        cfg.project_name = data.get("name", cfg.project_name)
+        cfg.agent_directory = data.get("agent_directory", cfg.agent_directory)
+        cfg.region = data.get("region", cfg.region)
+
+        create_params = data.get("create_params", {})
+        cfg.deployment_target = create_params.get(
+            "deployment_target", cfg.deployment_target
+        )
+        cfg.is_a2a = create_params.get("is_a2a", cfg.is_a2a)
+        cfg.requires_data_ingestion = create_params.get(
+            "include_data_ingestion", cfg.requires_data_ingestion
+        )
+
+        cfg.extra = {
+            k: v
+            for k, v in data.items()
+            if k not in {"agent_directory", "region", "name"}
+        }
+        return cfg
 
 
 _WARNED_LEGACY_CONFIG = False
@@ -94,31 +152,7 @@ def read_project_config(project_dir: str | None = None) -> ProjectConfig:
         # If neither works, return a default project config
         return ProjectConfig()
 
-    cfg = ProjectConfig()
-
-    cfg.project_name = data.get("name", cfg.project_name)
-    cfg.agent_directory = data.get("agent_directory", cfg.agent_directory)
-    cfg.region = data.get("region", cfg.region)
-
-    create_params = data.get("create_params", {})
-    cfg.deployment_target = create_params.get("deployment_target", cfg.deployment_target)
-    cfg.is_a2a = create_params.get("is_a2a", cfg.is_a2a)
-    cfg.requires_data_ingestion = create_params.get(
-        "include_data_ingestion", cfg.requires_data_ingestion
-    )
-
-    cfg.extra = {
-        k: v
-        for k, v in data.items()
-        if k
-        not in {
-            "agent_directory",
-            "region",
-            "name",
-        }
-    }
-
-    return cfg
+    return ProjectConfig.from_dict(data)
 
 
 def check_cli_version(cfg: ProjectConfig) -> None:
