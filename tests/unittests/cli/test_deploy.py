@@ -599,6 +599,49 @@ class TestOperationFile:
     def test_clear_operation_noop_when_missing(self, fs):
         clear_operation()  # should not raise
 
+    def test_write_operation_recovers_from_corrupt_file(self, fs):
+        """A corrupt metadata file must not block a new deploy (b/517949324)."""
+        fs.create_file(METADATA_FILE, contents="{not valid json")
+        write_operation(
+            operation_name="projects/123/locations/us-east1/reasoningEngines/456/operations/789",
+            project="my-project",
+            location="us-east1",
+            deployment_target="agent_runtime",
+        )
+        data = read_operation()
+        assert data is not None
+        assert data["project"] == "my-project"
+
+    def test_write_operation_recovers_from_empty_file(self, fs):
+        """A zero-byte file (interrupted write) is treated as empty."""
+        fs.create_file(METADATA_FILE, contents="")
+        write_operation(
+            operation_name="op/operations/1",
+            project="p",
+            location="us-east1",
+            deployment_target="agent_runtime",
+        )
+        assert read_operation() is not None
+
+    def test_read_operation_returns_none_on_corrupt_file(self, fs):
+        fs.create_file(METADATA_FILE, contents="garbage")
+        assert read_operation() is None
+
+    def test_clear_operation_noop_on_corrupt_file(self, fs):
+        fs.create_file(METADATA_FILE, contents="garbage")
+        clear_operation()  # should not raise
+
+    def test_write_operation_recovers_from_non_dict_json(self, fs):
+        """Valid JSON that isn't an object (e.g. a list) is treated as empty."""
+        fs.create_file(METADATA_FILE, contents="[1, 2, 3]")
+        write_operation(
+            operation_name="op/operations/1",
+            project="p",
+            location="us-east1",
+            deployment_target="agent_runtime",
+        )
+        assert read_operation() is not None
+
 
 class TestDeployNoWait:
     """Tests for --no-wait flag."""
