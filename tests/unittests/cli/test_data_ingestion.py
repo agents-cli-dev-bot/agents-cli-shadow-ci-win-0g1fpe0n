@@ -40,15 +40,6 @@ def mock_run():
         yield mock
 
 
-@pytest.fixture(autouse=True)
-def mock_run():
-    mock_result = MagicMock(returncode=0)
-    with patch(
-        "google.agents.cli._runner.subprocess.run", return_value=mock_result
-    ) as mock:
-        yield mock
-
-
 def _rag_config(datastore_type="agent_platform_vector_search"):
     """Create a ProjectConfig for a RAG project."""
     return ProjectConfig(
