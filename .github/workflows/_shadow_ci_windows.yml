@@ -69,6 +69,12 @@ jobs:
         run: 'uv run pytest tests/unittests -n 0 -vv --durations=50'
         timeout-minutes: 45
 
+      - name: 'Run Integration Tests'
+        # Run local-only integration tests that do not require GCP auth.
+        # Run sequentially on Windows to avoid xdist/worker instability.
+        run: 'uv run pytest tests/integration/test_agent_directory_functionality.py tests/integration/test_remote_templating.py tests/integration/test_templated_patterns.py tests/integration/test_template_linting.py -n 0 -vv --durations=50'
+        timeout-minutes: 45
+
       - name: 'Test Scaffolding'
         run: |
           uv run agents-cli create test-project -s -y -d agent_runtime --output-dir target
