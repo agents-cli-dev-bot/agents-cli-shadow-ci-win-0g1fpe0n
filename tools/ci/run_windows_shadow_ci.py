@@ -1,0 +1,172 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Triggers and monitors a Windows Shadow CI run on GitHub.com.
+
+Since local development is primarily on Linux, and the main CI pipeline
+may not always have Windows runners available or configured for rapid
+iteration, this script provides a "Shadow CI" mechanism.
+
+How it works:
+1. It creates a temporary, private repository on GitHub.com under the
+   current authenticated user's account.
+2. It pushes the current local state (HEAD) of the repository to this
+   temporary shadow repo.
+3. The push triggers the GitHub Actions workflow defined in
+   `.github/workflows/_shadow_ci_windows.yml`.
+4. This script then waits for the remote workflow to start and streams
+   the logs back to your local terminal using `gh run watch`.
+5. Once the workflow completes, the script reports the result and
+   deletes the temporary shadow repository.
+
+Purpose:
+- Verified Windows compatibility for CLI logic and unit tests.
+- High-fidelity verification using real Windows runners on GHA.
+- rapid iteration without waiting for main CI pipelines.
+
+Requirements:
+- GitHub CLI (`gh`) installed and authenticated.
+- A valid `GH_TOKEN` or `GITHUB_TOKEN` in the environment.
+"""
+
+import json
+import os
+import random
+import sys
+import time
+from pathlib import Path
+
+from ci_utils import get_current_branch, get_github_user
+
+from google.agents.cli._runner import run
+
+
+def main():
+    """Main execution function."""
+    if not os.environ.get("GH_TOKEN") and not os.environ.get("GITHUB_TOKEN"):
+        print("Error: GH_TOKEN or GITHUB_TOKEN environment variable is required.")
+        sys.exit(1)
+
+    project_root = Path(__file__).parent.parent.parent.resolve()
+    _ = get_current_branch()
+
+    # Generate a unique name for the shadow repo
+    suffix = "".join(random.choices("abcdefghijklmnopqrstuvwxyz0123456789", k=8))
+    repo_name = f"shadow-ci-win-{suffix}"
+
+    github_user = get_github_user()
+    full_repo_path = f"{github_user}/{repo_name}"
+    print(f"Creating shadow repository: {full_repo_path}")
+
+    try:
+        # 1. Create the temporary private repository
+        run(["gh", "repo", "create", full_repo_path, "--private"])
+
+        # 2. Add remote and push
+        # Use the token for the remote URL to ensure push works in FoG
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        remote_url = f"https://x-access-token:{token}@github.com/{full_repo_path}.git"
+
+        run(["git", "remote", "add", "shadow-win", remote_url], cwd=project_root)
+
+        print("Pushing current state to shadow repo...")
+        run(
+            ["git", "push", "shadow-win", "HEAD:refs/heads/main", "--force"],
+            cwd=project_root,
+        )
+
+        # 3. Monitor the workflow
+        print("Waiting for workflow to start...")
+        time.sleep(10)  # Give GHA a moment to register the push
+
+        # We look for the workflow name defined in .github/workflows/_shadow_ci_windows.yml
+        workflow_name = "Shadow CI (Windows)"
+
+        # Use 'gh run watch' to monitor the workflow
+        print(f"Monitoring workflow '{workflow_name}' on {full_repo_path}...")
+
+        # First, find the run ID
+        run_id = None
+        for _ in range(18):  # Try for 3 minutes
+            try:
+                runs_result = run(
+                    [
+                        "gh",
+                        "run",
+                        "list",
+                        "--repo",
+                        full_repo_path,
+                        "--workflow",
+                        "_shadow_ci_windows.yml",
+                        "--limit",
+                        "1",
+                        "--json",
+                        "databaseId",
+                    ],
+                    capture=True,
+                )
+                runs = json.loads(runs_result.stdout)
+                if runs:
+                    run_id = str(runs[0]["databaseId"])
+                    break
+            except Exception:
+                pass
+            time.sleep(10)
+
+        if not run_id:
+            print("Error: Could not find workflow run on shadow repository.")
+            sys.exit(1)
+
+        print(f"Found workflow run: {run_id}. Watching logs...")
+
+        # Watch the run
+        watch_result = run(
+            ["gh", "run", "watch", run_id, "--repo", full_repo_path, "--exit-status"],
+            check=False,
+        )
+
+        if watch_result.returncode != 0:
+            print("\n❌ Workflow failed. Fetching error logs...")
+            run(
+                ["gh", "run", "view", run_id, "--repo", full_repo_path, "--log-failed"],
+                check=False,
+            )
+            print(
+                f"\nFull run details: https://github.com/{full_repo_path}/actions/runs/{run_id}"
+            )
+            sys.exit(watch_result.returncode)
+
+        print("✅ Windows Shadow CI completed successfully!")
+
+    finally:
+        # 4. Cleanup
+        print(f"Cleaning up shadow repository {full_repo_path}...")
+        try:
+            run(
+                ["git", "remote", "remove", "shadow-win"],
+                cwd=project_root,
+                check=False,
+            )
+        except Exception:
+            pass
+
+        try:
+            run(["gh", "repo", "delete", full_repo_path, "--yes"], check=False)
+        except Exception as e:
+            print(f"Warning: Could not delete shadow repository: {e}")
+
+
+if __name__ == "__main__":
+    main()

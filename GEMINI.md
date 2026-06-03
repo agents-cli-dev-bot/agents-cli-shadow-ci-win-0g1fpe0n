@@ -281,7 +281,26 @@ make generate-lock           # Regenerate uv.lock files for templates
 make install                 # Install all dev dependencies (frozen)
 make clean                   # Remove target/ build artifacts
 make simulate                # Run agent simulator on Cloud Build (default: support_bot)
+make test-windows            # Trigger Shadow CI run for Windows compatibility
 ```
+
+#### Windows Testing (Shadow CI)
+
+Since local development is primarily on Linux, Windows compatibility is verified via **Shadow CI**. This system clones your current local changes into a temporary remote GitHub repository and triggers a GitHub Actions run on a Windows runner.
+
+**Usage:**
+```bash
+uv run tools/ci/run_windows_shadow_ci.py
+```
+Or via the make target:
+```bash
+make test-windows
+```
+
+**Requirements:**
+- GitHub CLI (`gh`) must be installed and authenticated.
+- You must have permissions to create repositories in the configured org (defaulting to your user).
+- Changes must be committed or staged for the Shadow CI to pick them up (it uses `git clone` or a temporary branch).
 
 #### Agent Simulator
 

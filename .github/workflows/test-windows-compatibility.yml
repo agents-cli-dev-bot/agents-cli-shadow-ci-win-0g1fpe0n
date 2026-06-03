@@ -16,8 +16,8 @@ name: 'test-windows-compatibility'
 
 on:
   pull_request:
-    paths:
-      - 'pyproject.toml'
+    paths-ignore:
+      - '**/*.md'
   merge_group:
 
 concurrency:
@@ -30,20 +30,13 @@ permissions:
 jobs:
   test-windows:
     name: 'Windows Compatibility Test'
-    # TODO: b/496256574 - FoG doesn't have the windows-latest image available for now so disabling
-    if: false
-    runs-on: 'windows-latest'
-    timeout-minutes: 30
-    env:
-      PYTHONIOENCODING: 'utf-8'
-      PYTHONUTF8: '1'
-    strategy:
-      fail-fast: false
-      matrix:
-        deployment_target: ['agent_runtime', 'cloud_run']
+    runs-on: 'self-hosted'
+    timeout-minutes: 60
 
     steps:
       - uses: 'actions/checkout@v4'
+        with:
+          fetch-depth: 0
 
       - name: 'Set up Python'
         uses: 'actions/setup-python@v5'
@@ -53,17 +46,8 @@ jobs:
       - name: 'Install uv'
         uses: 'astral-sh/setup-uv@v5'
 
-      - name: 'Test template creation (${{ matrix.deployment_target }})'
+      - name: 'Run Windows Shadow CI'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          uv run agents-cli create test-project -s -y -d ${{ matrix.deployment_target }} --cicd-runner google_cloud_build --output-dir target
-
-      - name: 'Verify project structure'
-        run: |
-          if (Test-Path "target/test-project") {
-            Write-Host "Project created successfully"
-            Get-ChildItem -Path "target/test-project" -Recurse | Select-Object FullName
-          } else {
-            Write-Host "ERROR: Project directory not found"
-            exit 1
-          }
-        shell: 'pwsh'
+          uv run python tools/ci/run_windows_shadow_ci.py

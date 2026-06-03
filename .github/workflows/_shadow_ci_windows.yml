@@ -1,0 +1,81 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: 'Shadow CI (Windows)'
+
+# This workflow is designed to run on a remote GitHub.com repository
+# to provide high-fidelity Windows compatibility testing for the agents-cli project.
+#
+# It is ORCHESTRATED by the `tools/ci/run_windows_shadow_ci.py` script, which:
+# 1. Creates a temporary repo.
+# 2. Pushes the current local state.
+# 3. Watches the output of this workflow.
+#
+# DO NOT RENAME THIS FILE or the `name:` below without updating the orchestration script.
+
+on:
+  push:
+    branches:
+      - '**'
+
+concurrency:
+  group: '${{ github.workflow }}-${{ github.ref }}'
+  cancel-in-progress: true
+
+permissions:
+  contents: 'read'
+
+jobs:
+  test-windows:
+    name: 'Windows Unit Tests'
+    # Only run on the shadow repository (created by the orchestration script),
+    # never on the main repo or the internal FoG mirror.
+    if: contains(github.repository, 'shadow-ci-win-')
+    runs-on: 'windows-latest'
+    timeout-minutes: 60
+    env:
+      PYTHONIOENCODING: 'utf-8'
+      PYTHONUTF8: '1'
+
+    steps:
+      - uses: 'actions/checkout@v4'
+
+      - name: 'Set up Python'
+        uses: 'actions/setup-python@v5'
+        with:
+          python-version: '3.11'
+
+      - name: 'Install uv'
+        uses: 'astral-sh/setup-uv@v5'
+
+      - name: 'Install dependencies'
+        run: 'uv sync --dev --locked'
+
+      - name: 'Run Unit Tests'
+        # Run sequentially on Windows to avoid xdist/worker instability.
+        # Use -vv and --durations=50 to identify hanging or slow tests.
+        # Use --timeout=120 to fail individual tests that hang for more than 2 minutes.
+        run: 'uv run pytest tests/unittests -n 0 -vv --durations=50'
+        timeout-minutes: 45
+
+      - name: 'Test Scaffolding'
+        run: |
+          uv run agents-cli create test-project -s -y -d agent_runtime --output-dir target
+          if (Test-Path "target/test-project") {
+            Write-Host "Project created successfully"
+          } else {
+            Write-Host "ERROR: Project directory not found"
+            exit 1
+          }
+        shell: 'pwsh'
