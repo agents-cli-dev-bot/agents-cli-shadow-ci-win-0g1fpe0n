@@ -86,9 +86,20 @@ def print_pytest_summaries(run_id: str, full_repo_path: str) -> None:
 
 def main():
     """Main execution function."""
-    if not os.environ.get("GH_TOKEN") and not os.environ.get("GITHUB_TOKEN"):
-        print("Error: GH_TOKEN or GITHUB_TOKEN environment variable is required.")
-        sys.exit(1)
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not token:
+        print("GH_TOKEN or GITHUB_TOKEN not found in environment, trying to fetch from gh CLI...")
+        try:
+            token_result = run(
+                ["gh", "auth", "token"], capture=True, print_cmd=False
+            )
+            token = token_result.stdout.strip()
+            if isinstance(token, bytes):
+                token = token.decode("utf-8")
+        except Exception as e:
+            print(f"Error: Could not fetch token from gh CLI: {e}")
+            print("Please set GH_TOKEN or GITHUB_TOKEN environment variable.")
+            sys.exit(1)
 
     project_root = Path(__file__).parent.parent.parent.resolve()
     _ = get_current_branch()
@@ -159,7 +170,6 @@ def main():
 
         # 2. Add remote and push
         # Use the token for the remote URL to ensure push works in FoG
-        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
         remote_url = f"https://x-access-token:{token}@github.com/{full_repo_path}.git"
 
         run(["git", "remote", "add", "shadow-win", remote_url], cwd=project_root)
