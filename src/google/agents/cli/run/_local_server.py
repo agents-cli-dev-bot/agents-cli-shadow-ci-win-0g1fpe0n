@@ -172,15 +172,14 @@ def _start_server(
     adk_dir.mkdir(exist_ok=True)
     log_path = adk_dir / _LOG_FILENAME
 
-    adk_cmd = _get_adk_command(project_root)
-    cmd = [
-        *adk_cmd,
+    cmd = _get_adk_command(project_root) + [
         "api_server",
         "--host",
         "127.0.0.1",
         "--port",
         str(port),
         "--reload_agents",
+        "--no-reload",
     ]
     if trace_to_cloud:
         cmd.append("--trace_to_cloud")
