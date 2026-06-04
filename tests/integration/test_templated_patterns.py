@@ -15,6 +15,7 @@
 import os
 import pathlib
 import shutil
+import uuid
 from datetime import datetime
 
 import pytest
@@ -105,8 +106,8 @@ def _run_agent_test(
 ) -> None:
     """Common test logic for both deployment targets"""
     # Generate a shorter project name to avoid exceeding character limits
-    timestamp = datetime.now().strftime("%m%d%H%M%S")
-    project_name = f"{agent[:8]}-{deployment_target[:5]}-{timestamp}".replace("_", "-")
+    unique_id = uuid.uuid4().hex[:8]
+    project_name = f"{agent[:8]}-{deployment_target[:5]}-{unique_id}".replace("_", "-")
     project_path = pathlib.Path(TARGET_DIR) / project_name
     region = "europe-west4"
     try:
