@@ -232,6 +232,25 @@ def main():
 
         if watch_result.returncode != 0:
             print("\n❌ Workflow failed. Fetching error logs...")
+            try:
+                print("Downloading artifacts...")
+                run(
+                    [
+                        "gh",
+                        "run",
+                        "download",
+                        run_id,
+                        "--repo",
+                        full_repo_path,
+                        "--dir",
+                        "target/shadow_ci_artifacts",
+                    ],
+                    check=False,
+                )
+                print("Artifacts downloaded to 'target/shadow_ci_artifacts' directory.")
+            except Exception as e:
+                print(f"Warning: Failed to download artifacts: {e}")
+
             run(
                 ["gh", "run", "view", run_id, "--repo", full_repo_path, "--log-failed"],
                 check=False,

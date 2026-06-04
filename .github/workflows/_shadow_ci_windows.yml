@@ -83,6 +83,14 @@ jobs:
         run: 'uv run pytest tests/integration -n auto -vv --durations=50'
         timeout-minutes: 45
 
+      - name: 'Upload Server Logs on Failure'
+        if: 'failure()'
+        uses: 'actions/upload-artifact@v4'
+        with:
+          name: 'windows-server-logs'
+          path: 'target/**/.google-agents-cli/run_server.log'
+          if-no-files-found: 'warn'
+
       - name: 'Test Scaffolding'
         run: |
           uv run agents-cli create test-project -s -y -d agent_runtime --output-dir target
