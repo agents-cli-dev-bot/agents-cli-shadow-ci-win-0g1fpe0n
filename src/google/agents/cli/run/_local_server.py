@@ -85,7 +85,8 @@ def ensure_server(
 
     port = _find_free_port()
     pid = _start_server(project_root, agent_dir, port, trace_to_cloud=trace_to_cloud)
-    _wait_for_port(project_root, port, pid=pid)
+    timeout = 90 if os.name == "nt" else 30
+    _wait_for_port(project_root, port, timeout=timeout, pid=pid)
     _write_pid_file(project_root, pid=pid, port=port, trace_to_cloud=trace_to_cloud)
     click.secho(f"Local server started on port {port} (PID {pid})", dim=True)
     click.secho("  Stop with: agents-cli run --stop-server", dim=True)
@@ -177,6 +178,7 @@ def _start_server(
     # cloud dependencies (e.g. Agent Runtime session type).
     env = os.environ.copy()
     env.setdefault("USE_IN_MEMORY_SESSION", "true")
+    env.setdefault("PYTHONUNBUFFERED", "1")
 
     log_file = open(log_path, "a", encoding="utf-8")
     try:
