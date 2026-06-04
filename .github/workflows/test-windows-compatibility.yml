@@ -63,3 +63,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
           uv run python tools/ci/run_windows_shadow_ci.py
+
+      - name: 'Upload Shadow CI Artifacts on Failure'
+        if: 'failure()'
+        uses: 'actions/upload-artifact@v4'
+        with:
+          name: 'windows-shadow-ci-artifacts'
+          path: 'target/shadow_ci_artifacts/'
+          if-no-files-found: 'warn'
