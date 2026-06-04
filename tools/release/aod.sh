@@ -26,4 +26,9 @@ version="$1"
 client_dir=$(p4 g4d -f aod-temp)
 cd "$client_dir"
 blaze --blazerc=/dev/null build //cloud/hybrid/bets/aod:aod
-exec "$client_dir/blaze-bin/cloud/hybrid/bets/aod/aod" grants add agents-cli-releasers -- --reason "Publish release $version" --recursive
+aod="$client_dir/blaze-bin/cloud/hybrid/bets/aod/aod"
+"$aod" grants add agents-cli-releasers -- --reason "Publish release $version" --recursive -t 8h
+echo "Waiting 60 seconds for AOD propagation..."
+sleep 60
+"$aod" sync github-acl-repo-writers-google-repo-agents-cli
+
