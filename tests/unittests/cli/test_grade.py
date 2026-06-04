@@ -61,6 +61,23 @@ def mock_genai(fs):
         yield mock_client
 
 
+@pytest.fixture(autouse=True)
+def stub_gcp_project():
+    """Stub GCP project resolution so grade tests don't depend on the environment.
+
+    Server-side metrics make `grade` resolve a GCP project via
+    `resolve_gcp_project()` (GOOGLE_CLOUD_PROJECT, then ADC/gcloud). Unit tests
+    run under pyfakefs, which hides gcloud's ADC/config files, and set no
+    project env var, so resolution would otherwise fail. Tests that exercise
+    resolution directly override this with their own patch.
+    """
+    with mock.patch(
+        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        return_value="test-project",
+    ):
+        yield
+
+
 class TestEvalCommand:
     def test_eval_help(self):
         runner = CliRunner()
@@ -381,6 +398,52 @@ class TestEvalCommand:
 
         mock_resolve_project.assert_not_called()
         mock_client_cls_local.assert_called_once_with(project=None, location=None)
+
+    @mock.patch("google.agents.cli.eval.cmd_grade.Client")
+    @mock.patch(
+        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        return_value=None,
+    )
+    def test_local_metric_grades_without_any_project(
+        self,
+        mock_resolve_project,
+        mock_client_cls,
+        mock_genai,
+        mock_metrics,
+        fs,
+    ):
+        """A local-only metric grades end-to-end even when no GCP project exists."""
+        fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
+        config_content = {
+            "metrics_to_run": ["local_only"],
+            "custom_metrics": [
+                {
+                    "name": "local_only",
+                    "custom_function": "def evaluate(instance): return 1.0",
+                },
+            ],
+        }
+        fs.create_file("/fake/config.json", contents=json.dumps(config_content))
+        mock_client_cls.return_value = mock_genai
+
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--config",
+                "/fake/config.json",
+            ],
+            catch_exceptions=False,
+        )
+        # No project is resolvable, yet grading runs to completion project-free.
+        assert result.exit_code == 0
+        mock_resolve_project.assert_not_called()
+        mock_client_cls.assert_called_once_with(project=None, location=None)
+        mock_genai.evals.evaluate.assert_called_once()
 
     @mock.patch("google.agents.cli.eval.cmd_grade.Client")
     @mock.patch(
