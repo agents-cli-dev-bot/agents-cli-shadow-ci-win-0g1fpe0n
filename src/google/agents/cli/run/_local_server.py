@@ -144,6 +144,19 @@ def _find_free_port(
     )
 
 
+def _get_adk_command(project_root: Path) -> list[str]:
+    import sys
+    venv_dir = project_root / ".venv"
+    if sys.platform == "win32":
+        adk_bin = venv_dir / "Scripts" / "adk.exe"
+    else:
+        adk_bin = venv_dir / "bin" / "adk"
+
+    if adk_bin.exists():
+        return [str(adk_bin)]
+    return ["uv", "run", "adk"]
+
+
 def _start_server(
     project_root: Path,
     agent_dir: str,
@@ -159,10 +172,9 @@ def _start_server(
     adk_dir.mkdir(exist_ok=True)
     log_path = adk_dir / _LOG_FILENAME
 
+    adk_cmd = _get_adk_command(project_root)
     cmd = [
-        "uv",
-        "run",
-        "adk",
+        *adk_cmd,
         "api_server",
         "--host",
         "127.0.0.1",
