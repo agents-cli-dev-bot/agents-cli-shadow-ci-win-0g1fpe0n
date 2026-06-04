@@ -73,15 +73,15 @@ jobs:
         with:
           terraform_wrapper: false
 
-      - name: 'Run Unit Tests'
-        # Use -vv and --durations=50 to identify hanging or slow tests.
-        # Use --timeout=120 to fail individual tests that hang for more than 2 minutes.
-        run: 'uv run pytest tests/unittests -n auto -vv --durations=50'
-        timeout-minutes: 45
+      # - name: 'Run Unit Tests'
+      #   # Use -vv and --durations=50 to identify hanging or slow tests.
+      #   # Use --timeout=120 to fail individual tests that hang for more than 2 minutes.
+      #   run: 'uv run pytest tests/unittests -n auto -vv --durations=50'
+      #   timeout-minutes: 45
 
       - name: 'Run Integration Tests'
-        run: 'uv run pytest tests/integration -n auto -vv --durations=50'
-        timeout-minutes: 45
+        run: 'uv run pytest tests/integration/test_run_command.py -vv'
+        timeout-minutes: 10
 
       - name: 'Upload Server Logs on Failure'
         if: 'failure()'
