@@ -17,7 +17,6 @@ import pathlib
 import shutil
 import sys
 import uuid
-from datetime import datetime
 
 # Ensure project root is on sys.path so `tests.*` imports work when run directly
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))

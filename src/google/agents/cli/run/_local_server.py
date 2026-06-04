@@ -172,7 +172,8 @@ def _start_server(
     adk_dir.mkdir(exist_ok=True)
     log_path = adk_dir / _LOG_FILENAME
 
-    cmd = _get_adk_command(project_root) + [
+    cmd = [
+        *_get_adk_command(project_root),
         "api_server",
         "--host",
         "127.0.0.1",
