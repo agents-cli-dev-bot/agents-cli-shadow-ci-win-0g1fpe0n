@@ -72,6 +72,11 @@ def _get_cleaned_path() -> str:
     return os.pathsep.join(cleaned_parts)
 
 
+def _is_windows() -> bool:
+    """Returns True if the current operating system is Windows."""
+    return os.name == "nt"
+
+
 def _get_gcloud_fallback() -> str | None:
     """Check common installation paths for gcloud on Windows.
 
@@ -79,7 +84,7 @@ def _get_gcloud_fallback() -> str | None:
     typically happens if the user opted not to add gcloud to the PATH during
     installation.
     """
-    if os.name != "nt":
+    if not _is_windows():
         return None
 
     local_app_data = Path(
@@ -117,7 +122,7 @@ def require_tool(name: str, install_hint: str = "") -> str:
 
     path = shutil.which(name)
 
-    if path is None and os.name == "nt":
+    if path is None and _is_windows():
         path = shutil.which(name, path=_get_cleaned_path())
 
     if path is None:
@@ -137,17 +142,14 @@ def require_tool(name: str, install_hint: str = "") -> str:
 
 def run_npx_skills(args: list[str], spinner_msg: str) -> list[str]:
     """Run an npx skills command, streaming output in real-time.
-
     Always starts with ``["npx", "-y", SKILLS_NPX_PACKAGE]`` and appends
     the additional ``args`` provided.
     Streams stdout/stderr line-by-line, filtering npm/npx boilerplate.
     All non-noise lines are printed immediately. Only concise summary
     lines (e.g. "Installed 6 skills", "Found 6 skills") are collected
     for the end summary.
-
     Returns:
         A list of summary-worthy lines (short, no decorative content).
-
     Raises:
         click.ClickException: If the npx process exits non-zero.
     """

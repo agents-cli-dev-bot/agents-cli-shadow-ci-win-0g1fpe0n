@@ -14,6 +14,7 @@
 
 from unittest.mock import patch
 
+import click
 import pytest
 
 from google.agents.cli.main import main
@@ -36,7 +37,16 @@ def clear_click_commands():
     resolve subcommands fresh, ensuring that newly mocked modules are correctly
     looked up and used.
     """
-    main.commands.clear()
+    from google.agents.cli._click import LazyGroup
+
+    def _clear_recursive(group):
+        for cmd in list(group.commands.values()):
+            if isinstance(cmd, click.Group):
+                _clear_recursive(cmd)
+        if isinstance(group, LazyGroup):
+            group.commands.clear()
+
+    _clear_recursive(main)
 
 
 @pytest.fixture(autouse=True)

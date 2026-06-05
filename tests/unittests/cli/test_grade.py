@@ -35,7 +35,7 @@ def mock_genai(fs):
     fs.create_dir("/mock_project/app")
     os.chdir("/mock_project")
 
-    with mock.patch("google.agents.cli.eval.cmd_grade.Client") as mock_client_cls:
+    with mock.patch("vertexai.Client") as mock_client_cls:
         mock_client = mock.MagicMock()
         mock_client_cls.return_value = mock_client
 
@@ -62,7 +62,7 @@ def mock_genai(fs):
 
 
 @pytest.fixture(autouse=True)
-def stub_gcp_project():
+def stub_gcp_project(fs):
     """Stub GCP project resolution so grade tests don't depend on the environment.
 
     Server-side metrics make `grade` resolve a GCP project via
@@ -72,7 +72,7 @@ def stub_gcp_project():
     resolution directly override this with their own patch.
     """
     with mock.patch(
-        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        "google.agents.cli._project.resolve_gcp_project",
         return_value="test-project",
     ):
         yield
@@ -164,11 +164,9 @@ class TestEvalCommand:
     @pytest.fixture
     def mock_metrics(self):
         with (
+            mock.patch("vertexai._genai.types.common.LLMMetric") as mock_llm_metric_cls,
             mock.patch(
-                "google.agents.cli.eval.eval_utils.LLMMetric"
-            ) as mock_llm_metric_cls,
-            mock.patch(
-                "google.agents.cli.eval.eval_utils.CodeExecutionMetric"
+                "vertexai._genai.types.common.CodeExecutionMetric"
             ) as mock_code_metric_cls,
         ):
             mock_llm_metric = mock.MagicMock()
@@ -358,8 +356,8 @@ class TestEvalCommand:
         assert result.exit_code != 0
         assert "Failed to compile custom_function" in result.output
 
-    @mock.patch("google.agents.cli.eval.cmd_grade.Client")
-    @mock.patch("google.agents.cli.eval.cmd_grade.resolve_gcp_project")
+    @mock.patch("vertexai.Client")
+    @mock.patch("google.agents.cli._project.resolve_gcp_project")
     def test_local_only_skips_gcp_resolution(
         self,
         mock_resolve_project,
@@ -399,9 +397,9 @@ class TestEvalCommand:
         mock_resolve_project.assert_not_called()
         mock_client_cls_local.assert_called_once_with(project=None, location=None)
 
-    @mock.patch("google.agents.cli.eval.cmd_grade.Client")
+    @mock.patch("vertexai.Client")
     @mock.patch(
-        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        "google.agents.cli._project.resolve_gcp_project",
         return_value=None,
     )
     def test_local_metric_grades_without_any_project(
@@ -445,9 +443,9 @@ class TestEvalCommand:
         mock_client_cls.assert_called_once_with(project=None, location=None)
         mock_genai.evals.evaluate.assert_called_once()
 
-    @mock.patch("google.agents.cli.eval.cmd_grade.Client")
+    @mock.patch("vertexai.Client")
     @mock.patch(
-        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        "google.agents.cli._project.resolve_gcp_project",
         return_value="my-proj",
     )
     def test_predefined_metric_still_resolves_gcp(
@@ -476,9 +474,9 @@ class TestEvalCommand:
         mock_resolve_project.assert_called_once()
         mock_client_cls.assert_called_once_with(project="my-proj", location="global")
 
-    @mock.patch("google.agents.cli.eval.cmd_grade.Client")
+    @mock.patch("vertexai.Client")
     @mock.patch(
-        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        "google.agents.cli._project.resolve_gcp_project",
         return_value="resolved-proj",
     )
     def test_grade_project_flag_overrides_resolver(
@@ -514,9 +512,9 @@ class TestEvalCommand:
             project="override-proj", location="global"
         )
 
-    @mock.patch("google.agents.cli.eval.cmd_grade.Client")
+    @mock.patch("vertexai.Client")
     @mock.patch(
-        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        "google.agents.cli._project.resolve_gcp_project",
         return_value="my-proj",
     )
     def test_grade_region_flag_overrides_resolver(
@@ -550,7 +548,7 @@ class TestEvalCommand:
         mock_client_cls.assert_called_once_with(project="my-proj", location="us-central1")
 
     @mock.patch(
-        "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
+        "google.agents.cli._project.resolve_gcp_project",
         return_value=None,
     )
     def test_grade_no_project_fails_clearly(self, mock_resolve_project, mock_genai, fs):
@@ -761,6 +759,7 @@ class TestEvalCommand:
 
         runner = CliRunner()
         result = runner.invoke(main, ["eval", "grade", "--metrics", "general_quality"])
+
         if result.exit_code != 0:
             print(result.output)
             if result.exception:
