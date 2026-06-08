@@ -408,6 +408,75 @@ class TestDeployCommand:
             assert call_kwargs["service_account"] == "sa@proj.iam.gserviceaccount.com"
 
 
+class TestDeployTargetFlag:
+    """Tests for the --deployment-target flag and manifest-optional dispatch."""
+
+    @patch("google.agents.cli.deploy.cmd_deploy.read_project_config")
+    @patch("google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime")
+    def test_flag_overrides_manifest_target(self, mock_deploy, mock_read_config):
+        """--deployment-target wins over the target read from the manifest."""
+        mock_read_config.return_value = ProjectConfig(
+            deployment_target="cloud_run",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "deploy",
+                "--no-confirm-project",
+                "--deployment-target",
+                "agent_runtime",
+            ],
+        )
+        assert result.exit_code == 0
+        assert mock_deploy.called
+
+    @patch(
+        "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+        side_effect=subprocess.CalledProcessError(1, "gcloud"),
+    )
+    @patch("google.agents.cli.deploy.cmd_deploy.subprocess.Popen")
+    def test_flag_dispatches_without_manifest(self, mock_popen, _mock_run, fs, caplog):
+        """With no manifest, --deployment-target still dispatches (runs from cwd)."""
+        fs.remove("agents-cli-manifest.yaml")
+        mock_result = MagicMock(returncode=0)
+        mock_result.stderr.read.return_value = ""
+        mock_popen.return_value = mock_result
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "deploy",
+                "--no-confirm-project",
+                "--deployment-target",
+                "cloud_run",
+            ],
+        )
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "gcloud" in call_args
+        assert "run" in call_args
+        assert "deploy" in call_args
+        # The missing-manifest defaults should be surfaced, not silent.
+        assert "No agents-cli-manifest.yaml found" in caplog.text
+
+    def test_no_manifest_no_flag_still_fails(self, fs):
+        """With no manifest and no flag, the project-root gate raises as before."""
+        fs.remove("agents-cli-manifest.yaml")
+        runner = CliRunner()
+        result = runner.invoke(main, ["deploy", "--no-confirm-project"])
+        assert result.exit_code != 0
+        assert "No agents-cli-manifest.yaml" in result.output
+
+    def test_deploy_help_shows_deployment_target(self):
+        """--help output includes --deployment-target."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["deploy", "--no-confirm-project", "--help"])
+        assert "--deployment-target" in result.output
+
+
 class TestIntrospectAgentViaSubprocess:
     """Tests for _introspect_agent_via_subprocess."""
 

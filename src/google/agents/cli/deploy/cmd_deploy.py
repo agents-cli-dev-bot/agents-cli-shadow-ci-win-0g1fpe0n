@@ -14,6 +14,8 @@
 
 """agents-cli deploy command — deploy the agent."""
 
+import logging
+import os
 import shlex
 import subprocess
 import sys
@@ -31,7 +33,7 @@ from google.agents.cli._project import (
     resolve_gcp_project,
 )
 from google.agents.cli._runner import popen_resolved, run, run_resolved
-from google.agents.cli.deploy._utils import parse_key_value_pairs
+from google.agents.cli.deploy._utils import parse_key_value_pairs, resolve_service_name
 from google.agents.cli.deploy.agent_runtime import (
     check_agent_runtime_operation,
     deploy_agent_runtime,
@@ -90,9 +92,56 @@ def _build_psc_interface_config(
     return config
 
 
+def _load_deploy_config(deployment_target: str | None) -> ProjectConfig:
+    """Resolve project config for a deploy.
+
+    When --deployment-target is given, deploy can run without a manifest. A
+    project root (when present) is chdir'd into because deploy builds from cwd
+    (--source ., relative terraform dirs). Running without a manifest warns so
+    the fallback defaults aren't a surprise.
+    """
+    project_root = find_project_root()
+    if project_root is None and deployment_target is None:
+        raise click.ClickException(
+            "No agents-cli-manifest.yaml found in the current directory or its parents.\n"
+            "  Run this command from your project root, pass --deployment-target to\n"
+            "  deploy without a manifest, or create a project first:\n"
+            "    agents-cli create my-agent"
+        )
+    if project_root is not None:
+        chdir_project_root(project_root)
+
+    cfg = read_project_config()
+    check_cli_version(cfg)
+    if deployment_target:  # explicit flag overrides the manifest
+        cfg.deployment_target = deployment_target
+    require_deployment_target(cfg)
+
+    if project_root is None:
+        # No manifest: surface the defaults in play and the cwd we're building from.
+        logging.warning(
+            "No agents-cli-manifest.yaml found — deploying with defaults "
+            "(name='%s', agent_directory='%s') from %s. "
+            "Pass --project/--region/--service-account to override, or run from "
+            "a scaffolded project.",
+            resolve_service_name(cfg),
+            cfg.agent_directory,
+            os.getcwd(),
+        )
+    return cfg
+
+
 @click.command("deploy")
 @click.option("--project", default=None, help="GCP project ID.")
 @click.option("--region", default=None, help="GCP region.")
+@click.option(
+    "--deployment-target",
+    "-d",
+    type=click.Choice(["agent_runtime", "cloud_run", "gke"]),
+    default=None,
+    help="Deployment target. Overrides agents-cli-manifest.yaml and lets deploy "
+    "run without a manifest.",
+)
 @click.option("--secrets", default=None, help="Comma-separated ENV=SECRET pairs.")
 @click.option(
     "--agent-identity", is_flag=True, default=False, help="Enable agent identity."
@@ -187,6 +236,7 @@ def cmd_deploy(
     *,
     project,
     region,
+    deployment_target,
     secrets,
     agent_identity,
     update_env_vars,
@@ -216,6 +266,9 @@ def cmd_deploy(
       gke          → terraform + docker build + kubectl apply
 
     \b
+    Pass --deployment-target to override the manifest, or to deploy without a
+    manifest (e.g. from a built container or CI):
+      agents-cli deploy --deployment-target cloud_run
 
     \b
     Use --list to show existing deployments:
@@ -229,10 +282,8 @@ def cmd_deploy(
     Use --status to check on a --no-wait deployment:
       agents-cli deploy --status
     """
-    chdir_project_root()
-    cfg = read_project_config()
-    check_cli_version(cfg)
-    require_deployment_target(cfg)
+    cfg = _load_deploy_config(deployment_target)
+
     region = region or cfg.region
 
     project_explicitly_passed = bool(project)
@@ -312,7 +363,7 @@ def cmd_deploy(
             "gcloud",
             "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
         )
-        service_name = cfg.project_name or "agent"
+        service_name = resolve_service_name(cfg)
 
         args = ["gcloud", "run", "deploy", service_name]
         if project:
@@ -457,7 +508,7 @@ def _check_cloud_run_status(cfg: ProjectConfig, project: str | None, region: str
         "gcloud",
         "Install the Google Cloud SDK: https://cloud.google.com/sdk/docs/install",
     )
-    service_name = cfg.project_name or "agent"
+    service_name = resolve_service_name(cfg)
     args = [
         "gcloud",
         "run",
@@ -533,7 +584,7 @@ def _deploy_gke(*, cfg, project, region, image, cluster_name, dry_run):
     _tools.require_tool(
         "kubectl", "Install kubectl: https://kubernetes.io/docs/tasks/tools/"
     )
-    service_name = cfg.project_name or "agent"
+    service_name = resolve_service_name(cfg)
     cluster_name = cluster_name or service_name
 
     if not image:

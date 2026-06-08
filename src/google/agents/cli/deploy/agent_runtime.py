@@ -43,7 +43,7 @@ from google.agents.cli.deploy._operation import (
     read_operation,
     write_operation,
 )
-from google.agents.cli.deploy._utils import parse_key_value_pairs
+from google.agents.cli.deploy._utils import parse_key_value_pairs, resolve_service_name
 from google.agents.cli.scaffold.utils.language import get_project_version
 
 # Suppress google-cloud-storage version compatibility warning
@@ -374,7 +374,7 @@ def deploy_agent_runtime(
         )
 
     agent_dir = cfg.agent_directory
-    display_name = display_name or cfg.project_name or "agent"
+    display_name = display_name or resolve_service_name(cfg)
     source_packages = source_packages or (f"./{agent_dir}",)
     entrypoint_module = entrypoint_module or f"{agent_dir}.agent_runtime_app"
 
