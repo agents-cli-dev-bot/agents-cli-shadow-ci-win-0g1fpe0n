@@ -1114,6 +1114,106 @@ class TestDeployImageFlag:
         assert "--image" in result.output
 
 
+class TestDeployGkeEnvVars:
+    """Tests for env-var injection on GKE deployments (kubectl set env)."""
+
+    def _run_gke(self, args, *, version, ip):
+        """Invoke a GKE deploy in --image mode and return the kubectl set env command."""
+        cfg = ProjectConfig(deployment_target="gke", project_name="test-agent")
+        mock_result = MagicMock(returncode=0, stdout=ip)
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.run",
+                return_value=mock_result,
+            ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.get_project_version",
+                return_value=version,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--image",
+                    "gcr.io/proj/img:v1",
+                    "--project",
+                    "my-proj",
+                    *args,
+                ],
+            )
+            assert result.exit_code == 0, result.output
+        cmd_strs = [
+            " ".join(str(a) for a in call[0][0]) for call in mock_run.call_args_list
+        ]
+        set_env_cmds = [s for s in cmd_strs if "set env" in s]
+        assert len(set_env_cmds) == 1, set_env_cmds
+        return set_env_cmds[0]
+
+    def test_injects_agent_version_from_pyproject(self):
+        """AGENT_VERSION from pyproject.toml is injected via kubectl set env."""
+        assert "AGENT_VERSION=1.2.3" in self._run_gke(
+            [], version="1.2.3", ip="34.56.78.90"
+        )
+
+    def test_user_overrides_agent_version(self):
+        """A user-supplied AGENT_VERSION wins over the pyproject.toml value."""
+        cmd = self._run_gke(
+            ["--update-env-vars", "AGENT_VERSION=custom"],
+            version="1.2.3",
+            ip="34.56.78.90",
+        )
+        assert "AGENT_VERSION=custom" in cmd
+        assert "AGENT_VERSION=1.2.3" not in cmd
+
+    def test_injects_user_env_vars(self):
+        """Arbitrary --update-env-vars values are injected on GKE."""
+        cmd = self._run_gke(
+            ["--update-env-vars", "FOO=bar"], version="1.2.3", ip="34.56.78.90"
+        )
+        assert "FOO=bar" in cmd
+        assert "AGENT_VERSION=1.2.3" in cmd
+
+    def test_app_url_injected_with_agent_version(self):
+        """APP_URL (from LB IP) and AGENT_VERSION are set in the same call."""
+        cmd = self._run_gke([], version="1.2.3", ip="34.56.78.90")
+        assert "APP_URL=http://34.56.78.90:8080" in cmd
+        assert "AGENT_VERSION=1.2.3" in cmd
+
+    def test_agent_version_injected_without_service_ip(self):
+        """AGENT_VERSION is still injected when the LB IP is unavailable."""
+        cmd = self._run_gke([], version="1.2.3", ip="")
+        assert "AGENT_VERSION=1.2.3" in cmd
+        assert "APP_URL" not in cmd
+
+    def test_dry_run_mentions_agent_version(self):
+        """--dry-run output advertises the AGENT_VERSION env injection."""
+        cfg = ProjectConfig(deployment_target="gke", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--image",
+                    "gcr.io/proj/img:v1",
+                    "--dry-run",
+                    "--project",
+                    "my-proj",
+                ],
+            )
+            assert "AGENT_VERSION" in result.output
+
+
 class TestDeployEnvVars:
     """Tests for environment variable injection in deploy."""
 

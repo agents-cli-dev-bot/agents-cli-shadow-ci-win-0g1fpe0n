@@ -19,6 +19,7 @@ import os
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 import click
 
@@ -466,6 +467,7 @@ def cmd_deploy(
             region=region,
             image=image,
             cluster_name=cluster_name,
+            update_env_vars=update_env_vars,
             dry_run=dry_run,
         )
 
@@ -553,13 +555,13 @@ def _check_cloud_run_status(cfg: ProjectConfig, project: str | None, region: str
             click.echo(f"   Reason: {reason}")
 
 
-def _deploy_gke(*, cfg, project, region, image, cluster_name, dry_run):
+def _deploy_gke(*, cfg, project, region, image, cluster_name, update_env_vars, dry_run):
     """GKE deployment: single linear flow with conditional steps.
 
     When ``image`` is provided (CI/CD mode), skips terraform and docker build.
     When ``image`` is None (local dev mode), runs targeted terraform + build flow.
-    Both paths share cluster credentials, kubectl rollout, APP_URL injection,
-    and external IP steps.
+    Both paths share cluster credentials, kubectl rollout, env-var injection
+    (AGENT_VERSION, any --update-env-vars, and APP_URL), and external IP steps.
     """
     deploy_targets = [
         "google_container_cluster.app",
@@ -607,7 +609,7 @@ def _deploy_gke(*, cfg, project, region, image, cluster_name, dry_run):
             f"  Would run: kubectl set image ... {image or f'{region}-docker.pkg.dev/{project}/{service_name}/{service_name}:latest'}"
         )
         click.echo("  Would run: kubectl get svc ... (service IP)")
-        click.echo("  Would run: kubectl set env ... APP_URL=...")
+        click.echo("  Would run: kubectl set env ... AGENT_VERSION=... APP_URL=...")
         click.echo("  Would run: kubectl rollout status ...")
         return
 
@@ -670,7 +672,13 @@ def _deploy_gke(*, cfg, project, region, image, cluster_name, dry_run):
         check_err_msg="kubectl set image failed",
     )
 
-    # Step 5: Set APP_URL from LoadBalancer IP (used by A2A agents for agent card URL)
+    # Step 5: Inject runtime env vars (AGENT_VERSION, --update-env-vars, APP_URL).
+    # A user-supplied value (via --update-env-vars) takes precedence over the
+    # CLI-derived defaults, matching the Cloud Run and Agent Runtime paths.
+    env_var_map = parse_key_value_pairs(update_env_vars)
+    project_root = find_project_root() or Path.cwd()
+    env_var_map.setdefault("AGENT_VERSION", get_project_version(project_root))
+
     click.echo("\n🌐 Getting service IP...")
     ip_result = run(
         [
@@ -689,22 +697,24 @@ def _deploy_gke(*, cfg, project, region, image, cluster_name, dry_run):
     )
     service_ip = ip_result.stdout.strip() if ip_result.returncode == 0 else ""
     if service_ip:
-        app_url = f"http://{service_ip}:8080"
         click.echo(f"  Service IP: {service_ip}")
-        run(
-            [
-                "kubectl",
-                "set",
-                "env",
-                f"deployment/{service_name}",
-                f"APP_URL={app_url}",
-                "-n",
-                service_name,
-            ],
-            check_err_msg="Failed to set APP_URL",
-        )
+        # APP_URL is used by A2A agents for the agent card URL.
+        env_var_map.setdefault("APP_URL", f"http://{service_ip}:8080")
     else:
         click.echo("  ⚠️  Could not determine service IP — skipping APP_URL injection.")
+
+    run(
+        [
+            "kubectl",
+            "set",
+            "env",
+            f"deployment/{service_name}",
+            *(f"{k}={v}" for k, v in env_var_map.items()),
+            "-n",
+            service_name,
+        ],
+        check_err_msg="Failed to set environment variables",
+    )
 
     # Step 6: Wait for rollout
     run(
