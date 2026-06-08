@@ -341,6 +341,132 @@ class TestDeployCommand:
         assert result.exit_code != 0
         assert "No such command" in result.output
 
+    def test_secrets_rejected_for_gke(self):
+        """--secrets raises for GKE, which has no simple deploy-flag for secrets."""
+        cfg = ProjectConfig(deployment_target="gke", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--project",
+                    "my-project",
+                    "--secrets",
+                    "API_KEY=my-secret",
+                ],
+            )
+            assert result.exit_code != 0
+            assert "GKE" in result.output
+
+    def test_secrets_allowed_for_agent_runtime(self):
+        """--secrets is forwarded to deploy_agent_runtime without error."""
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                ["deploy", "--no-confirm-project", "--secrets", "API_KEY=my-secret"],
+            )
+            assert result.exit_code == 0
+            assert mock_deploy.call_args[1]["set_secrets"] == "API_KEY=my-secret"
+
+    def test_secrets_forwarded_to_cloud_run(self):
+        """--secrets becomes gcloud --update-secrets (version defaults to latest)."""
+        cfg = ProjectConfig(deployment_target="cloud_run", project_name="test-agent")
+        mock_result = MagicMock(returncode=0)
+        mock_result.stderr.read.return_value = ""
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
+                return_value=mock_result,
+            ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--secrets",
+                    "API_KEY=my-secret,TOKEN=tok:3",
+                ],
+            )
+            call_args = mock_run.call_args[0][0]
+            idx = call_args.index("--update-secrets")
+            secret_str = call_args[idx + 1]
+            assert "API_KEY=my-secret:latest" in secret_str
+            assert "TOKEN=tok:3" in secret_str
+
+    def test_secrets_env_var_collision_rejected_on_cloud_run(self):
+        """A key set as both an env var and a secret is rejected with a clear error."""
+        cfg = ProjectConfig(deployment_target="cloud_run", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--update-env-vars",
+                    "API_KEY=plain",
+                    "--secrets",
+                    "API_KEY=my-secret",
+                ],
+            )
+            assert result.exit_code != 0
+            assert "API_KEY" in result.output
+            assert "one or the other" in result.output
+
+    def test_secrets_in_cloud_run_dry_run(self):
+        """--dry-run prints the --update-secrets reference (names, not values)."""
+        cfg = ProjectConfig(deployment_target="cloud_run", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--dry-run",
+                    "--secrets",
+                    "API_KEY=my-secret",
+                ],
+            )
+            assert result.exit_code == 0
+            assert "--update-secrets" in result.output
+            assert "API_KEY=my-secret:latest" in result.output
+
     def test_deploy_cloud_run_with_service_account(self):
         """Verify --service-account is appended to gcloud command."""
         cfg = ProjectConfig(

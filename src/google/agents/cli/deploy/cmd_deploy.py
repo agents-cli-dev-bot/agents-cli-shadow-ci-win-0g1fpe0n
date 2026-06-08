@@ -38,6 +38,7 @@ from google.agents.cli.deploy._utils import parse_key_value_pairs, resolve_servi
 from google.agents.cli.deploy.agent_runtime import (
     check_agent_runtime_operation,
     deploy_agent_runtime,
+    parse_secrets,
 )
 from google.agents.cli.scaffold.utils.language import get_project_version
 
@@ -143,7 +144,12 @@ def _load_deploy_config(deployment_target: str | None) -> ProjectConfig:
     help="Deployment target. Overrides agents-cli-manifest.yaml and lets deploy "
     "run without a manifest.",
 )
-@click.option("--secrets", default=None, help="Comma-separated ENV=SECRET pairs.")
+@click.option(
+    "--secrets",
+    default=None,
+    help="Comma-separated ENV=SECRET or ENV=SECRET:VERSION pairs "
+    "(Agent Runtime, Cloud Run).",
+)
 @click.option(
     "--agent-identity", is_flag=True, default=False, help="Enable agent identity."
 )
@@ -335,6 +341,14 @@ def cmd_deploy(
             f"for Agent Runtime deployments (current target: {cfg.deployment_target})."
         )
 
+    if secrets and cfg.deployment_target not in ("agent_runtime", "cloud_run"):
+        raise click.ClickException(
+            "--secrets is only supported for Agent Runtime and Cloud Run deployments "
+            f"(current target: {cfg.deployment_target}).\n"
+            "  For GKE, mount secrets via Kubernetes Secrets or the Secret Manager "
+            "CSI driver."
+        )
+
     if cfg.deployment_target == "agent_runtime":
         if dry_run:
             msg = f"  Would deploy to Agent Runtime: project={project}, region={region}"
@@ -415,6 +429,24 @@ def cmd_deploy(
                 )
         env_var_str = ",".join(f"{k}={v}" for k, v in env_var_map.items())
         args.extend(["--update-env-vars", env_var_str])
+
+        # Mount secrets as env vars (ENV=SECRET[:VERSION], version defaults to latest).
+        # Use --update-secrets (merge) to match the --update-env-vars semantics above,
+        # rather than --set-secrets, which would drop any not listed here.
+        if secrets:
+            parsed_secrets = parse_secrets(secrets)
+            overlap = parsed_secrets.keys() & env_var_map.keys()
+            if overlap:
+                raise click.ClickException(
+                    f"{', '.join(sorted(overlap))} cannot be set as both a plain "
+                    "environment variable and a secret. Cloud Run requires each key "
+                    "to be one or the other — rename it or drop it from --update-env-vars."
+                )
+            secret_str = ",".join(
+                f"{env}={spec['secret']}:{spec['version']}"
+                for env, spec in parsed_secrets.items()
+            )
+            args.extend(["--update-secrets", secret_str])
 
         # Add default labels
         args.extend(["--labels", "created-by=adk"])
