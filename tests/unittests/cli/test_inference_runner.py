@@ -462,6 +462,61 @@ class TestResponsesPopulation:
         ]
 
 
+class _WorkflowAgentStub:
+    """A workflow-style agent: has ``name`` and ``sub_agents`` but no
+    ``tools`` field, mirroring an ADK ``BaseAgent`` subclass
+    (``SequentialAgent``/``ParallelAgent``/``LoopAgent``).
+    """
+
+    def __init__(self, name, sub_agents=None, tools=None):
+        self.name = name
+        self.sub_agents = sub_agents or []
+        if tools is not None:
+            self.tools = tools
+
+
+class TestWorkflowAgentToolsShim:
+    """Workflow agents have no ``tools`` field, but the Vertex eval SDK's
+    ``AgentConfig.from_agent`` iterates ``agent.tools`` unconditionally. The
+    runner must inject an empty ``tools`` so inference doesn't AttributeError.
+    See https://github.com/googleapis/python-aiplatform/issues/6865.
+    """
+
+    def test_ensure_eval_compatible_recurses_without_clobbering(self):
+        leaf_with_tools = _WorkflowAgentStub("leaf_a", tools=["real_tool"])
+        leaf_without = _WorkflowAgentStub("leaf_b")
+        root = _WorkflowAgentStub("root", sub_agents=[leaf_with_tools, leaf_without])
+
+        _inference_runner._ensure_eval_compatible(root)
+
+        assert root.tools == []  # injected on the tool-less workflow root
+        assert leaf_without.tools == []  # injected on the tool-less sub-agent
+        assert leaf_with_tools.tools == ["real_tool"]  # real tools left untouched
+
+    def test_agent_passed_to_run_inference_has_tools(
+        self, tmp_path, monkeypatch, patch_vertexai_client
+    ):
+        root = _WorkflowAgentStub("root_agent", sub_agents=[_WorkflowAgentStub("leaf")])
+        monkeypatch.setattr(_inference_runner, "_load_fresh_agent", lambda *a, **k: root)
+
+        captured = {}
+
+        def fake_run_inference(src, agent):
+            captured["agent"] = agent
+            return _fake_partial_for_case(src.eval_cases[0].model_dump())
+
+        patch_vertexai_client.evals.run_inference.side_effect = fake_run_inference
+
+        dataset_path = _write_dataset(tmp_path, [dict(_PROMPT_ONLY_CASE)])
+        argv = _argv(tmp_path, dataset_path)
+
+        exit_code = _inference_runner.main(argv)
+
+        assert exit_code == 0
+        assert captured["agent"].tools == []
+        assert captured["agent"].sub_agents[0].tools == []
+
+
 class TestArgvSnapshot:
     """Guard against accidental refactoring of the argv contract.
 

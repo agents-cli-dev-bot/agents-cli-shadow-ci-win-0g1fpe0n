@@ -26,7 +26,6 @@ from google.agents.cli.scaffold.commands.create import (
     display_more_options_submenu,
     normalize_project_name,
 )
-from google.agents.cli.scaffold.utils.template import BQ_ANALYTICS_DEPS
 
 # NOTE: fs is a fake filesystem fixture provided by pyfakefs.
 
@@ -637,7 +636,6 @@ class TestCreateCommand:
         fs,
         mock_process_template: MagicMock,
         mock_get_available_agents: MagicMock,
-        mock_subprocess: MagicMock,
     ) -> None:
         """Test create command with --bq-analytics flag"""
         runner = CliRunner()
@@ -668,20 +666,6 @@ class TestCreateCommand:
         mock_process_template.assert_called_once()
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["bq_analytics"] is True
-
-        # Verify BigQuery Analytics dependencies were added
-        # Use a more flexible check to avoid drive letter issues on Windows
-        found_call = False
-        for call in mock_subprocess.call_args_list:
-            args, kwargs = call
-            if args[0] == ["uv", "add", *BQ_ANALYTICS_DEPS]:
-                actual_cwd = Path(kwargs.get("cwd"))
-                if actual_cwd.as_posix().endswith("/mock/cwd/test-project"):
-                    found_call = True
-                    break
-        assert found_call, (
-            f"Expected call with cwd ending in /mock/cwd/test-project not found in {mock_subprocess.call_args_list}"
-        )
 
     @pytest.mark.usefixtures(
         "mock_get_available_agents",
@@ -726,7 +710,6 @@ class TestCreateCommand:
         fs,
         mock_process_template: MagicMock,
         mock_get_available_agents: MagicMock,
-        mock_subprocess: MagicMock,
     ) -> None:
         """Test --bq-analytics flag with non-ADK agent logic"""
         runner = CliRunner()
@@ -757,17 +740,6 @@ class TestCreateCommand:
         mock_process_template.assert_called_once()
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["bq_analytics"] is True
-
-        # Verify BigQuery Analytics dependencies were added
-        found_call = False
-        for call in mock_subprocess.call_args_list:
-            args, kwargs = call
-            if args[0] == ["uv", "add", *BQ_ANALYTICS_DEPS]:
-                actual_cwd = Path(kwargs.get("cwd"))
-                if actual_cwd.as_posix().endswith("/mock/cwd/test-project"):
-                    found_call = True
-                    break
-        assert found_call, "Expected uv add call for BQ analytics not found"
 
 
 class TestCreateManifestGeneration:

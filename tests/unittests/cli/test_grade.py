@@ -14,6 +14,7 @@
 
 """Tests for agents eval commands."""
 
+import json
 import os
 from unittest import mock
 
@@ -70,6 +71,23 @@ def mock_genai(fs):
 
         mock_client.evals.evaluate.return_value = mock_eval_result
         yield mock_client
+
+
+@pytest.fixture(autouse=True)
+def stub_gcp_project(fs):
+    """Stub GCP project resolution so grade tests don't depend on the environment.
+
+    Server-side metrics make `grade` resolve a GCP project via
+    `resolve_gcp_project()` (GOOGLE_CLOUD_PROJECT, then ADC/gcloud). Unit tests
+    run under pyfakefs, which hides gcloud's ADC/config files, and set no
+    project env var, so resolution would otherwise fail. Tests that exercise
+    resolution directly override this with their own patch.
+    """
+    with mock.patch(
+        "google.agents.cli._project.resolve_gcp_project",
+        return_value="test-project",
+    ):
+        yield
 
 
 class TestEvalCommand:
@@ -139,7 +157,31 @@ class TestEvalCommand:
         assert result.exit_code != 0
         assert "No JSON trace files found" in result.output
 
-    def test_run_trace_eval_custom_metrics_only(self, mock_genai, fs):
+    @pytest.fixture
+    def mock_metrics(self):
+        with (
+            mock.patch("vertexai._genai.types.common.LLMMetric") as mock_llm_metric_cls,
+            mock.patch(
+                "vertexai._genai.types.common.CodeExecutionMetric"
+            ) as mock_code_metric_cls,
+        ):
+            mock_llm_metric = mock.MagicMock()
+            mock_llm_metric.name = "my_llm_metric"
+            mock_llm_metric_cls.model_validate.return_value = mock_llm_metric
+
+            mock_code_metric = mock.MagicMock()
+            mock_code_metric.name = "my_code_metric"
+            mock_code_metric_cls.model_validate.return_value = mock_code_metric
+
+            yield (
+                mock_llm_metric_cls,
+                mock_code_metric_cls,
+                mock_llm_metric,
+                mock_code_metric,
+            )
+
+    def test_run_trace_eval_custom_metrics_only(self, mock_genai, mock_metrics, fs):
+        _mock_llm_cls, _mock_code_cls, _mock_llm, _mock_code = mock_metrics
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
         fs.create_file(
             "eval_config.yaml",
@@ -226,156 +268,250 @@ class TestEvalCommand:
 
     def test_run_trace_eval_custom_function_missing_evaluate(self, mock_genai, fs):
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
-        fs.create_file("custom.py", contents="def not_evaluate(x): return x")
-        fs.create_file(
-            "eval_config.yaml",
-            contents=(
-                "custom_metrics:\n"
-                "  - name: fn_metric\n"
-                "    execution: local\n"
-                "    source: custom.py\n"
-            ),
-        )
+        config_content = {
+            "metrics_to_run": ["broken"],
+            "custom_metrics": [{"name": "broken", "custom_function": "x = 1"}],
+        }
+        fs.create_file("/fake/config.json", contents=json.dumps(config_content))
 
         runner = CliRunner()
-        with mock.patch(
-            "google.agents.cli.eval.cmd_grade.prepare_eval_metrics",
-            side_effect=ValueError("must define a callable"),
-        ):
-            result = runner.invoke(
-                main,
-                [
-                    "eval",
-                    "grade",
-                    "--traces",
-                    "/fake/dataset",
-                    "--config",
-                    "eval_config.yaml",
-                    "--metrics",
-                    "fn_metric",
-                ],
-            )
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--output",
+                "/fake/output",
+                "--config",
+                "/fake/config.json",
+            ],
+        )
         assert result.exit_code != 0
-        assert "must define a callable" in result.output.lower()
+        assert "must define a callable" in result.output
 
     def test_run_trace_eval_custom_function_syntax_error(self, mock_genai, fs):
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
-        fs.create_file("custom.py", contents="def evaluate(x) missing_colon")
-        fs.create_file(
-            "eval_config.yaml",
-            contents=(
-                "custom_metrics:\n"
-                "  - name: fn_metric\n"
-                "    execution: local\n"
-                "    source: custom.py\n"
-            ),
-        )
+        config_content = {
+            "metrics_to_run": ["broken"],
+            "custom_metrics": [{"name": "broken", "custom_function": "def evaluate(:"}],
+        }
+        fs.create_file("/fake/config.json", contents=json.dumps(config_content))
 
         runner = CliRunner()
-        with mock.patch(
-            "google.agents.cli.eval.cmd_grade.prepare_eval_metrics",
-            side_effect=ValueError("failed to compile custom_function"),
-        ):
-            result = runner.invoke(
-                main,
-                [
-                    "eval",
-                    "grade",
-                    "--traces",
-                    "/fake/dataset",
-                    "--config",
-                    "eval_config.yaml",
-                    "--metrics",
-                    "fn_metric",
-                ],
-            )
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--output",
+                "/fake/output",
+                "--config",
+                "/fake/config.json",
+            ],
+        )
         assert result.exit_code != 0
-        assert "failed to compile custom_function" in result.output.lower()
+        assert "Failed to compile custom_function" in result.output
 
-    def test_local_only_skips_gcp_resolution(self, mock_genai, fs):
+    @mock.patch("google.agents.cli.eval._vertex_loader.Client")
+    @mock.patch("google.agents.cli._project.resolve_gcp_project")
+    def test_local_only_skips_gcp_resolution(
+        self,
+        mock_resolve_project,
+        mock_client_cls_local,
+        mock_genai,
+        mock_metrics,
+        fs,
+    ):
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
-        fs.create_file("custom.py", contents="def evaluate(x): return {'score': 1.0}")
-        fs.create_file(
-            "eval_config.yaml",
-            contents=(
-                "custom_metrics:\n"
-                "  - name: fn_metric\n"
-                "    execution: local\n"
-                "    source: custom.py\n"
-                "metrics_to_run:\n"
-                "  - fn_metric\n"
-            ),
+        config_content = {
+            "metrics_to_run": ["local_only"],
+            "custom_metrics": [
+                {
+                    "name": "local_only",
+                    "custom_function": "def evaluate(instance): return 1.0",
+                },
+            ],
+        }
+        fs.create_file("/fake/config.json", contents=json.dumps(config_content))
+        mock_client_cls_local.return_value = mock_genai
+
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--config",
+                "/fake/config.json",
+            ],
+            catch_exceptions=False,
+        )
+        assert result.exit_code == 0
+
+        mock_resolve_project.assert_not_called()
+        mock_client_cls_local.assert_called_once_with(project=None, location=None)
+
+    @mock.patch("google.agents.cli.eval._vertex_loader.Client")
+    @mock.patch(
+        "google.agents.cli._project.resolve_gcp_project",
+        return_value=None,
+    )
+    def test_local_metric_grades_without_any_project(
+        self,
+        mock_resolve_project,
+        mock_client_cls,
+        mock_genai,
+        mock_metrics,
+        fs,
+    ):
+        """A local-only metric grades end-to-end even when no GCP project exists."""
+        fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
+        config_content = {
+            "metrics_to_run": ["local_only"],
+            "custom_metrics": [
+                {
+                    "name": "local_only",
+                    "custom_function": "def evaluate(instance): return 1.0",
+                },
+            ],
+        }
+        fs.create_file("/fake/config.json", contents=json.dumps(config_content))
+        mock_client_cls.return_value = mock_genai
+
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--config",
+                "/fake/config.json",
+            ],
+            catch_exceptions=False,
+        )
+        # No project is resolvable, yet grading runs to completion project-free.
+        assert result.exit_code == 0
+        mock_resolve_project.assert_not_called()
+        mock_client_cls.assert_called_once_with(project=None, location=None)
+        mock_genai.evals.evaluate.assert_called_once()
+
+    @mock.patch("google.agents.cli.eval._vertex_loader.Client")
+    @mock.patch(
+        "google.agents.cli._project.resolve_gcp_project",
+        return_value="my-proj",
+    )
+    def test_predefined_metric_still_resolves_gcp(
+        self, mock_resolve_project, mock_client_cls, mock_genai, fs
+    ):
+        fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
+        mock_client_cls.return_value = mock_genai
+
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--output",
+                "/fake/output",
+                "--metrics",
+                "bleu",
+            ],
+            catch_exceptions=False,
+        )
+        assert result.exit_code == 0
+        # Predefined metric: resolves the project; region defaults to global.
+        mock_resolve_project.assert_called_once()
+        mock_client_cls.assert_called_once_with(project="my-proj", location="global")
+
+    @mock.patch("google.agents.cli.eval._vertex_loader.Client")
+    @mock.patch(
+        "google.agents.cli._project.resolve_gcp_project",
+        return_value="resolved-proj",
+    )
+    def test_grade_project_flag_overrides_resolver(
+        self,
+        mock_resolve_project,
+        mock_client_cls,
+        mock_genai,
+        fs,
+    ):
+        fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
+        mock_client_cls.return_value = mock_genai
+
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--output",
+                "/fake/output",
+                "--metrics",
+                "bleu",
+                "--project",
+                "override-proj",
+            ],
+            catch_exceptions=False,
+        )
+        assert result.exit_code == 0
+        # No --region: defaults to global.
+        mock_client_cls.assert_called_once_with(
+            project="override-proj", location="global"
         )
 
-        runner = CliRunner()
-        with mock.patch(
-            "google.agents.cli._project.resolve_gcp_project",
-            side_effect=Exception("Should not be called"),
-        ):
-            result = runner.invoke(
-                main,
-                [
-                    "eval",
-                    "grade",
-                    "--traces",
-                    "/fake/dataset",
-                    "--config",
-                    "eval_config.yaml",
-                ],
-            )
-        assert result.exit_code == 0
-
-    def test_predefined_metric_still_resolves_gcp(self, mock_genai, fs):
+    @mock.patch("google.agents.cli.eval._vertex_loader.Client")
+    @mock.patch(
+        "google.agents.cli._project.resolve_gcp_project",
+        return_value="my-proj",
+    )
+    def test_grade_region_flag_overrides_resolver(
+        self,
+        mock_resolve_project,
+        mock_client_cls,
+        mock_genai,
+        fs,
+    ):
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
+        mock_client_cls.return_value = mock_genai
 
         runner = CliRunner()
-        # Mock resolve_gcp_project in cmd_grade's namespace
-        with mock.patch(
-            "google.agents.cli.eval.cmd_grade.resolve_gcp_project",
-            return_value="test-project",
-        ) as mock_resolve:
-            result = runner.invoke(
-                main,
-                [
-                    "eval",
-                    "grade",
-                    "--traces",
-                    "/fake/dataset",
-                    "--metrics",
-                    "final_response_quality",
-                ],
-            )
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "grade",
+                "--traces",
+                "/fake/dataset",
+                "--output",
+                "/fake/output",
+                "--metrics",
+                "bleu",
+                "--region",
+                "us-central1",
+            ],
+            catch_exceptions=False,
+        )
         assert result.exit_code == 0
-        mock_resolve.assert_called()
+        mock_client_cls.assert_called_once_with(project="my-proj", location="us-central1")
 
-    def test_grade_project_flag_overrides_resolver(self, mock_genai, fs):
-        fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
-
-        runner = CliRunner()
-        with mock.patch(
-            "google.agents.cli._project.resolve_gcp_project",
-            return_value="should-be-overridden",
-        ):
-            result = runner.invoke(
-                main,
-                [
-                    "eval",
-                    "grade",
-                    "--traces",
-                    "/fake/dataset",
-                    "--project",
-                    "override-project",
-                ],
-            )
-        assert result.exit_code == 0
-        # Verify the SDK was called with the overridden project
-        mock_genai.evals.evaluate.assert_called()
-        # Find loader mock
-        from google.agents.cli.eval._vertex_loader import Client
-
-        Client.assert_called_with(project="override-project", location="global")
-
-    def test_grade_region_flag_overrides_resolver(self, mock_genai, fs):
+    @mock.patch(
+        "google.agents.cli._project.resolve_gcp_project",
+        return_value=None,
+    )
+    def test_grade_no_project_fails_clearly(self, mock_resolve_project, mock_genai, fs):
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
 
         runner = CliRunner()
@@ -386,50 +522,22 @@ class TestEvalCommand:
                 "grade",
                 "--traces",
                 "/fake/dataset",
-                "--region",
-                "us-west1",
+                "--output",
+                "/fake/output",
+                "--metrics",
+                "bleu",
             ],
         )
-        assert result.exit_code == 0
-        # Verify the SDK was called with the overridden location
-        from google.agents.cli.eval._vertex_loader import Client
-
-        Client.assert_called_with(project="test-project", location="us-west1")
-
-    def test_grade_no_project_fails_clearly(self, mock_genai, fs):
-        fs.create_file(
-            "/mock_project/artifacts/traces/traces_20260101_000000.json",
-            contents='{"eval_cases": [{}]}',
-        )
-
-        runner = CliRunner()
-        with mock.patch(
-            "google.agents.cli.eval.cmd_grade.resolve_gcp_project", return_value=None
-        ):
-            # Also clear the environment variable to ensure resolution fails
-            with mock.patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": ""}):
-                result = runner.invoke(
-                    main,
-                    [
-                        "eval",
-                        "grade",
-                    ],
-                )
         assert result.exit_code != 0
         assert "Could not determine GCP project" in result.output
+        assert "GOOGLE_CLOUD_PROJECT" in result.output
 
-    def test_run_trace_eval_combined_metrics(self, mock_genai, fs):
+    def test_run_trace_eval_combined_metrics(self, mock_genai, mock_metrics, fs):
+        _mock_llm_cls, _mock_code_cls, mock_llm, _mock_code = mock_metrics
+
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
-        fs.create_file("custom.py", contents="def evaluate(x): return {'score': 1.0}")
-        fs.create_file(
-            "eval_config.yaml",
-            contents=(
-                "custom_metrics:\n"
-                "  - name: fn_metric\n"
-                "    execution: local\n"
-                "    source: custom.py\n"
-            ),
-        )
+        config_content = {"custom_metrics": [{"name": "metric1"}]}
+        fs.create_file("/fake/config.json", contents=json.dumps(config_content))
 
         runner = CliRunner()
         result = runner.invoke(
@@ -439,29 +547,27 @@ class TestEvalCommand:
                 "grade",
                 "--traces",
                 "/fake/dataset",
-                "--config",
-                "eval_config.yaml",
                 "--metrics",
-                "final_response_quality,fn_metric",
+                "final_response_quality, metric1",
+                "--config",
+                "/fake/config.json",
             ],
+            catch_exceptions=False,
         )
         assert result.exit_code == 0
-        mock_genai.evals.evaluate.assert_called_once()
-        call_args = mock_genai.evals.evaluate.call_args
-        metrics = call_args.kwargs["metrics"]
-        assert len(metrics) == 2
 
-    def test_run_trace_eval_custom_metric_overlap_warning(self, mock_genai, fs):
+        mock_genai.evals.evaluate.assert_called_once()
+        call_kwargs = mock_genai.evals.evaluate.call_args.kwargs
+        assert call_kwargs["metrics"] == ["final_response_quality", mock_llm]
+
+    def test_run_trace_eval_custom_metric_overlap_warning(
+        self, mock_genai, mock_metrics, fs
+    ):
+        _mock_llm_cls, _mock_code_cls, _mock_llm, _mock_code = mock_metrics
+
         fs.create_file("/fake/dataset/dataset1.json", contents='{"eval_cases": [{}]}')
-        fs.create_file(
-            "eval_config.yaml",
-            contents=(
-                "custom_metrics:\n"
-                "  - name: final_response_quality\n"
-                "    execution: remote\n"
-                "    criteria: Test criteria\n"
-            ),
-        )
+        config_content = {"custom_metrics": [{"name": "final_response_quality"}]}
+        fs.create_file("/fake/config.json", contents=json.dumps(config_content))
 
         runner = CliRunner()
         result = runner.invoke(
@@ -472,7 +578,7 @@ class TestEvalCommand:
                 "--traces",
                 "/fake/dataset",
                 "--config",
-                "eval_config.yaml",
+                "/fake/config.json",
                 "--metrics",
                 "final_response_quality",
             ],
@@ -586,7 +692,12 @@ class TestEvalCommand:
         )
 
         runner = CliRunner()
-        result = runner.invoke(main, ["eval", "grade"])
+        result = runner.invoke(main, ["eval", "grade", "--metrics", "general_quality"])
+
+        if result.exit_code != 0:
+            print(result.output)
+            if result.exception:
+                raise result.exception
         assert result.exit_code == 0
         assert os.path.exists("/mock_project/artifacts/grade_results")
 

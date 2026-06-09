@@ -33,8 +33,8 @@ MOCK_USR_BIN = "/usr/bin"
 
 
 @pytest.fixture(autouse=True)
-def mock_global_check():
-    """Disable the global mock_global_check fixture for this file."""
+def mock_preflight_checks():
+    """Disable the global mock_preflight_checks fixture for this file."""
     yield
 
 

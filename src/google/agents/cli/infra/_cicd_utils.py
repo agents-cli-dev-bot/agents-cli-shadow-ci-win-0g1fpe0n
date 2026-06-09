@@ -24,54 +24,11 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+import backoff
 import click
 from rich.prompt import IntPrompt, Prompt
 
 from google.agents.cli._runner import popen_resolved, run_resolved
-
-
-def run_command(
-    cmd: list[str],
-    *,
-    check: bool = True,
-    cwd: Path | None = None,
-    capture_output: bool = False,
-    input: str | None = None,
-    env_vars: dict[str, str] | None = None,
-) -> subprocess.CompletedProcess:
-    """Compatibility shim for the old run_command signature."""
-    # Format command for display exactly like the old version
-    cmd_str = shlex.join(cmd)
-    click.echo(f"\n🔄 Running command: {cmd_str}")
-    if cwd:
-        click.echo(f"📂 In directory: {cwd}")
-
-    # Prepare environment variables
-    env = None
-    if env_vars:
-        env = os.environ.copy()
-        env.update(env_vars)
-
-    # Use run_resolved to get raw subprocess behavior (no ClickException)
-    result = run_resolved(
-        cmd,
-        check=check,
-        cwd=cwd,
-        capture_output=capture_output,
-        text=True,
-        input=input,
-        env=env,
-        encoding="utf-8",
-        errors="replace",
-    )
-
-    # Display output if captured
-    if capture_output and result.stdout:
-        click.echo(f"📤 Output:\n{result.stdout.strip()}")
-    if capture_output and result.stderr:
-        click.echo(f"⚠️ Error output:\n{result.stderr}")
-
-    return result
 
 
 def setup_git_provider(non_interactive: bool = False) -> str:
@@ -391,6 +348,59 @@ def require_apis_enabled(project_id: str, apis: list[str]) -> None:
         for api in missing_apis:
             click.echo(f"  gcloud services enable {api} --project={project_id}")
         raise click.ClickException("Required APIs are not enabled.")
+
+
+@backoff.on_exception(
+    backoff.expo,
+    subprocess.CalledProcessError,
+    max_tries=3,
+    max_time=60,
+    on_backoff=lambda details: click.echo(
+        f"⚠️ Command failed, retrying in {details['wait']:.1f}s (attempt {details['tries']})"
+    ),
+)
+def run_command(
+    cmd: list[str],
+    *,
+    check: bool = True,
+    cwd: Path | None = None,
+    capture_output: bool = False,
+    input: str | None = None,
+    env_vars: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess:
+    """Run a command with backoff retries for CI/CD operations."""
+    # Format command for display exactly like the old version
+    cmd_str = shlex.join(cmd)
+    click.echo(f"\n🔄 Running command: {cmd_str}")
+    if cwd:
+        click.echo(f"📂 In directory: {cwd}")
+
+    # Prepare environment variables
+    env = None
+    if env_vars:
+        env = os.environ.copy()
+        env.update(env_vars)
+
+    # Use run_resolved to get raw subprocess behavior (no ClickException)
+    result = run_resolved(
+        cmd,
+        check=check,
+        cwd=cwd,
+        capture_output=capture_output,
+        text=True,
+        input=input,
+        env=env,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    # Display output if captured
+    if capture_output and result.stdout:
+        click.echo(f"📤 Output:\n{result.stdout.strip()}")
+    if capture_output and result.stderr:
+        click.echo(f"⚠️ Error output:\n{result.stderr}")
+
+    return result
 
 
 def run_terraform(

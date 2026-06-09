@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 from importlib import resources
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -26,6 +27,21 @@ from click.testing import CliRunner
 
 from google.agents.cli._project import ProjectConfig
 from google.agents.cli.main import main
+
+_global_project_patcher = patch(
+    "google.agents.cli._project.resolve_gcp_project",
+    return_value="test-project",
+)
+_global_project_patcher.start()
+
+
+@pytest.fixture(autouse=True)
+def mock_default_project():
+    with patch(
+        "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
+        return_value="test-project",
+    ) as m:
+        yield m
 
 
 @pytest.fixture(autouse=True)
@@ -142,13 +158,10 @@ class TestSynthesizeCommand:
 
         script_args = _get_script_args(mock_run)
         assert script_args[0:4] == ["uv", "run", "python", "-u"]
-        # Normalize slashes for path-agnostic check on Windows
-        runner_path_normalized = script_args[self._SCRIPT_IDX].replace("\\", "/")
-        assert runner_path_normalized.endswith(
-            "/.agents-cli-scripts/_synthesize_runner.py"
-        )
-        agent_path_normalized = script_args[self._AGENT_IDX].replace("\\", "/")
-        assert agent_path_normalized.endswith("/app")
+        runner_path = Path(script_args[self._SCRIPT_IDX])
+        assert runner_path.parts[-2:] == (".agents-cli-scripts", "_synthesize_runner.py")
+        agent_path = Path(script_args[self._AGENT_IDX])
+        assert agent_path.name == "app"
         config = json.loads(script_args[self._CONFIG_IDX])
         assert config["count"] == 3
         assert script_args[self._MAX_TURNS_IDX] == "5"
@@ -174,10 +187,10 @@ class TestSynthesizeCommand:
 
         script_args = _get_script_args(mock_run)
         output = script_args[self._OUTPUT_IDX]
-        # Normalize slashes for path-agnostic check on Windows
-        output_normalized = output.replace("\\", "/")
-        assert "artifacts/traces/traces_" in output_normalized
-        assert output.endswith(".json")
+        output_path = Path(output)
+        assert "traces_" in output_path.name
+        assert output_path.parent.parts[-2:] == ("artifacts", "traces")
+        assert output_path.suffix == ".json"
 
     def test_synthesize_all_options(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
@@ -266,10 +279,10 @@ class TestSynthesizeCommand:
 
         script_args = _get_script_args(mock_run)
         output = script_args[self._OUTPUT_IDX]
-        # Normalize slashes for path-agnostic check on Windows
-        output_normalized = output.replace("\\", "/")
-        assert "my-out/traces_" in output_normalized
-        assert output.endswith(".json")
+        output_path = Path(output)
+        assert "traces_" in output_path.name
+        assert output_path.parent.name == "my-out"
+        assert output_path.suffix == ".json"
 
     def test_synthesize_output_nonexistent_path_treated_as_file(
         self, mock_run, mock_cfg, mock_req
@@ -312,6 +325,8 @@ class TestSynthesizeCommand:
 
 
 class TestProjectResolution:
+    @patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": ""})
+    @patch("google.agents.cli.eval.cmd_dataset.resolve_gcp_project", return_value=None)
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
     @patch(
         "google.agents.cli.eval.cmd_dataset.read_project_config",
@@ -321,14 +336,11 @@ class TestProjectResolution:
         "google.agents.cli._runner.subprocess.run",
         return_value=MagicMock(returncode=0),
     )
-    def test_synthesize_no_project_fails_clearly(self, mock_run, mock_cfg, mock_req):
+    def test_synthesize_no_project_fails_clearly(
+        self, mock_run, mock_cfg, mock_req, mock_resolve_project
+    ):
         runner = CliRunner()
-        # Mock resolve_gcp_project to return None for this specific test
-        with (
-            patch("google.agents.cli._project.resolve_gcp_project", return_value=None),
-            patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": ""}),
-        ):
-            result = runner.invoke(main, ["eval", "dataset", "synthesize"])
+        result = runner.invoke(main, ["eval", "dataset", "synthesize"])
         assert result.exit_code != 0
         assert "Could not determine GCP project" in result.output
         assert "GOOGLE_CLOUD_PROJECT" in result.output
@@ -405,6 +417,7 @@ class TestProjectOverride:
         script_env = mock_run.call_args_list[-1].kwargs.get("env") or {}
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "override-proj"
 
+    @patch("google.agents.cli.eval.cmd_dataset.resolve_gcp_project", return_value=None)
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
     @patch(
         "google.agents.cli.eval.cmd_dataset.read_project_config",
@@ -415,22 +428,20 @@ class TestProjectOverride:
         return_value=MagicMock(returncode=0),
     )
     def test_synthesize_project_flag_works_when_resolver_returns_none(
-        self, mock_run, mock_cfg, mock_req
+        self, mock_run, mock_cfg, mock_req, mock_resolve_project
     ):
         """--project works even when no project can be auto-resolved."""
         runner = CliRunner()
-        # Mock resolve_gcp_project to return None
-        with patch("google.agents.cli._project.resolve_gcp_project", return_value=None):
-            result = runner.invoke(
-                main,
-                [
-                    "eval",
-                    "dataset",
-                    "synthesize",
-                    "--project",
-                    "override-proj",
-                ],
-            )
+        result = runner.invoke(
+            main,
+            [
+                "eval",
+                "dataset",
+                "synthesize",
+                "--project",
+                "override-proj",
+            ],
+        )
         assert result.exit_code == 0
         script_env = mock_run.call_args_list[-1].kwargs.get("env") or {}
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "override-proj"

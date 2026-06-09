@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-name: 'test-windows-compatibility'
+name: 'Run Windows CI'
 
 on:
   pull_request:
@@ -61,6 +61,7 @@ jobs:
       - name: 'Run Windows Shadow CI'
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
+          SHADOW_CI_USER: 'agents-cli-dev-bot'
         run: |
           uv run python tools/ci/run_windows_shadow_ci.py
 
@@ -69,5 +70,5 @@ jobs:
         uses: 'actions/upload-artifact@v4'
         with:
           name: 'windows-shadow-ci-artifacts'
-          path: 'target/shadow_ci_artifacts/'
+          path: 'target/shadow-win-artifacts/'
           if-no-files-found: 'warn'

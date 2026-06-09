@@ -65,8 +65,8 @@ class TestRunCommand:
             assert result.exit_code == 0
             mock_ensure.assert_called_once()
             mock_query.assert_called_once()
-            # Verify it queried localhost on the port returned by ensure_server
-            assert mock_query.call_args.kwargs["service_url"] == "http://localhost:18080"
+            # Verify it queried 127.0.0.1 on the port returned by ensure_server
+            assert mock_query.call_args.kwargs["service_url"] == "http://127.0.0.1:18080"
 
     def test_run_local_stops_server_by_default(self):
         """Local run without --start-server should stop the server at the end."""

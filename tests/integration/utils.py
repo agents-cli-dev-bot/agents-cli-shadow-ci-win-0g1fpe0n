@@ -99,7 +99,6 @@ def run_command(
             env=env,
             print_cmd=False,  # We print our own message
         )
-
         # Try to inject sitecustomize after running the command (e.g. after install/create)
         try:
             inject_sitecustomize(cwd)

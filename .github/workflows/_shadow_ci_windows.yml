@@ -41,7 +41,7 @@ jobs:
     name: 'Windows Unit Tests'
     # Only run on the shadow repository (created by the orchestration script),
     # never on the main repo or the internal FoG mirror.
-    if: contains(github.repository, 'shadow-ci-win-')
+    if: contains(github.repository, 'agents-cli-shadow-ci-win-')
     runs-on: 'windows-latest'
     timeout-minutes: 60
     env:
@@ -49,7 +49,6 @@ jobs:
       PYTHONUTF8: '1'
       GCP_ACCESS_TOKEN: ${{ secrets.GCP_ACCESS_TOKEN }}
       GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
-      PYTHONPATH: '${{ github.workspace }}/tools/ci'
 
     steps:
       - uses: 'actions/checkout@v4'
@@ -73,11 +72,12 @@ jobs:
         with:
           terraform_wrapper: false
 
-      # - name: 'Run Unit Tests'
-      #   # Use -vv and --durations=50 to identify hanging or slow tests.
-      #   # Use --timeout=120 to fail individual tests that hang for more than 2 minutes.
-      #   run: 'uv run pytest tests/unittests -n auto -vv --durations=50'
-      #   timeout-minutes: 45
+      - name: 'Run Unit Tests'
+        # Run sequentially on Windows to avoid xdist/worker instability.
+        # Use -vv and --durations=50 to identify hanging or slow tests.
+        # Use --timeout=120 to fail individual tests that hang for more than 2 minutes.
+        run: 'uv run pytest tests/unittests -n 0 -vv --durations=50'
+        timeout-minutes: 45
 
       - name: 'Run Integration Tests'
         run: 'uv run pytest tests/integration/test_run_command.py -vv'
@@ -91,7 +91,7 @@ jobs:
           path: 'target/**/.google-agents-cli/run_server.log'
           if-no-files-found: 'warn'
 
-      - name: 'Test Scaffolding'
+      - name: 'Sanity Test Scaffolding'
         run: |
           uv run agents-cli create test-project -s -y -d agent_runtime --output-dir target
           if (Test-Path "target/test-project") {

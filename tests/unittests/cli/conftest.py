@@ -16,12 +16,32 @@ import os
 import sys
 from unittest.mock import patch
 
+import click
 import pytest
+
+from google.agents.cli.main import main
 
 
 @pytest.fixture(autouse=True)
 def configure_pyfakefs(request):
-    """Configure pyfakefs to allow access to site-packages."""
+    """Configure pyfakefs to allow access to site-packages.
+
+    Why this is needed:
+    When a unit test uses pyfakefs (via the 'fs' fixture), all filesystem access
+    is intercepted and redirected to an in-memory fake filesystem. However, our
+    CLI uses lazy imports extensively (importing packages only when a command is
+    run).
+
+    If a test triggers a lazy import of a module that has not been cached in
+    sys.modules yet (e.g. rich, yaml, click), Python's import system will attempt
+    to read the source files from the virtual environment's site-packages on disk.
+    If pyfakefs is active and site-packages is not mapped, these imports will
+    fail with ModuleNotFoundError because the fake filesystem is empty.
+
+    This fixture dynamically maps the site-packages directories (and the virtual
+    environment directories) into the fake filesystem as read-only, ensuring
+    lazy imports continue to work seamlessly during fake-fs tests.
+    """
     if "fs" in request.fixturenames:
         fs = request.getfixturevalue("fs")
         # Allow access to all site-packages found in sys.path
@@ -43,6 +63,35 @@ def configure_pyfakefs(request):
                     fs.add_real_directory(path, read_only=True)
                 except Exception:
                     pass
+
+
+@pytest.fixture(autouse=True)
+def clear_click_commands():
+    """Clear Click subcommands cache to prevent state leak across tests.
+
+    Because subcommands are loaded lazily (via LazyGroup), the first test that
+    invokes a subcommand (e.g., --help) imports the module and caches the Click
+    Command instance in the global main.commands dictionary.
+
+    Subsequent tests that apply patches (e.g., mock.patch) on the command's
+    module will re-import the module and patch the new instance in sys.modules.
+    However, Click's runner will still reuse the cached Command object which retains a
+    strong reference to the old/unmocked module globals dictionary.
+
+    Clearing the main.commands cache at the start of each test forces Click to
+    resolve subcommands fresh, ensuring that newly mocked modules are correctly
+    looked up and used.
+    """
+    from google.agents.cli._click import LazyGroup
+
+    def _clear_recursive(group):
+        for cmd in list(group.commands.values()):
+            if isinstance(cmd, click.Group):
+                _clear_recursive(cmd)
+        if isinstance(group, LazyGroup):
+            group.commands.clear()
+
+    _clear_recursive(main)
 
 
 @pytest.fixture(autouse=True)
@@ -85,16 +134,21 @@ def block_network():
 
 
 @pytest.fixture(autouse=True)
-def setup_env():
-    """Ensure a consistent environment for tests."""
-    old_env = os.environ.copy()
-    # Mask real GCP project to avoid accidental real cloud calls.
-    # We use 'test-project' to match existing tests in test_dataset.py.
-    os.environ["GOOGLE_CLOUD_PROJECT"] = "test-project"
-    os.environ["GOOGLE_CLOUD_LOCATION"] = "us-central1"
-    # Disable rich console colors/styling in tests to make output assertions easier
-    os.environ["TERM"] = "dumb"
-    os.environ["NO_COLOR"] = "1"
-    yield
-    os.environ.clear()
-    os.environ.update(old_env)
+def setup_env(monkeypatch):
+    """Ensure a consistent, platform-independent environment for tests.
+
+    Uses pytest's monkeypatch to set environment variables for the duration of
+    each test, ensuring they are automatically reverted afterward.
+
+    Why these variables are set:
+    - GOOGLE_CLOUD_PROJECT="test-project": Mask real GCP project to avoid accidental real cloud calls.
+    - GOOGLE_CLOUD_LOCATION="us-central1": Mask real GCP location.
+    - TERM="dumb" / NO_COLOR="1": Disable Rich colored and styled console output.
+      Colored output contains ANSI escape codes (e.g., \x1b[31m) which vary by
+      platform and make output text assertions (e.g., checking if an error message
+      is printed) highly brittle and prone to cross-platform failures.
+    """
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "test-project")
+    monkeypatch.setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
+    monkeypatch.setenv("TERM", "dumb")
+    monkeypatch.setenv("NO_COLOR", "1")

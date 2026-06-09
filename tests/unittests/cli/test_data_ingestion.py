@@ -28,7 +28,6 @@ from google.agents.cli.main import main
 def setup_project_root(fs):
     fs.create_file("agents-cli-manifest.yaml", contents="{}")
     fs.create_dir("app")
-    main.commands.clear()
 
 
 def _rag_config(datastore_type="agent_platform_vector_search"):
@@ -36,10 +35,8 @@ def _rag_config(datastore_type="agent_platform_vector_search"):
     return ProjectConfig(
         project_name="testproject",
         requires_data_ingestion=True,
-        extra={
-            "base_template": "agentic_rag",
-            "create_params": {"datastore": datastore_type},
-        },
+        base_template="agentic_rag",
+        datastore=datastore_type,
     )
 
 
@@ -208,10 +205,7 @@ class TestDataIngestionCommand:
     def test_no_datastore_type_raises_error(self):
         cfg = ProjectConfig(
             requires_data_ingestion=True,
-            extra={
-                "base_template": "agentic_rag",
-                "create_params": {},
-            },
+            base_template="agentic_rag",
         )
         with patch(
             "google.agents.cli.data.cmd_data_ingestion.read_project_config",
@@ -223,7 +217,7 @@ class TestDataIngestionCommand:
             assert "No datastore type configured" in result.output
 
     def test_non_rag_project_raises_error(self):
-        cfg = ProjectConfig(extra={"base_template": "adk"})
+        cfg = ProjectConfig(base_template="adk")
         with patch(
             "google.agents.cli.data.cmd_data_ingestion.read_project_config",
             return_value=cfg,

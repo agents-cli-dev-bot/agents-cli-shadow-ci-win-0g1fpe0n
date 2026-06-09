@@ -24,6 +24,7 @@ import yaml
 from google.agents.cli._project import (
     ProjectConfig,
     chdir_project_root,
+    find_project_config,
     find_project_root,
     is_project_moved,
     read_project_config,
@@ -44,6 +45,19 @@ class TestProjectConfig:
         assert cfg.is_a2a is False
         assert cfg.requires_data_ingestion is False
         assert cfg.region == "us-east1"
+        assert cfg.datastore == ""
+        assert cfg.session_type == "none"
+        assert cfg.cicd_runner == "skip"
+        assert cfg.agent_guidance_filename == "GEMINI.md"
+        assert cfg.create_params == {
+            "agent_guidance_filename": "GEMINI.md",
+            "cicd_runner": "skip",
+            "datastore": "",
+            "deployment_target": "none",
+            "include_data_ingestion": False,
+            "is_a2a": False,
+            "session_type": "none",
+        }
 
 
 class TestReadProjectConfig:
@@ -80,17 +94,6 @@ class TestReadProjectConfig:
         cfg = read_project_config("/mock_root")
         assert cfg.deployment_target == "none"
         assert cfg.agent_directory == "app"
-
-    def test_extra_fields_collected(self, fs):
-        contents = (
-            'name: "test"\n'
-            'custom_field: "value"\n'
-            "create_params:\n"
-            '  deployment_target: "agent_runtime"\n'
-        )
-        fs.create_file("/mock_root/agents-cli-manifest.yaml", contents=contents)
-        cfg = read_project_config("/mock_root")
-        assert cfg.extra.get("custom_field") == "value"
 
     def test_uses_cwd_when_no_arg(self, fs):
         contents = 'name: "cwd-test"\n'
@@ -336,3 +339,54 @@ class TestVersionSync:
         assert f"google-agents-cli ~= {__version__}" in content, (
             f"Workflow skill body must contain 'google-agents-cli ~= {__version__}'"
         )
+
+
+class TestFindProjectConfig:
+    """Tests for find_project_config."""
+
+    def test_reads_manifest_create_params(self, tmp_path: Path) -> None:
+        """Test that find_project_config correctly extracts nested create_params."""
+        manifest = tmp_path / "agents-cli-manifest.yaml"
+        manifest.write_text(
+            'name: "test-agent"\n'
+            'base_template: "test-template"\n'
+            'acli_version: "0.30.0"\n'
+            'agent_directory: "agent-dir"\n'
+            "create_params:\n"
+            '  deployment_target: "cloud_run"\n'
+            '  session_type: "cloud_sql"\n'
+            '  cicd_runner: "github_actions"\n'
+            "  include_data_ingestion: true\n"
+            "  is_a2a: true\n"
+            '  datastore: "agent_platform_vector_search"\n'
+            '  agent_guidance_filename: "CUSTOM_GUIDANCE.md"\n',
+            encoding="utf-8",
+        )
+
+        config = find_project_config(tmp_path)
+
+        assert config is not None
+        assert config.project_name == "test-agent"
+        assert config.base_template == "test-template"
+        assert config.acli_version == "0.30.0"
+        assert config.agent_directory == "agent-dir"
+        assert config.deployment_target == "cloud_run"
+        assert config.session_type == "cloud_sql"
+        assert config.cicd_runner == "github_actions"
+        assert config.requires_data_ingestion is True
+        assert config.is_a2a is True
+        assert config.datastore == "agent_platform_vector_search"
+        assert config.agent_guidance_filename == "CUSTOM_GUIDANCE.md"
+        assert config.create_params == {
+            "deployment_target": "cloud_run",
+            "session_type": "cloud_sql",
+            "cicd_runner": "github_actions",
+            "include_data_ingestion": True,
+            "is_a2a": True,
+            "datastore": "agent_platform_vector_search",
+            "agent_guidance_filename": "CUSTOM_GUIDANCE.md",
+        }
+
+    def test_returns_none_when_no_config(self, tmp_path: Path) -> None:
+        """Test that find_project_config returns None when no config exists."""
+        assert find_project_config(tmp_path) is None

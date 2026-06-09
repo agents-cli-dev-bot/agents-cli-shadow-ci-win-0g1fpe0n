@@ -138,6 +138,34 @@ class TestFindInstalledSkills:
         mock_run.assert_not_called()
         assert result == {"google-agents-cli-workflow": "1.0.0"}
 
+    def test_npx_fallback_skips_malformed_entry(self, fs):
+        """A malformed npx entry is skipped without aborting the whole scan (b/517950033)."""
+        import json
+        import subprocess
+
+        home = self._home()
+        fs.create_dir(f"{home}/.agents/skills/other-skill")
+
+        _create_skill(fs, "/custom/google-agents-cli-workflow", "2.0.0")
+        # First acli entry is missing the "path" key; the second is well-formed.
+        npx_output = json.dumps(
+            [
+                {"name": "google-agents-cli-deploy"},
+                {
+                    "name": "google-agents-cli-workflow",
+                    "path": "/custom/google-agents-cli-workflow",
+                },
+            ]
+        )
+        with patch(
+            "google.agents.cli._runner.subprocess.run",
+            return_value=subprocess.CompletedProcess(
+                args=[], returncode=0, stdout=npx_output, stderr=""
+            ),
+        ):
+            result = _find_installed_skills()
+        assert result == {"google-agents-cli-workflow": "2.0.0"}
+
 
 class TestSkillsCheckRateLimiting:
     """Tests for _skills_check_is_due() and _record_skills_check()."""

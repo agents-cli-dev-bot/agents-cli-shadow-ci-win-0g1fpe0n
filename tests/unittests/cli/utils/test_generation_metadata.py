@@ -34,6 +34,7 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
+from google.agents.cli._project import ProjectConfig, read_project_config
 from google.agents.cli.scaffold.utils.generation_metadata import metadata_to_cli_args
 
 
@@ -270,14 +271,12 @@ class TestMetadataSkipValues:
 
     def test_skip_value_filtered(self) -> None:
         """Test that cicd_runner='skip' is not included in CLI args."""
-        metadata = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "cloud_run",
-                "cicd_runner": "skip",
-                "session_type": "in_memory",
-            },
-        }
+        metadata = ProjectConfig(
+            deployment_target="cloud_run",
+            session_type="in_memory",
+            base_template="adk",
+            cicd_runner="skip",
+        )
 
         args = metadata_to_cli_args(metadata)
 
@@ -289,17 +288,15 @@ class TestMetadataSkipValues:
 
     def test_none_value_filtered(self) -> None:
         """Test that values of 'none' are still filtered."""
-        metadata = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "cloud_run",
-                "frontend_type": "None",
-            },
-        }
+        metadata = ProjectConfig(
+            deployment_target="cloud_run",
+            base_template="adk",
+            session_type="None",
+        )
 
         args = metadata_to_cli_args(metadata)
 
-        assert "--frontend-type" not in args
+        assert "--session-type" not in args
         assert "None" not in args
 
     def test_deployment_target_none_preserved(self) -> None:
@@ -308,20 +305,18 @@ class TestMetadataSkipValues:
         'none' is a valid deployment_target value (prototype mode) and must
         not be filtered like other 'none' values (e.g. frontend_type).
         """
-        metadata = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "none",
-                "frontend_type": "None",
-            },
-        }
+        metadata = ProjectConfig(
+            deployment_target="none",
+            base_template="adk",
+            session_type="None",
+        )
 
         args = metadata_to_cli_args(metadata)
 
         assert "--deployment-target" in args
         assert "none" in args
-        # frontend_type should still be filtered
-        assert "--frontend-type" not in args
+        # session_type should still be filtered
+        assert "--session-type" not in args
 
 
 class TestMetadataEnablesRecreation:
@@ -347,10 +342,8 @@ create_params:
         manifest_path = tmp_path / "agents-cli-manifest.yaml"
         manifest_path.write_text(manifest_content)
 
-        metadata = load_acli_metadata(manifest_path)
-
         # Map metadata to CLI args
-        cli_args = metadata_to_cli_args(metadata)
+        cli_args = metadata_to_cli_args(read_project_config(str(tmp_path)))
 
         # Verify the mapping
         assert "--agent" in cli_args or "-a" in cli_args
@@ -366,13 +359,11 @@ create_params:
 
     def test_skip_value_filtered_from_cli_args(self) -> None:
         """Test that 'skip' values in create_params are not included in CLI args."""
-        metadata = {
-            "base_template": "adk",
-            "create_params": {
-                "deployment_target": "agent_runtime",
-                "cicd_runner": "skip",
-            },
-        }
+        metadata = ProjectConfig(
+            deployment_target="agent_runtime",
+            base_template="adk",
+            cicd_runner="skip",
+        )
 
         cli_args = metadata_to_cli_args(metadata)
 
@@ -551,16 +542,19 @@ class TestMetadataEnablesIdenticalRecreation:
             f"agents-cli-manifest.yaml not found at {manifest_path}"
         )
 
-        metadata = load_acli_metadata(manifest_path)
+        raw_metadata = load_acli_metadata(manifest_path)
 
         # Verify metadata has required fields
-        assert "base_template" in metadata, "Missing base_template in metadata"
-        assert "create_params" in metadata, "Missing create_params in metadata"
-        create_params = metadata["create_params"]
+        assert "base_template" in raw_metadata, "Missing base_template in metadata"
+        assert "create_params" in raw_metadata, "Missing create_params in metadata"
+        create_params = raw_metadata["create_params"]
         assert "deployment_target" in create_params, (
             "Missing deployment_target in create_params"
         )
         assert "cicd_runner" in create_params, "Missing cicd_runner in create_params"
+
+        # Load ProjectConfig object for recreation
+        metadata = read_project_config(str(project1_dir / "test-project"))
 
         # 3. Re-create project using only metadata
         project2_dir = tmp_path / "project2"

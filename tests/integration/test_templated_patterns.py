@@ -150,9 +150,11 @@ def _run_agent_test(
         env = os.environ.copy()
         env["INTEGRATION_TEST"] = "TRUE"
 
-        # Install dependencies and run tests via CLI
+        # Install dependencies and run tests via CLI. --locked fails fast if the
+        # generated uv.lock drifts from the generated pyproject.toml, so template
+        # lockfile mismatches surface here instead of only in the e2e tests.
         run_command(
-            ["python", "-m", "google.agents.cli.main", "install"],
+            ["python", "-m", "google.agents.cli.main", "install", "--locked"],
             project_path,
             "Installing dependencies",
             stream_output=False,

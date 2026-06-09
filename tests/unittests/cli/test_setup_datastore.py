@@ -35,10 +35,8 @@ def _rag_config(datastore_type="agent_platform_vector_search"):
     return ProjectConfig(
         project_name="testproject",
         requires_data_ingestion=True,
-        extra={
-            "base_template": "agentic_rag",
-            "create_params": {"datastore": datastore_type},
-        },
+        base_template="agentic_rag",
+        datastore=datastore_type,
     )
 
 
@@ -126,7 +124,7 @@ class TestSetupDatastoreCommand:
             assert "project" in result.output.lower()
 
     def test_non_rag_project_raises_error(self):
-        cfg = ProjectConfig(extra={"base_template": "adk"})
+        cfg = ProjectConfig(base_template="adk")
         with patch(
             "google.agents.cli.infra.cmd_datastore.read_project_config",
             return_value=cfg,

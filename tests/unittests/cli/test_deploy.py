@@ -31,8 +31,10 @@ from google.agents.cli.deploy._operation import (
     write_operation,
 )
 from google.agents.cli.deploy.agent_runtime import (
+    _build_runtime_env_vars,
     _generate_requirements_file,
     _introspect_agent_via_subprocess,
+    write_deployment_metadata,
 )
 from google.agents.cli.deploy.cmd_deploy import _build_psc_interface_config
 from google.agents.cli.main import main
@@ -240,7 +242,13 @@ class TestGenerateRequirementsFile:
                 "projects/123/locations/us-east1/reasoningEngines/456"
             )
             mock_remote.api_resource.spec.service_account = None
-            mock_client.agent_engines.create.return_value = mock_remote
+            mock_remote.name = (
+                "projects/123/locations/us-east1/reasoningEngines/456/operations/789"
+            )
+            mock_client.agent_engines._create.return_value = mock_remote
+            mock_op = MagicMock()
+            mock_op.error = None
+            mock_client.agent_engines._get_agent_operation.return_value = mock_op
             with patch(
                 "google.agents.cli.deploy.agent_runtime.vertexai.Client",
                 return_value=mock_client,
@@ -252,12 +260,9 @@ class TestGenerateRequirementsFile:
                     agent_directory="app",
                     project_name="test-agent",
                 )
-                try:
-                    deploy_agent_runtime(
-                        cfg=cfg, project="test-project", requirements_file="/tmp/reqs.txt"
-                    )
-                except Exception:
-                    pass  # We only care that _generate was NOT called
+                deploy_agent_runtime(
+                    cfg=cfg, project="test-project", requirements_file="/tmp/reqs.txt"
+                )
                 mock_gen.assert_not_called()
 
 
@@ -319,6 +324,46 @@ class TestDeployCommand:
             assert "run" in call_args
             assert "deploy" in call_args
 
+    def test_deploy_filenoless_stdout_does_not_crash(self, fs):
+        """Verify that deploy doesn't crash when stdout has no fileno (like in CliRunner)."""
+        import sys
+
+        cfg = ProjectConfig(
+            deployment_target="cloud_run",
+            project_name="test-agent",
+        )
+
+        from google.agents.cli._runner import popen_resolved as real_popen_resolved
+
+        # Intercept popen_resolved and run a dummy command instead of gcloud,
+        # but keep other kwargs (like stdout if it was passed).
+        def mock_popen_resolved(args, **kwargs):
+            dummy_args = [sys.executable, "-c", "import sys; sys.exit(0)"]
+            fs.pause()
+            try:
+                return real_popen_resolved(dummy_args, **kwargs)
+            finally:
+                fs.resume()
+
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.popen_resolved",
+                side_effect=mock_popen_resolved,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            # This runs with CliRunner's captured stdout (fileno-less)
+            result = runner.invoke(main, ["deploy", "--no-confirm-project"])
+            assert result.exit_code == 0
+
     def test_deploy_no_target_fails(self):
         """No deployment target raises error suggesting enhance."""
         cfg = ProjectConfig(deployment_target="none")
@@ -339,6 +384,132 @@ class TestDeployCommand:
         result = runner.invoke(main, ["rollback"])
         assert result.exit_code != 0
         assert "No such command" in result.output
+
+    def test_secrets_rejected_for_gke(self):
+        """--secrets raises for GKE, which has no simple deploy-flag for secrets."""
+        cfg = ProjectConfig(deployment_target="gke", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--project",
+                    "my-project",
+                    "--secrets",
+                    "API_KEY=my-secret",
+                ],
+            )
+            assert result.exit_code != 0
+            assert "GKE" in result.output
+
+    def test_secrets_allowed_for_agent_runtime(self):
+        """--secrets is forwarded to deploy_agent_runtime without error."""
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime"
+            ) as mock_deploy,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                ["deploy", "--no-confirm-project", "--secrets", "API_KEY=my-secret"],
+            )
+            assert result.exit_code == 0
+            assert mock_deploy.call_args[1]["set_secrets"] == "API_KEY=my-secret"
+
+    def test_secrets_forwarded_to_cloud_run(self):
+        """--secrets becomes gcloud --update-secrets (version defaults to latest)."""
+        cfg = ProjectConfig(deployment_target="cloud_run", project_name="test-agent")
+        mock_result = MagicMock(returncode=0)
+        mock_result.stderr.read.return_value = ""
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.Popen",
+                return_value=mock_result,
+            ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--secrets",
+                    "API_KEY=my-secret,TOKEN=tok:3",
+                ],
+            )
+            call_args = mock_run.call_args[0][0]
+            idx = call_args.index("--update-secrets")
+            secret_str = call_args[idx + 1]
+            assert "API_KEY=my-secret:latest" in secret_str
+            assert "TOKEN=tok:3" in secret_str
+
+    def test_secrets_env_var_collision_rejected_on_cloud_run(self):
+        """A key set as both an env var and a secret is rejected with a clear error."""
+        cfg = ProjectConfig(deployment_target="cloud_run", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--update-env-vars",
+                    "API_KEY=plain",
+                    "--secrets",
+                    "API_KEY=my-secret",
+                ],
+            )
+            assert result.exit_code != 0
+            assert "API_KEY" in result.output
+            assert "one or the other" in result.output
+
+    def test_secrets_in_cloud_run_dry_run(self):
+        """--dry-run prints the --update-secrets reference (names, not values)."""
+        cfg = ProjectConfig(deployment_target="cloud_run", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--dry-run",
+                    "--secrets",
+                    "API_KEY=my-secret",
+                ],
+            )
+            assert result.exit_code == 0
+            assert "--update-secrets" in result.output
+            assert "API_KEY=my-secret:latest" in result.output
 
     def test_deploy_cloud_run_with_service_account(self):
         """Verify --service-account is appended to gcloud command."""
@@ -405,6 +576,75 @@ class TestDeployCommand:
             assert mock_deploy.called
             call_kwargs = mock_deploy.call_args[1]
             assert call_kwargs["service_account"] == "sa@proj.iam.gserviceaccount.com"
+
+
+class TestDeployTargetFlag:
+    """Tests for the --deployment-target flag and manifest-optional dispatch."""
+
+    @patch("google.agents.cli.deploy.cmd_deploy.read_project_config")
+    @patch("google.agents.cli.deploy.cmd_deploy.deploy_agent_runtime")
+    def test_flag_overrides_manifest_target(self, mock_deploy, mock_read_config):
+        """--deployment-target wins over the target read from the manifest."""
+        mock_read_config.return_value = ProjectConfig(
+            deployment_target="cloud_run",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "deploy",
+                "--no-confirm-project",
+                "--deployment-target",
+                "agent_runtime",
+            ],
+        )
+        assert result.exit_code == 0
+        assert mock_deploy.called
+
+    @patch(
+        "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+        side_effect=subprocess.CalledProcessError(1, "gcloud"),
+    )
+    @patch("google.agents.cli.deploy.cmd_deploy.subprocess.Popen")
+    def test_flag_dispatches_without_manifest(self, mock_popen, _mock_run, fs, caplog):
+        """With no manifest, --deployment-target still dispatches (runs from cwd)."""
+        fs.remove("agents-cli-manifest.yaml")
+        mock_result = MagicMock(returncode=0)
+        mock_result.stderr.read.return_value = ""
+        mock_popen.return_value = mock_result
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            [
+                "deploy",
+                "--no-confirm-project",
+                "--deployment-target",
+                "cloud_run",
+            ],
+        )
+        assert result.exit_code == 0
+        call_args = mock_popen.call_args[0][0]
+        assert "gcloud" in call_args
+        assert "run" in call_args
+        assert "deploy" in call_args
+        # The missing-manifest defaults should be surfaced, not silent.
+        assert "No agents-cli-manifest.yaml found" in caplog.text
+
+    def test_no_manifest_no_flag_still_fails(self, fs):
+        """With no manifest and no flag, the project-root gate raises as before."""
+        fs.remove("agents-cli-manifest.yaml")
+        runner = CliRunner()
+        result = runner.invoke(main, ["deploy", "--no-confirm-project"])
+        assert result.exit_code != 0
+        assert "No agents-cli-manifest.yaml" in result.output
+
+    def test_deploy_help_shows_deployment_target(self):
+        """--help output includes --deployment-target."""
+        runner = CliRunner()
+        result = runner.invoke(main, ["deploy", "--no-confirm-project", "--help"])
+        assert "--deployment-target" in result.output
 
 
 class TestIntrospectAgentViaSubprocess:
@@ -563,6 +803,73 @@ class TestDeployAgentRuntime:
                 mock_client.agent_engines.get.assert_not_called()
 
 
+class TestBuildRuntimeEnvVars:
+    """Tests for _build_runtime_env_vars (pure env-var assembly helper)."""
+
+    def test_user_agent_version_overrides_pyproject(self):
+        """User-provided AGENT_VERSION wins, and the pyproject version isn't read."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ) as mock_version:
+            env_vars = _build_runtime_env_vars(
+                set_env_vars="AGENT_VERSION=custom",
+                secrets={},
+                num_workers=1,
+            )
+        assert env_vars["AGENT_VERSION"] == "custom"
+        mock_version.assert_not_called()
+
+    def test_agent_version_defaults_to_pyproject(self):
+        """Without a user value, AGENT_VERSION comes from the pyproject.toml version."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars=None, secrets={}, num_workers=1
+            )
+        assert env_vars["AGENT_VERSION"] == "9.9.9"
+
+    def test_user_num_workers_overrides_default(self):
+        """A user-supplied NUM_WORKERS is not clobbered by the default."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars="NUM_WORKERS=4",
+                secrets={},
+                num_workers=1,
+            )
+        assert env_vars["NUM_WORKERS"] == "4"
+
+    def test_region_is_not_baked_in(self):
+        """GOOGLE_CLOUD_REGION is not set; the agent reads GOOGLE_CLOUD_LOCATION at runtime."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars=None, secrets={}, num_workers=1
+            )
+        assert "GOOGLE_CLOUD_REGION" not in env_vars
+
+    def test_secrets_merged_into_env_vars(self):
+        """Parsed secrets are merged alongside plain env vars."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars="FOO=bar",
+                secrets={"API_KEY": {"secret": "my-secret", "version": "latest"}},
+                num_workers=1,
+            )
+        assert env_vars["FOO"] == "bar"
+        assert env_vars["API_KEY"] == {"secret": "my-secret", "version": "latest"}
+
+
 class TestOperationFile:
     """Tests for _operation.py helpers."""
 
@@ -598,6 +905,68 @@ class TestOperationFile:
 
     def test_clear_operation_noop_when_missing(self, fs):
         clear_operation()  # should not raise
+
+    def test_deployment_timestamp_is_tz_aware(self, fs):
+        """deployment_timestamp must be timezone-aware (b/517950555)."""
+        import datetime
+
+        remote_agent = MagicMock()
+        remote_agent.api_resource.name = (
+            "projects/p/locations/us-east1/reasoningEngines/1"
+        )
+        cfg = ProjectConfig(
+            deployment_target="agent_runtime",
+            agent_directory="app",
+            project_name="test-agent",
+        )
+        write_deployment_metadata(remote_agent, cfg)
+        with open(METADATA_FILE, encoding="utf-8") as f:
+            data = json.loads(f.read())
+        parsed = datetime.datetime.fromisoformat(data["deployment_timestamp"])
+        assert parsed.tzinfo is not None
+
+    def test_write_operation_recovers_from_corrupt_file(self, fs):
+        """A corrupt metadata file must not block a new deploy (b/517949324)."""
+        fs.create_file(METADATA_FILE, contents="{not valid json")
+        write_operation(
+            operation_name="projects/123/locations/us-east1/reasoningEngines/456/operations/789",
+            project="my-project",
+            location="us-east1",
+            deployment_target="agent_runtime",
+        )
+        data = read_operation()
+        assert data is not None
+        assert data["project"] == "my-project"
+
+    def test_write_operation_recovers_from_empty_file(self, fs):
+        """A zero-byte file (interrupted write) is treated as empty."""
+        fs.create_file(METADATA_FILE, contents="")
+        write_operation(
+            operation_name="op/operations/1",
+            project="p",
+            location="us-east1",
+            deployment_target="agent_runtime",
+        )
+        assert read_operation() is not None
+
+    def test_read_operation_returns_none_on_corrupt_file(self, fs):
+        fs.create_file(METADATA_FILE, contents="garbage")
+        assert read_operation() is None
+
+    def test_clear_operation_noop_on_corrupt_file(self, fs):
+        fs.create_file(METADATA_FILE, contents="garbage")
+        clear_operation()  # should not raise
+
+    def test_write_operation_recovers_from_non_dict_json(self, fs):
+        """Valid JSON that isn't an object (e.g. a list) is treated as empty."""
+        fs.create_file(METADATA_FILE, contents="[1, 2, 3]")
+        write_operation(
+            operation_name="op/operations/1",
+            project="p",
+            location="us-east1",
+            deployment_target="agent_runtime",
+        )
+        assert read_operation() is not None
 
 
 class TestDeployNoWait:
@@ -980,6 +1349,106 @@ class TestDeployImageFlag:
         runner = CliRunner()
         result = runner.invoke(main, ["deploy", "--no-confirm-project", "--help"])
         assert "--image" in result.output
+
+
+class TestDeployGkeEnvVars:
+    """Tests for env-var injection on GKE deployments (kubectl set env)."""
+
+    def _run_gke(self, args, *, version, ip):
+        """Invoke a GKE deploy in --image mode and return the kubectl set env command."""
+        cfg = ProjectConfig(deployment_target="gke", project_name="test-agent")
+        mock_result = MagicMock(returncode=0, stdout=ip)
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.run",
+                return_value=mock_result,
+            ) as mock_run,
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.get_project_version",
+                return_value=version,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--no-confirm-project",
+                    "--image",
+                    "gcr.io/proj/img:v1",
+                    "--project",
+                    "my-proj",
+                    *args,
+                ],
+            )
+            assert result.exit_code == 0, result.output
+        cmd_strs = [
+            " ".join(str(a) for a in call[0][0]) for call in mock_run.call_args_list
+        ]
+        set_env_cmds = [s for s in cmd_strs if "set env" in s]
+        assert len(set_env_cmds) == 1, set_env_cmds
+        return set_env_cmds[0]
+
+    def test_injects_agent_version_from_pyproject(self):
+        """AGENT_VERSION from pyproject.toml is injected via kubectl set env."""
+        assert "AGENT_VERSION=1.2.3" in self._run_gke(
+            [], version="1.2.3", ip="34.56.78.90"
+        )
+
+    def test_user_overrides_agent_version(self):
+        """A user-supplied AGENT_VERSION wins over the pyproject.toml value."""
+        cmd = self._run_gke(
+            ["--update-env-vars", "AGENT_VERSION=custom"],
+            version="1.2.3",
+            ip="34.56.78.90",
+        )
+        assert "AGENT_VERSION=custom" in cmd
+        assert "AGENT_VERSION=1.2.3" not in cmd
+
+    def test_injects_user_env_vars(self):
+        """Arbitrary --update-env-vars values are injected on GKE."""
+        cmd = self._run_gke(
+            ["--update-env-vars", "FOO=bar"], version="1.2.3", ip="34.56.78.90"
+        )
+        assert "FOO=bar" in cmd
+        assert "AGENT_VERSION=1.2.3" in cmd
+
+    def test_app_url_injected_with_agent_version(self):
+        """APP_URL (from LB IP) and AGENT_VERSION are set in the same call."""
+        cmd = self._run_gke([], version="1.2.3", ip="34.56.78.90")
+        assert "APP_URL=http://34.56.78.90:8080" in cmd
+        assert "AGENT_VERSION=1.2.3" in cmd
+
+    def test_agent_version_injected_without_service_ip(self):
+        """AGENT_VERSION is still injected when the LB IP is unavailable."""
+        cmd = self._run_gke([], version="1.2.3", ip="")
+        assert "AGENT_VERSION=1.2.3" in cmd
+        assert "APP_URL" not in cmd
+
+    def test_dry_run_mentions_agent_version(self):
+        """--dry-run output advertises the AGENT_VERSION env injection."""
+        cfg = ProjectConfig(deployment_target="gke", project_name="test-agent")
+        with patch(
+            "google.agents.cli.deploy.cmd_deploy.read_project_config",
+            return_value=cfg,
+        ):
+            runner = CliRunner()
+            result = runner.invoke(
+                main,
+                [
+                    "deploy",
+                    "--image",
+                    "gcr.io/proj/img:v1",
+                    "--dry-run",
+                    "--project",
+                    "my-proj",
+                ],
+            )
+            assert "AGENT_VERSION" in result.output
 
 
 class TestDeployEnvVars:

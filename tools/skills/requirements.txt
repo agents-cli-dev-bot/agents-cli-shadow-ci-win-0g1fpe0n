@@ -1,2 +1,2 @@
-google-adk[extensions]>=2.0.0a3
+google-adk[extensions]>=2.0.0,<3.0.0
 requests

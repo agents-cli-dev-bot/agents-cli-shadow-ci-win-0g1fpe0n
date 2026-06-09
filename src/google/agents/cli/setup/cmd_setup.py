@@ -316,6 +316,12 @@ def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source,
         full_args = ["npx", "-y", SKILLS_NPX_PACKAGE, *args]
         click.secho(f"  \u25b8 {shlex.join(full_args)}", fg="cyan", dim=True)
         click.echo(f"  Scope: {scope}")
+        # Temporary compatibility step (see TODO at the real linking call below).
+        if not workspace and (Path.home() / ".gemini").is_dir():
+            click.echo(
+                "  Would link global skills into Antigravity's skill directories "
+                "(~/.gemini/config/skills, ~/.gemini/antigravity-cli/skills)."
+            )
         click.echo()
 
         if not skip_auth:
@@ -419,6 +425,17 @@ def cmd_setup(*, workspace, skip_auth, dry_run, dev, interactive, skills_source,
     _check_legacy_skills()
 
     summary_lines = _run_npx_skills(args, "Installing skills")
+
+    # ── Antigravity skill links ──
+    # Temporary until npx skills supports Antigravity's IDE / CLI / 2.0 paths:
+    # npx installs global skills to ~/.agents/skills, which Antigravity does not
+    # read, so mirror them into the locations the IDE/2.0 and CLI look in.
+    # TODO(b/520131431): remove once Antigravity/npx align on skill paths.
+    if not workspace:
+        from google.agents.cli.setup._antigravity import link_skills_for_antigravity
+
+        for line in link_skills_for_antigravity():
+            click.echo(f"  {line}")
 
     # ── Summary ──
     _print_section(step, "Summary")

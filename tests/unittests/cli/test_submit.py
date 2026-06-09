@@ -68,7 +68,7 @@ def mock_genai(mock_extract, mock_html):
     mock_client = mock.MagicMock()
     mock_client_cls = mock.MagicMock(return_value=mock_client)
 
-    with mock.patch("google.agents.cli.eval.cmd_submit.Client", new=mock_client_cls):
+    with mock.patch("vertexai.Client", new=mock_client_cls):
         # For create_evaluation_run
         mock_run_res = EvaluationRun(
             name="projects/123/locations/us-central1/evaluationRuns/456"
@@ -98,11 +98,9 @@ class TestSubmitCommand:
     @pytest.fixture
     def mock_metrics(self):
         with (
+            mock.patch("vertexai._genai.types.common.LLMMetric") as mock_llm_metric_cls,
             mock.patch(
-                "google.agents.cli.eval.eval_utils.LLMMetric"
-            ) as mock_llm_metric_cls,
-            mock.patch(
-                "google.agents.cli.eval.eval_utils.CodeExecutionMetric"
+                "vertexai._genai.types.common.CodeExecutionMetric"
             ) as mock_code_metric_cls,
         ):
             real_llm_metric = LLMMetric(
@@ -327,7 +325,7 @@ class TestSubmitCommand:
         assert result.exit_code != 0
         assert "Must be in a valid agent project directory" in result.output
 
-    @mock.patch("google.agents.cli.eval.cmd_submit.Client")
+    @mock.patch("vertexai.Client")
     def test_submit_project_region_override(self, mock_client_cls, fs):
         fs.create_file("/fake/dataset.json", contents='{"eval_cases": [{}]}')
         mock_client = mock.MagicMock()
@@ -358,7 +356,7 @@ class TestSubmitCommand:
             project="my-overridden-project", location="us-west4"
         )
 
-    @mock.patch("google.agents.cli.eval.cmd_submit.Client")
+    @mock.patch("vertexai.Client")
     def test_results_project_region_override(self, mock_client_cls, fs):
         mock_client = mock.MagicMock()
         mock_client_cls.return_value = mock_client

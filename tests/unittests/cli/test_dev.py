@@ -76,13 +76,13 @@ class TestPlaygroundCommand:
         assert "--reload_agents" not in call_args
 
     def test_playground_banner_url(self, _mock_config, mock_run):
-        """Banner URL pre-fills the agent and rewrites 0.0.0.0 to localhost."""
+        """Banner URL pre-fills the agent and rewrites 0.0.0.0 to 127.0.0.1."""
         runner = CliRunner()
         result = runner.invoke(
             main, ["playground", "--host", "0.0.0.0", "--port", "9090"]
         )
         assert result.exit_code == 0, result.output
-        assert "http://localhost:9090/dev-ui/?app=app" in result.output
+        assert "http://127.0.0.1:9090/dev-ui/?app=app" in result.output
 
     def test_playground_trace_to_cloud(self, _mock_config, mock_run):
         runner = CliRunner()
@@ -207,6 +207,16 @@ class TestInstallCommand:
             runner.invoke(main, ["install"])
             call_args = mock_run.call_args[0][0]
             assert call_args == ["uv", "sync"]
+
+    def test_install_locked_passes_locked_to_uv_sync(self):
+        mock_result = MagicMock(returncode=0)
+        with patch(
+            "google.agents.cli._runner.subprocess.run", return_value=mock_result
+        ) as mock_run:
+            runner = CliRunner()
+            runner.invoke(main, ["install", "--locked"])
+            call_args = mock_run.call_args[0][0]
+            assert call_args == ["uv", "sync", "--locked"]
 
     def test_install_clean_deletes_venv(self, fs):
         """Test that --clean deletes .venv when it exists."""

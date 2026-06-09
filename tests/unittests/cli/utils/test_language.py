@@ -287,6 +287,14 @@ class TestGetProjectVersion:
         assert get_project_version(tmp_path) == "0.0.0"
         assert get_project_version(tmp_path, "7.7.7") == "7.7.7"
 
+    def test_warning_names_pyproject_and_fallback(
+        self, tmp_path: pathlib.Path, caplog
+    ) -> None:
+        with caplog.at_level("WARNING"):
+            get_project_version(tmp_path, "3.2.1")
+        assert "pyproject.toml" in caplog.text
+        assert "3.2.1" in caplog.text
+
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
