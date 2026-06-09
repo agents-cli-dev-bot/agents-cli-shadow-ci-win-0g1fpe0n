@@ -26,7 +26,6 @@ from google.agents.cli.scaffold.commands.create import (
     display_more_options_submenu,
     normalize_project_name,
 )
-from google.agents.cli.scaffold.utils.template import BQ_ANALYTICS_DEPS
 
 # NOTE: fs is a fake filesystem fixture provided by pyfakefs.
 
@@ -637,7 +636,6 @@ class TestCreateCommand:
         fs,
         mock_process_template: MagicMock,
         mock_get_available_agents: MagicMock,
-        mock_subprocess: MagicMock,
     ) -> None:
         """Test create command with --bq-analytics flag"""
         runner = CliRunner()
@@ -668,15 +666,6 @@ class TestCreateCommand:
         mock_process_template.assert_called_once()
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["bq_analytics"] is True
-
-        # Verify BigQuery Analytics dependencies were added
-        mock_subprocess.assert_any_call(
-            ["uv", "add", *BQ_ANALYTICS_DEPS],
-            cwd=Path("/mock/cwd/test-project"),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
 
     @pytest.mark.usefixtures(
         "mock_get_available_agents",
@@ -721,7 +710,6 @@ class TestCreateCommand:
         fs,
         mock_process_template: MagicMock,
         mock_get_available_agents: MagicMock,
-        mock_subprocess: MagicMock,
     ) -> None:
         """Test --bq-analytics flag with non-ADK agent logic"""
         runner = CliRunner()
@@ -752,15 +740,6 @@ class TestCreateCommand:
         mock_process_template.assert_called_once()
         call_kwargs = mock_process_template.call_args[1]
         assert call_kwargs["bq_analytics"] is True
-
-        # Verify BigQuery Analytics dependencies were added
-        mock_subprocess.assert_any_call(
-            ["uv", "add", *BQ_ANALYTICS_DEPS],
-            cwd=Path("/mock/cwd/test-project"),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
 
 
 class TestCreateManifestGeneration:

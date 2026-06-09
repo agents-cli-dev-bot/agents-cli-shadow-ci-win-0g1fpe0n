@@ -186,6 +186,35 @@ def test_synth_dataset_round_trips_via_vertexai_model_validate(tmp_path):
     assert loaded.eval_cases[0].agent_data is not None
 
 
+class _WorkflowAgentStub:
+    """Workflow-style agent: ``name`` + ``sub_agents`` but no ``tools`` field,
+    mirroring an ADK ``BaseAgent`` subclass.
+    """
+
+    def __init__(self, name, sub_agents=None, tools=None):
+        self.name = name
+        self.sub_agents = sub_agents or []
+        if tools is not None:
+            self.tools = tools
+
+
+def test_ensure_eval_compatible_injects_tools_and_recurses():
+    """Workflow agents have no ``tools``; the SDK's AgentConfig.from_agent
+    iterates ``agent.tools`` unconditionally. The runner must inject it
+    without clobbering real tools. See
+    https://github.com/googleapis/python-aiplatform/issues/6865.
+    """
+    leaf_with_tools = _WorkflowAgentStub("leaf_a", tools=["real_tool"])
+    leaf_without = _WorkflowAgentStub("leaf_b")
+    root = _WorkflowAgentStub("root", sub_agents=[leaf_with_tools, leaf_without])
+
+    _synthesize_runner._ensure_eval_compatible(root)
+
+    assert root.tools == []
+    assert leaf_without.tools == []
+    assert leaf_with_tools.tools == ["real_tool"]
+
+
 def test_synth_dataset_empty_eval_cases_round_trips(tmp_path):
     synth_file = tmp_path / "synth.json"
     _write_synth_dataset(synth_file, [])

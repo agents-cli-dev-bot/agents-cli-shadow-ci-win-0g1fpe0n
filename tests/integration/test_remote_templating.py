@@ -17,6 +17,7 @@ import pathlib
 import re
 from datetime import datetime
 
+import pytest
 from rich.console import Console
 
 from tests.integration.utils import run_command
@@ -167,6 +168,11 @@ def test_remote_templating_cloud_run() -> None:
     )
 
 
+@pytest.mark.skip(
+    reason="a2a will be refactored to merge into the adk agent; the adk_a2a base "
+    "template currently pins google-adk>=2.0.0 while remote ADK samples pull "
+    "google-cloud-aiplatform[adk], which caps google-adk<2.0.0 (unsatisfiable)."
+)
 def test_remote_templating_adk_a2a() -> None:
     """Test creating an agent from a remote template with adk_a2a.
 
