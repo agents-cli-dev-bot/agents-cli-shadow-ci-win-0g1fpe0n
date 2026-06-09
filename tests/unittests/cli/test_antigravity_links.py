@@ -15,6 +15,7 @@
 """Tests for mirroring global skills into Antigravity's skill directories."""
 
 import os
+import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -107,6 +108,52 @@ class TestLinkSkillsForAntigravity:
                 tmp_path.joinpath(*subpath) / "google-agents-cli-eval"
             )
 
+    def test_prunes_dead_links_with_nt_prefix(self, tmp_path):
+        """Pruning works even if the link target has NT prefix (Windows junction style)."""
+        (tmp_path / ".gemini").mkdir()
+        skill = _make_skill(_canonical(tmp_path), "google-agents-cli-eval")
+        link_skills_for_antigravity(home=tmp_path)
+
+        import shutil
+
+        shutil.rmtree(skill)
+
+        canonical_skill = _canonical(tmp_path) / "google-agents-cli-eval"
+        nt_path = f"\\??\\{canonical_skill}"
+
+        with patch(
+            "google.agents.cli.setup._antigravity.os.readlink", return_value=nt_path
+        ):
+            link_skills_for_antigravity(home=tmp_path)
+
+        for subpath in (_IDE_SUBPATH, _CLI_SUBPATH):
+            assert not os.path.lexists(
+                tmp_path.joinpath(*subpath) / "google-agents-cli-eval"
+            )
+
+    def test_prunes_dead_links_with_win32_device_prefix(self, tmp_path):
+        """Pruning works even if the link target has Win32 device prefix (\\\\?\\ style)."""
+        (tmp_path / ".gemini").mkdir()
+        skill = _make_skill(_canonical(tmp_path), "google-agents-cli-eval")
+        link_skills_for_antigravity(home=tmp_path)
+
+        import shutil
+
+        shutil.rmtree(skill)
+
+        canonical_skill = _canonical(tmp_path) / "google-agents-cli-eval"
+        win32_path = f"\\\\?\\{canonical_skill}"
+
+        with patch(
+            "google.agents.cli.setup._antigravity.os.readlink", return_value=win32_path
+        ):
+            link_skills_for_antigravity(home=tmp_path)
+
+        for subpath in (_IDE_SUBPATH, _CLI_SUBPATH):
+            assert not os.path.lexists(
+                tmp_path.joinpath(*subpath) / "google-agents-cli-eval"
+            )
+
     def test_refreshes_link_after_skill_recreated(self, tmp_path):
         """A re-run re-reports skills already linked (idempotent, no silent skip)."""
         (tmp_path / ".gemini").mkdir()
@@ -141,9 +188,15 @@ class TestLinkSkillsForAntigravity:
         (tmp_path / ".gemini").mkdir()
         _make_skill(_canonical(tmp_path), "google-agents-cli-eval")
 
-        with patch(
-            "google.agents.cli.setup._antigravity.os.symlink",
-            side_effect=OSError("denied"),
+        with (
+            patch(
+                "google.agents.cli.setup._antigravity.os.symlink",
+                side_effect=OSError("denied"),
+            ),
+            patch(
+                "google.agents.cli._runner.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "mklink"),
+            ),
         ):
             result = link_skills_for_antigravity(home=tmp_path)
 

@@ -111,7 +111,8 @@ class TestChdirProjectRoot:
         )
         os.chdir("/mock_root")
         chdir_project_root()
-        assert Path.cwd() == Path("/mock_root")
+        # Use as_posix() and endswith for platform-agnostic check
+        assert Path.cwd().as_posix().endswith("/mock_root")
 
     def test_changes_dir_when_in_subdir(self, fs):
         fs.create_file(
@@ -121,7 +122,7 @@ class TestChdirProjectRoot:
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/mock_root/subdir/nested")
         chdir_project_root()
-        assert Path.cwd() == Path("/mock_root")
+        assert Path.cwd().as_posix().endswith("/mock_root")
 
     def test_chdir_with_explicit_dir(self, fs):
         fs.create_file(
@@ -131,7 +132,7 @@ class TestChdirProjectRoot:
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/")
         chdir_project_root(Path("/mock_root/subdir/nested"))
-        assert Path.cwd() == Path("/mock_root")
+        assert Path.cwd().as_posix().endswith("/mock_root")
 
     def test_fails_when_no_manifest_found(self, fs):
         fs.create_dir("/mock_root")
@@ -188,19 +189,25 @@ class TestFindProjectRoot:
     def test_finds_root_in_current_dir(self, fs):
         fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         os.chdir("/mock_root")
-        assert find_project_root() == Path("/mock_root")
+        result = find_project_root()
+        assert result is not None
+        assert result.as_posix().endswith("/mock_root")
 
     def test_finds_root_in_parent_dir(self, fs):
         fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/mock_root/subdir/nested")
-        assert find_project_root() == Path("/mock_root")
+        result = find_project_root()
+        assert result is not None
+        assert result.as_posix().endswith("/mock_root")
 
     def test_finds_root_with_explicit_dir(self, fs):
         fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
         fs.create_dir("/mock_root/subdir/nested")
         os.chdir("/")
-        assert find_project_root(Path("/mock_root/subdir/nested")) == Path("/mock_root")
+        result = find_project_root(Path("/mock_root/subdir/nested"))
+        assert result is not None
+        assert result.as_posix().endswith("/mock_root")
 
     def test_ignores_pyproject(self, fs):
         fs.create_file("/mock_root/pyproject.toml", contents="[project]\n")
@@ -211,10 +218,6 @@ class TestFindProjectRoot:
         fs.create_dir("/mock_root")
         os.chdir("/mock_root")
         assert find_project_root() is None
-
-    # TODO: Test finds legacy root
-
-    # TODO: Test prefers manifest when both exist
 
 
 class TestProjectConfigBackwardsCompatibility:
@@ -249,8 +252,13 @@ class TestIsProjectMoved:
 
     def test_returns_true_when_venv_path_mismatch(self, fs):
         fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
+        # Try both common activate script locations
+        activate_path = "/mock_root/.venv/bin/activate"
+        if os.name == "nt":
+            activate_path = "/mock_root/.venv/Scripts/activate"
+
         fs.create_file(
-            "/mock_root/.venv/bin/activate",
+            activate_path,
             contents="VIRTUAL_ENV='/different/path/.venv'\n",
         )
         os.chdir("/mock_root")
@@ -259,11 +267,23 @@ class TestIsProjectMoved:
 
     def test_returns_false_when_venv_path_matches(self, fs):
         fs.create_file("/mock_root/agents-cli-manifest.yaml", contents="")
+        # Use a path that is consistent with what resolve() returns in pyfakefs
+        root = "/mock_root"
+        venv_path = "/mock_root/.venv"
+
+        activate_path = "/mock_root/.venv/bin/activate"
+        if os.name == "nt":
+            activate_path = "/mock_root/.venv/Scripts/activate"
+
+        # On Windows, use backslashes for the VIRTUAL_ENV path to match Scripts/activate
+        if os.name == "nt":
+            venv_path = venv_path.replace("/", "\\")
+
         fs.create_file(
-            "/mock_root/.venv/bin/activate",
-            contents="VIRTUAL_ENV='/mock_root/.venv'\n",
+            activate_path,
+            contents=f"VIRTUAL_ENV='{venv_path}'\n",
         )
-        os.chdir("/mock_root")
+        os.chdir(root)
 
         assert is_project_moved() is False
 

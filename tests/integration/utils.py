@@ -16,9 +16,10 @@ from __future__ import annotations
 
 import pathlib
 import subprocess
-import threading
 
 from rich.console import Console
+
+from google.agents.cli._runner import run
 
 console = Console()
 
@@ -34,73 +35,19 @@ def run_command(
     env: dict | None = None,
     capture: bool = False,
 ) -> subprocess.CompletedProcess:
-    """Helper function to run commands and stream output.
-
-    When *capture* is ``True``, stdout/stderr are captured and returned
-    on the ``CompletedProcess`` instead of being streamed or discarded.
-    """
+    """Helper function to run commands using the unified runner."""
     console.print(f"\n[bold blue]{message}...[/]")
     try:
-        if capture:
-            result = subprocess.run(
-                cmd,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-                timeout=120,
-                env=env,
-                check=True,
-            )
-            if result.stdout:
-                console.print(result.stdout, highlight=False, markup=False)
-            console.print(f"[green]✓[/] {message} completed successfully")
-            return result
-
-        # Using Popen to stream output
-        with subprocess.Popen(
+        result = run(
             cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
             cwd=cwd,
-            bufsize=1,  # Line-buffered
+            capture=capture,
             env=env,
-            encoding="utf-8",
-        ) as process:
-            if stream_output:
-                # Stream stdout and stderr concurrently using threads
-                def read_stdout():
-                    if process.stdout:
-                        for line in process.stdout:
-                            console.print(
-                                line.rstrip("\r\n"), highlight=False, markup=False
-                            )
-
-                def read_stderr():
-                    if process.stderr:
-                        for line in process.stderr:
-                            console.print("[bold red]" + line.rstrip("\r\n"))
-
-                stdout_thread = threading.Thread(target=read_stdout, daemon=True)
-                stderr_thread = threading.Thread(target=read_stderr, daemon=True)
-                stdout_thread.start()
-                stderr_thread.start()
-                stdout_thread.join()
-                stderr_thread.join()
-            else:
-                # Consume the output but don't print it
-                process.communicate()
-
-            # Wait for the process to complete and get the return code
-            returncode = process.wait()
-
-        if returncode != 0:
-            raise subprocess.CalledProcessError(returncode, cmd)
-
+            print_cmd=False,  # We print our own message
+        )
         console.print(f"[green]✓[/] {message} completed successfully")
-        return subprocess.CompletedProcess(cmd, returncode, "", "")
-
-    except subprocess.CalledProcessError:
+        return result
+    except Exception:
         console.print(f"[bold red]Error: {message}[/]")
         raise
 

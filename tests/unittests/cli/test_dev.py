@@ -76,13 +76,13 @@ class TestPlaygroundCommand:
         assert "--reload_agents" not in call_args
 
     def test_playground_banner_url(self, _mock_config, mock_run):
-        """Banner URL pre-fills the agent and rewrites 0.0.0.0 to localhost."""
+        """Banner URL pre-fills the agent and rewrites 0.0.0.0 to 127.0.0.1."""
         runner = CliRunner()
         result = runner.invoke(
             main, ["playground", "--host", "0.0.0.0", "--port", "9090"]
         )
         assert result.exit_code == 0, result.output
-        assert "http://localhost:9090/dev-ui/?app=app" in result.output
+        assert "http://127.0.0.1:9090/dev-ui/?app=app" in result.output
 
     def test_playground_trace_to_cloud(self, _mock_config, mock_run):
         runner = CliRunner()

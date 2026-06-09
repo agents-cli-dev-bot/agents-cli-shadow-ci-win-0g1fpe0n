@@ -54,7 +54,7 @@ class TestAnalyzeCommand:
         assert result.exit_code == 0
         assert "--eval-result" in result.output
 
-    @patch("vertexai._genai.client.Client")
+    @patch("vertexai.Client")
     def test_analyze_subcommand_success(self, mock_client_cls, fs):
         eval_file = "result.json"
         fs.create_file(eval_file, contents="{}")
@@ -110,7 +110,7 @@ class TestAnalyzeCommand:
         )
 
         assert result.exit_code == 0
-        expected_path = "artifacts/analysis_"
+        expected_path = str(Path("artifacts/analysis_"))
         assert f"Detailed analysis results saved to {expected_path}" in result.output
         assert "Analyzed clusters for metric: test_metric" in result.output
         assert "TaskFailure" in result.output

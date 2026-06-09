@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 from importlib import resources
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -167,8 +168,12 @@ class TestGenerateCommand:
         assert result.exit_code == 0, result.output
 
         script_args = _get_script_args(mock_run)
-        assert script_args[self._DATASET_IDX].endswith(
-            "tests/eval/datasets/basic-dataset.json"
+        dataset_path = Path(script_args[self._DATASET_IDX])
+        assert dataset_path.parts[-4:] == (
+            "tests",
+            "eval",
+            "datasets",
+            "basic-dataset.json",
         )
 
     def test_generate_no_dataset_no_default_fails_clearly(
@@ -249,17 +254,18 @@ class TestGenerateCommand:
 
         script_args = _get_script_args(mock_run)
         assert script_args[0:4] == ["uv", "run", "python", "-u"]
-        assert script_args[self._SCRIPT_IDX].endswith(
-            "/.agents-cli-scripts/_inference_runner.py"
-        )
-        assert script_args[self._AGENT_IDX].endswith("/app")
-        assert script_args[self._DATASET_IDX].startswith("/")
-        assert script_args[self._DATASET_IDX].endswith("/dataset.json")
+        runner_path = Path(script_args[self._SCRIPT_IDX])
+        assert runner_path.parts[-2:] == (".agents-cli-scripts", "_inference_runner.py")
+        agent_path = Path(script_args[self._AGENT_IDX])
+        assert agent_path.name == "app"
+        dataset_path = Path(script_args[self._DATASET_IDX])
+        assert dataset_path.name == "dataset.json"
         assert "traces_" in script_args[self._OUTPUT_IDX]
         assert script_args[self._OUTPUT_IDX].endswith(".json")
 
         script_env = _get_script_env(mock_run)
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "test-project"
+
         assert script_env["GOOGLE_CLOUD_LOCATION"] == "us-east1"
         assert script_env["PYTHONUNBUFFERED"] == "1"
 
@@ -274,8 +280,8 @@ class TestGenerateCommand:
         assert result.exit_code == 0, result.output
 
         dataset_arg = _get_script_args(mock_run)[self._DATASET_IDX]
-        assert dataset_arg.startswith("/")
-        assert dataset_arg.endswith("/subdir/cases.json")
+        dataset_path = Path(dataset_arg)
+        assert dataset_path.parts[-2:] == ("subdir", "cases.json")
 
     def test_generate_default_output_is_timestamped(
         self, mock_run, mock_cfg, mock_proj, fs
@@ -289,8 +295,10 @@ class TestGenerateCommand:
 
         script_args = _get_script_args(mock_run)
         output = script_args[self._OUTPUT_IDX]
-        assert "artifacts/traces/traces_" in output
-        assert output.endswith(".json")
+        output_path = Path(output)
+        assert "traces_" in output_path.name
+        assert output_path.parent.parts[-2:] == ("artifacts", "traces")
+        assert output_path.suffix == ".json"
 
     def test_generate_output_nonexistent_path_treated_as_file(
         self, mock_run, mock_cfg, mock_proj, fs

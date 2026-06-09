@@ -485,12 +485,14 @@ class TestSetupDev:
         os.chdir(orig_dir)
 
     @patch("google.agents.cli._skills_check.get_installed_skills")
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     @patch("google.agents.cli._runner.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_installs_editable_from_source(
-        self, mock_run, mock_popen, mock_get_skills
+        self, mock_run, mock_popen, mock_root, mock_get_skills
     ):
         """--dev uses editable install when running from a source checkout."""
+        mock_root.return_value = Path("/fake/agents-cli")
         mock_get_skills.return_value = []  # Return empty list to avoid conflicts
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
@@ -500,7 +502,14 @@ class TestSetupDev:
         result = runner.invoke(main, ["setup", "--skip-auth", "--dev"])
         assert result.exit_code == 0
 
-        calls = [c[0][0] for c in mock_run.call_args_list]
+        # Normalize paths in calls for cross-platform comparison
+        calls = [
+            [
+                (arg.replace("\\", "/") if isinstance(arg, str) else arg)
+                for arg in call[0][0]
+            ]
+            for call in mock_run.call_args_list
+        ]
         uv_cmd = ["uv", "tool", "install", "--force", "--editable", "/fake/agents-cli"]
         assert uv_cmd in calls
 
@@ -512,10 +521,12 @@ class TestSetupDev:
         assert result.exit_code != 0
         assert "--dev requires running from the root" in result.output
 
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     @patch("google.agents.cli._runner.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
-    def test_dev_shows_cli_tool_install_section(self, mock_run, mock_popen):
+    def test_dev_shows_cli_tool_install_section(self, mock_run, mock_popen, mock_root):
         """--dev shows CLI Tool Install section header."""
+        mock_root.return_value = Path("/fake/agents-cli")
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
@@ -525,10 +536,12 @@ class TestSetupDev:
         assert result.exit_code == 0
         assert "CLI Installation" in result.output
 
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     @patch("google.agents.cli._runner.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
-    def test_dev_shows_summary_cli_status(self, mock_run, mock_popen):
+    def test_dev_shows_summary_cli_status(self, mock_run, mock_popen, mock_root):
         """--dev summary shows CLI install status."""
+        mock_root.return_value = Path("/fake/agents-cli")
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Installed agents-cli\n", stderr=""
         )
@@ -539,11 +552,15 @@ class TestSetupDev:
         assert "CLI:" in result.output
         assert "agents-cli installed" in result.output
 
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     @patch("google.agents.cli.scaffold.utils.version.check_for_updates")
     @patch("google.agents.cli._runner.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
-    def test_dev_handles_already_installed(self, mock_run, mock_popen, mock_check):
+    def test_dev_handles_already_installed(
+        self, mock_run, mock_popen, mock_check, mock_root
+    ):
         """--dev handles already installed gracefully."""
+        mock_root.return_value = Path("/fake/agents-cli")
         mock_run.return_value = MagicMock(
             returncode=1, stdout="", stderr="agents-cli is already installed"
         )
@@ -554,13 +571,15 @@ class TestSetupDev:
         assert result.exit_code == 0
         assert "up to date" in result.output
 
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     @patch("google.agents.cli.scaffold.utils.version.check_for_updates")
     @patch("google.agents.cli._runner.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
     def test_dev_already_installed_shows_upgrade_hint(
-        self, mock_run, mock_popen, mock_check
+        self, mock_run, mock_popen, mock_check, mock_root
     ):
         """--dev shows upgrade hint when a newer version is available."""
+        mock_root.return_value = Path("/fake/agents-cli")
         mock_run.return_value = MagicMock(
             returncode=1, stdout="", stderr="agents-cli is already installed"
         )
@@ -572,18 +591,22 @@ class TestSetupDev:
         assert "2.0.0" in result.output
         assert "uv tool upgrade google-agents-cli" in result.output
 
-    def test_dev_dry_run_shows_uv_command(self):
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
+    def test_dev_dry_run_shows_uv_command(self, mock_root):
         """--dev --dry-run shows the uv tool install command."""
+        mock_root.return_value = Path("/fake/agents-cli")
         runner = CliRunner()
         result = runner.invoke(main, ["setup", "--skip-auth", "--dry-run", "--dev"])
         assert result.exit_code == 0
         assert "uv tool install" in result.output
         assert "No changes made (dry run)" in result.output
 
+    @patch("google.agents.cli.setup.cmd_setup._get_source_root")
     @patch("google.agents.cli._runner.subprocess.Popen")
     @patch("google.agents.cli._runner.subprocess.run")
-    def test_dev_failure_warns_and_continues(self, mock_run, mock_popen):
+    def test_dev_failure_warns_and_continues(self, mock_run, mock_popen, mock_root):
         """--dev warns and continues when uv tool install fails (best-effort)."""
+        mock_root.return_value = Path("/fake/agents-cli")
         mock_run.return_value = MagicMock(
             returncode=1, stdout="", stderr="error: could not find package"
         )

@@ -17,7 +17,9 @@
 from __future__ import annotations
 
 import json
+import os
 from importlib import resources
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -25,6 +27,21 @@ from click.testing import CliRunner
 
 from google.agents.cli._project import ProjectConfig
 from google.agents.cli.main import main
+
+_global_project_patcher = patch(
+    "google.agents.cli._project.resolve_gcp_project",
+    return_value="test-project",
+)
+_global_project_patcher.start()
+
+
+@pytest.fixture(autouse=True)
+def mock_default_project():
+    with patch(
+        "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
+        return_value="test-project",
+    ) as m:
+        yield m
 
 
 @pytest.fixture(autouse=True)
@@ -94,11 +111,7 @@ class TestDatasetGroupHelp:
 
 # Class-level @patch decorators are applied to every test method.
 # Innermost decorator becomes the first injected argument, so the
-# signature is: (self, mock_run, mock_cfg, mock_req, mock_proj, ...)
-@patch(
-    "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
-    return_value="test-project",
-)
+# signature is: (self, mock_run, mock_cfg, mock_req, ...)
 @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
 @patch(
     "google.agents.cli.eval.cmd_dataset.read_project_config",
@@ -123,7 +136,7 @@ class TestSynthesizeCommand:
     _OUTPUT_IDX = 7
     _MAX_TURNS_IDX = 8
 
-    def test_synthesize_help(self, mock_run, mock_cfg, mock_req, mock_proj):
+    def test_synthesize_help(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -134,7 +147,7 @@ class TestSynthesizeCommand:
         assert "--max-turns" in result.output
         assert "--region" in result.output
 
-    def test_synthesize_runs_uv_script(self, mock_run, mock_cfg, mock_req, mock_proj):
+    def test_synthesize_runs_uv_script(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -145,10 +158,10 @@ class TestSynthesizeCommand:
 
         script_args = _get_script_args(mock_run)
         assert script_args[0:4] == ["uv", "run", "python", "-u"]
-        assert script_args[self._SCRIPT_IDX].endswith(
-            "/.agents-cli-scripts/_synthesize_runner.py"
-        )
-        assert script_args[self._AGENT_IDX].endswith("/app")
+        runner_path = Path(script_args[self._SCRIPT_IDX])
+        assert runner_path.parts[-2:] == (".agents-cli-scripts", "_synthesize_runner.py")
+        agent_path = Path(script_args[self._AGENT_IDX])
+        assert agent_path.name == "app"
         config = json.loads(script_args[self._CONFIG_IDX])
         assert config["count"] == 3
         assert script_args[self._MAX_TURNS_IDX] == "5"
@@ -157,9 +170,7 @@ class TestSynthesizeCommand:
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "test-project"
         assert script_env["GOOGLE_CLOUD_LOCATION"] == "global"
 
-    def test_synthesize_default_count_and_max_turns(
-        self, mock_run, mock_cfg, mock_req, mock_proj
-    ):
+    def test_synthesize_default_count_and_max_turns(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(main, ["eval", "dataset", "synthesize"])
         assert result.exit_code == 0
@@ -169,19 +180,19 @@ class TestSynthesizeCommand:
         assert config["count"] == 3
         assert script_args[self._MAX_TURNS_IDX] == "5"
 
-    def test_synthesize_default_output_is_timestamped(
-        self, mock_run, mock_cfg, mock_req, mock_proj
-    ):
+    def test_synthesize_default_output_is_timestamped(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(main, ["eval", "dataset", "synthesize"])
         assert result.exit_code == 0
 
         script_args = _get_script_args(mock_run)
         output = script_args[self._OUTPUT_IDX]
-        assert "artifacts/traces/traces_" in output
-        assert output.endswith(".json")
+        output_path = Path(output)
+        assert "traces_" in output_path.name
+        assert output_path.parent.parts[-2:] == ("artifacts", "traces")
+        assert output_path.suffix == ".json"
 
-    def test_synthesize_all_options(self, mock_run, mock_cfg, mock_req, mock_proj):
+    def test_synthesize_all_options(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -214,9 +225,7 @@ class TestSynthesizeCommand:
         assert script_args[self._OUTPUT_IDX].endswith("my_dataset.json")
         assert script_args[self._MAX_TURNS_IDX] == "5"
 
-    def test_synthesize_omits_none_config_fields(
-        self, mock_run, mock_cfg, mock_req, mock_proj
-    ):
+    def test_synthesize_omits_none_config_fields(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(main, ["eval", "dataset", "synthesize"])
         assert result.exit_code == 0
@@ -228,7 +237,7 @@ class TestSynthesizeCommand:
         assert "environment_context" not in config
         assert "model_name" not in config
 
-    def test_synthesize_custom_max_turns(self, mock_run, mock_cfg, mock_req, mock_proj):
+    def test_synthesize_custom_max_turns(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -239,7 +248,7 @@ class TestSynthesizeCommand:
         script_args = _get_script_args(mock_run)
         assert script_args[self._MAX_TURNS_IDX] == "8"
 
-    def test_synthesize_invalid_count(self, mock_run, mock_cfg, mock_req, mock_proj):
+    def test_synthesize_invalid_count(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -248,7 +257,7 @@ class TestSynthesizeCommand:
         assert result.exit_code != 0
         assert "is not in the range" in result.output
 
-    def test_synthesize_invalid_max_turns(self, mock_run, mock_cfg, mock_req, mock_proj):
+    def test_synthesize_invalid_max_turns(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -258,7 +267,7 @@ class TestSynthesizeCommand:
         assert "is not in the range" in result.output
 
     def test_synthesize_output_existing_directory_gets_timestamped_filename(
-        self, mock_run, mock_cfg, mock_req, mock_proj, fs
+        self, mock_run, mock_cfg, mock_req, fs
     ):
         fs.create_dir("my-out")
         runner = CliRunner()
@@ -270,11 +279,13 @@ class TestSynthesizeCommand:
 
         script_args = _get_script_args(mock_run)
         output = script_args[self._OUTPUT_IDX]
-        assert "my-out/traces_" in output
-        assert output.endswith(".json")
+        output_path = Path(output)
+        assert "traces_" in output_path.name
+        assert output_path.parent.name == "my-out"
+        assert output_path.suffix == ".json"
 
     def test_synthesize_output_nonexistent_path_treated_as_file(
-        self, mock_run, mock_cfg, mock_req, mock_proj
+        self, mock_run, mock_cfg, mock_req
     ):
         runner = CliRunner()
         result = runner.invoke(
@@ -287,7 +298,7 @@ class TestSynthesizeCommand:
         output = script_args[self._OUTPUT_IDX]
         assert output.endswith("new-file.json")
 
-    def test_synthesize_echoes_progress(self, mock_run, mock_cfg, mock_req, mock_proj):
+    def test_synthesize_echoes_progress(self, mock_run, mock_cfg, mock_req):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -314,16 +325,20 @@ class TestSynthesizeCommand:
 
 
 class TestProjectResolution:
-    @patch(
-        "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
-        return_value=None,
-    )
+    @patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": ""})
+    @patch("google.agents.cli.eval.cmd_dataset.resolve_gcp_project", return_value=None)
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
     @patch(
         "google.agents.cli.eval.cmd_dataset.read_project_config",
         return_value=ProjectConfig(agent_directory="app"),
     )
-    def test_synthesize_no_project_fails_clearly(self, mock_cfg, mock_req, mock_proj):
+    @patch(
+        "google.agents.cli._runner.subprocess.run",
+        return_value=MagicMock(returncode=0),
+    )
+    def test_synthesize_no_project_fails_clearly(
+        self, mock_run, mock_cfg, mock_req, mock_resolve_project
+    ):
         runner = CliRunner()
         result = runner.invoke(main, ["eval", "dataset", "synthesize"])
         assert result.exit_code != 0
@@ -332,10 +347,6 @@ class TestProjectResolution:
 
 
 class TestRegionResolution:
-    @patch(
-        "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
-        return_value="test-project",
-    )
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
     @patch(
         "google.agents.cli.eval.cmd_dataset.read_project_config",
@@ -346,7 +357,7 @@ class TestRegionResolution:
         return_value=MagicMock(returncode=0),
     )
     def test_synthesize_defaults_to_global_ignoring_cfg(
-        self, mock_run, mock_cfg, mock_req, mock_proj
+        self, mock_run, mock_cfg, mock_req
     ):
         """Without --region, eval uses global and ignores the deploy region."""
         runner = CliRunner()
@@ -356,10 +367,6 @@ class TestRegionResolution:
         script_env = _get_script_env(mock_run)
         assert script_env["GOOGLE_CLOUD_LOCATION"] == "global"
 
-    @patch(
-        "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
-        return_value="test-project",
-    )
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
     @patch(
         "google.agents.cli.eval.cmd_dataset.read_project_config",
@@ -369,9 +376,7 @@ class TestRegionResolution:
         "google.agents.cli._runner.subprocess.run",
         return_value=MagicMock(returncode=0),
     )
-    def test_synthesize_region_flag_overrides_cfg(
-        self, mock_run, mock_cfg, mock_req, mock_proj
-    ):
+    def test_synthesize_region_flag_overrides_cfg(self, mock_run, mock_cfg, mock_req):
         """--region overrides the project config region."""
         runner = CliRunner()
         result = runner.invoke(
@@ -384,10 +389,6 @@ class TestRegionResolution:
 
 
 class TestProjectOverride:
-    @patch(
-        "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
-        return_value="test-project",
-    )
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
     @patch(
         "google.agents.cli.eval.cmd_dataset.read_project_config",
@@ -398,22 +399,25 @@ class TestProjectOverride:
         return_value=MagicMock(returncode=0),
     )
     def test_synthesize_project_flag_overrides_resolver(
-        self, mock_run, mock_cfg, mock_req, mock_proj
+        self, mock_run, mock_cfg, mock_req
     ):
         """--project overrides resolve_gcp_project()."""
         runner = CliRunner()
         result = runner.invoke(
             main,
-            ["eval", "dataset", "synthesize", "--project", "override-proj"],
+            [
+                "eval",
+                "dataset",
+                "synthesize",
+                "--project",
+                "override-proj",
+            ],
         )
         assert result.exit_code == 0
         script_env = _get_script_env(mock_run)
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "override-proj"
 
-    @patch(
-        "google.agents.cli.eval.cmd_dataset.resolve_gcp_project",
-        return_value=None,
-    )
+    @patch("google.agents.cli.eval.cmd_dataset.resolve_gcp_project", return_value=None)
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
     @patch(
         "google.agents.cli.eval.cmd_dataset.read_project_config",
@@ -424,13 +428,19 @@ class TestProjectOverride:
         return_value=MagicMock(returncode=0),
     )
     def test_synthesize_project_flag_works_when_resolver_returns_none(
-        self, mock_run, mock_cfg, mock_req, mock_proj
+        self, mock_run, mock_cfg, mock_req, mock_resolve_project
     ):
         """--project works even when no project can be auto-resolved."""
         runner = CliRunner()
         result = runner.invoke(
             main,
-            ["eval", "dataset", "synthesize", "--project", "override-proj"],
+            [
+                "eval",
+                "dataset",
+                "synthesize",
+                "--project",
+                "override-proj",
+            ],
         )
         assert result.exit_code == 0
         script_env = _get_script_env(mock_run)

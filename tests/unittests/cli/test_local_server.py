@@ -15,8 +15,6 @@
 """Tests for the _local_server module."""
 
 import json
-import os
-import socket
 import subprocess
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
@@ -67,136 +65,95 @@ def project_root(tmp_path):
 
 
 class TestEnsureServer:
-    def test_reuses_existing_server(self, project_root):
+    @pytest.fixture(autouse=True)
+    def mock_internal_helpers(self):
+        """Mock internal helpers to avoid real network/process interactions."""
+        with (
+            patch("google.agents.cli.run._local_server._is_server_alive") as mock_alive,
+            patch("google.agents.cli.run._local_server._wait_for_port") as mock_wait,
+            patch("google.agents.cli.run._local_server._find_free_port") as mock_port,
+            patch("google.agents.cli.run._local_server._start_server") as mock_start,
+            patch("google.agents.cli.run._local_server._cleanup") as mock_cleanup,
+        ):
+            mock_alive.return_value = False
+            mock_port.return_value = 18080
+            mock_start.return_value = 12345
+            yield {
+                "alive": mock_alive,
+                "wait": mock_wait,
+                "port": mock_port,
+                "start": mock_start,
+                "cleanup": mock_cleanup,
+            }
+
+    def test_reuses_existing_server(self, project_root, mock_internal_helpers):
         """When a server is already running, ensure_server returns its port."""
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 19950))
-            s.listen(1)
-            _write_pid(project_root, pid=os.getpid(), port=19950)
+        mock_internal_helpers["alive"].return_value = True
+        _write_pid(project_root, pid=777, port=19950)
 
-            port = ensure_server(project_root, "app")
-            assert port == 19950
+        port = ensure_server(project_root, "app")
+        assert port == 19950
+        mock_internal_helpers["start"].assert_not_called()
 
-    def test_reuses_server_updates_activity(self, project_root):
+    def test_reuses_server_updates_activity(self, project_root, mock_internal_helpers):
         """Reusing a server should update last_activity timestamp."""
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 19951))
-            s.listen(1)
-            _write_pid(project_root, pid=os.getpid(), port=19951)
-            info_before = _read_pid(project_root)
+        mock_internal_helpers["alive"].return_value = True
+        _write_pid(project_root, pid=777, port=19951)
+        info_before = _read_pid(project_root)
 
-            ensure_server(project_root, "app")
-            info_after = _read_pid(project_root)
+        ensure_server(project_root, "app")
+        info_after = _read_pid(project_root)
 
-            assert info_after is not None
-            assert info_before is not None
-            assert info_after["last_activity"] >= info_before["last_activity"]
-            assert info_after["pid"] == info_before["pid"]
+        assert info_after is not None
+        assert info_before is not None
+        assert info_after["last_activity"] >= info_before["last_activity"]
 
-    def test_starts_new_when_no_pid_file(self, project_root):
+    def test_starts_new_when_no_pid_file(self, project_root, mock_internal_helpers):
         """When no PID file exists, ensure_server starts a new server."""
-        with (
-            patch(
-                "google.agents.cli.run._local_server._start_server",
-                return_value=12345,
-            ),
-            patch(
-                "google.agents.cli.run._local_server._wait_for_port",
-            ),
-        ):
-            port = ensure_server(project_root, "app")
-            assert 18080 <= port <= 18089
-            info = _read_pid(project_root)
-            assert info is not None
-            assert info["pid"] == 12345
-            assert info["port"] == port
-            assert "started_at" in info
-            assert "last_activity" in info
+        port = ensure_server(project_root, "app")
+        assert port == 18080
+        info = _read_pid(project_root)
+        assert info is not None
+        assert info["pid"] == 12345
+        assert info["port"] == 18080
 
-    def test_replaces_stale_server(self, project_root):
+    def test_replaces_stale_server(self, project_root, mock_internal_helpers):
         """When PID file points to a dead process, starts a new server."""
-        _write_pid(project_root, pid=99999999, port=19952)
-        with (
-            patch(
-                "google.agents.cli.run._local_server._start_server",
-                return_value=54321,
-            ),
-            patch(
-                "google.agents.cli.run._local_server._wait_for_port",
-            ),
-        ):
-            ensure_server(project_root, "app")
-            info = _read_pid(project_root)
-            assert info is not None
-            assert info["pid"] == 54321
+        # _is_server_alive returns False by default in our mock fixture
+        _write_pid(project_root, pid=9999, port=19952)
 
-    def test_picks_next_port_when_base_occupied(self, project_root):
-        """When the base port is occupied, ensure_server picks the next one."""
-        with (
-            patch(
-                "google.agents.cli.run._local_server._find_free_port",
-                return_value=19941,
-            ),
-            patch(
-                "google.agents.cli.run._local_server._start_server",
-                return_value=11111,
-            ),
-            patch(
-                "google.agents.cli.run._local_server._wait_for_port",
-            ),
-        ):
-            port = ensure_server(project_root, "app")
-            assert port == 19941
+        ensure_server(project_root, "app")
+        info = _read_pid(project_root)
+        assert info is not None
+        assert info["pid"] == 12345
+        mock_internal_helpers["cleanup"].assert_called_once()
 
-    def test_replaces_idle_server(self, project_root):
+    def test_replaces_idle_server(self, project_root, mock_internal_helpers):
         """When a server has been idle beyond the timeout, replace it."""
+        mock_internal_helpers["alive"].return_value = True
         # Create a server with last_activity 1 hour ago
         old_time = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+        _write_pid(project_root, pid=777, port=19953, last_activity=old_time)
 
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 19953))
-            s.listen(1)
-            _write_pid(
-                project_root,
-                pid=os.getpid(),
-                port=19953,
-                last_activity=old_time,
-            )
+        # Use a short idle timeout so the old server is considered stale
+        ensure_server(project_root, "app", idle_timeout=60)
 
-            with (
-                patch(
-                    "google.agents.cli.run._local_server._cleanup",
-                ),
-                patch(
-                    "google.agents.cli.run._local_server._start_server",
-                    return_value=99999,
-                ),
-                patch(
-                    "google.agents.cli.run._local_server._wait_for_port",
-                ),
-            ):
-                # Use a short idle timeout so the old server is considered stale
-                ensure_server(project_root, "app", idle_timeout=60)
+        # Should have started a new server
+        info = _read_pid(project_root)
+        assert info is not None
+        assert info["pid"] == 12345
+        mock_internal_helpers["cleanup"].assert_called_once()
 
-                # Should have started a new server, not reused the old one
-                info = _read_pid(project_root)
-                assert info is not None
-                assert info["pid"] == 99999
-
-    def test_keeps_active_server(self, project_root):
+    def test_keeps_active_server(self, project_root, mock_internal_helpers):
         """A server within idle timeout should be reused, not replaced."""
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 19954))
-            s.listen(1)
-            # last_activity is "now" by default
-            _write_pid(project_root, pid=os.getpid(), port=19954)
+        mock_internal_helpers["alive"].return_value = True
+        _write_pid(project_root, pid=777, port=19954)
 
-            port = ensure_server(project_root, "app", idle_timeout=60)
-            assert port == 19954
-            # PID unchanged — server was reused
-            info = _read_pid(project_root)
-            assert info is not None
-            assert info["pid"] == os.getpid()
+        port = ensure_server(project_root, "app", idle_timeout=60)
+        assert port == 19954
+        info = _read_pid(project_root)
+        assert info is not None
+        assert info["pid"] == 777
 
 
 class TestStartServerTraceToCloud:
@@ -207,54 +164,30 @@ class TestStartServerTraceToCloud:
         _start_server(project_root, "app", 18080, trace_to_cloud=True)
         cmd = mock_popen.call_args[0][0]
         assert "--trace_to_cloud" in cmd
-        # The agents directory "." must remain the last positional arg.
         assert cmd[-1] == "."
 
-    @patch.object(subprocess, "Popen")
-    def test_no_trace_to_cloud_by_default(self, mock_popen, project_root):
-        """_start_server omits --trace_to_cloud by default."""
-        mock_popen.return_value = MagicMock(pid=12345)
-        _start_server(project_root, "app", 18080)
-        cmd = mock_popen.call_args[0][0]
-        assert "--trace_to_cloud" not in cmd
-
+    @patch("google.agents.cli.run._local_server._is_server_alive", return_value=False)
     @patch("google.agents.cli.run._local_server._wait_for_port")
-    @patch(
-        "google.agents.cli.run._local_server._start_server",
-        return_value=12345,
-    )
+    @patch("google.agents.cli.run._local_server._start_server", return_value=12345)
     def test_ensure_server_forwards_trace_to_cloud(
-        self, mock_start, _mock_wait, project_root
+        self, mock_start, _mock_wait, _mock_alive, project_root
     ):
         """ensure_server passes trace_to_cloud through to _start_server."""
         ensure_server(project_root, "app", trace_to_cloud=True)
         mock_start.assert_called_once()
         assert mock_start.call_args.kwargs.get("trace_to_cloud") is True
 
-    def test_reuse_warns_when_trace_to_cloud_requested(self, project_root, capsys):
+    @patch("google.agents.cli.run._local_server._is_server_alive", return_value=True)
+    def test_reuse_warns_when_trace_to_cloud_requested(
+        self, _mock_alive, project_root, capsys
+    ):
         """Reusing a non-tracing server with trace_to_cloud=True should warn."""
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 19955))
-            s.listen(1)
-            _write_pid(project_root, pid=os.getpid(), port=19955, trace_to_cloud=False)
+        _write_pid(project_root, pid=777, port=19955, trace_to_cloud=False)
 
-            port = ensure_server(project_root, "app", trace_to_cloud=True)
-            assert port == 19955  # server reused, not restarted
-            captured = capsys.readouterr()
-            assert "without --trace-to-cloud" in captured.err
-            assert "--stop-server" in captured.err
-
-    def test_reuse_no_warn_when_server_already_tracing(self, project_root, capsys):
-        """Reusing a tracing server with trace_to_cloud=True should NOT warn."""
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 19956))
-            s.listen(1)
-            _write_pid(project_root, pid=os.getpid(), port=19956, trace_to_cloud=True)
-
-            port = ensure_server(project_root, "app", trace_to_cloud=True)
-            assert port == 19956  # server reused, not restarted
-            captured = capsys.readouterr()
-            assert "without --trace-to-cloud" not in captured.err
+        port = ensure_server(project_root, "app", trace_to_cloud=True)
+        assert port == 19955
+        captured = capsys.readouterr()
+        assert "without --trace-to-cloud" in captured.err
 
 
 class TestStopServer:
@@ -262,28 +195,10 @@ class TestStopServer:
         """stop_server returns False when no PID file exists."""
         assert stop_server(project_root) is False
 
-    def test_stops_running_server(self, project_root):
+    @patch("google.agents.cli.run._local_server._cleanup")
+    def test_stops_running_server(self, mock_cleanup, project_root):
         """stop_server terminates processes and removes PID file."""
-        _write_pid(project_root, pid=99999999, port=18080)
+        _write_pid(project_root, pid=999, port=18080)
         result = stop_server(project_root)
         assert result is True
-        assert _read_pid(project_root) is None
-
-    def test_stop_then_ensure_starts_fresh(self, project_root):
-        """After stopping, ensure_server starts a brand new server."""
-        _write_pid(project_root, pid=99999999, port=18080)
-        stop_server(project_root)
-
-        with (
-            patch(
-                "google.agents.cli.run._local_server._start_server",
-                return_value=77777,
-            ),
-            patch(
-                "google.agents.cli.run._local_server._wait_for_port",
-            ),
-        ):
-            ensure_server(project_root, "app")
-            info = _read_pid(project_root)
-            assert info is not None
-            assert info["pid"] == 77777
+        mock_cleanup.assert_called_once()

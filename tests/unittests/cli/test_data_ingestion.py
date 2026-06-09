@@ -28,7 +28,6 @@ from google.agents.cli.main import main
 def setup_project_root(fs):
     fs.create_file("agents-cli-manifest.yaml", contents="{}")
     fs.create_dir("app")
-    main.commands.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -61,11 +60,7 @@ class TestDataIngestionCommand:
     @patch("google.agents.cli.data.cmd_data_ingestion.Path")
     @patch("google.agents.cli.data.cmd_data_ingestion.read_project_config")
     def test_vector_search_runs_locally_by_default(
-        self,
-        mock_read_config,
-        mock_path,
-        mock_require_project_id,
-        mock_run,
+        self, mock_read_config, mock_path, mock_require_project_id, mock_run
     ):
         mock_path.return_value.is_dir.return_value = True
         mock_read_config.return_value = _rag_config("agent_platform_vector_search")
@@ -106,11 +101,7 @@ class TestDataIngestionCommand:
     @patch("google.agents.cli.data.cmd_data_ingestion.Path")
     @patch("google.agents.cli.data.cmd_data_ingestion.read_project_config")
     def test_vector_search_remote_passes_all_params(
-        self,
-        mock_read_config,
-        mock_path,
-        mock_require_project_id,
-        mock_run,
+        self, mock_read_config, mock_path, mock_require_project_id, mock_run
     ):
         mock_path.return_value.is_dir.return_value = True
         mock_read_config.return_value = _rag_config("agent_platform_vector_search")
@@ -149,10 +140,7 @@ class TestDataIngestionCommand:
     @patch("google.agents.cli.data.cmd_data_ingestion.require_project_id")
     @patch("google.agents.cli.data.cmd_data_ingestion.read_project_config")
     def test_agent_platform_search_runs_connector_sync(
-        self,
-        mock_read_config,
-        mock_require_project_id,
-        mock_run,
+        self, mock_read_config, mock_require_project_id, mock_run
     ):
         mock_read_config.return_value = _rag_config("agent_platform_search")
         mock_require_project_id.return_value = "auto-proj"
@@ -185,14 +173,10 @@ class TestDataIngestionCommand:
     @patch("google.agents.cli.data.cmd_data_ingestion.Path")
     @patch("google.agents.cli.data.cmd_data_ingestion.read_project_config")
     def test_missing_data_ingestion_dir_raises_error(
-        self,
-        mock_read_config,
-        mock_path,
-        mock_require_project_id,
-        mock_run,
+        self, mock_read_config, mock_path, mock_require_project_id
     ):
-        mock_read_config.return_value = _rag_config("agent_platform_vector_search")
         mock_path.return_value.is_dir.return_value = False
+        mock_read_config.return_value = _rag_config("agent_platform_vector_search")
         mock_require_project_id.return_value = "test-proj"
 
         runner = CliRunner()

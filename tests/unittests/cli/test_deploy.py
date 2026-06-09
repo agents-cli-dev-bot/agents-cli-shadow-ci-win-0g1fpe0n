@@ -242,7 +242,13 @@ class TestGenerateRequirementsFile:
                 "projects/123/locations/us-east1/reasoningEngines/456"
             )
             mock_remote.api_resource.spec.service_account = None
-            mock_client.agent_engines.create.return_value = mock_remote
+            mock_remote.name = (
+                "projects/123/locations/us-east1/reasoningEngines/456/operations/789"
+            )
+            mock_client.agent_engines._create.return_value = mock_remote
+            mock_op = MagicMock()
+            mock_op.error = None
+            mock_client.agent_engines._get_agent_operation.return_value = mock_op
             with patch(
                 "google.agents.cli.deploy.agent_runtime.vertexai.Client",
                 return_value=mock_client,
@@ -254,12 +260,9 @@ class TestGenerateRequirementsFile:
                     agent_directory="app",
                     project_name="test-agent",
                 )
-                try:
-                    deploy_agent_runtime(
-                        cfg=cfg, project="test-project", requirements_file="/tmp/reqs.txt"
-                    )
-                except Exception:
-                    pass  # We only care that _generate was NOT called
+                deploy_agent_runtime(
+                    cfg=cfg, project="test-project", requirements_file="/tmp/reqs.txt"
+                )
                 mock_gen.assert_not_called()
 
 
@@ -320,6 +323,46 @@ class TestDeployCommand:
             assert "gcloud" in call_args
             assert "run" in call_args
             assert "deploy" in call_args
+
+    def test_deploy_filenoless_stdout_does_not_crash(self, fs):
+        """Verify that deploy doesn't crash when stdout has no fileno (like in CliRunner)."""
+        import sys
+
+        cfg = ProjectConfig(
+            deployment_target="cloud_run",
+            project_name="test-agent",
+        )
+
+        from google.agents.cli._runner import popen_resolved as real_popen_resolved
+
+        # Intercept popen_resolved and run a dummy command instead of gcloud,
+        # but keep other kwargs (like stdout if it was passed).
+        def mock_popen_resolved(args, **kwargs):
+            dummy_args = [sys.executable, "-c", "import sys; sys.exit(0)"]
+            fs.pause()
+            try:
+                return real_popen_resolved(dummy_args, **kwargs)
+            finally:
+                fs.resume()
+
+        with (
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.popen_resolved",
+                side_effect=mock_popen_resolved,
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.subprocess.run",
+                side_effect=subprocess.CalledProcessError(1, "gcloud"),
+            ),
+            patch(
+                "google.agents.cli.deploy.cmd_deploy.read_project_config",
+                return_value=cfg,
+            ),
+        ):
+            runner = CliRunner()
+            # This runs with CliRunner's captured stdout (fileno-less)
+            result = runner.invoke(main, ["deploy", "--no-confirm-project"])
+            assert result.exit_code == 0
 
     def test_deploy_no_target_fails(self):
         """No deployment target raises error suggesting enhance."""

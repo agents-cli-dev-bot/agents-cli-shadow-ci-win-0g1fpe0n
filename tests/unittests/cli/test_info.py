@@ -16,6 +16,7 @@
 
 import json
 import os
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -27,9 +28,15 @@ from google.agents.cli.main import main
 class TestInfoCommand:
     @pytest.fixture(autouse=True)
     def mock_platform(self):
-        with patch(
-            "google.agents.cli.info.cmd_info.platform.platform",
-            return_value="Linux-5.0-test",
+        with (
+            patch(
+                "google.agents.cli.info.cmd_info.platform.platform",
+                return_value="Linux-5.0-test",
+            ),
+            patch(
+                "google.agents.cli.info.cmd_info.get_installed_skills",
+                return_value=[],
+            ),
         ):
             yield
 
@@ -165,4 +172,5 @@ class TestInfoCommand:
         result = runner.invoke(main, ["info"])
         assert result.exit_code == 0
         assert "Project root:" in result.output
-        assert "/mock_root" in result.output
+        expected_path = str(Path("/mock_root").resolve())
+        assert expected_path in result.output

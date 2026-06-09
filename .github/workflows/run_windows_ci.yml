@@ -16,8 +16,8 @@ name: 'Run Windows CI'
 
 on:
   pull_request:
-    paths:
-      - 'pyproject.toml'
+    paths-ignore:
+      - '**/*.md'
   merge_group:
 
 concurrency:
