@@ -18,6 +18,7 @@ import os
 import subprocess
 from unittest.mock import MagicMock, patch
 
+import pytest
 from click.testing import CliRunner
 
 import google.agents.cli.auth
@@ -127,6 +128,16 @@ class TestIsAuthenticated:
 class TestRunAuthStep:
     """Tests for run_auth_step()."""
 
+    @pytest.fixture(autouse=True)
+    def _gcloud_installed(self):
+        """Treat gcloud as installed so these tests don't depend on the runner's PATH.
+
+        Tests that exercise the "gcloud missing" path re-patch require_tool with
+        a ToolNotFoundError side effect, which overrides this fixture.
+        """
+        with patch("google.agents.cli.auth.require_tool", return_value="/usr/bin/gcloud"):
+            yield
+
     def test_already_authenticated(self):
         with patch(
             "google.agents.cli.auth.is_authenticated",
@@ -165,7 +176,6 @@ class TestRunAuthStep:
 
         with (
             patch("subprocess.run", side_effect=mock_subprocess),
-            patch("shutil.which", return_value="/usr/bin/gcloud"),
             patch(
                 "google.auth.default",
                 return_value=(mock_creds, "my-project"),
@@ -225,9 +235,7 @@ class TestRunAuthStep:
                 return MagicMock(returncode=0)
 
         mock_subprocess = MockSubprocess()
-        with (
-            patch("subprocess.run", side_effect=mock_subprocess),
-        ):
+        with patch("subprocess.run", side_effect=mock_subprocess):
             runner = CliRunner()
             result = runner.invoke(main, ["login", "--interactive"], input="1\ny\n")
             assert result.exit_code == 0
