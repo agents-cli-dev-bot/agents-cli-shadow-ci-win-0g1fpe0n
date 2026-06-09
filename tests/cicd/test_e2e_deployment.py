@@ -162,7 +162,7 @@ def get_test_matrix() -> list[CICDTestConfig]:
         CICDTestConfig(
             agent="agentic_rag",
             deployment_target="agent_runtime",
-            extra_params="--datastore,agent_platform_vector_search",
+            extra_params="--datastore,agent_platform_search",
         ),
     ]
 
