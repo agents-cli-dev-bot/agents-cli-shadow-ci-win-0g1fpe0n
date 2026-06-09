@@ -34,61 +34,10 @@ permissions:
   id-token: 'write'
 
 jobs:
-  test:
-    name: 'Gemini Enterprise Registration Test'
+  run-tests:
     if: "!startsWith(github.event.head_commit.message, 'build(deps)')"
-    runs-on: 'self-hosted'
-    timeout-minutes: 60
-
-    steps:
-      - uses: 'actions/checkout@v4'
-
-      - name: 'Set up Python'
-        uses: 'actions/setup-python@v5'
-        with:
-          python-version: '3.11'
-
-      - name: 'Install uv'
-        uses: 'astral-sh/setup-uv@v5'
-
-      - name: 'Install dependencies'
-        run: 'uv sync --dev --locked'
-
-      - name: 'Authenticate to GCP'
-        uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:google-github-actions/auth@v2
-        with:
-          workload_identity_provider: 'projects/28998535332/locations/global/workloadIdentityPools/agent-platform/providers/ghes-depot'
-          service_account: 'wif-agents-cli-cd@agents-cli-test-cicd-u75kiv.iam.gserviceaccount.com'
-
-      - name: 'Setup gcloud'
-        uses: 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' # ratchet:google-github-actions/setup-gcloud@v3
-        with:
-          install_components: 'alpha,beta'
-
-      - name: 'Set gcloud project'
-        run: 'gcloud config set project agents-cli-test-cicd-u75kiv'
-
-      - name: 'Verify Cloud Run ID token generation'
-        run: |
-          uv run python -c "
-          from google.auth import default
-          from google.auth.transport.requests import Request
-          import requests
-          creds, _ = default(scopes=['https://www.googleapis.com/auth/cloud-platform'])
-          creds.refresh(Request())
-          print(f'SA: {creds.service_account_email}')
-          resp = requests.post(
-              f'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{creds.service_account_email}:generateIdToken',
-              headers={'Authorization': f'Bearer {creds.token}'},
-              json={'audience': 'https://example.com', 'includeEmail': True},
-          )
-          resp.raise_for_status()
-          print('ID token generated successfully')
-          "
-
-      - name: 'Run Gemini Enterprise tests'
-        run: 'uv run pytest tests/cicd/test_gemini_enterprise_registration.py -v -s'
-        env:
-          PYTHONUNBUFFERED: '1'
-          GEMINI_ENTERPRISE_APP_ID: ${{ vars.GEMINI_ENTERPRISE_APP_ID }}
-          RUN_GEMINI_ENTERPRISE_TEST: '1'
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    uses: ./.github/workflows/_gemini_enterprise_shared.yml
+    secrets: inherit

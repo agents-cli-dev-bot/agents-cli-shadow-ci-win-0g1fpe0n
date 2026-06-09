@@ -1,0 +1,35 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: 'E2E Gemini Enterprise Test (Release)'
+
+on:
+  pull_request_target:
+    branches:
+      - main
+
+concurrency:
+  group: '${{ github.workflow }}-${{ github.ref }}'
+  cancel-in-progress: true
+
+jobs:
+  run-tests:
+    if: startsWith(github.head_ref, 'chore/release-v')
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    uses: ./.github/workflows/_gemini_enterprise_shared.yml
+    with:
+      ref: ${{ github.event.pull_request.head.sha }}
+    secrets: inherit
