@@ -236,6 +236,11 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      - name: 'Resolve checked-out SHA'
+        id: 'resolved-sha'
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: 'Set up Python'
         uses: 'actions/setup-python@v5'
         with:
@@ -263,7 +268,7 @@ jobs:
 
       - name: 'Build and cache wheel in GCS'
         run: |
-          GCS_PREFIX="gs://agents-cli-test-cicd-u75kiv-logs-data/wheels/${{ github.sha }}"
+          GCS_PREFIX="gs://agents-cli-test-cicd-u75kiv-logs-data/wheels/${{ steps.resolved-sha.outputs.sha }}"
           EXISTING=$(gcloud storage ls "${GCS_PREFIX}/*.whl" 2>/dev/null | head -1)
           if [ -n "$EXISTING" ]; then
             echo "Wheel already exists at $EXISTING, skipping build"
@@ -277,6 +282,18 @@ jobs:
             echo "WHEEL_GCS_URI=$GCS_URI" >> "$GITHUB_ENV"
             echo "Uploaded wheel to $GCS_URI"
           fi
+
+      - name: 'Assert wheel version matches source'
+        run: |
+          if [ -z "$WHEEL_GCS_URI" ]; then echo "::error::WHEEL_GCS_URI not set by build step"; exit 1; fi
+          EXPECTED_VERSION=$(grep -m1 '^version' pyproject.toml | sed -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/')
+          WHEEL_BASENAME=$(basename "$WHEEL_GCS_URI")
+          WHEEL_VERSION=$(echo "$WHEEL_BASENAME" | sed -E 's/^google_agents_cli-([^-]+)-.*\.whl$/\1/')
+          if [ "$WHEEL_VERSION" != "$EXPECTED_VERSION" ]; then
+            echo "::error::Wheel version mismatch: cached wheel is '$WHEEL_VERSION' (from $WHEEL_BASENAME) but pyproject.toml declares '$EXPECTED_VERSION' at ${{ steps.resolved-sha.outputs.sha }}. The cached wheel was built from a different commit than the code under test."
+            exit 1
+          fi
+          echo "Wheel version $WHEEL_VERSION matches pyproject.toml"
 
       - name: 'Generate unique run suffix'
         id: 'run-suffix'
