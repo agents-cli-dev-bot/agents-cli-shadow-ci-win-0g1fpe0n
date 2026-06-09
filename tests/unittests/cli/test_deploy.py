@@ -31,6 +31,7 @@ from google.agents.cli.deploy._operation import (
     write_operation,
 )
 from google.agents.cli.deploy.agent_runtime import (
+    _build_runtime_env_vars,
     _generate_requirements_file,
     _introspect_agent_via_subprocess,
     write_deployment_metadata,
@@ -757,6 +758,73 @@ class TestDeployAgentRuntime:
 
                 # Assert get() was never called since deployment failed
                 mock_client.agent_engines.get.assert_not_called()
+
+
+class TestBuildRuntimeEnvVars:
+    """Tests for _build_runtime_env_vars (pure env-var assembly helper)."""
+
+    def test_user_agent_version_overrides_pyproject(self):
+        """User-provided AGENT_VERSION wins, and the pyproject version isn't read."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ) as mock_version:
+            env_vars = _build_runtime_env_vars(
+                set_env_vars="AGENT_VERSION=custom",
+                secrets={},
+                num_workers=1,
+            )
+        assert env_vars["AGENT_VERSION"] == "custom"
+        mock_version.assert_not_called()
+
+    def test_agent_version_defaults_to_pyproject(self):
+        """Without a user value, AGENT_VERSION comes from the pyproject.toml version."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars=None, secrets={}, num_workers=1
+            )
+        assert env_vars["AGENT_VERSION"] == "9.9.9"
+
+    def test_user_num_workers_overrides_default(self):
+        """A user-supplied NUM_WORKERS is not clobbered by the default."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars="NUM_WORKERS=4",
+                secrets={},
+                num_workers=1,
+            )
+        assert env_vars["NUM_WORKERS"] == "4"
+
+    def test_region_is_not_baked_in(self):
+        """GOOGLE_CLOUD_REGION is not set; the agent reads GOOGLE_CLOUD_LOCATION at runtime."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars=None, secrets={}, num_workers=1
+            )
+        assert "GOOGLE_CLOUD_REGION" not in env_vars
+
+    def test_secrets_merged_into_env_vars(self):
+        """Parsed secrets are merged alongside plain env vars."""
+        with patch(
+            "google.agents.cli.deploy.agent_runtime.get_project_version",
+            return_value="9.9.9",
+        ):
+            env_vars = _build_runtime_env_vars(
+                set_env_vars="FOO=bar",
+                secrets={"API_KEY": {"secret": "my-secret", "version": "latest"}},
+                num_workers=1,
+            )
+        assert env_vars["FOO"] == "bar"
+        assert env_vars["API_KEY"] == {"secret": "my-secret", "version": "latest"}
 
 
 class TestOperationFile:
