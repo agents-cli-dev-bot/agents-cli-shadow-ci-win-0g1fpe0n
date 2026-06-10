@@ -20,6 +20,7 @@ import json
 import os
 import signal
 import socket
+import subprocess
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -199,6 +200,7 @@ def _start_server(
             cwd=str(project_root),
             stdout=log_file,
             stderr=log_file,
+            stdin=subprocess.DEVNULL,
             env=env,
             # Detach from the CLI process so the server survives after exit.
             start_new_session=True,

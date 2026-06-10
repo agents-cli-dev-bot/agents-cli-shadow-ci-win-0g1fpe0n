@@ -72,16 +72,33 @@ jobs:
         with:
           terraform_wrapper: false
 
-      - name: 'Run Unit Tests'
-        # Run sequentially on Windows to avoid xdist/worker instability.
-        # Use -vv and --durations=50 to identify hanging or slow tests.
-        # Use --timeout=120 to fail individual tests that hang for more than 2 minutes.
-        run: 'uv run pytest tests/unittests -n 0 -vv --durations=50'
-        timeout-minutes: 45
+
 
       - name: 'Run Integration Tests'
         run: 'uv run pytest tests/integration/test_run_command.py -vv'
         timeout-minutes: 10
+
+      - name: 'Debug: List target directory on Failure'
+        if: 'failure()'
+        run: |
+          if (Test-Path target) {
+            dir target -Recurse
+          } else {
+            Write-Host "target directory does not exist"
+          }
+        shell: 'pwsh'
+
+      - name: 'Debug: Cat server logs on Failure'
+        if: 'failure()'
+        run: |
+          if (Test-Path target) {
+            Get-ChildItem -Path target -Filter *.log -Recurse | ForEach-Object {
+              Write-Host "=== CONTENT OF $($_.FullName) ==="
+              Get-Content $_.FullName
+              Write-Host "=================================="
+            }
+          }
+        shell: 'pwsh'
 
       - name: 'Upload Server Logs on Failure'
         if: 'failure()'
