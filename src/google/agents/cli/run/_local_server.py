@@ -149,10 +149,9 @@ def _get_adk_command(project_root: Path) -> list[str]:
     import sys
     venv_dir = project_root / ".venv"
     if sys.platform == "win32":
-        adk_bin = venv_dir / "Scripts" / "adk.exe"
-    else:
-        adk_bin = venv_dir / "bin" / "adk"
+        return ["uv", "run", "adk"]
 
+    adk_bin = venv_dir / "bin" / "adk"
     if adk_bin.exists():
         return [str(adk_bin)]
     return ["uv", "run", "adk"]
