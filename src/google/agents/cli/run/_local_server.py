@@ -203,7 +203,7 @@ def _start_server(
             stdin=subprocess.DEVNULL,
             env=env,
             # Detach from the CLI process so the server survives after exit.
-            start_new_session=True,
+            start_new_session=os.name != "nt",
         )
     finally:
         # Close the parent's copy of the fd — the child inherits its own.
